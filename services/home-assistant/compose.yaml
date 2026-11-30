@@ -1,0 +1,23 @@
+services:
+  home-assistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: home-assistant
+    ports:
+      - "8123:8123"
+      - "1400:1400" # Sonos speakers push state changes back on this port
+    environment:
+      TZ: Europe/Paris
+    volumes:
+      # Named volume, not a bind mount: on Windows, Home Assistant's SQLite
+      # database is slow and unreliable on a bind-mounted Windows folder.
+      - ha-config:/config
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8123/manifest.json')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+volumes:
+  ha-config:

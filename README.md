@@ -1,7 +1,8 @@
 # claude-monorepo
 
-AI development using Claude for various projects. Each project is an app under
-`apps/`, built into its own Docker image and run locally with Docker Compose.
+AI development using Claude for various projects. Our own apps live under `apps/`
+(each built into its own Docker image); off-the-shelf software such as Home
+Assistant lives under `services/`. Everything runs locally with Docker Compose.
 
 ## Quick start
 
@@ -18,6 +19,7 @@ Then open http://localhost:8000/docs for the demo API.
 | App | Path | What it is |
 |-----|------|------------|
 | demo-api | [apps/demo-api](apps/demo-api) | Example Python (FastAPI + uv) service |
+| home-assistant | [services/home-assistant](services/home-assistant) | Home automation hub, http://localhost:8123 |
 
 ## Working with Claude
 
