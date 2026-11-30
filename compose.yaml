@@ -1,0 +1,6 @@
+# Root Compose file: pulls in every app's own compose.yaml.
+# Run `docker compose up --build` from the repo root to start everything.
+name: claude-monorepo
+
+include:
+  - apps/demo-api/compose.yaml

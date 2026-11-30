@@ -1,0 +1,10 @@
+services:
+  demo-api:
+    build:
+      context: .
+    image: claude-monorepo/demo-api:latest
+    ports:
+      - "8000:8000"
+    environment:
+      DEMO_API_ENVIRONMENT: docker
+    restart: unless-stopped
