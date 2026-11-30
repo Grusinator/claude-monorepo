@@ -20,6 +20,9 @@ Config lives in the volume, so this list is the only record in git. Keep it curr
 |--------|----|----------------|-------|
 | Sonos Roam 2 | 192.168.32.6 | `sonos:` block in `configuration.yaml` (manual host) | `advertise_addr` = host LAN IP 192.168.32.8; port 1400 published for Sonos events |
 | Panasonic air-to-air heat pump "TinyHouse1" | cloud | Marketplace: Panasonic Comfort Cloud (`panasonic_cc`), set up in the UI | Main entity `climate.tinyhousemain_tinyhouse1`; daily energy sensors on. Account uses 2FA, so re-auth needs a code from the user |
+| Netatmo weather station (main indoor unit) | cloud | Built-in Netatmo integration, set up in the UI (OAuth via Nabu Casa account linking) | Temperature, humidity, CO2, pressure, noise (`sensor.tinyhousemain_indoor_*`). Do the OAuth step in a normal browser: in the Claude browser pane the login replaces the HA page and the setup is lost |
+| Netatmo outdoor module + extra indoor module "ekstra" | cloud | Same Netatmo integration | Offline at setup (2026-11-30): the indoor module's battery is 0%, and the outdoor module isn't reaching the base station |
+| Netatmo smart valve "Bedroom" + home heating schedule | cloud | Same Netatmo integration | `climate.bedroom_bedroom` unavailable at setup; `select.*_schedule` works |
 
 ## Marketplace (community integrations)
 
