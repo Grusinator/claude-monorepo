@@ -1,0 +1,20 @@
+# secrets
+firmware/collar/secrets.h
+server/.env
+*.key
+
+# build output
+firmware/build/
+hardware/enclosure/stl/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+server/*.db
+server/*.db-*
+
+# simulation tools and output
+hardware/sim/.ngspice/
+hardware/sim/out/

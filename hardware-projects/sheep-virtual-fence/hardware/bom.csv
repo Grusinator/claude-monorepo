@@ -1,0 +1,58 @@
+assembly,ref,qty,part,spec,example_source,approx_eur_each,notes
+collar,U1,1,RAK4631 WisBlock Core,nRF52840 + SX1262 LoRa; EU868 variant; plain RAK4631 (NOT RAK4631-R),store.rakwireless.com,22.00,Order the 868 MHz (EU) variant and the non-R version: -R ships with the RUI3 bootloader and needs converting before the Arduino firmware will flash. Usually ships with an IPEX LoRa antenna
+collar,U2,1,RAK19007 WisBlock Base Board,Base with battery JST + USB-C + J10/J11/J12 headers,store.rakwireless.com,9.00,Starter kit RAK19007+RAK4631 is often cheaper as a bundle
+collar,U3,1,RAK12501 WisBlock GNSS,Quectel L76K; UART; SLOT D,store.rakwireless.com / DigiKey,11.00,Replaces the end-of-life RAK12500 (u-blox ZOE-M8Q). Check that a GNSS patch antenna is included; else add ANT2
+collar,U4,1,RAK1904 WisBlock accelerometer,ST LIS3DH; SLOT C,store.rakwireless.com,6.00,Wake-on-motion and activity index
+collar,ANT1,1,LoRa antenna 868 MHz,Flexible PCB antenna with IPEX/u.FL,included with RAK4631,3.00,Stick on the inner side wall of the top pod
+collar,ANT2,0,GNSS patch antenna (only if not included),25x25 mm passive/active ceramic patch with u.FL,AliExpress / RAK,4.00,Mount under the GNSS window in the lid. NOT under the solar panel
+collar,U5,1,Adafruit bq24074 Solar/USB charger,Adafruit #4755; 6-10 V solar input; THERM input,adafruit.com / Pimoroni / Mouser,8.00,Cut THERM jumper and fit RT1
+collar,RT1,1,NTC thermistor 10k B3950,Epoxy bead with leads,any,0.50,Taped to the battery pack. Many packs come with one built in (third wire)
+collar,BT1,1,Li-ion 1S2P 18650 pack 7000 mAh with protection (PCM),2x 3500 mAh cells (Samsung 35E / LG MJ1 class); JST-PH 2.0 leads; optional built-in 10k NTC,battery pack makers / AliExpress,18.00,Do not solder to bare cells. Buy a welded pack with PCM
+collar,PV1,1,Solar panel 6 V 1.5 W ETFE,about 115 x 85 mm; ETFE laminated (UV-stable),AliExpress,6.00,The lid recess is parametric. Measure your panel and set panel_w/panel_l in the SCAD
+collar,LS1,1,Magnetic buzzer/transducer (passive),Externally driven; 2.4-4 kHz resonance; >=85 dB at 10 cm @ 5 V; sealed,AliExpress / Mouser,2.00,Passive (no built-in oscillator) so the pitch can be changed
+collar,Q1,1,BC337-40 NPN transistor,TO-92,any,0.10,Buzzer driver
+collar,D1,1,1N4148 diode,DO-35,any,0.05,Flyback across buzzer
+collar,R1,1,Resistor 1 kOhm 1/4 W,,any,0.02,Q1 base
+collar,PB1,1,Perfboard 30x20 mm,2.54 mm pitch,any,0.50,Buzzer driver board (top pod)
+collar,Q2,1,AO3400A N-MOSFET + SOT-23-to-DIP adapter,Vgs(th) <= 1.45 V; 30 V; 5.7 A,LCSC / AliExpress,1.00,[stim] Channel 1 switch: gate from STIM (main MCU) via R3 1k
+collar,Q3,1,AO3400A N-MOSFET + SOT-23-to-DIP adapter,same as Q2,LCSC / AliExpress,1.00,[stim] Channel 2 switch in series with Q2: gate from the supervisor (U6)
+collar,U6,1,ATtiny85-20PU + DIP-8 socket,Microchip; 1.8-5.5 V; programmed once with firmware/supervisor,Mouser / LCSC / AliExpress,1.80,[stim] Independent pulse supervisor (docs/04 PB2 rev3). Program before fitting
+collar,R3,4,Resistors: 1k (Q2 gate) + 100R (Q3 gate) + 10k (U6 STIM input) + 2.2k (LED),1/4 W,any,0.02,[stim] PB2 rev3
+collar,R4,2,Resistor 100 kOhm 1/4 W,,any,0.02,[stim] Gate pull-downs on Q2 and Q3 (off when anything floats)
+collar,C4,1,Capacitor 100 nF ceramic,,any,0.05,[stim] U6 decoupling at its pins
+collar,LED2,1,3 mm LED (optional),,any,0.05,[stim] U6 status: lights while the supervisor enables a pulse
+collar,C3,1,Capacitor 470 uF 10 V low-ESR electrolytic,,any,0.20,[stim] Local reservoir for the pulse module
+collar,F1,1,PTC resettable fuse 1.5 A hold,Radial,any,0.30,[stim] In BAT+ to the pulse module
+collar,PB2,1,Perfboard 40x25 mm,2.54 mm pitch,any,0.50,[stim] Pulse gate board (bottom pod)
+collar,HV1,1,Mini high-voltage pulse module 3.7 V input,Potted pulse/arc generator module (dev part. Output energy MUST be measured; see docs/10),AliExpress,3.00,[stim] OPTIONAL. Not needed for sound-only operation. Check legality first
+collar,W1,0.5,HV silicone wire 20 kV,22 AWG,AliExpress,4.00,[stim] Module to electrodes. Keep the two HV wires >=10 mm apart
+collar,E1,2,Electrode bolt M5x25 A4 stainless + domed cap nut + nut + washers + M5 ring terminal,A4/316 stainless,hardware store,1.50,[stim] Spacing 40 mm. For long wool use longer pins (M5 threaded rod + cap nut)
+collar,W2,0.8,PUR cable 4 x 0.25 mm2,Outdoor/UV rated; ~5 mm OD,electronics shop,2.50,BAT+ / GND / STIM / THERM between the pods
+collar,G1,2,Cable gland PG7 / M12 nylon IP68,for 3-6.5 mm cable,any,0.75,One per pod
+collar,J1,1,JST-PH 2.0 pre-crimped pigtail kit (2-pin and 4-pin),,AliExpress,2.00,Lets you separate pods for service. Pre-crimped avoids buying a crimper
+collar,S1,1,O-ring cord 2 mm NBR/EPDM,1 m (enough for 2 pods),any,2.00,Or print the TPU gasket from the SCAD
+collar,S2,12,M3 brass heat-set insert (M3 x 5 mm long) + M3x25 A2 stainless pan/cap screw,,any,0.25,6 per pod. Inserts go in the lid bosses; screws enter from the underside
+collar,ST1,1,Strap: 38 mm polypropylene webbing 0.8 m + 2 tri-glides + 1 plastic side-release buckle,,outdoor/craft shop,4.00,The plastic buckle is the breakaway point (see docs/10)
+collar,M1,180,ASA filament (grams),ASA (UV-stable); PETG acceptable for a first prototype,any,0.028,About 180 g for both pods + lids
+collar,M2,1,Consumables,Conformal coat (share of can) + 5 g silica gel + clear UV-stable sealant + heat shrink + zip ties,any,3.00,
+base,B1,1,RAK4631 WisBlock Core,EU868; plain RAK4631 (NOT RAK4631-R),store.rakwireless.com,22.00,Same as collar
+base,B2,1,RAK19007 Base Board,,store.rakwireless.com,9.00,
+base,B3,1,Outdoor 868 MHz fibreglass omni antenna 5-6 dBi,N-female,AliExpress / RAK,30.00,Mount 1 m+ above roof ridge if possible
+base,B4,1,Pigtail IPEX (u.FL) to N-female bulkhead 15 cm,,AliExpress,6.00,Goes through the box wall
+base,B5,1,Low-loss coax N-male to N-male 1 m (LMR-240 / RG-58 low loss),,AliExpress,12.00,Antenna to box. Keep it short
+base,B6,1,IP65 ABS junction box ~150x110x70 mm,,hardware store,12.00,
+base,B7,1,Raspberry Pi Zero 2 W (or Pi 4 / any always-on PC),,raspberrypi.com resellers,18.00,Pi 4 if you also want other farm services
+base,B8,1,microSD 32 GB high endurance,,any,10.00,
+base,B9,1,PoE splitter 802.3af to 5 V 2.4 A (micro-USB for Zero / USB-C for Pi 4),,any,12.00,One Ethernet cable gives power + network
+base,B10,1,PoE injector (skip if you have a PoE switch),,any,15.00,
+base,B11,1,USB cable micro-USB OTG to USB-C 20 cm,,any,4.00,Pi to RAK
+base,B12,1,Cable glands + mast U-bolt clamp,,hardware store,8.00,
+tools,T1,1,Temperature-controlled soldering iron + solder + flux,,,-,
+tools,T2,1,Multimeter,,,-,
+tools,T3,1,Wire stripper + flush cutters + heat gun,,,-,
+tools,T4,1,3D printer that can print ASA (enclosed) or PETG,,,-,
+tools,T5,1,Drill + 5 mm bit,,,-,Electrode holes if not printed
+tools,T6,0,Digital electric fence tester,optional,,20.00,Rough check of the pulse
+tools,T8,1,USB-C data cable,for flashing and the serial console,,-,
+tools,T9,0,Nordic Power Profiler Kit II (PPK2),optional but recommended for REQ-PWR-05,DigiKey / Mouser,100.00,Measures sleep and active currents of the first collar
+tools,T7,0,Oscilloscope + 1000:1 HV probe + 500 Ohm 10 W resistor,optional but recommended before enabling stimulus,,-,Measures pulse energy into a standard load

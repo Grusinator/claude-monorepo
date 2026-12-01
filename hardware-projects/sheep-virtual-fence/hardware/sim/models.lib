@@ -1,0 +1,29 @@
+* FlockFence device models for ngspice.
+*
+* These are APPROXIMATE models fitted by hand to datasheet headline numbers. They are good enough
+* to compare topologies and to see how tolerances move the result. For final numbers, drop in the
+* vendor models (Alpha & Omega publishes an AO3400A SPICE model; onsemi/Diodes publish BC337,
+* 1N4148, BAT54) and re-run: the runner only needs the model names below.
+
+* ---- AO3400A N-MOSFET (30 V, SOT-23) ---------------------------------------------------------
+* Datasheet: Vgs(th) 0.65 .. 1.05 (typ) .. 1.45 V; Rds(on) <= 33 mOhm @ 4.5 V, <= 48 mOhm @ 2.5 V;
+* Ciss ~ 630 pF. Level-1 square law with KP fitted to Rds(on) @ 4.5 V at typical Vth.
+* {vth} is a parameter so the runner can sweep the datasheet spread.
+.model AO3400A_L1 NMOS(level=1 vto={vth} kp=8.8 lambda=0.01 rd=0.005 rs=0.005)
+
+* ---- diodes -----------------------------------------------------------------------------------
+.model D1N4148 D(is=2.52n n=1.752 rs=0.568 cjo=4p vj=0.75 m=0.333 tt=11.5n bv=100 ibv=100u)
+* BAT54 small Schottky: ~0.2 V at 100 uA, ~0.32 V at 1 mA
+.model DBAT54 D(is=1e-7 n=1.05 rs=2.4 cjo=10p bv=30 ibv=2u)
+
+* ---- BC337-40 NPN (generic Gummel-Poon, typical values) ----------------------------------------
+.model BC337 NPN(is=4.13e-14 nf=0.9822 ise=3.534e-15 ne=1.35 bf=292 ikf=0.9 vaf=145.7 nr=0.982
++ isc=1.957e-13 nc=1.3 br=23.68 ikr=0.1 var=20 rb=60 irb=0.0002 rbm=8 re=0.113 rc=0.25
++ cje=5.25e-11 vje=0.75 mje=0.4 tf=4.2e-10 xtf=6 vtf=4 itf=0.5 cjc=1.4e-11 vjc=0.6 mjc=0.4
++ tr=6e-8 xtb=1.5 eg=1.11 xti=3 fc=0.5)
+
+* ---- Schmitt-trigger buffer (74LVC1G17 class), behavioural ----------------------------------
+* A voltage-controlled switch with hysteresis: ON above vtp, OFF below vtn. The runner sets
+* vt=(vtp+vtn)/2 and vh=(vtp-vtn)/2. VERIFY the thresholds against your part's datasheet table
+* at your supply voltage; they are swept as corners in run.py.
+.model SCHMITT SW(vt={vt} vh={vh} ron=20 roff=1e9)
