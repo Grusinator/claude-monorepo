@@ -21,6 +21,7 @@ dependencies = [
     "tzdata>=2026.6",
     "pyogrio>=0.13.0",
     "pyproj>=3.8.0",
+    "httpx>=0.28",
 ]
 
 [project.scripts]
@@ -29,7 +30,6 @@ markregister = "markregister.cli:main"
 [dependency-groups]
 dev = [
     "pytest>=8.3",
-    "httpx>=0.28",
     "ruff>=0.8",
     "playwright>=1.48",
 ]
