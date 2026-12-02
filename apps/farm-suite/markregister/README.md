@@ -44,26 +44,39 @@ og det danske domæne (afgrødekoder, N-register, AgOpenGPS-spor) skulle vi alli
 Vi låner dets grundidé: **ting med geometri** (mark, bed, plante, maskine) og **hændelser på dem** (aktiviteter med mængder).
 
 ## Designprincipper
-- **Geometrien er ikke låst til polygoner.** I dag er der marker (polygon) og kørespor (multipolygon/linje). Senere skal
-  et bed eller en enkelt plante kunne registreres som en polygon eller et punkt, uden at aktivitetsmodellen skal laves om.
+- **Først en log, senere et analyseværktøj, på sigt en erstatning for Mark Online.** Data registreres struktureret fra dag ét
+  (datoer, arealer, mængder, redskaber), så de kan analyseres senere uden at blive tastet om.
+- **Kerne + adaptere (ports & adapters).** Domænet (marker, delarealer, aktiviteter) kender ikke til filformater eller eksterne systemer.
+  Alt ind og ud går gennem små adaptere bag et fælles interface: shapefile/GeoJSON-import, AgOpenGPS, senere Mark Online/fællesskema-eksport,
+  SGAV's WFS og maskiner/robotter. En ny integration er en ny adapter, ikke en ændring i kernen.
+- **Marken kan let deles op.** Bedriften dyrker ofte smalle striber med forskellige afgrøder i samme mark. Hver mark består hvert år af ét eller
+  flere **delarealer**. Afgrøde, aktiviteter og høst hører til delarealer. En mark uden opdeling har præcis ét delareal, der dækker hele marken.
+- **Geometrien er ikke låst til polygoner.** I dag er der marker, delarealer (polygoner) og kørespor. Senere skal et bed eller en enkelt plante
+  kunne registreres som en polygon eller et punkt, uden at aktivitetsmodellen skal laves om.
 - **Kørespor er rådata, aktiviteter er fortolkning.** Spor gemmes uændret og kobles til en aktivitet. Det gør det muligt at regne
   om senere, fx udbytte pr. zone.
-- **Alt er knyttet til år.** Marker, sædskifte og aktiviteter er versioneret pr. år.
+- **Alt er knyttet til år.** Marker, opdeling, afgrøder og aktiviteter er versioneret pr. år.
 
-## Datamodel (første udkast)
+## Datamodel (andet udkast)
 ```
 Bedrift(id, navn, cvr)
+Bruger(id, navn, email, kodeord_hash, totp_secret_krypteret, aktiv)
 Mark(id, bedrift_id, marknr, navn, aktiv)                    -- stabil identitet på tværs af år
-MarkVersion(id, mark_id, aar, geometri, areal_ha, markblok)   -- grænser kan ændre sig år for år
+MarkVersion(id, mark_id, aar, geometri, areal_ha, markblok)   -- markens ydre grænse det år
+Delareal(id, mark_version_id, navn, geometri, areal_ha, sortering)
+                                                              -- >= 1 pr. MarkVersion, dækker marken uden overlap
 Afgroede(kode, navn, gruppe)                                  -- fællesskemaets afgrødekoder
-Saedskifte(id, mark_id, aar, hovedafgroede_kode, sort, efterafgroede_kode, oekologisk)
+Afgroedevalg(id, delareal_id, hovedafgroede_kode, sort, efterafgroede_kode, raekkeafstand_cm)
 Input(id, type[froe|goedning|middel|andet], navn, reg_nr, enhed, n_pct, p_pct, k_pct)
-Aktivitet(id, mark_id, aar, type, dato_start, dato_slut, maskine, areal_ha, note,
-          bbch, vejr_note, udfoert_af, oprettet, aendret)
+Aktivitet(id, aar, type, status[planlagt|udfoert], dato_start, dato_slut, maskine, redskab,
+          dybde_cm, vender_jord, note, udfoert_af, oprettet, aendret)
+AktivitetDelareal(aktivitet_id, delareal_id, areal_ha)        -- en aktivitet kan dække flere delarealer/marker
 AktivitetInput(aktivitet_id, input_id, maengde, enhed, dosis_pr_ha)
-Hoest(id, mark_id, aar, afgroede_kode, maengde_t, vand_pct, kvalitet, dato)
-Koerespor(id, mark_id, aktivitet_id?, dato, kilde[agopengps], geometri, areal_ha,
+Hoest(id, delareal_id, afgroede_kode, maengde_t, vand_pct, kvalitet, dato)
+Observation(id, aar, dato, punkt, delareal_id?, type, tekst, foto_sti, udfoert_af)
+Jordproeve(id, dato, punkt_eller_zone, ph, rt, pt, kt, mgt, ler_pct, humus_pct, laboratorium)
+Koerespor(id, aktivitet_id?, dato, kilde[agopengps], geometri, areal_ha,
           overlap_ha, fil_hash, raadata_sti)                  -- dækket areal fra GPS
--- senere: Bed / Plante som "ting" med polygon/punkt, som Aktivitet kan pege på
-AuditLog(id, tabel, raekke_id, handling, foer, efter, tidspunkt)
+AuditLog(id, bruger_id, tabel, raekke_id, handling, foer, efter, tidspunkt)
+-- senere: Bed / Plante som "ting" med polygon/punkt, som AktivitetDelareal-lignende koblinger kan pege på
 ```

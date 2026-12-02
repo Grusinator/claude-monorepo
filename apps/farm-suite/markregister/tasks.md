@@ -8,8 +8,8 @@ Acceptkriterierne (AC) er skrevet så de kan blive til automatiske tests (pytest
 | Milepæl | Indhold | Kan bruges til |
 |---|---|---|
 | **M1 Fundament** | E0 | App kører i compose med DB, health og backup |
-| **M2 Marker på kort** | E1, E2 | Overblik over marker og sædskifte pr. år |
-| **M3 Daglig registrering** | E3, E4, E5 | Erstatter papir og notesbog fra sæsonen 2027 |
+| **M2 Marker og striber** | E1, E1b, E2 | Overblik over marker, striber og afgrøder pr. år |
+| **M3 Daglig log** | E3, E4, E5, T10.1, T8.1 | Erstatter papir og notesbog fra sæsonen 2027 |
 | **M4 Kørespor og data** | E9, E6, E7, E8 | Kørespor fra AgOpenGPS bliver til aktiviteter. Eksport og API til de andre moduler. |
 
 M3 skal være klar til forårsarbejdet 2027, så hele sæsonen 2027 bliver registreret digitalt.
@@ -175,9 +175,51 @@ Undersøg først, hvilket dataset og hvilke attributter (CVR?) der er offentligt
 
 ---
 
+## E1b – Delarealer og striber
+
+Bedriften dyrker ofte flere smalle striber med forskellige afgrøder i samme mark. Opdelingen skal være hurtig at lave og rette.
+
+### T1.7 Delarealer som grundmodel (M)
+**Løsning:** Hver MarkVersion har ≥ 1 Delareal. Når en mark oprettes eller importeres, oprettes automatisk ét delareal, der dækker hele marken.
+Afgrødevalg, aktiviteter og høst peger på delarealer. Kode, der regner på "en mark", summerer dens delarealer.
+**AC:**
+- [ ] En ny mark på 10,00 ha får automatisk ét delareal på 10,00 ha.
+- [ ] Summen af delarealernes areal er altid lig markens areal (±0,01 ha). En opdeling, der efterlader huller eller overlap > 0,01 ha, afvises.
+- [ ] Når markens ydre grænse rettes, og den har ét delareal, følger delarealet med. Har den flere, beskæres delarealerne til den nye grænse, og brugeren får en advarsel.
+
+### T1.8 Opdel en mark i parallelle striber (M)
+**Løsning:** Brugeren vælger en retning (tegner en linje på kortet eller vælger en af markens kanter, senere en AB-linje fra AgOpenGPS)
+og angiver striberne som en liste af bredder i meter, fx `12, 12, 24, rest`. Geometrien beregnes i backend (Shapely, i EPSG:25832).
+Forhåndsvisning på kortet før der gemmes.
+**AC:**
+- [ ] En rektangulær mark på 100 × 300 m, opdelt langs den lange side med bredderne `20, 30, rest`, giver 3 delarealer på 0,60, 0,90 og 1,50 ha.
+- [ ] Striberne overlapper ikke, og deres union er lig marken (test med `symmetric_difference` < 1 m²).
+- [ ] Stribernes kanter er parallelle med den valgte retning (vinkelafvigelse < 0,1°).
+- [ ] En skæv (ikke-rektangulær) mark kan også opdeles. Striber, der falder uden for marken, fjernes, og den sidste stribe får resten.
+- [ ] Bredder, der summer til mere end markens bredde uden `rest`, giver en fejl, der siger hvor meget der mangler.
+- [ ] Forhåndsvisningen gemmer intet (test: antallet af delarealer er uændret, før der trykkes "Gem").
+
+### T1.9 Opdel med en tegnet linje og flet delarealer (S)
+**AC:**
+- [ ] En linje tegnet tværs over et delareal deler det i to. En linje, der ikke krydser delarealet helt, afvises.
+- [ ] To nabodelarealer kan flettes til ét. Ikke-nabodelarealer kan ikke flettes.
+- [ ] Et delareal, der har registrerede aktiviteter eller høst, kan ikke deles eller flettes. Brugeren får besked om at oprette en ny opdeling for næste år i stedet.
+
+### T1.10 Navngiv og vis striber (S)
+**AC:**
+- [ ] Delarealer får automatiske navne (`3a`, `3b` … for mark 3), som kan omdøbes.
+- [ ] Kortet viser delarealerne med afgrødens farve og navn. Markliste og sædskiftematrix viser en række pr. delareal, grupperet under marken.
+
+### T1.11 Opdeling følger med til næste år (S)
+**AC:**
+- [ ] "Opret nyt år" (T1.5) kan vælge "behold opdeling" eller "hele marken som ét delareal". Standard er "behold opdeling".
+- [ ] Ændringer i opdelingen i det nye år påvirker ikke det gamle år.
+
+---
+
 ## E2 – Sædskifte
 
-### T2.1 Afgrøde pr. mark pr. år (S)
+### T2.1 Afgrøde pr. delareal pr. år (S)
 **AC:**
 - [ ] Man kan sætte hovedafgrøde, sort, efterafgrøde og flaget "økologisk" for Mark A i 2027.
 - [ ] Et nyt valg af hovedafgrøde for samme mark og år erstatter det gamle (højst én række pr. mark og år).
@@ -246,6 +288,13 @@ Undersøg først, hvilket dataset og hvilke attributter (CVR?) der er offentligt
 **AC:**
 - [ ] I offline-tilstand (Playwright `context.setOffline(true)`) kan en aktivitet gemmes, og den vises som "afventer".
 - [ ] Når forbindelsen kommer tilbage, sendes den automatisk og findes derefter i DB præcis én gang (idempotent med et klient-UUID).
+
+### T4.6 Detaljer for jordbearbejdning og såning (S)
+Nødvendigt for senere at kunne sammenligne pløjning med reduceret jordbearbejdning, og for radrensning.
+**AC:**
+- [ ] Jordbearbejdning kræver redskab og kan have dybde (cm) og "vender jorden" (ja/nej). Pløjning er som standard "vender jorden = ja".
+- [ ] Såning kan have udsædsmængde (kg/ha eller frø/m²), sort, parti/leverandør og rækkeafstand (cm). Rækkeafstanden gemmes også på afgrødevalget.
+- [ ] Listen over aktiviteter kan filtreres på "vender jorden", så antallet af år siden sidste pløjning kan vises pr. delareal.
 
 ---
 
@@ -352,22 +401,54 @@ til at opdatere markens geometri.
 
 ---
 
+## E10 – Observationer og jordprøver
+
+### T10.1 Observation med foto og position (M)
+**Løsning:** Hurtig registrering på mobilen: type (ukrudt, skadedyr, sygdom, vandlidende, andet), tekst, foto og telefonens GPS-position.
+Den kobles automatisk til det delareal, punktet ligger i. Det er datamodellens første brug af punkter.
+**AC:**
+- [ ] En observation med et punkt inde i delareal 3b kobles til 3b. Et punkt uden for alle marker gemmes uden delareal.
+- [ ] Et foto på op til 10 MB gemmes, nedskaleres til højst 2000 px, og EXIF-positionen fjernes fra den gemte fil (positionen ligger i DB).
+- [ ] Observationer vises som punkter på kortet og kan filtreres på år og type.
+
+### T10.2 Jordprøver (S)
+**Løsning:** Import af laboratoriets CSV (format fra det konkrete laboratorium, afklares) og manuel indtastning. Resultater som punkter eller zoner.
+**AC:**
+- [ ] Et CSV med 20 prøver med koordinater giver 20 jordprøver på kortet med pH, Rt, Pt, Kt og Mgt.
+- [ ] Kortet kan farve prøverne efter en valgt værdi (fx pH) med en forklaring.
+
+---
+
 ## Udskudt (ikke i nuværende scope)
 | Emne | Hvorfor udskudt | Hvad vi gør nu for at holde døren åben |
 |---|---|---|
-| Sprøjtejournal-eksport | Bedriften er økologisk | Aktiviteter har allerede input med reg.nr, så eksporten kan bygges ovenpå senere. |
+| Sprøjtejournal-eksport | Bedriften sprøjter ikke | Aktiviteter har allerede input med reg.nr, så eksporten kan bygges ovenpå senere. |
 | Import af historik (papir eller Mark Online) | Ikke nødvendigt for at komme i gang | T6.4 definerer et CSV-format, som også kan bruges til import. |
+| Økologidokumentation (økologikontrol) | Bedriften er ikke økologisk endnu | Input har felter til oprindelse, så det kan bygges, når omlægning bliver aktuel. |
+| Registrering uden net (T4.5) | Testfasen kører på wifi | Flyttes frem sammen med T0.6. Klient-UUID på aktiviteter fra start, så sync bliver nem. |
+| Sædskifteadvarsler (T2.3), fuld dataeksport (T6.4), API (T7.1) | Først værdi, når der er data eller et andet modul | Kernen er adskilt fra adaptere, så de er nemme at tilføje. |
 | Market garden / bede | Fokus er marken først | Bede kan senere blive "ting" med polygoner (se datamodellen). |
 | Enkeltplanter (FarmDroid-niveau) | Kommer med robotter | Geometrien i datamodellen er ikke låst til polygoner, så en plante kan blive et punkt. |
 | Automatisk sync med tablet/robot | Kræver T9 først | Importen i T9.2 er bygget som en funktion, der kan kaldes fra både upload og sync. |
 
 ## Rækkefølge (forslag)
-T0.1 → T0.2 → T0.3 → T0.4 → T0.8 → T0.5 → T1.1 → T1.2 → T1.6 → T2.1 → T1.4 → T3.1 → T4.1 → T4.2 → T4.3 → T4.5 → T5.1
-→ T9.1 → T9.2 → T9.3 → T8.1 → (T0.6 → T0.7 når appen skal ud af wifi) → resten efter behov.
-T9.1 kan laves tidligt og parallelt, fordi den kun kræver AgOpenGPS' simulator.
+Byg én feature ad gangen. Hver feature er færdig, når dens AC er dækket af automatiske tests, og når en side er dokumenteret med screenshots
+i `docs/screenshots/` (se CLAUDE.md for appen).
+
+1. **M1 Fundament:** T0.1 → T0.2 → T0.3 → T0.4 → T0.8 → T0.5
+2. **M2 Marker og striber:** T1.1 → T1.2 → T1.7 → T1.6 → T1.4 → T1.8 → T1.10 → T2.1 → T1.9 → T1.5 → T1.11 → T2.2
+3. **M3 Daglig log:** T3.1 → T4.1 → T4.6 → T4.2 → T4.3 → T4.4 → T5.1 → T5.2 → T10.1 → T8.1
+4. **M4 Kørespor og data:** T9.1 → T9.2 → T9.3 → T9.4 → T10.2 → T6.2 → T6.3 → T8.2 → T3.2
+5. **Når appen skal ud af wifi:** T0.6 → T4.5 → T0.7
 
 ## Afklaret med product owner
 - Flere personer registrerer → personlige logins (T0.4), men ingen roller.
 - Testfasen kører kun på det lokale wifi med lokal HTTPS (T0.8). På sigt bruges appen fra mobildata via eget domæne med offentlig HTTPS (T0.6, udskudt),
   og registrering uden net (T4.5) er en del af M3.
+- Registrering sker på papir i dag. Der er måske en konsulent (via faderen), der laver fællesskema eller lignende. Det skal afklares,
+  men det blokerer ikke for at bygge.
+- Bedriften er **konventionel, men sprøjter ikke**. Økologi kan komme senere.
+- Målet er på sigt at **erstatte Mark Online**. Byg derfor kernen uafhængigt af integrationer (ports & adapters, se README).
+- For nu er appen primært en **log**. Senere bliver den et **analyseværktøj**.
+- Marken skal **let kunne deles op i striber** med forskellige afgrøder (E1b).
 - Auth skal være stærk fra start → kodeord + obligatorisk 2FA, sessioner der kan tilbagekaldes, CSRF og rate limiting (T0.4). Passkeys senere (T0.7).
