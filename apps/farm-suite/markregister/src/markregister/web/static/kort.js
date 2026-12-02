@@ -14,7 +14,12 @@
   const $ = (id) => document.getElementById(id);
 
   // --- base map ---
-  const map = L.map(el).setView([56.0, 10.5], 7);
+  // Open at the farm (its fields and parcels, else its address) until the season's fields are loaded.
+  const view = JSON.parse(el.dataset.view || "null");
+  const map = L.map(el);
+  if (view && view.bounds) map.fitBounds(view.bounds, { padding: [24, 24] });
+  else if (view && view.center) map.setView(view.center, view.zoom);
+  else map.setView([56.0, 10.5], 7);
   const bases = {};
   layers.forEach((l, i) => {
     // Tile servers (OpenStreetMap) want to know which site asks: send only our origin.

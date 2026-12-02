@@ -15,15 +15,27 @@
   <div class="actions wide"><button type="submit" class="primary">Gem</button></div>
 </form>
 
+<form method="post" action="/bedrift/adresse" class="panel form" id="adresseform">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2>Adresse</h2>
+  {% if farm.adresse %}<p>{{ farm.adresse }}</p>{% endif %}
+  <label>Søg adresse <input id="adressesoeg" type="search" autocomplete="off" maxlength="100" placeholder="fx Markvej 7 Haderslev"></label>
+  <div id="adresseforslag" class="choices" role="radiogroup" aria-label="Adresser"></div>
+  <p class="hint">Kortene åbner ved adressen, og ejendommen og markerne findes ud fra den.</p>
+  <div class="actions"><button type="submit" class="primary" id="gemadresse" disabled>Gem adresse</button></div>
+</form>
+
 <section class="panel">
   <h2>Find CVR-nummeret på kortet</h2>
   <p class="hint">Tryk på en af jeres marker. Landbrugsstyrelsens markkort viser, hvilket CVR-nummer marken er søgt under.</p>
-  <div id="cvrkort" class="map small" data-layers="{{ layers }}"></div>
+  <div id="cvrkort" class="map small" data-layers="{{ layers }}" data-view="{{ view }}"></div>
   <div id="cvrsvar" class="mapmsg" role="status" hidden></div>
 </section>
 
 <ul class="cards">
-  <li class="card"><a href="/bedrift/faellesskema">Marker fra fællesskemaet
+  <li class="card"><a href="/bedrift/marker">Marker pr. dyrkningsår
+    <span>Vælg marker på kortet: jeres egne, dem på ejendommen og dem omkring</span></a></li>
+  <li class="card"><a href="/bedrift/faellesskema">Alle egne marker, flere år
     <span>{% if not farm.cvr %}Kræver CVR-nummer{% elif years %}Hentet: {{ years|map(attribute='aar')|join(', ') }}{% else %}Hent jeres marker og afgrøder fra 2008 og frem{% endif %}</span></a></li>
   <li class="card"><a href="/bedrift/ejendom">Ejendom og matrikler
     <span>{% if parcels %}{{ parcels }} jordstykker, {{ ha(parcels_ha) }} ha{% else %}Hent matriklerne omkring markerne{% endif %}</span></a></li>

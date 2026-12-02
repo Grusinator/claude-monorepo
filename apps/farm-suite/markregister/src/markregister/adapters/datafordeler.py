@@ -204,3 +204,133 @@ def parcel_by_number(
         raise ValueError("Et matrikelnummer er fx 23c.")
     flt = f"ejerlavskode={int(ejerlavskode)} AND matrikelnummer='{matrikelnummer}'"
     return _matrikel(api_key, http, CQL_FILTER=flt)
+
+
+# --- Addresses, DAR (GraphQL) ---
+
+DAR_URL = "https://graphql.datafordeler.dk/DAR/v3"
+
+
+@dataclass
+class Address:
+    id: str  # DAR husnummer id
+    betegnelse: str  # e.g. "Vestergade 1, 8800 Viborg"
+    adgangspunkt: str | None = None
+
+
+def _dar(query: str, variables: dict, api_key: str, http: httpx.Client | None) -> dict:
+    http = http or client()
+    status = None
+    for attempt in range(ATTEMPTS):
+        try:
+            r = http.post(
+                DAR_URL, params={"apiKey": api_key}, json={"query": query, "variables": variables}
+            )
+        except httpx.HTTPError as e:
+            status = type(e).__name__
+        else:
+            status = r.status_code
+            if r.status_code == 200:
+                data = r.json()
+                if data.get("errors"):
+                    log.warning("DAR: %s", data["errors"][0].get("message", "")[:200])
+                    raise DatafordelerError("Adresseregistret afviste søgningen.")
+                return data["data"]
+            if r.status_code not in RETRY_STATUS:
+                break
+        if attempt < ATTEMPTS - 1:
+            time.sleep(0.3 * (attempt + 1))
+    log.warning("Adresser: Datafordeler svarede %s", status)
+    raise DatafordelerError(f"Datafordeler svarede {status}.")
+
+
+def _now() -> str:
+    from datetime import UTC, datetime
+
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+HUSNUMMER_QUERY = """
+query($t: DafDateTime!, $where: DAR_HusnummerFilterInput, $first: Int) {
+  DAR_Husnummer(first: $first, virkningstid: $t, registreringstid: $t, where: $where) {
+    nodes { id_lokalId adgangsadressebetegnelse adgangspunkt }
+  }
+}"""
+PUNKT_QUERY = """
+query($t: DafDateTime!, $id: String!) {
+  DAR_Adressepunkt(first: 1, virkningstid: $t, registreringstid: $t,
+                   where: { id_lokalId: { eq: $id } }) {
+    nodes { position { wkt } }
+  }
+}"""
+
+
+def _husnumre(prefix: str, first: int, api_key: str, http) -> list[Address]:
+    where = {"adgangsadressebetegnelse": {"startsWith": prefix}}
+    data = _dar(HUSNUMMER_QUERY, {"t": _now(), "where": where, "first": first}, api_key, http)
+    return [
+        Address(n["id_lokalId"], n["adgangsadressebetegnelse"], n.get("adgangspunkt"))
+        for n in (data.get("DAR_Husnummer") or {}).get("nodes", [])
+    ]
+
+
+def search_addresses(text: str, api_key: str, http: httpx.Client | None = None) -> list[Address]:
+    """Addresses for what someone types: "Vestergade 1, 8800 Viborg" or "vestergade 1 viborg".
+
+    DAR can only search from the start of the address, so "street number" is searched,
+    and any words after it (postcode, town) filter the result.
+    """
+    text = " ".join((text or "").replace(",", ", ").split()).replace(" ,", ",")
+    if len(text) < 3:
+        return []
+    text = text[0].upper() + text[1:]
+    m = re.match(r"^(.*?\d+[A-Za-zÆØÅæøå]?)(?![\wÆØÅæøå]),?\s*(.*)$", text)
+    if not m:  # no house number yet: street names only
+        return _husnumre(text, 10, api_key, http)
+    street, rest = m.group(1).strip(), m.group(2).lower().split()
+    found = _husnumre(f"{street},", 100 if rest else 10, api_key, http)
+    if rest:
+        found = [a for a in found if all(w.strip(",") in a.betegnelse.lower() for w in rest)]
+    return found[:10]
+
+
+def address_by_id(
+    address_id: str, api_key: str, http: httpx.Client | None = None
+) -> tuple[Address, tuple[float, float]] | None:
+    """The address and its point (EPSG:25832 x, y), looked up again on the server."""
+    if not re.fullmatch(r"[0-9a-f-]{36}", address_id or ""):
+        raise ValueError("Ukendt adresse.")
+    where = {"id_lokalId": {"eq": address_id}}
+    data = _dar(HUSNUMMER_QUERY, {"t": _now(), "where": where, "first": 1}, api_key, http)
+    nodes = (data.get("DAR_Husnummer") or {}).get("nodes", [])
+    if not nodes or not nodes[0].get("adgangspunkt"):
+        return None
+    n = nodes[0]
+    a = Address(n["id_lokalId"], n["adgangsadressebetegnelse"], n["adgangspunkt"])
+    data = _dar(PUNKT_QUERY, {"t": _now(), "id": a.adgangspunkt}, api_key, http)
+    points = (data.get("DAR_Adressepunkt") or {}).get("nodes", [])
+    wkt = (points[0].get("position") or {}).get("wkt", "") if points else ""
+    m = re.match(r"POINT \(([\d.]+) ([\d.]+)\)", wkt)
+    if not m:
+        return None
+    return a, (float(m.group(1)), float(m.group(2)))
+
+
+def parcels_at_point(
+    x: float, y: float, api_key: str, http: httpx.Client | None = None
+) -> list[Parcel]:
+    """The parcel(s) containing a point (EPSG:25832)."""
+    from shapely.geometry import Point
+
+    found = parcels_in_bbox((x - 1, y - 1, x + 1, y + 1), api_key, http)
+    point = Point(x, y)
+    return [p for p in found if p.geometry.buffer(0.5).contains(point)]
+
+
+def parcels_by_bfe(bfe: list[int], api_key: str, http: httpx.Client | None = None) -> list[Parcel]:
+    """Every parcel of these properties (BFE numbers): the whole property from one parcel."""
+    ids = sorted({int(b) for b in bfe})[:20]
+    if not ids:
+        return []
+    flt = " OR ".join(f"samletFastEjendomLokalId={b}" for b in ids)
+    return _matrikel(api_key, http, CQL_FILTER=flt)

@@ -3,7 +3,7 @@
 import json
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, Query, Request
+from fastapi import APIRouter, Body, Depends, Form, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
@@ -28,6 +28,7 @@ def _farm_page(request, db, error=None, status=200, message=None):
             "parcels": len(chosen),
             "parcels_ha": sum(float(p.areal_ha) for p in chosen),
             "layers": json.dumps(get_settings().map_layers()),
+            "view": json.dumps(ejendom.map_view(db)),
             "error": error,
             "message": message,
         },
@@ -173,7 +174,9 @@ def _property_page(request, db, error=None, status=200, message=None):
             "chosen_ha": sum(float(p.areal_ha) for p in chosen),
             "chosen": len(chosen),
             "has_key": bool(get_settings().datafordeler_api_key),
+            "farm_has_address": marker.default_farm(db).punkt is not None,
             "layers": json.dumps(get_settings().map_layers()),
+            "view": json.dumps(ejendom.map_view(db)),
             # the newest season that has fields, so the map can draw them over the parcels
             "saeson": (marker.years_with_fields(db) or [marker.default_year()])[0],
             "error": error,
@@ -251,3 +254,136 @@ def property_add(
 @router.get("/api/jordstykker")
 def parcels_geojson(db: DbDep):
     return ejendom.parcels_geojson(db)
+
+
+# --- address ---
+
+
+@router.get("/api/adresser")
+def address_search(q: Annotated[str, Query(max_length=100)] = ""):
+    try:
+        found = ejendom.search_addresses(q, get_settings().datafordeler_api_key)
+    except ejendom.PropertyError as e:
+        return JSONResponse({"detail": str(e)}, status_code=502)
+    return {"adresser": [{"id": a.id, "betegnelse": a.betegnelse} for a in found]}
+
+
+@router.post("/bedrift/adresse", response_class=HTMLResponse)
+def address_save(request: Request, db: DbDep, adresse_id: Annotated[str, Form()] = ""):
+    try:
+        before, after = ejendom.set_address(db, get_settings().datafordeler_api_key, adresse_id)
+    except ejendom.PropertyError as e:
+        db.rollback()
+        return _farm_page(request, db, str(e), 422)
+    auth.audit(db, request, "bedrift_aendret", request.state.user.id, after, before)
+    db.commit()
+    return RedirectResponse(
+        f"/bedrift?besked=Adressen er gemt: {after['adresse']}.", status_code=303
+    )
+
+
+# --- property from the address, and tapping parcels on the map ---
+
+
+@router.post("/bedrift/ejendom/fra-adresse", response_class=HTMLResponse)
+def property_from_address(request: Request, db: DbDep):
+    try:
+        new, total = ejendom.property_from_address(db, get_settings().datafordeler_api_key)
+    except ejendom.PropertyError as e:
+        db.rollback()
+        return _property_page(request, db, str(e), 422)
+    auth.audit(
+        db, request, "matrikler_hentet", request.state.user.id, {"fra_adresse": total, "nye": new}
+    )
+    db.commit()
+    msg = f"Ejendommen på adressen har {total} jordstykker. De er valgt."
+    return RedirectResponse(f"/bedrift/ejendom?besked={msg}", status_code=303)
+
+
+@router.post("/api/jordstykker/klik")
+def parcel_tap(request: Request, db: DbDep, body: Annotated[dict, Body()]):
+    try:
+        lat, lon = float(body["lat"]), float(body["lon"])
+    except (KeyError, TypeError, ValueError):
+        return JSONResponse({"detail": "Angiv lat og lon."}, status_code=422)
+    if not (54 <= lat <= 58 and 7 <= lon <= 16):
+        return JSONResponse({"detail": "Punktet ligger ikke i Danmark."}, status_code=422)
+    try:
+        row, on = ejendom.toggle_parcel_at(db, get_settings().datafordeler_api_key, lon, lat)
+    except ejendom.PropertyError as e:
+        db.rollback()
+        return JSONResponse({"detail": str(e)}, status_code=422)
+    label = f"{row.matrikelnummer} ({row.ejerlavskode})"
+    auth.audit(
+        db,
+        request,
+        "ejendom_aendret",
+        request.state.user.id,
+        {"tilfoejet": [label] if on else [], "fjernet": [] if on else [label]},
+    )
+    db.commit()
+    return {
+        "id": row.id,
+        "valgt": on,
+        "matrikelnummer": row.matrikelnummer,
+        "ejerlavskode": row.ejerlavskode,
+    }
+
+
+# --- fields per season, chosen on a map from candidates ---
+
+
+@router.get("/bedrift/marker", response_class=HTMLResponse)
+def candidate_page(request: Request, db: DbDep, aar: int | None = None):
+    years = ejendom.available_years()
+    year = aar if aar in years else years[0]
+    farm = marker.default_farm(db)
+    return auth.page(
+        request,
+        "bedrift_marker.html",
+        {
+            "farm": farm,
+            "aar": year,
+            "years": years,
+            "layers": json.dumps(get_settings().map_layers()),
+            "view": json.dumps(ejendom.map_view(db)),
+        },
+    )
+
+
+@router.get("/api/kandidatmarker")
+def candidates(db: DbDep, aar: int):
+    if aar not in ejendom.available_years():
+        return JSONResponse({"detail": "Ukendt år."}, status_code=422)
+    try:
+        geo = ejendom.candidate_fields(db, aar)
+    except ejendom.PropertyError as e:
+        db.rollback()
+        return JSONResponse({"detail": str(e)}, status_code=422)
+    db.commit()  # the cache of reported fields
+    return geo
+
+
+@router.post("/api/kandidatmarker/{reported_id}/tilfoej")
+def candidate_add(request: Request, db: DbDep, reported_id: int):
+    try:
+        s = ejendom.add_reported(db, reported_id)
+    except ejendom.PropertyError as e:
+        db.rollback()
+        return JSONResponse({"detail": str(e)}, status_code=422)
+    row = s.rows[0]
+    auth.audit(
+        db,
+        request,
+        "faellesskema_importeret",
+        request.state.user.id,
+        {"aar": [row.aar], "marker": row.dele, "mark": row.marknr, "status": row.status},
+    )
+    db.commit()
+    return {
+        "mark": row.marknr,
+        "dele": row.dele,
+        "aar": row.aar,
+        "status": row.status,
+        "advarsler": s.advarsler,
+    }

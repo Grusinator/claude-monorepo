@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from markregister import auth, display, marker, omraader
+from markregister import auth, display, ejendom, marker, omraader
 from markregister.adapters import datafordeler, geofil
 from markregister.config import get_settings
 from markregister.db import get_session
@@ -226,6 +226,7 @@ def map_page(request: Request, db: DbDep, saeson: int | None = None):
             "years": sorted(set(years) | {year}, reverse=True),
             "layers": json.dumps(settings.map_layers()),
             "har_ortofoto": bool(settings.datafordeler_api_key),
+            "view": json.dumps(ejendom.map_view(db)),
             "colours": json.dumps({g: c for g, (_, c) in display.CROP_GROUPS.items()}),
             "groups": {
                 g: v

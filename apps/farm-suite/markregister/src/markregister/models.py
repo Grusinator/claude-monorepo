@@ -56,6 +56,10 @@ class Bedrift(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     navn: Mapped[str] = mapped_column(String(200))
     cvr: Mapped[str | None] = mapped_column(String(8))
+    # The farm's address (DAR), and its point: maps open here, and candidates are found around it.
+    adresse: Mapped[str | None] = mapped_column(String(300))
+    adresse_id: Mapped[str | None] = mapped_column(String(40))
+    punkt = mapped_column(Geometry("POINT", srid=SRID, spatial_index=False), nullable=True)
 
 
 class Mark(Base):

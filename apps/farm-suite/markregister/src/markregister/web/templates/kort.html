@@ -20,7 +20,7 @@
 <p class="hint">Luftfoto kommer, når der er sat en API-nøgle fra Datafordeleren i <code>.env</code>. Indtil da vises OpenStreetMap.</p>
 {% endif %}
 <p class="hint">Tegn en ny mark med polygon-knappen. Tryk på en mark for at dele den i dyrkningsområder eller rette dens grænse.</p>
-<div id="kort" class="map" data-saeson="{{ saeson }}" data-layers="{{ layers }}" data-colours="{{ colours }}"></div>
+<div id="kort" class="map" data-saeson="{{ saeson }}" data-layers="{{ layers }}" data-colours="{{ colours }}" data-view="{{ view }}"></div>
 <ul class="legend">{% for g, (label, colour) in groups.items() %}<li><span class="swatch" data-colour="{{ colour }}"></span>{{ label }}</li>{% endfor %}</ul>
 <div id="besked" class="mapmsg" role="status" hidden></div>
 

@@ -109,6 +109,17 @@ def fields_at_point(
     return _get(http or client(), year, bbox=bbox, count="20")
 
 
+def fields_in_bbox(
+    bounds: tuple[float, float, float, float], year: int, http: httpx.Client | None = None
+) -> list[ReportedField]:
+    """Every reported field touching a box (EPSG:25832), whoever reported it."""
+    minx, miny, maxx, maxy = bounds
+    if (maxx - minx) * (maxy - miny) > 25_000_000:  # 5 x 5 km
+        raise ValueError("Området er for stort til at hente marker på én gang.")
+    bbox = f"{minx},{miny},{maxx},{maxy},urn:ogc:def:crs:EPSG::25832"
+    return _get(http or client(), year, bbox=bbox, count="2000")
+
+
 def latest_year(today: date | None = None) -> int:
     """The newest year with published fields: the current year from summer, else last year."""
     today = today or date.today()
