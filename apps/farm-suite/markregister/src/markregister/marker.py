@@ -340,3 +340,75 @@ def change_boundary(db: Session, mark_id: int, aar: int, geom) -> tuple[float, l
     except delarealer.PartitionError as e:
         raise FieldError(str(e)) from e
     return old_ha, change.warnings
+
+
+# --- strips on the map (T1.9) ---
+
+
+def line_from_wgs84(geojson_geometry: dict):
+    from pyproj import Transformer
+    from shapely.geometry import LineString, shape
+    from shapely.ops import transform
+
+    try:
+        geom = shape(geojson_geometry)
+    except Exception as e:
+        raise FieldError("Linjen kan ikke læses.") from e
+    if not isinstance(geom, LineString):
+        raise FieldError("Delelinjen skal være en linje.")
+    return transform(Transformer.from_crs(4326, 25832, always_xy=True).transform, geom)
+
+
+def to_wgs84_geojson(geom) -> dict:
+    from pyproj import Transformer
+    from shapely.geometry import mapping
+    from shapely.ops import transform
+
+    return mapping(transform(Transformer.from_crs(25832, 4326, always_xy=True).transform, geom))
+
+
+def version_of(db: Session, mark_id: int, aar: int) -> tuple[Mark, MarkVersion]:
+    mark = db.get(Mark, mark_id)
+    version = db.scalar(
+        select(MarkVersion).where(MarkVersion.mark_id == mark_id, MarkVersion.aar == aar)
+    )
+    if mark is None or version is None:
+        raise FieldError(f"Marken findes ikke i {aar}.")
+    return mark, version
+
+
+def parts_geojson(db: Session, aar: int) -> dict:
+    rows = db.execute(
+        select(
+            Delareal.id,
+            Delareal.navn,
+            Delareal.areal_ha,
+            Mark.id,
+            Mark.marknr,
+            func.ST_AsGeoJSON(func.ST_Transform(Delareal.geometri, 4326), 7),
+            func.count().over(partition_by=Delareal.mark_version_id),
+        )
+        .join(MarkVersion, Delareal.mark_version_id == MarkVersion.id)
+        .join(Mark, MarkVersion.mark_id == Mark.id)
+        .where(MarkVersion.aar == aar, Mark.aktiv.is_(True))
+    ).all()
+    import json
+
+    return {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "id": r[0],
+                "geometry": json.loads(r[5]),
+                "properties": {
+                    "navn": r[1],
+                    "areal_ha": float(r[2]),
+                    "mark_id": r[3],
+                    "marknr": r[4],
+                    "antal_i_mark": r[6],
+                },
+            }
+            for r in rows
+        ],
+    }

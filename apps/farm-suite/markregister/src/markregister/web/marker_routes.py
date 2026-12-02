@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from markregister import auth, marker
+from markregister import auth, delarealer, marker
 from markregister.adapters import geofil
 from markregister.config import get_settings
 from markregister.db import get_session
@@ -276,3 +276,75 @@ def change_boundary(mark_id: int, request: Request, db: DbDep, payload: Annotate
         "areal_ha_foer": old_ha,
         "advarsler": warnings,
     }
+
+
+# --- strips (T1.9) ---
+
+
+@router.get("/api/delarealer")
+def parts(db: DbDep, aar: int) -> JSONResponse:
+    return JSONResponse(marker.parts_geojson(db, aar), media_type="application/geo+json")
+
+
+def _year(payload: dict) -> int:
+    try:
+        return int(payload.get("aar"))
+    except (TypeError, ValueError) as e:
+        raise HTTPException(status_code=422, detail="Angiv år.") from e
+
+
+def _parts_response(named) -> list[dict]:
+    return [
+        {"navn": n, "areal_ha": round(g.area / 10_000, 2), "geometry": marker.to_wgs84_geojson(g)}
+        for n, g in named
+    ]
+
+
+@router.post("/api/marker/{mark_id}/del")
+def split_field(mark_id: int, request: Request, db: DbDep, payload: Annotated[dict, Body()]):
+    """Preview (default) or save (`gem: true`) a split along drawn lines."""
+    aar = _year(payload)
+    try:
+        mark, version = marker.version_of(db, mark_id, aar)
+        lines = [marker.line_from_wgs84(g) for g in payload.get("linjer") or []]
+        named = delarealer.preview_split(db, version, mark.marknr, lines)
+        if payload.get("gem"):
+            delarealer.replace_parts(db, version, named)
+            auth.audit(
+                db,
+                request,
+                "mark_delt",
+                request.state.user.id,
+                {"mark_id": mark_id, "aar": aar, "striber": [n for n, _ in named]},
+            )
+            db.commit()
+    except marker.FieldError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    except delarealer.PartitionError as e:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    return {"gemt": bool(payload.get("gem")), "delarealer": _parts_response(named)}
+
+
+@router.post("/api/marker/{mark_id}/flet")
+def merge_parts(mark_id: int, request: Request, db: DbDep, payload: Annotated[dict, Body()]):
+    aar = _year(payload)
+    try:
+        mark, version = marker.version_of(db, mark_id, aar)
+        ids = [int(i) for i in payload.get("delarealer") or []]
+        created = delarealer.merge_parts(db, version, mark.marknr, ids)
+        result = [(p.navn, delarealer.to_shape(p.geometri)) for p in created]
+        auth.audit(
+            db,
+            request,
+            "striber_flettet",
+            request.state.user.id,
+            {"mark_id": mark_id, "aar": aar, "striber": [n for n, _ in result]},
+        )
+        db.commit()
+    except delarealer.PartitionError as e:  # before ValueError: it is one
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    except (marker.FieldError, ValueError) as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    return {"gemt": True, "delarealer": _parts_response(result)}

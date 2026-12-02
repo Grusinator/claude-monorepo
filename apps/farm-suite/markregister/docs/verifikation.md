@@ -195,3 +195,30 @@ startet med uvicorn på port 8011. Det kræver meget mindre hukommelse end en ek
 
 **Ikke testet:** luftfoto fra Dataforsyningen (venter på token) og at tegne en ny polygon med musen i browseren. Selve
 gemningen er testet via API'et.
+
+## T1.9 Del en mark med en tegnet linje, og flet striber – færdig 2026-12-02
+
+`tests/test_striber.py` (16 tests). Hele suiten: **152 passed**. Browsertest i Edge mod en demodatabase:
+`scripts/screenshot_striber.py` tegner en linje over en mark på 14,40 ha, ser forhåndsvisningen
+(`3a: 5,03 ha`, `3b: 9,37 ha`), gemmer (`Mark 3 er delt: 3a 5,03 ha, 3b 9,37 ha.`) og fletter tilbage (`Mark 3: 3 14,40 ha.`).
+
+| Acceptkriterium | Tests | Resultat |
+|---|---|---|
+| En linje deler i to, flere linjer giver flere striber, summen er markens areal | `test_a_line_from_edge_to_edge_splits_in_two`, `test_several_lines_give_several_strips`, `test_a_bent_line_follows_the_real_boundary`, `test_splitting_again_divides_the_existing_strips` | 4 + 6 ha. 2 + 3 + 2 + 3 ha. |
+| Linje der ikke krydser helt, eller en splint < 50 m², afvises | `test_a_line_that_stops_inside_the_field_is_refused`, `test_a_line_outside_the_field_is_refused`, `test_a_sliver_from_a_slip_is_refused`, `test_a_bad_line_gives_a_clear_message` | grøn |
+| Linje snappet præcist til kanten virker | `test_a_line_snapped_exactly_to_the_edges_still_cuts` | Endeforlængelse på 2 m |
+| Navne 3a, 3b … på tværs af linjen | `test_strips_are_named_in_order_across_the_line`, `test_an_unsplit_field_keeps_its_number_as_name` | grøn |
+| Forhåndsvisning gemmer intet | `test_preview_shows_strips_and_saves_nothing` | grøn |
+| Gem, auditlog, striber i API | `test_saving_a_split_stores_the_strips_and_audits` | grøn |
+| Flet naboer, afvis ikke-naboer, flet alt → hel mark | `test_merging_neighbours_and_refusing_non_neighbours`, `test_merging_all_strips_gives_back_the_whole_field` | grøn |
+| Striber med afgrøde beskyttes | `test_strips_with_a_crop_cannot_be_split_or_merged` | 409 "næste år" |
+| Kortet viser striberne med navn | Browsertest: venter på `data-striber='2'` og tager screenshot | grøn |
+
+Fundet undervejs: `PartitionError` er en `ValueError`, så fletning gav 422 i stedet for 409. Rækkefølgen af `except` er rettet.
+
+| Forhåndsvisning | Delt | Flet |
+|---|---|---|
+| ![](screenshots/t1.9-del-forhaandsvisning-mobil.png) | ![](screenshots/t1.9-delt-mobil.png) | ![](screenshots/t1.9-flet-mobil.png) |
+
+**Ikke testet:** snap med fingeren på en rigtig telefon. Snap er slået til med Geoman (25 px). Browsertesten tegner fra lige
+uden for kanten og afhænger derfor ikke af snap.

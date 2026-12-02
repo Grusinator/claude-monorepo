@@ -1,5 +1,6 @@
-// Map page (T1.4): show the year's fields, draw new ones, edit boundaries.
-// Talks to /api/marker with JSON and the session's CSRF token.
+// Map page (T1.4, T1.9): show the year's fields and strips, draw new fields, edit boundaries,
+// split a field with drawn lines (snapping to edges) and merge strips.
+// Talks to the JSON API with the session's CSRF token. No inline scripts (CSP).
 (() => {
   "use strict";
   const el = document.getElementById("kort");
@@ -9,7 +10,9 @@
   const layers = JSON.parse(el.dataset.layers);
   const csrf = document.querySelector('meta[name="csrf-token"]').content;
   const fmt = (n) => Number(n).toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const $ = (id) => document.getElementById(id);
 
+  // --- base map ---
   const map = L.map(el).setView([56.0, 10.5], 7);
   const bases = {};
   layers.forEach((l, i) => {
@@ -28,29 +31,52 @@
     drawPolyline: false, drawRectangle: false, drawCircle: false, drawText: false,
     editMode: false, dragMode: false, cutPolygon: false, removalMode: false, rotateMode: false,
   });
+  map.pm.setGlobalOptions({ snappable: true, snapDistance: 25 });
 
-  const style = { color: "#f2c94c", weight: 2, fillColor: "#f2c94c", fillOpacity: 0.15 };
+  // --- layers: fields (clickable) and strips (shown for split fields) ---
+  const fieldStyle = { color: "#f2c94c", weight: 2, fillColor: "#f2c94c", fillOpacity: 0.12 };
+  const stripStyle = { color: "#ffffff", weight: 2, dashArray: "6 4", fill: false, interactive: false };
+  let splitCounts = {};
+
   const fields = L.geoJSON(null, {
-    style: () => style,
+    style: () => fieldStyle,
     onEachFeature: (f, layer) => {
-      layer.bindTooltip(String(f.properties.marknr), { permanent: true, direction: "center", className: "marklabel" });
+      if (!(splitCounts[f.id] > 1)) {
+        layer.bindTooltip(String(f.properties.marknr), { permanent: true, direction: "center", className: "marklabel" });
+      }
       layer.on("click", () => openField(f, layer));
     },
   }).addTo(map);
 
-  const msgBox = document.getElementById("besked");
+  const strips = L.geoJSON(null, {
+    style: () => stripStyle,
+    filter: (f) => f.properties.antal_i_mark > 1,
+    onEachFeature: (f, layer) => {
+      layer.bindTooltip(f.properties.navn, { permanent: true, direction: "center", className: "marklabel strip" });
+    },
+  }).addTo(map);
+
+  const msgBox = $("besked");
   function message(text, kind) {
     msgBox.textContent = text;
     msgBox.className = "mapmsg" + (kind ? " " + kind : "");
-    msgBox.hidden = false;
+    msgBox.hidden = !text;
   }
 
   async function load(fit) {
-    const r = await fetch(`/api/marker?aar=${aar}`, { headers: { accept: "application/geo+json" } });
-    const fc = await r.json();
+    const [fr, sr] = await Promise.all([
+      fetch(`/api/marker?aar=${aar}`), fetch(`/api/delarealer?aar=${aar}`),
+    ]);
+    const fc = await fr.json();
+    const sc = await sr.json();
+    splitCounts = {};
+    sc.features.forEach((s) => { splitCounts[s.properties.mark_id] = s.properties.antal_i_mark; });
     fields.clearLayers();
     fields.addData(fc);
+    strips.clearLayers();
+    strips.addData(sc);
     el.dataset.antal = String(fc.features.length);
+    el.dataset.striber = String(sc.features.filter((s) => s.properties.antal_i_mark > 1).length);
     if (fit && fc.features.length) map.fitBounds(fields.getBounds(), { padding: [24, 24] });
   }
 
@@ -63,22 +89,61 @@
     return { status: r.status, data: await r.json().catch(() => ({})) };
   }
 
+  let mode = null; // null | "ny" | "ret" | "del" | "flet"
+  const busy = () => mode !== null;
+
+  // --- popup on a field ---
+  function button(text, onClick, cls = "secondary small") {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = cls;
+    b.textContent = text;
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  function openField(f, layer) {
+    if (busy()) return;
+    const box = document.createElement("div");
+    box.className = "popup";
+    const title = document.createElement("strong");
+    title.textContent = `Mark ${f.properties.marknr}` + (f.properties.navn ? ` · ${f.properties.navn}` : "");
+    const area = document.createElement("div");
+    const n = splitCounts[f.id] || 1;
+    area.textContent = `${fmt(f.properties.areal_ha)} ha` + (n > 1 ? ` · ${n} striber` : "");
+    const actions = document.createElement("div");
+    actions.className = "popup-actions";
+    actions.append(
+      button("Del mark", () => startSplit(f)),
+      button("Ret grænse", () => startEdit(f, layer)),
+    );
+    if (n > 1) actions.append(button("Flet striber", () => startMerge(f)));
+    box.append(title, area, actions);
+    layer.bindPopup(box).openPopup();
+  }
+
   // --- draw a new field ---
-  const newForm = document.getElementById("ny-mark");
+  const newForm = $("ny-mark");
   let drawn = null;
   map.on("pm:create", (e) => {
+    if (e.shape === "Line" && mode === "del") return onSplitLine(e.layer);
+    if (e.shape !== "Polygon") return;
     if (drawn) map.removeLayer(drawn);
     drawn = e.layer;
+    mode = "ny";
     newForm.hidden = false;
     newForm.elements.marknr.focus();
   });
   newForm.addEventListener("submit", (ev) => { ev.preventDefault(); saveNew(false); });
-  newForm.querySelector('[data-action="fortryd-ny"]').addEventListener("click", () => {
+  newForm.querySelector('[data-action="fortryd-ny"]').addEventListener("click", cancelNew);
+
+  function cancelNew() {
     if (drawn) map.removeLayer(drawn);
     drawn = null;
     newForm.reset();
     newForm.hidden = true;
-  });
+    mode = null;
+  }
 
   async function saveNew(confirmOverlap) {
     const body = {
@@ -92,36 +157,19 @@
       return;
     }
     if (r.status !== 201) { message(r.data.detail || "Marken kunne ikke gemmes.", "error"); return; }
-    map.removeLayer(drawn);
-    drawn = null;
-    newForm.reset();
-    newForm.hidden = true;
-    message(`Mark ${body.marknr} er gemt: ${fmt(r.data.areal_ha)} ha.`);
+    const nr = body.marknr;
+    cancelNew();
+    message(`Mark ${nr} er gemt: ${fmt(r.data.areal_ha)} ha.`);
     load(false);
   }
 
   // --- edit a boundary ---
-  const editPanel = document.getElementById("ret-panel");
+  const editPanel = $("ret-panel");
   let editing = null;
-
-  function openField(f, layer) {
-    if (editing || drawn) return;
-    const box = document.createElement("div");
-    const title = document.createElement("strong");
-    title.textContent = `Mark ${f.properties.marknr}` + (f.properties.navn ? ` · ${f.properties.navn}` : "");
-    const area = document.createElement("div");
-    area.textContent = `${fmt(f.properties.areal_ha)} ha`;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "secondary small";
-    btn.textContent = "Ret grænse";
-    btn.addEventListener("click", () => startEdit(f, layer));
-    box.append(title, area, btn);
-    layer.bindPopup(box).openPopup();
-  }
 
   function startEdit(f, layer) {
     map.closePopup();
+    mode = "ret";
     editing = { f, layer };
     layer.pm.enable({ allowSelfIntersection: false });
     editPanel.querySelector('[data-field="marknr"]').textContent = f.properties.marknr;
@@ -132,6 +180,7 @@
     if (editing) editing.layer.pm.disable();
     editing = null;
     editPanel.hidden = true;
+    mode = null;
   }
 
   editPanel.querySelector('[data-action="fortryd-ret"]').addEventListener("click", () => { stopEdit(); load(false); });
@@ -143,6 +192,131 @@
     const warnings = (r.data.advarsler || []).join(" ");
     message(`Mark ${f.properties.marknr}: ${fmt(r.data.areal_ha_foer)} ha → ${fmt(r.data.areal_ha)} ha. ${warnings}`.trim(),
             warnings ? "warn" : "");
+    load(false);
+  });
+
+  // --- split with drawn lines ---
+  const splitPanel = $("del-panel");
+  const splitList = splitPanel.querySelector('[data-field="striber"]');
+  const splitSave = splitPanel.querySelector('[data-action="gem-deling"]');
+  const previewColors = ["#2f80ed", "#eb5757", "#27ae60", "#9b51e0", "#f2994a", "#56ccf2"];
+  const preview = L.geoJSON(null, {
+    interactive: false,
+    style: (f) => ({ color: "#ffffff", weight: 2, fillColor: previewColors[f.properties.i % previewColors.length], fillOpacity: 0.45 }),
+    onEachFeature: (f, layer) => layer.bindTooltip(`${f.properties.navn}\n${fmt(f.properties.areal_ha)} ha`, {
+      permanent: true, direction: "center", className: "marklabel strip" }),
+  }).addTo(map);
+  let splitting = null;
+
+  function startSplit(f) {
+    map.closePopup();
+    mode = "del";
+    splitting = { f, lines: [] };
+    splitPanel.querySelector('[data-field="marknr"]').textContent = f.properties.marknr;
+    splitList.replaceChildren();
+    splitSave.disabled = true;
+    splitPanel.hidden = false;
+    message("");
+    drawLine();
+  }
+
+  function drawLine() {
+    map.pm.enableDraw("Line", { snappable: true, snapDistance: 25, finishOn: "dblclick" });
+  }
+
+  async function onSplitLine(layer) {
+    splitting.lines.push(layer);
+    const r = await send("POST", `/api/marker/${splitting.f.id}/del`, {
+      aar, linjer: splitting.lines.map((l) => l.toGeoJSON().geometry),
+    });
+    if (r.status !== 200) {
+      map.removeLayer(layer);
+      splitting.lines.pop();
+      message(r.data.detail || "Linjen kunne ikke bruges.", "error");
+      return;
+    }
+    message("");
+    preview.clearLayers();
+    r.data.delarealer.forEach((d, i) => preview.addData({
+      type: "Feature", geometry: d.geometry, properties: { navn: d.navn, areal_ha: d.areal_ha, i },
+    }));
+    splitList.replaceChildren(...r.data.delarealer.map((d) => {
+      const li = document.createElement("li");
+      li.textContent = `${d.navn}: ${fmt(d.areal_ha)} ha`;
+      return li;
+    }));
+    splitSave.disabled = false;
+  }
+
+  function stopSplit() {
+    map.pm.disableDraw();
+    if (splitting) splitting.lines.forEach((l) => map.removeLayer(l));
+    preview.clearLayers();
+    splitting = null;
+    splitPanel.hidden = true;
+    mode = null;
+  }
+
+  splitPanel.querySelector('[data-action="mere"]').addEventListener("click", drawLine);
+  splitPanel.querySelector('[data-action="fortryd-del"]').addEventListener("click", stopSplit);
+  splitSave.addEventListener("click", async () => {
+    const { f, lines } = splitting;
+    const r = await send("POST", `/api/marker/${f.id}/del`, {
+      aar, linjer: lines.map((l) => l.toGeoJSON().geometry), gem: true,
+    });
+    if (r.status !== 200) { message(r.data.detail || "Delingen kunne ikke gemmes.", "error"); return; }
+    stopSplit();
+    message(`Mark ${f.properties.marknr} er delt: ` + r.data.delarealer.map((d) => `${d.navn} ${fmt(d.areal_ha)} ha`).join(", ") + ".");
+    load(false);
+  });
+
+  // --- merge strips ---
+  const mergePanel = $("flet-panel");
+  const mergeSave = mergePanel.querySelector('[data-action="gem-flet"]');
+  const choosable = L.geoJSON(null, {
+    style: () => ({ color: "#ffffff", weight: 2, fillColor: "#2f80ed", fillOpacity: 0.1 }),
+    onEachFeature: (f, layer) => {
+      layer.bindTooltip(f.properties.navn, { permanent: true, direction: "center", className: "marklabel strip" });
+      layer.on("click", () => {
+        const on = merging.chosen.has(f.id);
+        on ? merging.chosen.delete(f.id) : merging.chosen.add(f.id);
+        layer.setStyle({ fillOpacity: on ? 0.1 : 0.55 });
+        mergeSave.disabled = merging.chosen.size < 2;
+        mergePanel.querySelector('[data-field="valgt"]').textContent = String(merging.chosen.size);
+      });
+    },
+  });
+  let merging = null;
+
+  async function startMerge(f) {
+    map.closePopup();
+    mode = "flet";
+    merging = { f, chosen: new Set() };
+    const sc = await (await fetch(`/api/delarealer?aar=${aar}`)).json();
+    choosable.clearLayers();
+    choosable.addData({ type: "FeatureCollection", features: sc.features.filter((s) => s.properties.mark_id === f.id) });
+    choosable.addTo(map);
+    mergePanel.querySelector('[data-field="marknr"]').textContent = f.properties.marknr;
+    mergePanel.querySelector('[data-field="valgt"]').textContent = "0";
+    mergeSave.disabled = true;
+    mergePanel.hidden = false;
+  }
+
+  function stopMerge() {
+    choosable.clearLayers();
+    map.removeLayer(choosable);
+    merging = null;
+    mergePanel.hidden = true;
+    mode = null;
+  }
+
+  mergePanel.querySelector('[data-action="fortryd-flet"]').addEventListener("click", stopMerge);
+  mergeSave.addEventListener("click", async () => {
+    const { f, chosen } = merging;
+    const r = await send("POST", `/api/marker/${f.id}/flet`, { aar, delarealer: [...chosen] });
+    if (r.status !== 200) { message(r.data.detail || "Striberne kunne ikke flettes.", "error"); return; }
+    stopMerge();
+    message(`Mark ${f.properties.marknr}: ` + r.data.delarealer.map((d) => `${d.navn} ${fmt(d.areal_ha)} ha`).join(", ") + ".");
     load(false);
   });
 

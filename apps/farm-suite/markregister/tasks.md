@@ -214,23 +214,25 @@ bygger på: `new_version` (en ny markversion med ét delareal over hele marken, 
 - [x] Når markens ydre grænse rettes, og den har ét delareal, følger delarealet med. Har den flere, beskæres de til den nye grænse med en advarsel. Nyt areal lægges til det delareal, det grænser mest op til, og et delareal uden for grænsen fjernes, også med en advarsel.
 - [x] Delarealer med en afgrøde registreret bliver hverken erstattet af en ny opdeling eller fjernet af en ny grænse.
 
-### T1.8 Opdel en mark i parallelle striber (M)
-**Løsning:** Brugeren vælger en retning (tegner en linje på kortet eller vælger en af markens kanter, senere en AB-linje fra AgOpenGPS)
-og angiver striberne som en liste af bredder i meter, fx `12, 12, 24, rest`. Geometrien beregnes i backend (Shapely, i EPSG:25832).
-Forhåndsvisning på kortet før der gemmes.
+### T1.9 Del en mark med en tegnet linje, og flet striber (M) – færdig 2026-12-02 (prioriteret frem for T1.8)
+Striberne er sjældent præcist lige brede. Det er nemmere at tegne skellet, hvor det faktisk er, og senere se det ud fra såsporet.
+**Løsning:** På kortet: vælg en mark → "Del mark" → tegn én eller flere linjer, der snapper til markens kanter og hjørner
+(Geoman-snap). Serveren deler i EPSG:25832. Linjens ender forlænges 2 m, så en linje, der er snappet til kanten, krydser sikkert.
+Du ser en forhåndsvisning med navn og areal for hver stribe, før der gemmes. "Flet" samler to nabostriber. Senere snapper linjen også
+til importerede GPS-spor (T9.5).
 **AC:**
-- [ ] En rektangulær mark på 100 × 300 m, opdelt langs den lange side med bredderne `20, 30, rest`, giver 3 delarealer på 0,60, 0,90 og 1,50 ha.
-- [ ] Striberne overlapper ikke, og deres union er lig marken (test med `symmetric_difference` < 1 m²).
-- [ ] Stribernes kanter er parallelle med den valgte retning (vinkelafvigelse < 0,1°).
-- [ ] En skæv (ikke-rektangulær) mark kan også opdeles. Striber, der falder uden for marken, fjernes, og den sidste stribe får resten.
-- [ ] Bredder, der summer til mere end markens bredde uden `rest`, giver en fejl, der siger hvor meget der mangler.
-- [ ] Forhåndsvisningen gemmer intet (test: antallet af delarealer er uændret, før der trykkes "Gem").
+- [x] En linje tegnet tværs over marken deler den i to. Flere linjer giver flere striber. Summen af striberne er markens areal (T1.7).
+- [x] En linje, der ikke krydser marken helt, afvises med en forklaring. Det samme gælder en deling, der giver et stykke under 50 m² (typisk en tegnefejl).
+- [x] En linje, der slutter præcist på kanten (snappet), virker (endeforlængelse).
+- [x] Striberne navngives `3a`, `3b` … i rækkefølge på tværs af den første linje.
+- [x] Forhåndsvisningen gemmer intet.
+- [x] To nabostriber kan flettes til én. Striber, der ikke grænser op til hinanden, kan ikke flettes.
+- [x] En mark, hvis striber har registreret afgrøde (senere også aktiviteter eller høst), kan ikke deles eller flettes. Brugeren får besked om at ændre opdelingen for næste år i stedet.
+- [x] Kortet viser striberne med navn, når en mark er delt.
 
-### T1.9 Opdel med en tegnet linje og flet delarealer (S)
-**AC:**
-- [ ] En linje tegnet tværs over et delareal deler det i to. En linje, der ikke krydser delarealet helt, afvises.
-- [ ] To nabodelarealer kan flettes til ét. Ikke-nabodelarealer kan ikke flettes.
-- [ ] Et delareal, der har registrerede aktiviteter eller høst, kan ikke deles eller flettes. Brugeren får besked om at oprette en ny opdeling for næste år i stedet.
+### T1.8 Del i parallelle striber ud fra bredder (M) – *udskudt (PO 2026-12-02)*
+Hjælpeværktøj, hvis der bliver behov: en retning og en liste af bredder i meter (fx `12, 12, 24, rest`) giver parallelle linjer, som så
+bruges som i T1.9. Acceptkriterierne fra første udkast gælder, hvis den tages op igen.
 
 ### T1.10 Navngiv og vis striber (S)
 **AC:**
@@ -426,6 +428,11 @@ til at opdatere markens geometri.
 - [ ] I kortvisningen (T1.4) kan sporene for en valgt aktivitet eller dato slås til som et lag.
 - [ ] Et spor på op til 50.000 trekanter vises på under 2 s (det forenkles i backend med `ST_Simplify` til visning, mens originalen bevares).
 
+### T9.5 Del en mark langs et kørespor (S)
+**AC:**
+- [ ] I "Del mark" (T1.9) snapper delelinjen også til kanten af importerede kørespor, fx såsporets yderste kant mellem to afgrøder.
+- [ ] Et kørespor kan vælges som skellinje direkte (sporets kant mod naboafgrøden), uden at tegne.
+
 ---
 
 ## E10 – Observationer og jordprøver
@@ -463,7 +470,7 @@ Byg én feature ad gangen. Hver feature er færdig, når dens AC er dækket af a
 i `docs/screenshots/` (se CLAUDE.md for appen).
 
 1. **M1 Fundament:** T0.1 → T0.2 → T0.3 → T0.4 → T0.8 → T0.5
-2. **M2 Marker og striber:** T1.1 → T1.2 → T1.7 → T1.6 → T1.4 → T1.8 → T1.10 → T2.1 → T1.9 → T1.5 → T1.11 → T2.2
+2. **M2 Marker og striber:** T1.1 → T1.2 → T1.7 → T1.6 → T1.4 → T1.9 → T1.10 → T2.1 → T1.5 → T1.11 → T2.2 (T1.8 udskudt)
 3. **M3 Daglig log:** T3.1 → T4.1 → T4.6 → T4.2 → T4.3 → T4.4 → T5.1 → T5.2 → T10.1 → T8.1
 4. **M4 Kørespor og data:** T9.1 → T9.2 → T9.3 → T9.4 → T10.2 → T6.2 → T6.3 → T8.2 → T3.2
 5. **Når appen skal ud af wifi:** T0.6 → T4.5 → T0.7
@@ -477,5 +484,5 @@ i `docs/screenshots/` (se CLAUDE.md for appen).
 - Bedriften er **konventionel, men sprøjter ikke**. Økologi kan komme senere.
 - Målet er på sigt at **erstatte Mark Online**. Byg derfor kernen uafhængigt af integrationer (ports & adapters, se README).
 - For nu er appen primært en **log**. Senere bliver den et **analyseværktøj**.
-- Marken skal **let kunne deles op i striber** med forskellige afgrøder (E1b).
+- Marken skal **let kunne deles op i striber** med forskellige afgrøder (E1b): med en tegnet linje med snap (T1.9), ikke bredder (T1.8 udskudt). GPS-spor fra såningen skal senere vise, hvor skellet går (T9.5).
 - Auth skal være stærk fra start → kodeord + obligatorisk 2FA, sessioner der kan tilbagekaldes, CSRF og rate limiting (T0.4). Passkeys senere (T0.7).

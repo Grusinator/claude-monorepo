@@ -87,3 +87,7 @@ a.button.secondary { background: #fff; color: var(--green); border: 1px solid va
 button.small { min-height: 36px; padding: 0.3rem 0.7rem; margin-top: 0.5rem; }
 .yearpick { display: flex; gap: 0.75rem; align-items: end; flex-wrap: wrap; }
 .leaflet-pm-toolbar .leaflet-buttons-control-button { width: 40px; height: 40px; }
+.marklabel.strip { background: rgba(47, 93, 52, 0.85); color: #fff; white-space: pre; text-align: center; }
+.popup-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.popup-actions button.small { margin-top: 0; }
+.striber { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-weight: 600; }

@@ -191,3 +191,125 @@ def set_boundary(db: Session, version: MarkVersion, new_boundary: BaseGeometry) 
     db.flush()
     check_partition(new_boundary, [shapes[p.id] for p in remaining])
     return change
+
+
+# --- splitting with drawn lines and merging (T1.9) ---
+
+EXTEND_M = 2.0  # a line snapped exactly to the edge must still cross it
+MIN_PIECE_M2 = 50.0  # smaller pieces are almost always a drawing slip
+
+
+def _extend(line):
+    """Lengthen both ends of a line by EXTEND_M along its first and last segment."""
+    from shapely.geometry import LineString
+
+    coords = list(line.coords)
+    if len(coords) < 2:
+        return line
+
+    def push(a, b):  # move b away from a by EXTEND_M
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        length = (dx * dx + dy * dy) ** 0.5 or 1.0
+        return (b[0] + dx / length * EXTEND_M, b[1] + dy / length * EXTEND_M)
+
+    coords[0] = push(coords[1], coords[0])
+    coords[-1] = push(coords[-2], coords[-1])
+    return LineString(coords)
+
+
+def split_geometries(geoms: list[BaseGeometry], lines: list) -> list[BaseGeometry]:
+    """Cut polygons with lines (EPSG:25832). Each line must cut at least one polygon in two."""
+    from shapely.geometry import LineString
+    from shapely.ops import split
+
+    pieces = [p for g in geoms for p in as_multipolygon(g).geoms]
+    if not lines:
+        raise PartitionError("Tegn mindst én delelinje.")
+    for n, raw in enumerate(lines, start=1):
+        if not isinstance(raw, LineString) or raw.length < 1:
+            raise PartitionError(f"Delelinje {n} er ikke en linje.")
+        line = _extend(raw)
+        result, cut = [], False
+        for poly in pieces:
+            parts = [g for g in split(poly, line).geoms if g.area > 0.01]
+            cut = cut or len(parts) > 1
+            result.extend(parts)
+        if not cut:
+            raise PartitionError(
+                f"Delelinje {n} krydser ikke marken helt. Tegn den fra kant til kant."
+            )
+        pieces = result
+    small = [p for p in pieces if p.area < MIN_PIECE_M2]
+    if small:
+        raise PartitionError(
+            f"Delingen giver et stykke på kun {small[0].area:.0f} m². Tegn linjen igen."
+        )
+    return pieces
+
+
+def name_pieces(
+    marknr: str, pieces: list[BaseGeometry], direction_line
+) -> list[tuple[str, BaseGeometry]]:
+    """Name strips 3a, 3b, ... in order across the (first) dividing line."""
+    import string
+
+    if len(pieces) == 1:
+        return [(marknr, pieces[0])]
+    (x1, y1), (x2, y2) = direction_line.coords[0], direction_line.coords[-1]
+    nx, ny = -(y2 - y1), x2 - x1  # normal to the line
+    if nx < 0 or (nx == 0 and ny < 0):  # a stable order: west->east, then south->north
+        nx, ny = -nx, -ny
+    ordered = sorted(pieces, key=lambda p: p.centroid.x * nx + p.centroid.y * ny)
+    letters = list(string.ascii_lowercase)
+    names = letters + [a + b for a in letters for b in letters]
+    return [(f"{marknr}{names[i]}", p) for i, p in enumerate(ordered)]
+
+
+def preview_split(
+    db: Session, version: MarkVersion, marknr: str, lines: list
+) -> list[tuple[str, BaseGeometry]]:
+    """The strips a split would give, without saving anything."""
+    current = [to_shape(p.geometri) for p in parts_of(db, version)]
+    pieces = split_geometries(current, lines)
+    named = name_pieces(marknr, pieces, lines[0])
+    check_partition(to_shape(version.geometri), [g for _, g in named])
+    return named
+
+
+def split_field(db: Session, version: MarkVersion, marknr: str, lines: list) -> list[Delareal]:
+    return replace_parts(db, version, preview_split(db, version, marknr, lines))
+
+
+def merge_parts(
+    db: Session, version: MarkVersion, marknr: str, part_ids: list[int]
+) -> list[Delareal]:
+    """Merge two or more neighbouring strips into one, and rename all strips in order."""
+    parts = parts_of(db, version)
+    chosen = [p for p in parts if p.id in set(part_ids)]
+    if len(chosen) < 2 or len(chosen) != len(set(part_ids)):
+        raise PartitionError("Vælg mindst to striber i samme mark.")
+    shapes = {p.id: to_shape(p.geometri) for p in parts}
+    merged = unary_union([shapes[p.id] for p in chosen])
+    if not isinstance(merged, Polygon):
+        merged_mp = as_multipolygon(merged)
+        if len(merged_mp.geoms) > 1:
+            raise PartitionError("Striberne grænser ikke op til hinanden og kan ikke flettes.")
+        merged = merged_mp.geoms[0]
+    rest = [shapes[p.id] for p in parts if p not in chosen]
+    pieces = [merged, *rest]
+    if len(pieces) == 1:
+        named = [(marknr, merged)]
+    else:
+        # keep the across-the-field order: sort along the line between the two outermost centroids
+        from shapely.geometry import LineString
+
+        cs = sorted(pieces, key=lambda g: (g.centroid.x, g.centroid.y))
+        axis = LineString([cs[0].centroid, cs[-1].centroid])
+        perpendicular = LineString(
+            [
+                (0, 0),
+                (-(axis.coords[1][1] - axis.coords[0][1]), axis.coords[1][0] - axis.coords[0][0]),
+            ]
+        )
+        named = name_pieces(marknr, pieces, perpendicular)
+    return replace_parts(db, version, named)
