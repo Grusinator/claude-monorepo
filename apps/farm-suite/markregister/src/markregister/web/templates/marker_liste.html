@@ -16,6 +16,9 @@
   </label>
   <noscript><button type="submit" class="secondary">Vis</button></noscript>
 </form>
+{% if kopieret is not none %}
+<p class="mapmsg" role="status">{{ kopieret }} marker er oprettet i {{ aar }}{% if fandtes %}, {{ fandtes }} fandtes allerede og er ikke ændret{% endif %}.</p>
+{% endif %}
 {% if rows %}
 <table class="table">
   <thead><tr><th>Nr.</th><th>Navn</th><th class="num">Areal (ha)</th><th>Afgrøde</th></tr></thead>
@@ -48,9 +51,32 @@
   </tbody>
   <tfoot><tr><th colspan="2">{{ rows|length }} marker</th><th class="num">{{ ha(total) }}</th><th></th></tr></tfoot>
 </table>
+{% if not next_exists %}
+<form method="post" action="/marker/kopier-aar" class="panel copyyear">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <input type="hidden" name="fra" value="{{ aar }}">
+  <input type="hidden" name="til" value="{{ next_year }}">
+  <h2>Opret {{ next_year }} ud fra {{ aar }}</h2>
+  <p class="hint">Markerne får samme grænser i {{ next_year }}. Afgrøderne skal vælges for det nye år.</p>
+  <fieldset class="choice">
+    <label><input type="radio" name="striber" value="behold" checked> Behold opdelingen i striber</label>
+    <label><input type="radio" name="striber" value="hel"> Hver mark som én hel mark</label>
+  </fieldset>
+  <button type="submit" class="primary">Opret {{ next_year }}</button>
+</form>
+{% endif %}
 {% else %}
 <section class="panel">
   <p>Der er ingen marker for {{ aar }} endnu.</p>
+  {% if previous %}
+  <form method="post" action="/marker/kopier-aar" class="form inline">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+    <input type="hidden" name="fra" value="{{ previous }}">
+    <input type="hidden" name="til" value="{{ aar }}">
+    <input type="hidden" name="striber" value="behold">
+    <button type="submit" class="primary">Kopiér markerne fra {{ previous }}</button>
+  </form>
+  {% endif %}
   <p class="hint">Tegn dem på <a href="/kort?aar={{ aar }}">kortet</a>, eller importér markkortet som fil (fx shapefil fra fællesskemaet).</p>
 </section>
 {% endif %}

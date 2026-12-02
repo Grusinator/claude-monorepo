@@ -184,12 +184,13 @@ rettes ved at trække i punkterne og gemmes via `PUT /api/marker/{id}/geometri` 
 - [x] Siden kan bruges på en skærm, der er 375 px bred: kortet fylder bredden, og der er ingen vandret scroll (tjekket i Edge).
 - [ ] *Manuelt, når der er en token:* luftfoto vises. Kør `markregister tjek-ortofoto` og ret evt. `MARKREGISTER_ORTOFOTO_URL`.
 
-### T1.5 Nyt år (S)
-**Løsning:** Funktionen "Opret 2028 ud fra 2027" kopierer MarkVersion for de aktive marker. Sædskiftet kopieres ikke.
+### T1.5 Nyt år (S) – færdig 2026-12-02
+**Løsning (som bygget):** Marklisten tilbyder "Opret 2028 ud fra 2027". Et tomt år tilbyder "Kopiér markerne fra <forrige år>".
+Aktive marker får samme grænse i det nye år. Afgrøder kopieres ikke, de planlægges for hvert år. Skrives i auditloggen.
 **AC:**
-- [ ] Når der findes 5 aktive og 1 inaktiv mark i 2027, opretter kørslen 5 MarkVersion for 2028 med samme geometri.
-- [ ] En gentagen kørsel ændrer intet (idempotent).
-- [ ] Ændringer i en geometri i 2028 påvirker ikke 2027.
+- [x] Når der findes 5 aktive og 1 inaktiv mark i 2027, opretter kørslen 5 MarkVersion for 2028 med samme geometri.
+- [x] En gentagen kørsel ændrer intet (idempotent). Siden fortæller, hvor mange der fandtes i forvejen.
+- [x] Ændringer i en geometri i 2028 påvirker ikke 2027.
 
 ### T1.6 Markliste (S) – færdig 2026-12-02
 **AC:**
@@ -242,10 +243,10 @@ Kort og markliste viser striberne. Kortet farver efter afgrødegruppe med en for
 - [x] Kortet viser delarealerne med afgrødens farve og navn. Marklisten viser en række pr. stribe, grupperet under marken.
 - [ ] Sædskiftematrixen viser en række pr. delareal (T2.2).
 
-### T1.11 Opdeling følger med til næste år (S)
+### T1.11 Opdeling følger med til næste år (S) – færdig 2026-12-02
 **AC:**
-- [ ] "Opret nyt år" (T1.5) kan vælge "behold opdeling" eller "hele marken som ét delareal". Standard er "behold opdeling".
-- [ ] Ændringer i opdelingen i det nye år påvirker ikke det gamle år.
+- [x] "Opret nyt år" (T1.5) kan vælge "behold opdeling" eller "hele marken som ét delareal". Standard er "behold opdeling". Striberne beholder navn og rækkefølge.
+- [x] Ændringer i opdelingen i det nye år påvirker ikke det gamle år.
 
 ---
 

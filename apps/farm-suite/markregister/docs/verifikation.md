@@ -249,3 +249,19 @@ Fundet undervejs via screenshots:
 | Markside | ![](screenshots/t2.1-markside-mobil.png) | ![](screenshots/t2.1-markside-desktop.png) |
 | Markliste med striber | ![](screenshots/t1.10-markliste-mobil.png) | ![](screenshots/t1.10-markliste-desktop.png) |
 | Kort farvet efter afgrøde | ![](screenshots/t2.1-kort-afgroeder-mobil.png) | ![](screenshots/t2.1-kort-afgroeder-desktop.png) |
+
+## T1.5 Nyt år og T1.11 Opdeling følger med – færdig 2026-12-02
+
+`tests/test_nyt_aar.py` (8 tests). Hele suiten: **176 passed**.
+
+| Acceptkriterium | Tests | Resultat |
+|---|---|---|
+| 5 aktive og 1 inaktiv mark → 5 versioner med samme geometri | `test_active_fields_get_a_version_next_year_with_the_same_boundary` | Geometrien er identisk (WKT) |
+| Idempotent | `test_running_it_again_changes_nothing` | 0 nye, 5 fandtes |
+| Ændringer i 2028 rører ikke 2027 | `test_changes_next_year_do_not_touch_this_year` | Ny deling og ny grænse i 2028, 2027 er uændret |
+| Behold opdeling (standard) eller hele marker, afgrøder kopieres ikke | `test_strips_come_along_by_default_but_crops_do_not`, `test_whole_fields_option_gives_one_strip_each` | 3a/3b i 2028 uden afgrøde |
+| Siden og auditloggen | `test_list_offers_next_year_and_copies_with_the_chosen_strip_option`, `test_empty_year_offers_to_copy_from_the_year_before`, `test_copying_into_the_same_year_is_refused` | grøn |
+
+| Formular (mobil) | Resultat (mobil) | Desktop |
+|---|---|---|
+| ![](screenshots/t1.5-opret-naeste-aar-mobil.png) | ![](screenshots/t1.5-naeste-aar-oprettet-mobil.png) | ![](screenshots/t1.5-opret-naeste-aar-desktop.png) |

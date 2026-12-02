@@ -449,3 +449,63 @@ def parts_geojson(db: Session, aar: int) -> dict:
             for r in rows
         ],
     }
+
+
+# --- next year from this year (T1.5, T1.11) ---
+
+
+@dataclass
+class YearCopy:
+    created: list[str] = field(default_factory=list)
+    already_there: list[str] = field(default_factory=list)
+
+
+def copy_year(db: Session, fra: int, til: int, keep_strips: bool = True) -> YearCopy:
+    """Give every active field of year `fra` a version in year `til` with the same boundary.
+
+    Strips are copied too (names, boundaries, order) unless keep_strips is False, then each field
+    gets one strip covering it. Crops are not copied: they are planned per year. Running it again
+    changes nothing for fields that already have a version in `til`. Old and new year share no
+    rows, so editing one never changes the other.
+    """
+    if til == fra:
+        raise FieldError("Vælg et andet år end det, der kopieres fra.")
+    result = YearCopy()
+    sources = db.execute(
+        select(Mark, MarkVersion)
+        .join(MarkVersion)
+        .where(MarkVersion.aar == fra, Mark.aktiv.is_(True))
+    ).all()
+    for mark, old in sources:
+        if db.scalar(
+            select(MarkVersion.id).where(MarkVersion.mark_id == mark.id, MarkVersion.aar == til)
+        ):
+            result.already_there.append(mark.marknr)
+            continue
+        new = MarkVersion(mark_id=mark.id, aar=til, geometri=old.geometri, markblok=old.markblok)
+        db.add(new)
+        db.flush()
+        old_parts = db.scalars(
+            select(Delareal).where(Delareal.mark_version_id == old.id).order_by(Delareal.sortering)
+        ).all()
+        if keep_strips and old_parts:
+            for p in old_parts:
+                db.add(
+                    Delareal(
+                        mark_version_id=new.id,
+                        navn=p.navn,
+                        geometri=p.geometri,
+                        sortering=p.sortering,
+                    )
+                )
+        else:
+            db.add(
+                Delareal(
+                    mark_version_id=new.id, navn=mark.marknr, geometri=old.geometri, sortering=0
+                )
+            )
+        db.flush()
+        result.created.append(mark.marknr)
+    result.created.sort(key=_natural_key)
+    result.already_there.sort(key=_natural_key)
+    return result

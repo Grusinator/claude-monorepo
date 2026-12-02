@@ -73,7 +73,9 @@ def main() -> None:
                 ("t2.1-kort-afgroeder", "/kort?aar=2027", False),
             ):
                 resp = page.goto(URL + path)
-                assert resp is not None and resp.status == 200, f"{path}: HTTP {resp and resp.status}"
+                assert resp is not None and resp.status == 200, (
+                    f"{path}: HTTP {resp and resp.status}"
+                )
                 if "kort" in path:
                     page.wait_for_selector("#kort[data-antal='2']")
                     page.wait_for_timeout(1200)

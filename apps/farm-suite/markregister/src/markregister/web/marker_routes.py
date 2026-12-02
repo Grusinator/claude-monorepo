@@ -19,21 +19,33 @@ DbDep = Annotated[Session, Depends(get_session)]
 
 
 @router.get("/marker", response_class=HTMLResponse)
-def field_list(request: Request, db: DbDep, aar: int | None = None):
+def field_list(
+    request: Request,
+    db: DbDep,
+    aar: int | None = None,
+    kopieret: int | None = None,
+    fandtes: int | None = None,
+):
     years = marker.years_with_fields(db)
-    year = aar or (
-        marker.default_year() if marker.default_year() in years or not years else years[0]
-    )
+    default = marker.default_year()
+    year = aar or (default if default in years or not years else years[0])
     rows = marker.fields_for_year(db, year)
     total = sum(r.areal_ha for r in rows)
+    # Offer to copy into the year after this one (or into this year from the year before).
+    previous = max((y for y in years if y < year), default=None)
     return auth.page(
         request,
         "marker_liste.html",
         {
             "aar": year,
-            "years": sorted(set(years) | {year}, reverse=True),
+            "years": sorted(set(years) | {year, year + 1}, reverse=True),
             "rows": rows,
             "total": total,
+            "next_year": year + 1,
+            "next_exists": (year + 1) in years,
+            "previous": previous,
+            "kopieret": kopieret,
+            "fandtes": fandtes,
         },
     )
 
@@ -487,3 +499,38 @@ def set_strip_crop(
     )
     db.commit()
     return RedirectResponse(f"/marker/{mark_id}?aar={version.aar}&gemt={part_id}", status_code=303)
+
+
+# --- next year (T1.5, T1.11) ---
+
+
+@router.post("/marker/kopier-aar", response_class=HTMLResponse)
+def copy_year(
+    request: Request,
+    db: DbDep,
+    fra: Annotated[int, Form()],
+    til: Annotated[int, Form()],
+    striber: Annotated[str, Form()] = "behold",
+):
+    try:
+        result = marker.copy_year(db, fra, til, keep_strips=striber != "hel")
+    except marker.FieldError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    auth.audit(
+        db,
+        request,
+        "aar_kopieret",
+        request.state.user.id,
+        {
+            "fra": fra,
+            "til": til,
+            "striber": striber,
+            "oprettet": result.created,
+            "fandtes": result.already_there,
+        },
+    )
+    db.commit()
+    return RedirectResponse(
+        f"/marker?aar={til}&kopieret={len(result.created)}&fandtes={len(result.already_there)}",
+        status_code=303,
+    )
