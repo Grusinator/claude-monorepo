@@ -36,5 +36,5 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
 
-# Bring the database schema up to date, then start the web server.
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn markregister.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=172.16.0.0/12 --no-server-header"]
+# Bring the schema up to date, load the bundled crop codes (idempotent), then start the server.
+CMD ["sh", "-c", "alembic upgrade head && markregister import-afgroeder && exec uvicorn markregister.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=172.16.0.0/12 --no-server-header"]

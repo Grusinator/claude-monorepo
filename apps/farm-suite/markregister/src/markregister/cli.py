@@ -8,11 +8,12 @@ import argparse
 import getpass
 import io
 import sys
+from pathlib import Path
 
 import qrcode
 from sqlalchemy.orm import Session
 
-from markregister import security, users
+from markregister import afgroeder, security, users
 from markregister.db import get_engine
 
 
@@ -59,6 +60,10 @@ def main(argv: list[str] | None = None) -> int:
     ):
         sub.add_parser(name, help=helptext).add_argument("--email", required=True)
     sub.add_parser("ny-noegle", help="Generér en MARKREGISTER_SECRET_KEY til .env")
+    imp = sub.add_parser(
+        "import-afgroeder", help="Importér afgrødekoder (standard: SGAV's liste, der følger med)"
+    )
+    imp.add_argument("--fil", type=Path, help="CSV med kode;navn;gruppe;... (se data/)")
 
     args = p.parse_args(argv)
 
@@ -86,10 +91,20 @@ def main(argv: list[str] | None = None) -> int:
                 db.commit()
                 print(f"Ny 2FA for {args.email}. Alle sessioner er logget ud.")
                 _print_two_factor(tf)
+            elif args.cmd == "import-afgroeder":
+                result = afgroeder.import_file(db, args.fil)
+                db.commit()
+                print(
+                    f"{result.rows} afgrødekoder importeret "
+                    f"({result.created} nye, {result.updated} opdateret)."
+                )
             elif args.cmd == "nyt-kodeord":
                 users.set_password(db, args.email, _ask_password())
                 db.commit()
                 print(f"Nyt kodeord for {args.email}. Alle sessioner er logget ud.")
+        except afgroeder.CropImportError as e:
+            print(f"Importen er afbrudt, intet er gemt:\n{e}", file=sys.stderr)
+            return 1
         except users.UserError as e:
             print(f"Fejl: {e}", file=sys.stderr)
             return 1

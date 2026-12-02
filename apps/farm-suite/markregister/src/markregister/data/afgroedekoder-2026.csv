@@ -1,0 +1,321 @@
+kode;navn;gruppe;sektion;kategori;omdrift;grundbetaling;landbrugsareal
+1;Vårbyg;korn;Vårsæd til modenhed;vårbyg;ja;ja;ja
+2;Vårhvede;korn;Vårsæd til modenhed;vårhvede;ja;ja;ja
+3;Vårhavre;korn;Vårsæd til modenhed;vårhavre;ja;ja;ja
+4;Blanding af vårsåede kornarter;korn;Vårsæd til modenhed;vårsået blanding;ja;ja;ja
+5;Majs til modenhed;korn;Vårsæd til modenhed;majs;ja;ja;ja
+6;Vårhvede, brødhvede;korn;Vårsæd til modenhed;vårhvede;ja;ja;ja
+7;Korn og bælgsæd under 50% bælgsæd;korn;Vårsæd til modenhed;vårsået blanding;ja;ja;ja
+8;Vårspelt;korn;Vårsæd til modenhed;vårspelt;ja;ja;ja
+9;Vinterspelt;korn;Vintersæd til modenhed;vinterspelt;ja;ja;ja
+10;Vinterbyg;korn;Vintersæd til modenhed;vinterbyg;ja;ja;ja
+11;Vinterhvede;korn;Vintersæd til modenhed;vinterhvede;ja;ja;ja
+13;Vinterhvede, brødhvede;korn;Vintersæd til modenhed;vinterhvede;ja;ja;ja
+14;Vinterrug;korn;Vintersæd til modenhed;vinterrug;ja;ja;ja
+15;Vinterhybridrug;korn;Vintersæd til modenhed;vinterrug;ja;ja;ja
+16;Vintertriticale;korn;Vintersæd til modenhed;vintertriticale;ja;ja;ja
+17;Blanding af efterårssåede kornarter;korn;Vintersæd til modenhed;vintersået blanding;ja;ja;ja
+18;Korn og bælgsæd over 50% bælgsæd;korn;Vårsæd til modenhed;vårsået blanding;ja;ja;ja
+19;Majs til modenhed med græsudlæg;korn;Vårsæd til modenhed;majs med græsudlæg;ja;ja;ja
+21;Vårraps;olie;Oliefrø og Bælgsæd;vårraps;ja;ja;ja
+22;Vinterraps;olie;Oliefrø og Bælgsæd;vinterraps;ja;ja;ja
+23;Rybs;olie;Oliefrø og Bælgsæd;ager-kål;ja;ja;ja
+24;Solsikke;olie;Oliefrø og Bælgsæd;solsikke;ja;ja;ja
+25;Sojabønner;baelgsaed;Oliefrø og Bælgsæd;soja;ja;ja;ja
+26;Linser;baelgsaed;Oliefrø og Bælgsæd;linse;ja;ja;ja
+27;Kikærter;baelgsaed;Oliefrø og Bælgsæd;kikært;ja;ja;ja
+30;Ærter;baelgsaed;Oliefrø og Bælgsæd;ært;ja;ja;ja
+31;Hestebønner;baelgsaed;Oliefrø og Bælgsæd;hestebønne;ja;ja;ja
+32;Lupin;baelgsaed;Oliefrø og Bælgsæd;lupin;ja;ja;ja
+35;Bælgsæd, flerårig blanding;baelgsaed;Oliefrø og Bælgsæd;vårsået blanding;ja;ja;ja
+36;Bælgsæd, andre typer til modenhed blanding;baelgsaed;Oliefrø og Bælgsæd;vårsået blanding;ja;ja;ja
+40;Oliehør;andet;Hør og Hamp;hør;ja;ja;ja
+41;Spindhør;andet;Hør og Hamp;hør;ja;ja;ja
+42;Hamp;andet;Hør og Hamp;hamp;ja;ja;ja
+51;Blanding bredbladet afgrøde, frø/kerne;andet;Hør og Hamp;vårsået blanding;ja;ja;ja
+52;Quinoa;andet;Hør og Hamp;quinoa;ja;ja;ja
+53;Boghvede;andet;Hør og Hamp;boghvede;ja;ja;ja
+54;Bælgsæd blanding;baelgsaed;Oliefrø og Bælgsæd;vårsået blanding;ja;ja;ja
+55;Vårrug;korn;Vårsæd til modenhed;vårrug;ja;ja;ja
+56;Vårtriticale;korn;Vårsæd til modenhed;vårtriticale;ja;ja;ja
+57;Vinterhavre;korn;Vintersæd til modenhed;vinterhavre;ja;ja;ja
+58;Sorghum;korn;Vårsæd til modenhed;sorghum;ja;ja;ja
+70;Vårbyg, efterårssået;korn;Vårsæd til modenhed;vårbyg;ja;ja;ja
+71;Vårhvede, efterårssået;korn;Vårsæd til modenhed;vårhvede;ja;ja;ja
+72;Vårhavre, efterårssået;korn;Vårsæd til modenhed;vårhavre;ja;ja;ja
+101;Rajgræsfrø, alm.;graes;Frøgræs;vårsået rajgræsfrø;ja;ja;ja
+102;Rajgræsfrø, alm. 1. år, efterårsudlagt;graes;Frøgræs;efterårssået rajgræsfrø;ja;ja;ja
+103;Rajgræsfrø, ital.;graes;Frøgræs;vårsået rajgræsfrø;ja;ja;ja
+104;Rajgræsfrø, ital. 1. år efterårsudlagt;graes;Frøgræs;efterårssået rajgræsfrø;ja;ja;ja
+105;Timothefrø;graes;Frøgræs;Timothefrø;ja;ja;ja
+106;Hundegræsfrø;graes;Frøgræs;hundegræsfrø;ja;ja;ja
+107;Engsvingelfrø;graes;Frøgræs;svingelfrø;ja;ja;ja
+108;Rødsvingelfrø;graes;Frøgræs;svingelfrø;ja;ja;ja
+109;Rajsvingelfrø;graes;Frøgræs;vårssået rajsvingelfrø;ja;ja;ja
+110;Svingelfrø, bakke- (tidl. Stivbladet);graes;Frøgræs;svingelfrø;ja;ja;ja
+111;Svingelfrø, strand-;graes;Frøgræs;svingelfrø;ja;ja;ja
+112;Engrapgræsfrø (marktype);graes;Frøgræs;eng- og rapgræsfrø;ja;ja;ja
+113;Engrapgræsfrø (plænetype);graes;Frøgræs;eng- og rapgræsfrø;ja;ja;ja
+114;Rapgræsfrø, alm.;graes;Frøgræs;eng- og rapgræsfrø;ja;ja;ja
+115;Hvenefrø, alm. og krybende;graes;Frøgræs;hvenefrø;ja;ja;ja
+116;Rajgræsfrø, hybrid;graes;Frøgræs;vårsået rajgræsfrø;ja;ja;ja
+117;Rajgræsfrø, efterårsudl. hybrid;graes;Frøgræs;efterårssået rajgræsfrø;ja;ja;ja
+118;Rajsvingelfrø, efterårsudlagt;graes;Frøgræs;efterårssået rajsvingelfrø;ja;ja;ja
+120;Kløverfrø;graes;Frøgræs;kløver;ja;ja;ja
+121;Bælgplanter, frø;graes;Frøgræs;vårsået blanding;ja;ja;ja
+122;Kommenfrø;graes;Frøgræs;kommen;ja;ja;ja
+123;Valmuefrø;graes;Frøgræs;valmue;ja;ja;ja
+124;Spinatfrø;graes;Frøgræs;spinat;ja;ja;ja
+125;Bederoefrø;graes;Frøgræs;beder;ja;ja;ja
+126;Blanding af markfrø til udsæd;graes;Frøgræs;vårsået blanding;ja;ja;ja
+127;Lucernefrø;graes;Frøgræs;lucerne;ja;ja;ja
+149;Kartofler, lægge- (certificerede);kartofler;Kartofler;kartoffel;ja;ja;ja
+150;Kartofler, lægge- (egen opformering);kartofler;Kartofler;kartoffel;ja;ja;ja
+151;Kartofler, stivelses-;kartofler;Kartofler;kartoffel;ja;ja;ja
+152;Kartofler, spise- (pakkeri, vejsalg);kartofler;Kartofler;kartoffel;ja;ja;ja
+154;Kartofler, spise- (proces, skrællet kogte);kartofler;Kartofler;kartoffel;ja;ja;ja
+155;Kartofler, pulver/granules-;kartofler;Kartofler;kartoffel;ja;ja;ja
+156;Kartofler, friteret/chips/pommes frites;kartofler;Kartofler;kartoffel;ja;ja;ja
+157;Kartofler, spise- tidligt høstede med efterafgrøder;kartofler;Kartofler;tidlig kartoffel med efterafgrøde;ja;ja;ja
+160;Sukkerroer til fabrik;roer;Rodfrugter til fabrik;beder;ja;ja;ja
+161;Cikorierødder;roer;Rodfrugter til fabrik;cikorie;ja;ja;ja
+162;Blanding, andre industriafgr.;roer;Rodfrugter til fabrik;vintersået blanding;ja;ja;ja
+170;Græs til fabrik (omdrift);graes;Græsmarksplanter, omdrift;græs eller andet grøntfoder;ja;ja;ja
+171;Lucerne, slæt;graes;Kløver og lucerne i renbestand;lucerne;ja;ja;ja
+172;Lucernegræs, over 25% græs til slæt inkl. eget foder;graes;Græsmarksplanter, omdrift;græs eller andet grøntfoder;ja;ja;ja
+173;Kløver til slæt;graes;Kløver og lucerne i renbestand;kløver;ja;ja;ja
+174;Kløvergræs til fabrik;graes;Græsmarksplanter, omdrift;græs eller andet grøntfoder;ja;ja;ja
+180;Gul sennep;olie;Oliefrø og Bælgsæd;sennep;ja;ja;ja
+182;Blanding af oliearter;olie;Oliefrø og Bælgsæd;vårsået blanding;ja;ja;ja
+210;Vårbyg, helsæd;korn;Helsæd, vår;vårbyg;ja;ja;ja
+211;Vårhvede, helsæd;korn;Helsæd, vår;vårhvede;ja;ja;ja
+212;Vårhavre, helsæd;korn;Helsæd, vår;vårhavre;ja;ja;ja
+213;Blandkorn, vårsået, helsæd;korn;Helsæd, vår;vårsået blanding;ja;ja;ja
+214;Korn og bælgsæd, helsæd, under 50% bælgsæd;korn;Helsæd, vår;vårsået blanding;ja;ja;ja
+215;Ærtehelsæd;korn;Helsæd, vår;ært;ja;ja;ja
+216;Majshelsæd;korn;Helsæd, vår;majs;ja;ja;ja
+217;Korn og bælgsæd, helsæd, over 50% bælgsæd;korn;Helsæd, vår;vårsået blanding;ja;ja;ja
+218;Majshelsæd med græsudlæg;korn;Helsæd, vår;majs med græsudlæg;ja;ja;ja
+220;Vinterbyg, helsæd;korn;Helsæd, vinter;vinterbyg;ja;ja;ja
+221;Vinterhvede, helsæd;korn;Helsæd, vinter;vinterhvede;ja;ja;ja
+222;Vinterrug, helsæd;korn;Helsæd, vinter;vinterrug;ja;ja;ja
+223;Vintertriticale, helsæd;korn;Helsæd, vinter;vintertriticale;ja;ja;ja
+224;Blandkorn, efterårssået helsæd;korn;Helsæd, vinter;vintersået blanding;ja;ja;ja
+230;Blanding af vårkorn, grønkorn;graes;Græsmarksplanter, omdrift;græs og andet grøntfoder;ja;ja;ja
+234;Korn og bælgsæd, grønkorn, under 50% bælgsæd;graes;Græsmarksplanter, omdrift;græs og andet grøntfoder;ja;ja;ja
+235;Blanding af vinterkorn, grønkorn;graes;Græsmarksplanter, omdrift;græs og andet grøntfoder;ja;ja;ja
+236;Græs med kløver/lucerne, under 50 % bælgpl. (omdrift) efterårsudlagt i vinterkorn til grønkorn;graes;Græsmarksplanter, omdrift;græs eller andet grøntoder;ja;ja;ja
+237;Græs med kløver/lucerne, over 50 % bælgpl. (omdrift) efterårsudlagt i vinterkorn til grønkorn;graes;Græsmarksplanter, omdrift;græs eller andet grøntoder;ja;ja;ja
+247;Miljøgræs, græs (0 N), omdrift;natur;Arealer med tilsagn under miljøordningerne;græs eller andet grøntfoder;ja;ja;ja
+250;Permanent græs, meget lavt udbytte;graes;Græs, permanent;(afgrøden har ingen kategori);nej;ja;ja
+251;Permanent græs, lavt udbytte;graes;Græs, permanent;(afgrøden har ingen kategori);nej;ja;ja
+252;Permanent græs, normalt udbytte;graes;Græs, permanent;(afgrøden har ingen kategori);nej;ja;ja
+254;Miljøgræs, græs (0 N), permanent;natur;Arealer med tilsagn under miljøordningerne;(afgrøden har ingen kategori);nej;ja;ja
+255;Permanent græs, under 50% kløver/lucerne;graes;Græs, permanent;(afgrøden har ingen kategori);nej;ja;ja
+256;Permanent kløvergræs, over 50% kløver/lucerne;graes;Græs, permanent;(afgrøden har ingen kategori);nej;ja;ja
+257;Permanent græs, uden kløver;graes;Græs, permanent;(afgrøden har ingen kategori);nej;ja;ja
+259;Permanent græs, fabrik, over 6 tons;graes;Græs, permanent;(afgrøden har ingen kategori);nej;ja;ja
+260;Græs med kløver/lucerne, under 50 % bælgpl. (omdrift);graes;Græsmarksplanter, omdrift;græs eller andet grøntfoder;ja;ja;ja
+261;Kløvergræs, over 50% kløver (omdrift);graes;Græsmarksplanter, omdrift;græs eller andet grøntfoder;ja;ja;ja
+262;Lucernegræs, over 50% lucerne (omdrift);graes;Græsmarksplanter, omdrift;græs eller andet grøntfoder;ja;ja;ja
+263;Græs uden kløvergræs (omdrift);graes;Græsmarksplanter, omdrift;græs eller andet grøntfoder;ja;ja;ja
+264;Græs og kløvergræs uden norm, under 50 % kløver (omdrift);graes;Græsmarksplanter, omdrift;græs eller andet grøntfoder;ja;ja;ja
+266;Græs under 50% kløver/lucerne, ekstremt lavt udbytte (omdrift);graes;Græsmarksplanter, omdrift;græs eller andet grøntfoder;ja;ja;ja
+267;Græs under 50% kløver/lucerne, meget lavt udbytte (omdrift);graes;Græsmarksplanter, omdrift;græs eller andet grøntfoder;ja;ja;ja
+268;Græs under 50% kløver/lucerne, lavt udbytte (omdrift);graes;Græsmarksplanter, omdrift;græs eller andet grøntfoder;ja;ja;ja
+269;Græs, rullegræs;graes;Græsmarksplanter, omdrift;græs eller andet grøntfoder;ja;ja;ja
+270;Græs til udegrise, omdrift;graes;Græsmarksplanter, omdrift;græs eller andet grøntfoder;ja;ja;ja
+271;Rekreative formål;brak;Udyrkede arealer, vildtagre o.l.;(afgrøden har ingen kategori);nej;nej;nej
+272;Permanent græs til fabrik;graes;Græs, permanent;(afgrøden har ingen kategori);nej;ja;ja
+273;Lucerne til fabrik;graes;Kløver og lucerne i renbestand;lucerne;ja;ja;ja
+274;Permanent lucernegræs over 25% græs, til fabrik;graes;Græs, permanent;(afgrøden har ingen kategori);nej;ja;ja
+276;Permanent græs og kløvergræs uden norm, under 50 % kløver;graes;Græs, permanent;(afgrøden har ingen kategori);nej;ja;ja
+277;Kløver til fabrik;graes;Kløver og lucerne i renbestand;kløver;ja;ja;ja
+278;Permanent lucerne og lucernegræs over 50% lucerne;graes;Græs, permanent;(afgrøden har ingen kategori);nej;ja;ja
+279;Permanent kløvergræs til fabrik;graes;Græs, permanent;(afgrøden har ingen kategori);nej;ja;ja
+280;Fodersukkerroer;roer;Andre foderafgrøder;beder;ja;ja;ja
+281;Kålroer;roer;Andre foderafgrøder;vårraps;ja;ja;ja
+282;Fodermarvkål;andet;Andre foderafgrøder;kål;ja;ja;ja
+283;Fodergulerødder;andet;Andre foderafgrøder;gulerod;ja;ja;ja
+284;Græs med vikke og andre bælgplanter, under 50 % bælgpl.;graes;Græsmarksplanter, omdrift;græs eller andet grøntfoder;ja;ja;ja
+285;Græs og kløvergræs uden norm, over 50% kløver (omdrift);graes;Græsmarksplanter, omdrift;græs og andet grøntfoder;ja;ja;ja
+286;Permanent græs og kløvergræs uden norm, over 50 % kløver;graes;Græs, permanent;(afgrøden har ingen kategori);nej;ja;ja
+287;Græs til udegrise, permanent;graes;Græs, permanent;(afgrøden har ingen kategori);nej;ja;ja
+310;Brak, slåning;brak;Udyrkede arealer, vildtagre o.l.;brak;ja;ja;ja
+311;Skovrejsning på tidl. landbrugsjord 1;natur;Særlige afgrødekoder i forbindelse med tilsagn eller miljøtiltag;(afgrøden har ingen kategori);nej;ja;nej
+312;20-årig udtagning;natur;Særlige afgrødekoder i forbindelse med tilsagn eller miljøtiltag;brak;ja;ja;ja
+316;20-årig Udtagning med fastholdelse, ej landbrugsareal;natur;Særlige afgrødekoder i forbindelse med tilsagn eller miljøtiltag;(afgrøden har ingen kategori);nej;ja;nej
+317;Vådområder med udtagning;natur;Særlige afgrødekoder i forbindelse med tilsagn eller miljøtiltag;brak;ja;ja;ja
+318;Miljøtilsagn, ej udtagning, ej landbrugsareal;natur;Særlige afgrødekoder i forbindelse med tilsagn eller miljøtiltag;(afgrøden har ingen kategori);nej;ja;nej
+319;MVJ-tilsagn, Udtagning, ej landbrugsareal;natur;Særlige afgrødekoder i forbindelse med tilsagn eller miljøtiltag;(afgrøden har ingen kategori);ja;ja;nej
+321;Miljøtiltag, ej landbrugsarealer;natur;Særlige afgrødekoder i forbindelse med tilsagn eller miljøtiltag;(afgrøden har ingen kategori);nej;ja;nej
+322;Minivådområder, projekttilsagn;natur;Særlige afgrødekoder i forbindelse med tilsagn eller miljøtiltag;(afgrøden har ingen kategori);nej;ja;nej
+324;Blomsterbrak;natur;Særlige afgrødekoder i forbindelse med tilsagn eller miljøtiltag;brak;ja;ja;ja
+326;Ej landbrug, MSO, omlagt fra permanent græs;natur;Særlige afgrødekoder i forbindelse med tilsagn eller miljøtiltag;(afgrøden har ingen kategori);nej;nej;nej
+342;Bestøverbrak;natur;Særlige afgrødekoder i forbindelse med tilsagn eller miljøtiltag;brak;ja;ja;ja
+345;Brak langs vandløb og søer, slåning (alternativ til efterafgrøder);brak;Udyrkede arealer, vildtagre o.l.;brak;ja;ja;ja
+361;Ikke støtteberettiget landbrugsareal;natur;Særlige afgrødekoder i forbindelse med tilsagn eller miljøtiltag;(afgrøden har ingen kategori);nej;nej;nej
+362;Paludikultur, omdriftsgræs;andet;Energiafgrøder og anden særlig produktion;græs eller andet grøntfoder;ja;ja;ja
+363;Paludikultur, permanent græs;andet;Energiafgrøder og anden særlig produktion;(afgrøden har ingen kategori);nej;ja;ja
+400;Asieagurker;groentsager;Grøntsager, friland;agurk;ja;ja;ja
+401;Asparges;groentsager;Grøntsager, friland;(afgrøden har ingen kategori);nej;ja;ja
+402;Bladselleri;groentsager;Grøntsager, friland;selleri;ja;ja;ja
+403;Blomkål;groentsager;Grøntsager, friland;kål;ja;ja;ja
+404;Broccoli;groentsager;Grøntsager, friland;kål;ja;ja;ja
+405;Courgette, squash;groentsager;Grøntsager, friland;mandelgræskar;ja;ja;ja
+406;Grønkål;groentsager;Grøntsager, friland;kål;ja;ja;ja
+407;Gulerod;groentsager;Grøntsager, friland;gulerod;ja;ja;ja
+408;Hvidkål;groentsager;Grøntsager, friland;kål;ja;ja;ja
+409;Kinakål;groentsager;Grøntsager, friland;ager-kål;ja;ja;ja
+410;Knoldselleri;groentsager;Grøntsager, friland;selleri;ja;ja;ja
+411;Løg;groentsager;Grøntsager, friland;løg;ja;ja;ja
+412;Pastinak;groentsager;Grøntsager, friland;pastinak;ja;ja;ja
+413;Rodpersille;groentsager;Grøntsager, friland;persille;ja;ja;ja
+415;Porre;groentsager;Grøntsager, friland;løg;ja;ja;ja
+416;Rosenkål;groentsager;Grøntsager, friland;kål;ja;ja;ja
+417;Rødbede;groentsager;Grøntsager, friland;beder;ja;ja;ja
+418;Rødkål;groentsager;Grøntsager, friland;kål;ja;ja;ja
+420;Salat (friland);groentsager;Grøntsager, friland;salat;ja;ja;ja
+421;Savoykål;groentsager;Grøntsager, friland;kål;ja;ja;ja
+422;Spinat;groentsager;Grøntsager, friland;spinat;ja;ja;ja
+423;Sukkermajs;groentsager;Grøntsager, friland;majs;ja;ja;ja
+424;Ærter, konsum;groentsager;Grøntsager, friland;ært;ja;ja;ja
+425;Sukkermajs med græsudlæg;groentsager;Grøntsager, friland;majs med græsudlæg;ja;ja;ja
+426;Bønner, andre;groentsager;Grøntsager, friland;bønne;ja;ja;ja
+427;Babyleaves;groentsager;Grøntsager, friland;salat;ja;ja;ja
+428;Spidskål;groentsager;Grøntsager, friland;kål;ja;ja;ja
+429;Jordskokker, konsum;groentsager;Grøntsager, friland;solsikke;ja;ja;ja
+430;Bladpersille;groentsager;Grøntsager, friland;persille;ja;ja;ja
+431;Purløg;groentsager;Grøntsager, friland;løg;ja;ja;ja
+432;Krydderurter (undtagen persille og purløg);groentsager;Grøntsager, friland;planteskolekultur;ja;ja;ja
+434;Grøntsager, andre (friland);groentsager;Grøntsager, friland;planteskolekultur;ja;ja;ja
+440;Solhat;andet;Medicinplanter;solhat;ja;ja;ja
+448;Medicinpl., en- og toårige;andet;Medicinplanter;planteskolekultur;ja;ja;ja
+449;Medicinpl., stauder;andet;Medicinplanter;planteskolekultur;ja;ja;ja
+450;Grøntsager, blandinger;groentsager;Grøntsager, friland;vårsået blanding;ja;ja;ja
+482;Skovlandbrug med permanent græs;andet;Energiafgrøder og anden særlig produktion;(afgrøden har ingen kategori);nej;ja;ja
+483;Skovlandbrug med græs i omdrift;andet;Energiafgrøder og anden særlig produktion;Skovlandbrug med omdriftsgræs;ja;ja;ja
+484;Skovlandbrug med omdriftsafgrøder;andet;Energiafgrøder og anden særlig produktion;Skovlandbrug med omdriftsafgrøde;ja;ja;ja
+485;Skovlandbrug med permanente afgrøder;andet;Energiafgrøder og anden særlig produktion;(afgrøden har ingen kategori);nej;ja;ja
+486;Hønsegård uden plantedække;brak;Udyrkede arealer, vildtagre o.l.;brak;ja;ja;ja
+487;Skovlandbrug, ikke støtteberettiget;skov;Trækulturer;(afgrøden har ingen kategori);nej;nej;nej
+488;Hønsegård, permanent græs;graes;Græs, permanent;(afgrøden har ingen kategori);nej;ja;ja
+489;Havtorn;andet;Småplanteproduktion og planteskoleplanter;(afgrøden har ingen kategori);nej;ja;ja
+490;Hassel, træ (Corylus avellana);frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+491;Storfrugtet tranebær;andet;Småplanteproduktion og planteskoleplanter;(afgrøden har ingen kategori);nej;ja;ja
+492;Tyttebær;andet;Småplanteproduktion og planteskoleplanter;(afgrøden har ingen kategori);nej;ja;ja
+493;Surbær;andet;Småplanteproduktion og planteskoleplanter;(afgrøden har ingen kategori);nej;ja;ja
+494;Japan kvæde;andet;Småplanteproduktion og planteskoleplanter;(afgrøden har ingen kategori);nej;ja;ja
+495;Morbær;andet;Småplanteproduktion og planteskoleplanter;(afgrøden har ingen kategori);nej;ja;ja
+496;Medicinpl., vedplanter;andet;Medicinplanter;(afgrøden har ingen kategori);nej;ja;ja
+497;Planteskolekulturer, vedplanter, til videresalg;andet;Småplanteproduktion og planteskoleplanter;(afgrøden har ingen kategori);nej;ja;ja
+499;Lukket system;andet;Småplanteproduktion og planteskoleplanter;(afgrøden har ingen kategori);nej;nej;nej
+501;Stauder;andet;Småplanteproduktion og planteskoleplanter;planteskolekultur;ja;ja;ja
+502;Blomsterløg;andet;Småplanteproduktion og planteskoleplanter;planteskolekultur;ja;ja;ja
+503;En- og to-årige planter;andet;Småplanteproduktion og planteskoleplanter;planteskolekultur;ja;ja;ja
+504;Solbær, stiklingeopformering;andet;Småplanteproduktion og planteskoleplanter;(afgrøden har ingen kategori);nej;ja;ja
+505;Ribs, stiklingeopformering;andet;Småplanteproduktion og planteskoleplanter;(afgrøden har ingen kategori);nej;ja;ja
+506;Stikkelsbær, stiklingeopformering;andet;Småplanteproduktion og planteskoleplanter;(afgrøden har ingen kategori);nej;ja;ja
+507;Hindbær, stiklingeopformering;andet;Småplanteproduktion og planteskoleplanter;(afgrøden har ingen kategori);nej;ja;ja
+508;Andre af slægten Vaccinium;andet;Småplanteproduktion og planteskoleplanter;(afgrøden har ingen kategori);nej;ja;ja
+509;Trækvæde;andet;Småplanteproduktion og planteskoleplanter;(afgrøden har ingen kategori);nej;ja;ja
+510;Melon;frugt_baer;Frugt og bær;melon;ja;ja;ja
+512;Rabarber;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+513;Jordbær;frugt_baer;Frugt og bær;jordbær;ja;ja;ja
+514;Solbær;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+515;Ribs;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+516;Stikkelsbær;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+517;Brombær;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+518;Hindbær;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+519;Blåbær;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+520;Surkirsebær uden undervækst af græs;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+521;Surkirsebær med undervækst af græs;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+522;Blomme uden undervækst af græs;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+523;Blomme med undervækst af græs;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+524;Sødkirsebær uden undervækst af græs;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+525;Sødkirsebær med undervækst af græs;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+526;Hyld;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+527;Hassel (Corylus maxima);frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+528;Æbler;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+529;Pærer;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+530;Vindrue;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+531;Anden træfrugt;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+532;Anden buskfrugt;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+533;Rønnebær;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+534;Hyben;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+535;Bærmispel;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+536;Spisedruer;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+537;Valnød (almindelig);frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+538;Kastanje (ægte);frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+539;Blandet frugt;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+540;Tomater;andet;Småplanteproduktion og planteskoleplanter;tomat;ja;ja;ja
+541;Agurker;andet;Småplanteproduktion og planteskoleplanter;agurk;ja;ja;ja
+542;Salat (drivhus);andet;Småplanteproduktion og planteskoleplanter;salat;ja;ja;ja
+543;Grøntsager, andre (drivhus);andet;Småplanteproduktion og planteskoleplanter;planteskolekultur;ja;ja;ja
+544;Snitblomster og snitgrønt;andet;Småplanteproduktion og planteskoleplanter;planteskolekultur;ja;ja;ja
+545;Potteplanter;andet;Småplanteproduktion og planteskoleplanter;(afgrøden har ingen kategori);nej;nej;nej
+547;Planteskolekulturer, stauder;andet;Småplanteproduktion og planteskoleplanter;planteskolekultur;ja;ja;ja
+548;Småplanter, en-årige;andet;Småplanteproduktion og planteskoleplanter;planteskolekultur;ja;ja;ja
+551;Moskusgræskar;frugt_baer;Frugt og bær;moskusgræskar;ja;ja;ja
+552;Mandelgræskar;frugt_baer;Frugt og bær;mandelgræskar;ja;ja;ja
+553;Centnergræskar;frugt_baer;Frugt og bær;centnergræskar;ja;ja;ja
+563;Svampe;andet;Småplanteproduktion og planteskoleplanter;(afgrøden har ingen kategori);nej;nej;nej
+564;Containerplads;andet;Småplanteproduktion og planteskoleplanter;(afgrøden har ingen kategori);nej;nej;nej
+565;Skovrejsning, direktivimplementerende uden tilsagn;skov;Trækulturer;(afgrøden har ingen kategori);nej;ja;nej
+566;Klimaskovrejsning, national ordning;skov;Trækulturer;(afgrøden har ingen kategori);nej;ja;nej
+567;Klima-lavbundsprojekt, national ordning ej Landbrugsstyrelsen;natur;Særlige afgrødekoder i forbindelse med tilsagn eller miljøtiltag;(afgrøden har ingen kategori);nej;ja;nej
+570;Humle;frugt_baer;Frugt og bær;(afgrøden har ingen kategori);nej;ja;ja
+575;Skovrejsning (privat) - kulstofbinding og grundvandsbeskyttelse;skov;Trækulturer;(afgrøden har ingen kategori);nej;ja;nej
+576;skovrejsning (statslig) - forbedring af vandmiljø og grundvandsbeskyttelse;skov;Trækulturer;(afgrøden har ingen kategori);nej;ja;nej
+577;Skov med biodiversitetsformål;skov;Trækulturer;(afgrøden har ingen kategori);nej;nej;nej
+578;Skovrejsning (privat) – forbedring af vandmiljø og grundvandsbeskyttelse;skov;Trækulturer;(afgrøden har ingen kategori);nej;ja;nej
+579;Tagetes, sygdomssanerende plante;brak;Udyrkede arealer, vildtagre o.l.;tagetes;ja;ja;ja
+580;Anden skovdrift;skov;Trækulturer;(afgrøden har ingen kategori);nej;nej;nej
+581;Skovdrift med fjernelse af ved;skov;Trækulturer;(afgrøden har ingen kategori);nej;nej;nej
+582;Pyntegrønt, økologisk jordbrug;skov;Trækulturer;(afgrøden har ingen kategori);nej;nej;nej
+583;Juletræer og pyntegrønt;skov;Trækulturer;(afgrøden har ingen kategori);nej;nej;nej
+585;Skovrejsning i projektområde, som ikke er omfattet af tilsagn;skov;Trækulturer;(afgrøden har ingen kategori);nej;nej;nej
+586;Offentlig skovrejsning;skov;Trækulturer;(afgrøden har ingen kategori);nej;ja;nej
+587;Skovrejsning på tidl. landbrugsjord 3;skov;Trækulturer;(afgrøden har ingen kategori);nej;ja;nej
+589;Bæredygtig skovdrift;skov;Trækulturer;(afgrøden har ingen kategori);nej;nej;nej
+590;Bæredygtig skovdrift i Natura 2000-områder;skov;Trækulturer;(afgrøden har ingen kategori);nej;nej;nej
+591;Lavskov;andet;Energiafgrøder og anden særlig produktion;(afgrøden har ingen kategori);nej;ja;ja
+592;Pil;andet;Energiafgrøder og anden særlig produktion;(afgrøden har ingen kategori);nej;ja;ja
+593;Poppel;andet;Energiafgrøder og anden særlig produktion;(afgrøden har ingen kategori);nej;ja;ja
+594;El;andet;Energiafgrøder og anden særlig produktion;(afgrøden har ingen kategori);nej;ja;ja
+596;Elefantgræs;andet;Energiafgrøder og anden særlig produktion;(afgrøden har ingen kategori);nej;ja;ja
+597;Rørgræs;andet;Energiafgrøder og anden særlig produktion;(afgrøden har ingen kategori);nej;ja;ja
+598;Sorrel;andet;Energiafgrøder og anden særlig produktion;sorrel;ja;ja;ja
+650;Chrysanthemum Garland, frø;andet;Havefrø;chrysanthemum;ja;ja;ja
+651;Dildfrø;andet;Havefrø;dild;ja;ja;ja
+652;Kinesisk kålfrø;andet;Havefrø;ager-kål;ja;ja;ja
+653;Karsefrø;andet;Havefrø;karse;ja;ja;ja
+654;Rucolafrø;andet;Havefrø;rucola;ja;ja;ja
+655;Olieræddike til frø, radisefrø;andet;Havefrø;radise;ja;ja;ja
+656;Bladbedefrø, rødbedefrø;andet;Havefrø;beder;ja;ja;ja
+657;Grønkålfrø;andet;Havefrø;kål;ja;ja;ja
+658;Gulerodsfrø;andet;Havefrø;gulerod;ja;ja;ja
+659;Kålfrø (hvid- og rødkål);andet;Havefrø;kål;ja;ja;ja
+660;Persillefrø;andet;Havefrø;persille;ja;ja;ja
+661;Kørvelfrø;andet;Havefrø;kørvel;ja;ja;ja
+662;Majroefrø;andet;Havefrø;ager-kål;ja;ja;ja
+663;Pastinakfrø;andet;Havefrø;pastinak;ja;ja;ja
+664;Skorzonerrod/skorzonerrodfrø;andet;Havefrø;skorzonerrod;ja;ja;ja
+665;Havrerodfrø;andet;Havefrø;havrerod;ja;ja;ja
+666;Purløgsfrø;andet;Havefrø;løg;ja;ja;ja
+667;Timianfrø;andet;Havefrø;timian;ja;ja;ja
+668;Blomsterfrø;andet;Havefrø;planteskolekultur;ja;ja;ja
+701;Grønkorn af vårbyg;graes;Græsmarksplanter, omdrift;græs og andet grøntfoder;ja;ja;ja
+702;Grønkron af vårhvede;graes;Græsmarksplanter, omdrift;græs og andet grøntfoder;ja;ja;ja
+703;Grønkorn af vårhavre;graes;Græsmarksplanter, omdrift;græs og andet grøntfoder;ja;ja;ja
+704;Grønkorn af vårrug;graes;Græsmarksplanter, omdrift;græs og andet grøntfoder;ja;ja;ja
+705;Grønkorn af vårtriticale;graes;Græsmarksplanter, omdrift;græs og andet grøntfoder;ja;ja;ja
+706;Grønkorn af vinterbyg;graes;Græsmarksplanter, omdrift;græs og andet grøntfoder;ja;ja;ja
+707;Grønkorn af vinterhvede;graes;Græsmarksplanter, omdrift;græs og andet grøntfoder;ja;ja;ja
+708;Grønkorn af vinterhavre;graes;Græsmarksplanter, omdrift;græs og andet grøntfoder;ja;ja;ja
+709;Grønkorn af vinterrug;graes;Græsmarksplanter, omdrift;græs og andet grøntfoder;ja;ja;ja
+710;Grønkorn af hybridrug;graes;Græsmarksplanter, omdrift;græs og andet grøntfoder;ja;ja;ja
+711;Grønkorn af vintertriticale;graes;Græsmarksplanter, omdrift;græs og andet grøntfoder;ja;ja;ja
+900;Øvrige afgrøder;andet;Øvrige afgrøder;(afgrøden har ingen kategori);nej;nej;nej
+903;Lysåbne arealer i skov;andet;Øvrige afgrøder;(afgrøden har ingen kategori);nej;nej;nej
+907;Naturarealer, økologisk jordbrug;andet;Øvrige afgrøder;(afgrøden har ingen kategori);nej;nej;nej

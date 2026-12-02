@@ -26,14 +26,20 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 SRID = 25832
 AREA_HA = "round((ST_Area(geometri) / 10000.0)::numeric, 4)"
+# Crop groups: used for colours on the map and for rotation rules.
 CROP_GROUPS = (
     "korn",
     "baelgsaed",
     "olie",
     "graes",
     "groentsager",
+    "kartofler",
+    "roer",
     "efterafgroede",
     "brak",
+    "frugt_baer",
+    "skov",
+    "natur",
     "andet",
 )
 
@@ -127,6 +133,13 @@ class Afgroede(Base):
     kode: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
     navn: Mapped[str] = mapped_column(String(200))
     gruppe: Mapped[str] = mapped_column(String(30))
+    # As published by SGAV (see data/afgroedekoder-<year>.csv).
+    sektion: Mapped[str | None] = mapped_column(String(100))
+    kategori: Mapped[str | None] = mapped_column(String(100))
+    omdrift: Mapped[bool | None] = mapped_column(Boolean)
+    grundbetaling: Mapped[bool | None] = mapped_column(Boolean)
+    landbrugsareal: Mapped[bool | None] = mapped_column(Boolean)
+    kilde: Mapped[str | None] = mapped_column(String(50))
 
 
 class Afgroedevalg(Base):

@@ -112,3 +112,15 @@ blev installeret som Wi-Fi-certifikat. Installeret som CA-certifikat åbner `htt
 
 Kørt mod den rigtige stak (kun læsning): `scripts/backup.py` gav `backups/markregister-20261202-172727` med 1 bruger,
 10 gendannelseskoder, 27 audit-rækker, Caddys CA og `.env`. Hele suiten: 69 passed (+ 4 opt-in backup-tests grønne).
+
+## T1.1 Import af afgrødekoder – færdig 2026-12-02
+
+| Acceptkriterium | Dækket af | Resultat |
+|---|---|---|
+| Den medfølgende liste er SGAV's 2026-liste | `tests/test_afgroeder.py::test_bundled_list_is_sgavs_2026_list` | 320 koder. Stikprøver: 1 Vårbyg (korn), 31 Hestebønner (bælgsæd), 22 Vinterraps (olie), 256 Permanent kløvergræs (ikke i omdrift) |
+| Import uden dubletter ved gentagelse | `test_import_creates_all_codes_and_is_idempotent`, `test_import_updates_changed_names` | 320 nye, derefter 0 nye / 320 opdateret |
+| Fejl med linjenummer, intet gemt | `test_bad_lines_are_reported_with_line_number_and_nothing_is_saved` (5 slags fejl), `test_missing_columns_are_reported`, `test_cli_reports_bad_file_and_saves_nothing` | grøn |
+| Kommandoen virker | `test_cli_imports_bundled_list` | grøn |
+| Kørt på den rigtige database | Containerens opstart efter migration 0003 | `320 afgrødekoder importeret (320 nye, 0 opdateret)`. Backup taget lige før. |
+
+Hele suiten: 80 passed. Der er ingen sider i T1.1, så ingen screenshots.

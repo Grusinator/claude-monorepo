@@ -138,12 +138,16 @@ skal ligge et andet sted end på pc'en, er det et valg for product owner.
 
 ## E1 – Marker
 
-### T1.1 Import af afgrødekoder (S)
-**Løsning:** Seed-fil (CSV) med fællesskemaets afgrødekoder, navn og gruppe (korn, bælgsæd, græs, grøntsager, efterafgrøde, brak).
-Kilden er SGAV's liste for det aktuelle år. Importer med et CLI-kommando, der kan køres igen.
+### T1.1 Import af afgrødekoder (S) – færdig 2026-12-02
+**Løsning (som bygget):** SGAV's PDF "Oversigt over afgrødekoder til Fællesskema 2026" er konverteret til
+`src/markregister/data/afgroedekoder-2026.csv` (320 koder) med `scripts/afgroedekoder_fra_pdf.py`. Hver kode får en af appens
+afgrødegrupper. Grupperne er udvidet med kartofler, roer, frugt og bær, skov og natur. `markregister import-afgroeder` importerer
+den medfølgende liste (eller `--fil`), og containeren kører importen ved hver opstart.
 **AC:**
-- [ ] `markregister import-afgroeder fil.csv` indlæser alle rækker. En gentagen kørsel giver ingen dubletter (upsert på kode).
-- [ ] Ukendte grupper eller en manglende kode giver en fejl med linjenummer, og intet bliver gemt (én transaktion).
+- [x] `markregister import-afgroeder fil.csv` indlæser alle rækker. En gentagen kørsel giver ingen dubletter (upsert på kode).
+- [x] Ukendte grupper, manglende kode eller navn, dubletter og forkerte ja/nej-værdier giver en fejl med linjenummer, og intet bliver gemt (alle linjer valideres, før noget skrives).
+- [x] Koder, der ikke er i filen, slettes ikke (de kan være i brug).
+**Bemærk:** Efterafgrøder står ikke i listen. De anmeldes separat i fællesskemaet, så T2.1 skal have sin egen liste over efterafgrødetyper.
 
 ### T1.2 Import af marker fra fil (M)
 **Løsning:** Upload af GeoJSON, Shapefile (zip) eller GML, som landmanden kan hente fra Internet Markkort/fællesskemaet.
