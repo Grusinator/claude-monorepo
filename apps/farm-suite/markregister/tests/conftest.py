@@ -1,10 +1,13 @@
 import os
 
-import pytest
-from sqlalchemy import create_engine, text
-from sqlalchemy.engine import make_url
+# Tests need a secret key for TOTP encryption; set it before the app reads its settings.
+os.environ.setdefault("MARKREGISTER_SECRET_KEY", "dGVzdC1rZXktb25seS1mb3ItdGVzdHMtMTIzNDU2Nzg=")
 
-from markregister.db import make_engine
+import pytest  # noqa: E402
+from sqlalchemy import create_engine, text  # noqa: E402
+from sqlalchemy.engine import make_url  # noqa: E402
+
+from markregister.db import make_engine  # noqa: E402
 
 TEST_DB_URL = os.environ.get(
     "MARKREGISTER_TEST_DATABASE_URL",
@@ -81,3 +84,59 @@ def db(migrated_engine):
         session.close()
         trans.rollback()
         conn.close()
+
+
+AUTH_TABLES = "bruger, bruger_session, gendannelseskode, login_fejl, audit_log"
+
+
+@pytest.fixture
+def app_db(migrated_engine):
+    """The app wired to the test database, with users, sessions and audit emptied."""
+    from markregister.db import get_engine
+    from markregister.main import app
+
+    with migrated_engine.begin() as conn:
+        conn.execute(text(f"TRUNCATE {AUTH_TABLES} RESTART IDENTITY CASCADE"))
+    app.dependency_overrides[get_engine] = lambda: migrated_engine
+    yield migrated_engine
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client(app_db):
+    from fastapi.testclient import TestClient
+
+    from markregister.main import app
+
+    # https, so the client sends the Secure cookies back like a browser would.
+    return TestClient(app, base_url="https://testserver", follow_redirects=False)
+
+
+@pytest.fixture
+def make_user(app_db):
+    from types import SimpleNamespace
+
+    from sqlalchemy.orm import Session
+
+    from markregister import users
+
+    def _make(navn="Anna", email="anna@example.com", password="Rug og havre 2027!"):
+        with Session(app_db) as db:
+            tf = users.create_user(db, navn, email, password)
+            db.commit()
+            uid = users.get_user(db, email).id
+        return SimpleNamespace(
+            id=uid,
+            navn=navn,
+            email=email,
+            password=password,
+            secret=tf.totp_secret,
+            codes=tf.recovery_codes,
+        )
+
+    return _make
+
+
+@pytest.fixture
+def user(make_user):
+    return make_user()

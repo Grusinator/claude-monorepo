@@ -1,6 +1,8 @@
 from collections.abc import Iterator
 from functools import lru_cache
+from typing import Annotated
 
+from fastapi import Depends
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -21,8 +23,8 @@ def get_engine() -> Engine:
     return make_engine(s.database_url, s.db_connect_timeout_s)
 
 
-def get_session() -> Iterator[Session]:
-    factory = sessionmaker(bind=get_engine(), expire_on_commit=False)
+def get_session(engine: Annotated[Engine, Depends(get_engine)]) -> Iterator[Session]:
+    factory = sessionmaker(bind=engine, expire_on_commit=False)
     with factory() as session:
         yield session
 

@@ -10,6 +10,15 @@
 <body>
   <header class="topbar">
     <a class="brand" href="/">Markregister</a>
+    {% if request.state.user %}
+    <nav class="usernav">
+      <a href="/sessioner">{{ request.state.user.navn }}</a>
+      <form method="post" action="/logout">
+        <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+        <button type="submit" class="link">Log ud</button>
+      </form>
+    </nav>
+    {% endif %}
   </header>
   <main class="content">
     {% block content %}{% endblock %}

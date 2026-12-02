@@ -26,8 +26,8 @@ def test_health_503_when_db_down():
     assert r.json() == {"status": "degraded", "db": "error"}
 
 
-def test_index_page_renders():
-    r = TestClient(app).get("/")
+def test_login_page_renders_for_mobile(client):
+    r = client.get("/login")
     assert r.status_code == 200
-    assert "Markregister" in r.text
+    assert "Log ind" in r.text
     assert 'name="viewport"' in r.text

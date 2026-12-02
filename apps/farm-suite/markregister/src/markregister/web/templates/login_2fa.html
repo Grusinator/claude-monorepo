@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Bekræft · Markregister{% endblock %}
+{% block content %}
+<section class="panel narrow">
+  <h1>Bekræft det er dig</h1>
+  <p>Skriv den 6-cifrede kode fra din authenticator-app.</p>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="/login/2fa" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <label>Kode
+      <input type="text" name="kode" inputmode="numeric" autocomplete="one-time-code"
+             pattern="[0-9 ]{6,7}|[A-Za-z0-9 -]{12,16}" required autofocus>
+    </label>
+    <button type="submit" class="primary">Log ind</button>
+  </form>
+  <p class="hint">Mistet telefonen? Skriv en af dine gendannelseskoder (fx <code>k3m9-x2pq-7hfa</code>) i feltet.</p>
+</section>
+{% endblock %}

@@ -37,7 +37,23 @@ uv run ruff check . ; uv run ruff format .
 uv run uvicorn markregister.main:app --reload --port 8001
 docker compose up -d --build --wait             # app + DB in Docker, http://localhost:8001
 uv run python scripts/screenshot.py --url http://127.0.0.1:8001/ --name <task>-<page>
+uv run python scripts/screenshot_auth.py        # login-flow screenshots (temporary demo user)
 ```
+
+## Users and login (T0.4)
+
+Every page needs a login: password + TOTP 2FA. Users are created from the command line; it asks for the password
+and prints a QR code for the authenticator app plus 10 recovery codes:
+
+```powershell
+uv run markregister ny-noegle                       # once: put the output in .env as MARKREGISTER_SECRET_KEY
+uv run markregister opret-bruger --navn "Anna" --email anna@example.com
+docker compose exec markregister markregister opret-bruger --navn "Anna" --email anna@example.com  # same, in Docker
+uv run markregister deaktiver-bruger --email ...    # also: aktiver-bruger, ny-2fa (lost phone), nyt-kodeord
+```
+
+Back up `MARKREGISTER_SECRET_KEY` together with the database: without it, every user needs `ny-2fa`.
+Auth code: `auth.py` (routes, sessions, CSRF, lockout), `security.py` (hashing, TOTP, encryption), `users.py`, `cli.py`.
 
 ## Definition of done for a task
 
@@ -51,6 +67,7 @@ uv run python scripts/screenshot.py --url http://127.0.0.1:8001/ --name <task>-<
 
 - Use `127.0.0.1`, not `localhost`, in database URLs on Windows: `localhost` tries IPv6 first and hangs
   until it times out, because the database only listens on IPv4.
+- Several files have Windows line endings (CRLF). Text replacements in scripts must handle `\r\n`; the Edit tool is safest.
 - In Git Bash, Docker's credential helper is not on PATH: prepend `/c/Program Files/Docker/Docker/resources/bin`.
 - The database password defaults to `markregister` for the test phase. The port is bound to 127.0.0.1 only.
   Set `MARKREGISTER_DB_PASSWORD` in `.env` before the app is exposed beyond the local network (T0.6).

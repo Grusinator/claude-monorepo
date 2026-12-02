@@ -4,17 +4,24 @@ Coordinates are stored in EPSG:25832 (ETRS89 / UTM 32N), the Danish standard, so
 are correct. Areas in hectares are computed by the database from the geometry.
 """
 
+from datetime import datetime
+
 from geoalchemy2 import Geometry
 from sqlalchemy import (
+    BigInteger,
+    Boolean,
     CheckConstraint,
     Computed,
+    DateTime,
     ForeignKey,
     Index,
     Integer,
     Numeric,
     String,
     UniqueConstraint,
+    func,
 )
+from sqlalchemy.dialects.postgresql import INET, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 SRID = 25832
@@ -135,3 +142,73 @@ class Afgroedevalg(Base):
     sort: Mapped[str | None] = mapped_column(String(100))
     efterafgroede_kode: Mapped[int | None] = mapped_column(ForeignKey("afgroede.kode"))
     raekkeafstand_cm: Mapped[int | None] = mapped_column(Integer)
+
+
+# --- Users, sessions and audit (T0.4) ---
+
+
+class Bruger(Base):
+    __tablename__ = "bruger"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    navn: Mapped[str] = mapped_column(String(200))
+    email: Mapped[str] = mapped_column(String(320), unique=True)
+    kodeord_hash: Mapped[str] = mapped_column(String(200))
+    totp_secret_krypteret: Mapped[str] = mapped_column(String(500))
+    totp_sidste_trin: Mapped[int] = mapped_column(BigInteger, default=0)
+    aktiv: Mapped[bool] = mapped_column(Boolean, default=True)
+    oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Gendannelseskode(Base):
+    __tablename__ = "gendannelseskode"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bruger_id: Mapped[int] = mapped_column(ForeignKey("bruger.id", ondelete="CASCADE"), index=True)
+    kode_hmac: Mapped[str] = mapped_column(String(64))
+    brugt: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class BrugerSession(Base):
+    """A browser session. Only a hash of the token is stored."""
+
+    __tablename__ = "bruger_session"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    bruger_id: Mapped[int] = mapped_column(ForeignKey("bruger.id", ondelete="CASCADE"), index=True)
+    mfa_ok: Mapped[bool] = mapped_column(Boolean, default=False)
+    csrf_token: Mapped[str] = mapped_column(String(64))
+    oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    sidst_brugt: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    udloeber: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ip: Mapped[str | None] = mapped_column(INET)
+    user_agent: Mapped[str | None] = mapped_column(String(500))
+
+
+class LoginFejl(Base):
+    """Failed login attempts per key (`bruger:<email>` or `ip:<address>`), for lockout."""
+
+    __tablename__ = "login_fejl"
+
+    noegle: Mapped[str] = mapped_column(String(400), primary_key=True)
+    antal: Mapped[int] = mapped_column(Integer, default=0)
+    foerste: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    sidste: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    niveau: Mapped[int] = mapped_column(Integer, default=0)
+    laast_til: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tidspunkt: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    bruger_id: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
+    handling: Mapped[str] = mapped_column(String(50), index=True)
+    tabel: Mapped[str | None] = mapped_column(String(50))
+    raekke_id: Mapped[int | None] = mapped_column(BigInteger)
+    foer: Mapped[dict | None] = mapped_column(JSONB)
+    efter: Mapped[dict | None] = mapped_column(JSONB)
+    ip: Mapped[str | None] = mapped_column(INET)
+    user_agent: Mapped[str | None] = mapped_column(String(500))

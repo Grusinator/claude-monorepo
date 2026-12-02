@@ -49,38 +49,34 @@ Geometri `MULTIPOLYGON, 25832`. Senere features tilføjer deres egne tabeller i 
 - [x] Modellerne og migrationerne er ens (autogenerate finder ingen forskelle).
 - [x] Containeren kører migrationerne, når den starter.
 
-### T0.4 Login: personlige brugere med kodeord + 2FA (L)
-Appen står åbent på internettet, så login skal være stærkt fra dag ét. Kryptografien bygges ikke selv: brug gennemprøvede biblioteker
-(`argon2-cffi`, `pyotp`, og senere `webauthn`).
-**Løsning:**
-- `Bruger(id, navn, email, kodeord_hash, totp_secret_krypteret, aktiv)`. Kodeord hashes med argon2id. TOTP-hemmeligheden krypteres
-  med en nøgle fra `.env`.
-- **2FA er obligatorisk** (TOTP, fx med Google Authenticator eller telefonens indbyggede kodeordsmanager). Ved første login skal brugeren scanne en QR-kode.
-  Brugeren får 10 engangs-gendannelseskoder, som gemmes hashet.
-- **Sessioner gemmes i DB** (så de kan tilbagekaldes). Cookien hedder `__Host-session` og er Secure, HttpOnly og SameSite=Lax.
-  En session udløber efter 30 dages inaktivitet og senest efter 90 dage, så man ikke skal logge ind hver dag i marken.
-- **CSRF-token** på alle POST/PUT/DELETE fra browseren (htmx sender det som header).
-- **Rate limiting og lockout:** pr. bruger og pr. IP, med stigende ventetid.
-- Kodeordskrav: mindst 12 tegn og ikke på en lokal liste over de mest brugte kodeord. Ingen krav om specialtegn.
-- Brugere oprettes og nulstilles via CLI (ingen e-mail-flow i MVP). Siden "Mine sessioner" viser aktive enheder og kan logge dem ud.
-- Login-hændelser (succes, fejl, lockout, ny 2FA) logges i auditloggen med IP og user agent.
-- Den indloggede bruger sættes automatisk som `udfoert_af` på aktiviteter og som bruger i auditloggen. Alle brugere har samme rettigheder (ingen roller i MVP).
+### T0.4 Login: personlige brugere med kodeord + 2FA (L) – færdig 2026-12-02
+**Løsning (som bygget):** argon2id-kodeord, obligatorisk TOTP (krypteret med Fernet-nøgle fra `.env`) og 10 gendannelseskoder
+(HMAC med samme nøgle). Sessioner gemmes i DB som hash af token. Kodeord + kode giver en ny session (`__Host-session`), så
+login-trinnets token (`__Host-login`) aldrig bliver til en session. CSRF-token pr. session, og double-submit cookie på login-formularen.
+Låsning pr. indtastet e-mail (5 fejl) og pr. IP (20 fejl) inden for 15 min, med stigende låsetid 1, 5 og 30 min.
+**Ændret i forhold til udkastet:**
+- 2FA sættes op, når brugeren oprettes (`markregister opret-bruger` viser QR-koden i terminalen), og ikke ved første login.
+  Ellers kan den, der først kender kodeordet, sætte sin egen 2FA op.
+- Låsevinduet er 15 min i stedet for 1 min. Ellers kan man gætte 4 gange i minuttet uden at blive låst.
+- `udfoert_af` på aktiviteter testes i T4.1, når aktiviteter findes. Offline-køen ved udløbet session testes i T4.5.
 **AC:**
-- [ ] Alle sider og API-kald undtagen `/health`, `/login` og statiske filer returnerer 401 (API) eller redirect til `/login` (HTML) uden gyldig session.
-- [ ] Et login med korrekt kodeord, men uden en gyldig TOTP-kode, giver ingen session.
-- [ ] En TOTP-kode kan ikke genbruges inden for sit tidsvindue (replay-test).
-- [ ] En gendannelseskode virker præcis én gang.
-- [ ] Efter 5 fejl på en konto låses den i 1 min, derefter 5 min, derefter 30 min. Svaret er 429. En korrekt kode under lockout giver stadig 429.
-- [ ] Fejlbeskeden er den samme for ukendt bruger, forkert kodeord og forkert kode, og svartiden afviger < 50 ms (ingen brugeroptælling).
-- [ ] Et POST fra browseren uden et gyldigt CSRF-token giver 403.
-- [ ] Session-cookien har attributterne `Secure`, `HttpOnly`, `SameSite=Lax` og præfikset `__Host-` (test læser `Set-Cookie`).
-- [ ] Session-ID'et skiftes ved login (test for session fixation).
-- [ ] Når en session logges ud via "Mine sessioner", afvises den ved næste kald. En deaktiveret bruger afvises med det samme.
-- [ ] Kodeordet "password123456" og ethvert kodeord under 12 tegn afvises.
-- [ ] Ingen kodeord, hashes, TOTP-hemmeligheder eller session-ID'er i logs (test fanger al log-output under login).
-- [ ] En aktivitet, som bruger B opretter, har `udfoert_af = B`, og auditloggen viser B.
-- [ ] `markregister opret-bruger` beder om kodeordet interaktivt (det kan ikke gives som argument, så det ikke havner i shell-historikken).
-- [ ] Når offline-køen (T4.5) sendes efter en udløbet session, mistes intet: registreringerne bliver liggende i køen, indtil brugeren har logget ind igen.
+- [x] Alle sider og API-kald undtagen `/health`, `/login` og statiske filer returnerer 401 (API) eller redirect til `/login` (HTML) uden gyldig session. API-dokumentationen er slået fra indtil T7.1.
+- [x] Et login med korrekt kodeord, men uden en gyldig TOTP-kode, giver ingen session.
+- [x] En TOTP-kode kan ikke genbruges inden for sit tidsvindue (replay-test).
+- [x] En gendannelseskode virker præcis én gang.
+- [x] Efter 5 fejl på en konto låses den i 1 min, derefter 5 min, derefter 30 min. Svaret er 429. En korrekt kode under lockout giver stadig 429.
+- [x] Fejlbeskeden er den samme for ukendt bruger, forkert kodeord og forkert kode, og svartiden afviger < 50 ms (ingen brugeroptælling). Ukendte e-mails låses på samme måde.
+- [x] Et POST fra browseren uden et gyldigt CSRF-token giver 403.
+- [x] Session-cookien har attributterne `Secure`, `HttpOnly`, `SameSite=Lax` og præfikset `__Host-`.
+- [x] Session-ID'et skiftes ved login (test for session fixation). Kun en hash af tokenet gemmes.
+- [x] Når en session logges ud via "Mine sessioner", afvises den ved næste kald. Man kan ikke logge andres sessioner ud. En deaktiveret bruger afvises med det samme.
+- [x] Sessioner udløber efter 30 dages inaktivitet og senest efter 90 dage.
+- [x] Kodeordet "password123456" og ethvert kodeord under 12 tegn afvises. Kodeord gemmes som argon2id, og TOTP-nøglen gemmes krypteret.
+- [x] Ingen kodeord, TOTP-hemmeligheder, koder eller session-tokens i logs.
+- [x] Login-hændelser (fejl, kodeord ok, login) står i auditloggen med brugeren.
+- [x] `markregister opret-bruger` beder om kodeordet interaktivt og afviser `--kodeord` som argument.
+- [ ] *Flyttet til T4.1:* En aktivitet, som bruger B opretter, har `udfoert_af = B`.
+- [ ] *Flyttet til T4.5:* Offline-køen mister intet, når sessionen er udløbet.
 
 ### T0.8 HTTPS på det lokale wifi (S) – *testfasen*
 I testfasen kører appen kun på det lokale wifi. Login og sikkerhed bygges fuldt ud (T0.4), så kun eksponeringen (T0.6) venter.

@@ -4,17 +4,25 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 from sqlalchemy import Engine
 
-from markregister import __version__
+from markregister import __version__, auth
 from markregister.db import db_is_up, get_engine
 
 WEB = Path(__file__).parent / "web"
 
-app = FastAPI(title="Markregister", version=__version__)
+# Every route requires a logged-in user, except auth.PUBLIC_PATHS and /static.
+# The OpenAPI docs are off until they can sit behind login (T7.1).
+app = FastAPI(
+    title="Markregister",
+    version=__version__,
+    dependencies=[Depends(auth.require_user)],
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
 app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
-templates = Jinja2Templates(directory=WEB / "templates")
+app.include_router(auth.router)
 
 EngineDep = Annotated[Engine, Depends(get_engine)]
 
@@ -28,4 +36,4 @@ def health(engine: EngineDep) -> JSONResponse:
 
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(request, "index.html", {"version": __version__})
+    return auth.page(request, "index.html", {})

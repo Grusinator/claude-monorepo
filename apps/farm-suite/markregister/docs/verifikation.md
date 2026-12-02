@@ -36,3 +36,39 @@ Forsiden (pladsholder, der viser hvad der kommer):
 | Containeren migrerer ved opstart | `tests/test_container.py::test_container_migrates_database_on_start` (opt-in) | grøn. Fangede undervejs, at migrationerne ikke kom med i billedet. |
 
 Hele suiten: 14 passed på 18 s (incl. container-tests). Der er ingen nye sider i T0.3, så ingen screenshots.
+
+## T0.4 Login med kodeord + 2FA – færdig 2026-12-02
+
+Alle acceptkriterier er dækket af `tests/test_auth.py` (32 tests) og `tests/test_display.py`.
+Hele suiten: **56 passed** på 30 s, incl. container-tests. Login-flowet er også kørt i Edge mod den kørende container
+(`scripts/screenshot_auth.py`, som opretter en midlertidig demobruger og sletter den igen bagefter).
+
+| Acceptkriterium | Tests |
+|---|---|
+| Alt kræver login, undtagen `/health`, `/login` og `/static` | `test_pages_redirect_to_login_without_session`, `test_api_returns_401_without_session`, `test_public_paths_need_no_login`, `test_api_docs_are_not_public` |
+| Kodeord uden kode giver ingen session | `test_correct_password_without_code_gives_no_session`, `test_wrong_totp_is_refused` |
+| TOTP-kode kan ikke genbruges | `test_totp_code_cannot_be_reused` |
+| Gendannelseskode virker én gang | `test_recovery_code_works_exactly_once` |
+| Låsning 1 → 5 → 30 min, 429 også med korrekt kode | `test_lockout_escalates_1_5_30_minutes` (flytter uret), `test_correct_code_during_lockout_gives_429`, `test_unknown_users_are_locked_too` |
+| Samme fejlbesked og < 50 ms forskel | `test_same_message_and_similar_time_for_unknown_user_and_wrong_password` |
+| CSRF | `test_login_without_csrf_token_is_403`, `test_logged_in_post_without_csrf_token_is_403` |
+| Cookie-attributter | `test_session_cookie_attributes` |
+| Session fixation, kun hash gemt | `test_session_id_changes_at_login`, `test_only_a_hash_of_the_session_token_is_stored` |
+| Log enheder ud, deaktiverede brugere | `test_revoking_a_session_logs_that_device_out`, `test_cannot_revoke_another_users_session`, `test_deactivated_user_is_refused_immediately` |
+| Udløb efter 30/90 dage | `test_session_expires_after_30_idle_days`, `test_session_expires_after_90_days_even_when_used` |
+| Kodeordsregler og lagring | `test_weak_passwords_are_refused`, `test_good_password_is_accepted`, `test_password_hash_is_argon2id`, `test_totp_secret_is_encrypted_at_rest` |
+| Ingen hemmeligheder i logs | `test_no_secrets_in_logs` |
+| Auditlog | `test_login_events_are_audited_with_the_user` |
+| CLI | `test_cli_refuses_password_as_argument`, `test_cli_creates_user_with_prompted_password` |
+| `.env` fra `.env.example` virker | `tests/test_repo_hygiene.py::test_settings_accept_a_full_env_file` (fangede en fejl undervejs) |
+
+| | Mobil (390 px) | Desktop |
+|---|---|---|
+| Log ind | ![](screenshots/t0.4-login-mobil.png) | ![](screenshots/t0.4-login-desktop.png) |
+| Forkert kodeord | ![](screenshots/t0.4-login-fejl-mobil.png) | ![](screenshots/t0.4-login-fejl-desktop.png) |
+| 2FA-kode | ![](screenshots/t0.4-2fa-mobil.png) | ![](screenshots/t0.4-2fa-desktop.png) |
+| Logget ind | ![](screenshots/t0.4-forside-mobil.png) | ![](screenshots/t0.4-forside-desktop.png) |
+| Mine sessioner | ![](screenshots/t0.4-sessioner-mobil.png) | ![](screenshots/t0.4-sessioner-desktop.png) |
+
+Kendt: IP-adressen på "Mine sessioner" er Dockers interne gateway (172.23.0.1). Den rigtige klient-IP kommer med T0.8, når Caddy
+sender den videre, og appen stoler på den proxy.

@@ -17,3 +17,12 @@ def test_env_example_documents_every_setting():
         if name in {"app_name", "db_connect_timeout_s"}:
             continue  # internal defaults, not meant to be configured
         assert f"MARKREGISTER_{name.upper()}=" in example, name
+
+
+def test_settings_accept_a_full_env_file(tmp_path, monkeypatch):
+    """The app must start from a .env copied from .env.example (it has compose/test vars too)."""
+    (tmp_path / ".env").write_text(
+        (APP_DIR / ".env.example").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    monkeypatch.chdir(tmp_path)
+    Settings()
