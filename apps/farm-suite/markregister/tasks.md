@@ -45,28 +45,63 @@ Medtag i root `compose.yaml` og app-tabellen.
 - [ ] Der kan ikke oprettes to MarkVersion for samme mark og år (unik constraint giver fejl).
 - [ ] Der kan ikke oprettes en Saedskifte med en afgrødekode, der ikke findes (FK-fejl).
 
-### T0.4 Login med personlige brugere (M)
-**Løsning:** Tabellen `Bruger(id, navn, email, kodeord_hash, aktiv)`. Hashes med argon2. Session-cookie (httponly, secure, samesite=lax)
-med lang levetid (30 dage), så man ikke skal logge ind igen ude i marken. Brugere oprettes med et CLI-kommando. Alle brugere har samme rettigheder (ingen roller i MVP).
-Den indloggede bruger sættes automatisk som `udfoert_af` på aktiviteter og som bruger i auditloggen.
+### T0.4 Login: personlige brugere med kodeord + 2FA (L)
+Appen står åbent på internettet, så login skal være stærkt fra dag ét. Kryptografien bygges ikke selv: brug gennemprøvede biblioteker
+(`argon2-cffi`, `pyotp`, og senere `webauthn`).
+**Løsning:**
+- `Bruger(id, navn, email, kodeord_hash, totp_secret_krypteret, aktiv)`. Kodeord hashes med argon2id. TOTP-hemmeligheden krypteres
+  med en nøgle fra `.env`.
+- **2FA er obligatorisk** (TOTP, fx med Google Authenticator eller telefonens indbyggede kodeordsmanager). Ved første login skal brugeren scanne en QR-kode.
+  Brugeren får 10 engangs-gendannelseskoder, som gemmes hashet.
+- **Sessioner gemmes i DB** (så de kan tilbagekaldes). Cookien hedder `__Host-session` og er Secure, HttpOnly og SameSite=Lax.
+  En session udløber efter 30 dages inaktivitet og senest efter 90 dage, så man ikke skal logge ind hver dag i marken.
+- **CSRF-token** på alle POST/PUT/DELETE fra browseren (htmx sender det som header).
+- **Rate limiting og lockout:** pr. bruger og pr. IP, med stigende ventetid.
+- Kodeordskrav: mindst 12 tegn og ikke på en lokal liste over de mest brugte kodeord. Ingen krav om specialtegn.
+- Brugere oprettes og nulstilles via CLI (ingen e-mail-flow i MVP). Siden "Mine sessioner" viser aktive enheder og kan logge dem ud.
+- Login-hændelser (succes, fejl, lockout, ny 2FA) logges i auditloggen med IP og user agent.
+- Den indloggede bruger sættes automatisk som `udfoert_af` på aktiviteter og som bruger i auditloggen. Alle brugere har samme rettigheder (ingen roller i MVP).
 **AC:**
-- [ ] Alle sider og API-kald undtagen `/health` og `/login` returnerer 401 (API) eller redirect til `/login` (HTML) uden session.
-- [ ] Forkert kodeord giver 401. Efter 5 fejl på 1 minut fra samme bruger eller IP svarer login 429.
-- [ ] Ingen kodeord og hashes i logs (test fanger log-output under login).
+- [ ] Alle sider og API-kald undtagen `/health`, `/login` og statiske filer returnerer 401 (API) eller redirect til `/login` (HTML) uden gyldig session.
+- [ ] Et login med korrekt kodeord, men uden en gyldig TOTP-kode, giver ingen session.
+- [ ] En TOTP-kode kan ikke genbruges inden for sit tidsvindue (replay-test).
+- [ ] En gendannelseskode virker præcis én gang.
+- [ ] Efter 5 fejl på en konto låses den i 1 min, derefter 5 min, derefter 30 min. Svaret er 429. En korrekt kode under lockout giver stadig 429.
+- [ ] Fejlbeskeden er den samme for ukendt bruger, forkert kodeord og forkert kode, og svartiden afviger < 50 ms (ingen brugeroptælling).
+- [ ] Et POST fra browseren uden et gyldigt CSRF-token giver 403.
+- [ ] Session-cookien har attributterne `Secure`, `HttpOnly`, `SameSite=Lax` og præfikset `__Host-` (test læser `Set-Cookie`).
+- [ ] Session-ID'et skiftes ved login (test for session fixation).
+- [ ] Når en session logges ud via "Mine sessioner", afvises den ved næste kald. En deaktiveret bruger afvises med det samme.
+- [ ] Kodeordet "password123456" og ethvert kodeord under 12 tegn afvises.
+- [ ] Ingen kodeord, hashes, TOTP-hemmeligheder eller session-ID'er i logs (test fanger al log-output under login).
 - [ ] En aktivitet, som bruger B opretter, har `udfoert_af = B`, og auditloggen viser B.
-- [ ] En deaktiveret bruger kan ikke logge ind, og en eksisterende session for brugeren afvises ved næste kald.
 - [ ] `markregister opret-bruger` beder om kodeordet interaktivt (det kan ikke gives som argument, så det ikke havner i shell-historikken).
+- [ ] Når offline-køen (T4.5) sendes efter en udløbet session, mistes intet: registreringerne bliver liggende i køen, indtil brugeren har logget ind igen.
 
-### T0.6 Adgang fra mobildata (S)
-**Løsning:** Start med **Tailscale**: serveren og telefonerne er i samme tailnet, og appen er ikke synlig på internettet.
-HTTPS via `tailscale serve` (krævet for at PWA og service worker virker på telefonen). Beskriv opsætningen pr. telefon i CLAUDE.md.
-Senere, hvis VPN-appen er bøvlet for brugerne: offentlig adgang via Caddy eller Cloudflare Tunnel. Det kræver ingen ændringer i appen,
-fordi T0.4 allerede er bygget til at kunne stå på nettet.
+### T0.6 Domæne, HTTPS og eksponering (M)
+**Løsning:** Køb et domæne (fx `mark.<jeresdomæne>.dk`). Anbefalet: **Cloudflare Tunnel** (`cloudflared` som en container i compose).
+Den kræver ingen åbne porte i routeren, virker med en dynamisk IP, og HTTPS-certifikatet håndteres automatisk.
+Alternativet er **Caddy** med Let's Encrypt. Det kræver port 443 åben, port forwarding og dynamisk DNS, men der er ingen tredjepart, der ser trafikken.
+Valget og begrundelsen skrives i `decisions/004-eksponering.md`.
+Uanset valg:
+- Security headers på alle svar: HSTS (1 år), Content-Security-Policy (kun egne scripts + kortfliser), `X-Content-Type-Options`,
+  `Referrer-Policy`, `frame-ancestors 'none'`.
+- Kun HTTPS. HTTP omdirigeres. DB og app er ikke eksponeret direkte (kun via tunnel/proxy).
+- Uvedkommende værter afvises (`TrustedHostMiddleware`).
 **AC:**
-- [ ] Fra en telefon på mobildata (wifi slået fra), med Tailscale tændt, kan appen åbnes via `https://<servernavn>.<tailnet>.ts.net`, og man kan logge ind.
-- [ ] Med Tailscale slået fra kan serveren ikke nås fra telefonen (manuel test, noteret i CLAUDE.md).
-- [ ] Appen kan installeres på telefonens hjemmeskærm ("Føj til hjemmeskærm") og åbner uden adressefelt.
-- [ ] Ingen porte er åbnet i routeren (tjekket og noteret).
+- [ ] Fra en telefon på mobildata (wifi slået fra) kan `https://mark.<domæne>` åbnes, man kan logge ind med 2FA, og appen kan lægges på hjemmeskærmen.
+- [ ] `http://` omdirigeres med 301/308 til `https://`.
+- [ ] SSL Labs-testen giver karakter A eller bedre.
+- [ ] securityheaders.com giver karakter A eller bedre.
+- [ ] En portscanning af den offentlige IP viser ingen åbne porte til DB eller app. Med Cloudflare Tunnel er der ingen åbne porte overhovedet.
+- [ ] En request med en forkert `Host`-header giver 400.
+- [ ] En OWASP ZAP baseline-scan mod staging giver ingen fund med risiko High. Scanningen kører i CI eller som et script.
+
+### T0.7 Passkeys (M, efter MVP)
+**Løsning:** WebAuthn-login (Face ID/fingeraftryk på telefonen) som et alternativ til kodeord + TOTP. Det er hurtigere i marken og beskytter mod phishing.
+**AC:**
+- [ ] En bruger kan registrere en passkey efter at have logget ind med kodeord + 2FA, og derefter logge ind med passkeyen alene.
+- [ ] En passkey kan fjernes under "Mine sessioner og nøgler".
 
 ### T0.5 Backup og restore (S)
 **Løsning:** Script `scripts/backup.ps1` med `pg_dump -Fc` til en datomærket fil og `scripts/restore.ps1`. Dokumentér i CLAUDE.md.
@@ -243,7 +278,9 @@ Grundlag for gødningsregnskab og det kommende N-register. Ingen beregning af kv
 **AC:**
 - [ ] OpenAPI-dokumentationen er tilgængelig på `/docs` (efter login).
 - [ ] Endpoints for marker (GeoJSON), sædskifte, aktiviteter og høst kan filtreres på år og mark.
-- [ ] API-nøgle via header `X-API-Key` (fra `.env`) giver læseadgang uden session. En forkert nøgle giver 401.
+- [ ] API-nøgle via header `X-API-Key` giver læseadgang uden session. En forkert nøgle giver 401.
+- [ ] API-nøgler oprettes pr. modul via CLI, vises kun én gang, gemmes hashet i DB og kan tilbagekaldes. En tilbagekaldt nøgle giver 401.
+- [ ] API-nøgler er underlagt samme rate limiting som login.
 - [ ] Skrivekald med kun en API-nøgle giver 403.
 
 ---
@@ -311,10 +348,12 @@ til at opdatere markens geometri.
 | Automatisk sync med tablet/robot | Kræver T9 først | Importen i T9.2 er bygget som en funktion, der kan kaldes fra både upload og sync. |
 
 ## Rækkefølge (forslag)
-T0.1 → T0.2 → T0.3 → T0.4 → T0.6 → T1.1 → T1.2 → T1.6 → T2.1 → T1.4 → T3.1 → T4.1 → T4.2 → T4.3 → T4.5 → T5.1
-→ T9.1 → T9.2 → T9.3 → T8.1 → T0.5 → resten efter behov.
+T0.1 → T0.2 → T0.3 → T0.4 → T0.6 → T0.5 → T1.1 → T1.2 → T1.6 → T2.1 → T1.4 → T3.1 → T4.1 → T4.2 → T4.3 → T4.5 → T5.1
+→ T9.1 → T9.2 → T9.3 → T8.1 → T0.7 → resten efter behov.
 T9.1 kan laves tidligt og parallelt, fordi den kun kræver AgOpenGPS' simulator.
 
 ## Afklaret med product owner
 - Flere personer registrerer → personlige logins (T0.4), men ingen roller.
-- Appen bruges fra mobildata mod en central server → Tailscale først (T0.6), og registrering uden net (T4.5) er en del af M3.
+- Appen bruges fra mobildata mod en central server → eget domæne med HTTPS, offentligt tilgængelig (T0.6),
+  og registrering uden net (T4.5) er en del af M3.
+- Auth skal være stærk fra start → kodeord + obligatorisk 2FA, sessioner der kan tilbagekaldes, CSRF og rate limiting (T0.4). Passkeys senere (T0.7).
