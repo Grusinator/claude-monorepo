@@ -155,3 +155,15 @@ Screenshots er taget på en separat demo-stak (`tests/compose.demo.yaml`, egne v
 **Mangler:** et screenshot af den tomme markliste. Det taget kl. 17:44 viste ved en fejl en stak med data og er slettet.
 Nye forsøg fejlede, fordi pc'en var løbet tør for hukommelse (commit 31,1 af 31,6 GB). Den tomme tilstand er dækket af
 `test_empty_year_explains_how_to_get_fields`.
+
+## T1.7 Delarealer som grundmodel – færdig 2026-12-02
+
+`tests/test_delarealer.py` (16 tests). Hele suiten: **117 passed**. Der er ingen sider i T1.7, så ingen screenshots.
+
+| Acceptkriterium | Tests | Resultat |
+|---|---|---|
+| Ny mark → ét delareal over hele marken | `test_new_field_gets_one_part_covering_it` | 10,00 ha / 10,00 ha |
+| Huller, overlap og areal uden for marken > 0,01 ha afvises, små tegneunøjagtigheder accepteres | `test_a_clean_split_is_accepted`, `test_small_drawing_slack_is_accepted` (50 m²), `test_gaps_overlaps_and_spill_over_0_01_ha_are_refused` (4 varianter) | grøn |
+| Ny opdeling gemmes, en ugyldig afvises og den gamle bevares | `test_replace_parts_stores_a_valid_split` (4 + 6 ha), `test_replace_parts_refuses_an_invalid_split_and_keeps_the_old`, `test_parts_need_distinct_names` | grøn |
+| Ny grænse: ét delareal følger, flere beskæres, nyt areal tildeles nabo, delareal udenfor fjernes | `test_one_part_follows_the_new_boundary`, `test_several_parts_are_clipped_when_the_field_shrinks`, `test_new_land_goes_to_the_part_it_borders`, `test_a_part_outside_the_new_boundary_is_removed_with_a_warning` | Summen af delarealer = markens areal efter hver ændring |
+| Delarealer med afgrøde beskyttes | `test_parts_with_a_crop_are_not_replaced`, `test_a_part_with_a_crop_cannot_vanish` | grøn |

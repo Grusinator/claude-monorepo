@@ -199,13 +199,15 @@ Undersøg først, hvilket dataset og hvilke attributter (CVR?) der er offentligt
 
 Bedriften dyrker ofte flere smalle striber med forskellige afgrøder i samme mark. Opdelingen skal være hurtig at lave og rette.
 
-### T1.7 Delarealer som grundmodel (M)
-**Løsning:** Hver MarkVersion har ≥ 1 Delareal. Når en mark oprettes eller importeres, oprettes automatisk ét delareal, der dækker hele marken.
-Afgrødevalg, aktiviteter og høst peger på delarealer. Kode, der regner på "en mark", summerer dens delarealer.
+### T1.7 Delarealer som grundmodel (M) – færdig 2026-12-02
+**Løsning (som bygget):** `delarealer.py` har reglen og operationerne, som striber (T1.8, T1.9) og kortredigering (T1.4)
+bygger på: `new_version` (en ny markversion med ét delareal over hele marken, bruges af importen), `check_partition`
+(dækning uden huller og overlap), `replace_parts` (ny opdeling) og `set_boundary` (ny ydre grænse). Tolerance 0,01 ha.
 **AC:**
-- [ ] En ny mark på 10,00 ha får automatisk ét delareal på 10,00 ha.
-- [ ] Summen af delarealernes areal er altid lig markens areal (±0,01 ha). En opdeling, der efterlader huller eller overlap > 0,01 ha, afvises.
-- [ ] Når markens ydre grænse rettes, og den har ét delareal, følger delarealet med. Har den flere, beskæres delarealerne til den nye grænse, og brugeren får en advarsel.
+- [x] En ny mark på 10,00 ha får automatisk ét delareal på 10,00 ha.
+- [x] Summen af delarealernes areal er altid lig markens areal (±0,01 ha). En opdeling, der efterlader huller, overlapper eller går uden for marken med mere end 0,01 ha, afvises, og den gamle opdeling bevares.
+- [x] Når markens ydre grænse rettes, og den har ét delareal, følger delarealet med. Har den flere, beskæres de til den nye grænse med en advarsel. Nyt areal lægges til det delareal, det grænser mest op til, og et delareal uden for grænsen fjernes, også med en advarsel.
+- [x] Delarealer med en afgrøde registreret bliver hverken erstattet af en ny opdeling eller fjernet af en ny grænse.
 
 ### T1.8 Opdel en mark i parallelle striber (M)
 **Løsning:** Brugeren vælger en retning (tegner en linje på kortet eller vælger en af markens kanter, senere en AB-linje fra AgOpenGPS)

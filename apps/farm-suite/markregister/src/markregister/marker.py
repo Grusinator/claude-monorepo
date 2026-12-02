@@ -12,6 +12,7 @@ from shapely import wkt as shapely_wkt
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from markregister import delarealer
 from markregister.adapters.geofil import GeoFile
 from markregister.models import Bedrift, Delareal, Mark, MarkImport, MarkVersion
 
@@ -169,7 +170,8 @@ def confirm(
         if not row.importable:
             summary.skipped.append(f"{label}: {row.error}")
             continue
-        geometry = ewkt(shapely_wkt.loads(wkt_by_index[row.index]))
+        shape = shapely_wkt.loads(wkt_by_index[row.index])
+        geometry = ewkt(shape)
         mark = db.scalar(select(Mark).where(Mark.bedrift_id == farm.id, Mark.marknr == row.marknr))
         if mark is None:
             mark = Mark(bedrift_id=farm.id, marknr=row.marknr, navn=row.navn, aktiv=True)
@@ -181,14 +183,7 @@ def confirm(
             select(MarkVersion).where(MarkVersion.mark_id == mark.id, MarkVersion.aar == aar)
         )
         if version is None:
-            version = MarkVersion(mark_id=mark.id, aar=aar, geometri=geometry)
-            db.add(version)
-            db.flush()
-            db.add(
-                Delareal(
-                    mark_version_id=version.id, navn=row.marknr, geometri=geometry, sortering=0
-                )
-            )
+            delarealer.new_version(db, mark.id, aar, shape, part_name=row.marknr)
             summary.created.append(row.marknr)
             continue
         if on_conflict == SKIP:
