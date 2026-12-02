@@ -10,7 +10,7 @@ Acceptkriterierne (AC) er skrevet så de kan blive til automatiske tests (pytest
 | **M1 Fundament** | E0 | App kører i compose med DB, health og backup |
 | **M2 Marker på kort** | E1, E2 | Overblik over marker og sædskifte pr. år |
 | **M3 Daglig registrering** | E3, E4, E5 | Erstatter papir og notesbog fra sæsonen 2027 |
-| **M4 Dokumentation** | E6, E7, E8 | Digital sprøjtejournal (frist 31/1-2028) og data til de andre moduler |
+| **M4 Kørespor og data** | E9, E6, E7, E8 | Kørespor fra AgOpenGPS bliver til aktiviteter. Eksport og API til de andre moduler. |
 
 M3 skal være klar til forårsarbejdet 2027, så hele sæsonen 2027 bliver registreret digitalt.
 
@@ -18,12 +18,13 @@ M3 skal være klar til forårsarbejdet 2027, så hele sæsonen 2027 bliver regis
 
 ## E0 – Fundament
 
-### T0.1 Spike: eget skema eller farmOS (S)
-**Løsning:** Installer farmOS i en container, og forsøg at registrere 2 marker, en såning og en sprøjtning med reg.nr.
-Vurder, hvor svært det er at lave eksporten til sprøjtejournalen.
+### T0.1 Beslutningsnotater (S) – *beslutningerne er truffet*
+**Løsning:** Skriv beslutningerne ned, så de ikke bliver taget op igen:
+- `decisions/001-eget-system.md`: Vi bygger selv i Python. farmOS (GPL, PHP/Drupal) bliver hverken forket eller integreret,
+  men vi låner dets model med "ting med geometri" og "hændelser på dem".
+- `decisions/002-web-pwa.md`: Web-app, der er lavet til mobil først (PWA). Ingen desktop-app.
 **AC:**
-- [ ] Et kort beslutningsnotat (`markregister/decisions/001-backend.md`) beskriver valget og begrundelsen.
-- [ ] Hvis farmOS vælges, skal resten af backloggen tilpasses, før der bygges videre.
+- [ ] Begge notater findes og har sektionerne kontekst, beslutning, konsekvenser og alternativer.
 
 ### T0.2 App-skelet (M)
 **Løsning:** Kopiér `apps/demo-api`. Tilføj `postgis/postgis:16`-service, `compose.yaml`, `.env.example`, Alembic og port 8001.
@@ -172,7 +173,7 @@ Undersøg først, hvilket dataset og hvilke attributter (CVR?) der er offentligt
 ### T4.4 Planlagt eller udført (S)
 **Løsning:** Status `planlagt|udfoert` på aktivitet. Planlagte aktiviteter tæller ikke med i journaler og eksport.
 **AC:**
-- [ ] En planlagt sprøjtning kommer ikke med i sprøjtejournal-eksporten. Når den markeres udført, kommer den med.
+- [ ] En planlagt gødningsudbringning tæller ikke med i næringsstofoversigten (T6.3). Når den markeres udført, tæller den med.
 - [ ] Når en planlagt aktivitet markeres udført, kan dato og mængde rettes.
 
 ### T4.5 Hurtig registrering i marken (M, efter M3 hvis tiden er knap)
@@ -200,19 +201,10 @@ Undersøg først, hvilket dataset og hvilke attributter (CVR?) der er offentligt
 
 ## E6 – Eksport og dokumentation
 
-### T6.1 Sprøjtejournal (M) – **lovkrav, deadline 31/1-2028 for sæson 2027**
-**Løsning:** Eksport pr. planperiode/år som CSV og PDF. Feltlisten skal verificeres mod sprøjtejournalbekendtgørelsen (BEK 1616/2025)
-og EU 2023/564 *før implementering*. Det forventede indhold er dato, mark, afgrøde, behandlet areal, middel (navn og reg.nr), dosis/ha og samlet mængde.
-**AC:**
-- [ ] Feltlisten er dokumenteret med kildehenvisning i `markregister/decisions/002-sproejtejournal.md`.
-- [ ] Eksporten for 2027 indeholder præcis de udførte sprøjtninger med dato i 2027 (test med en planlagt, en slettet og en 2026-aktivitet, som alle skal udelades).
-- [ ] CSV'en bruger UTF-8 med BOM, semikolon som separator og decimalkomma (så den åbner korrekt i dansk Excel).
-- [ ] En sammenligning med et "golden file" (forventet CSV) for testdatasættet er identisk.
-- [ ] PDF'en indeholder bedriftsnavn, CVR, år og dannelsestidspunkt.
-
 ### T6.2 Markplan og markoversigt (S)
 **AC:**
 - [ ] Eksporten indeholder pr. mark: marknr, areal, afgrødekode og navn, efterafgrøde og økologi. Summen af areal svarer til marklisten.
+- [ ] CSV'en bruger UTF-8 med BOM, semikolon som separator og decimalkomma (så den åbner korrekt i dansk Excel).
 
 ### T6.3 Næringsstofoversigt pr. mark (M)
 **Løsning:** Sum af tilført N (total og udnyttet), P og K pr. mark og år ud fra aktiviteter og inputs.
@@ -256,12 +248,57 @@ Grundlag for gødningsregnskab og det kommende N-register. Ingen beregning af kv
 
 ---
 
+## E9 – Kørespor fra GPS (AgOpenGPS)
+
+Kørespor er data om, *hvor* der faktisk er kørt. Med dem kan arealet af en aktivitet registreres automatisk i stedet for at blive tastet,
+og senere kan det bruges til at sammenholde udbytte med tiltag i de enkelte dele af marken.
+
+### T9.1 Spike: AgOpenGPS' filformat (S)
+**Løsning:** Kør AgOpenGPS i simulatormode, opret en mark og "kør" et par baner. Dokumentér formatet for markmappen
+(efter min viden markoplysninger med lokal origo i lat/lon, markgrænse, dækket areal som trekantstrimler, AB-linjer; *verificér*),
+og hvordan lokale koordinater regnes om til EPSG:25832.
+**AC:**
+- [ ] `decisions/003-agopengps-format.md` beskriver filerne, koordinatsystemet og hvilken AgOpenGPS-version der er testet.
+- [ ] Mindst én rigtig markmappe fra simulatoren ligger som test-fixture i repoet.
+
+### T9.2 Import af kørespor (M)
+**Løsning:** Upload en zip med en AgOpenGPS-markmappe (senere: automatisk sync fra tabletten). Det dækkede areal laves om til
+én (multi)polygon (union af trekanterne) og gemmes som `Koerespor` med dato, mark og kilde. Markgrænsen fra AgOpenGPS kan valgfrit bruges
+til at opdatere markens geometri.
+**AC:**
+- [ ] Når fixture-mappen fra T9.1 importeres, gemmes et kørespor, hvis areal afviger < 1 % fra det areal, AgOpenGPS selv viser.
+- [ ] Koordinaterne lander på det rigtige sted: sporets centroid ligger inden for den kendte testmark i EPSG:25832.
+- [ ] Sporet kobles automatisk til den mark, det overlapper mest med. Overlapper det mere end én mark med > 10 %, spørger appen brugeren.
+- [ ] Når samme mappe importeres to gange, oprettes der ingen dublet (hash af filindholdet).
+- [ ] En zip, der ikke er en gyldig AgOpenGPS-mappe, afvises med en besked om, hvilken fil der mangler.
+
+### T9.3 Aktivitet ud fra kørespor (S)
+**AC:**
+- [ ] Fra et importeret spor kan der oprettes en aktivitet, hvor dato og behandlet areal (sporets areal ∩ markens areal) er forudfyldt.
+- [ ] Overlap (dobbeltkørsel) vises i procent af markens areal. Testen bruger et spor, der kører 20 % af arealet to gange.
+- [ ] Aktivitetens areal kan ikke blive større end markens areal (samme regel som T4.1).
+
+### T9.4 Kørespor på kortet (S)
+**AC:**
+- [ ] I kortvisningen (T1.4) kan sporene for en valgt aktivitet eller dato slås til som et lag.
+- [ ] Et spor på op til 50.000 trekanter vises på under 2 s (det forenkles i backend med `ST_Simplify` til visning, mens originalen bevares).
+
+---
+
+## Udskudt (ikke i nuværende scope)
+| Emne | Hvorfor udskudt | Hvad vi gør nu for at holde døren åben |
+|---|---|---|
+| Sprøjtejournal-eksport | Bedriften er økologisk | Aktiviteter har allerede input med reg.nr, så eksporten kan bygges ovenpå senere. |
+| Import af historik (papir eller Mark Online) | Ikke nødvendigt for at komme i gang | T6.4 definerer et CSV-format, som også kan bruges til import. |
+| Market garden / bede | Fokus er marken først | Bede kan senere blive "ting" med polygoner (se datamodellen). |
+| Enkeltplanter (FarmDroid-niveau) | Kommer med robotter | Geometrien i datamodellen er ikke låst til polygoner, så en plante kan blive et punkt. |
+| Automatisk sync med tablet/robot | Kræver T9 først | Importen i T9.2 er bygget som en funktion, der kan kaldes fra både upload og sync. |
+
 ## Rækkefølge (forslag)
 T0.1 → T0.2 → T0.3 → T0.4 → T1.1 → T1.2 → T1.6 → T2.1 → T1.4 → T3.1 → T4.1 → T4.2 → T4.3 → T5.1
-→ T6.1 → T8.1 → T0.5 → resten efter behov.
+→ T9.1 → T9.2 → T9.3 → T8.1 → T0.5 → resten efter behov.
+T9.1 kan laves tidligt og parallelt, fordi den kun kræver AgOpenGPS' simulator.
 
 ## Åbne spørgsmål til product owner
 1. Hvor mange personer registrerer? (Afgør, om login med flere brugere skal ind i MVP.)
 2. Skal appen kun kunne nås hjemme, eller også i marken via mobildata (Tailscale/VPN eller offentlig adgang)?
-3. Findes der historik (papir eller Mark Online), som skal importeres? I så fald i hvilket format?
-4. Skal market garden-bede registreres som små marker, eller skal de have en egen bed-model? (Påvirker E1. Foreslås udskudt.)

@@ -18,10 +18,12 @@ og til planlægning og udbyttemodeller. Markregistret er modul 1 i farm-suite. A
 - Aktivitetslog (jordbearbejdning, såning, gødning, sprøjtning, radrensning, høst)
 - Input-katalog (frø, gødning, plantebeskyttelsesmidler)
 - Høstregistrering
-- Eksport af sprøjtejournal og en markoversigt
+- Kørespor fra AgOpenGPS (upload af markmappe), vist på kortet og brugt til at udfylde aktiviteter
+- Eksport af markoversigt og næringsstoffer pr. mark
 
-**Ikke i MVP:** økonomi/DB, tilskudsberegning, satellit, vejr, automatisk sync med AgOpenGPS, flere brugere med roller,
-direkte indberetning til offentlige systemer (der er intet åbent API, så eksporten bruges til manuel indtastning).
+**Ikke i MVP:** sprøjtejournal (bedriften er økologisk), import af historik, market garden/bede, enkeltplanter,
+økonomi/DB, tilskudsberegning, satellit, vejr, automatisk sync med AgOpenGPS-tabletten, flere brugere med roller,
+direkte indberetning til offentlige systemer.
 
 ## Foreslået løsning
 | Område | Valg | Begrundelse |
@@ -29,14 +31,23 @@ direkte indberetning til offentlige systemer (der er intet åbent API, så ekspo
 | Backend | Python 3.12 + FastAPI + uv (som `apps/demo-api`) | Kendt stack i repoet |
 | Database | PostgreSQL 16 + PostGIS | Polygoner, arealberegning og overlap. Kører i compose med named volume. |
 | Migrationer | Alembic | Skemaet skal kunne ændre sig sikkert |
-| Frontend | Server-renderet HTML (Jinja + htmx) + Leaflet-kort, mobilvenligt | Ingen build-kæde. Virker på telefon. |
+| Frontend | Web-app til mobil først, som PWA: server-renderet HTML (Jinja + htmx) + Leaflet-kort | Ingen build-kæde. Kan lægges på hjemmeskærmen og registrere uden net. Ingen desktop-app. |
 | Koordinater | Lagres i EPSG:25832 (UTM32/ETRS89), vises i WGS84 | Dansk standard. Areal i ha beregnes korrekt i UTM. |
 | Port | 8001 | Næste ledige port i repoet |
 | Auth | Én bruger med adgangskode fra `.env` | Nok til MVP på eget LAN/Tailscale |
 | Backup | `pg_dump` til fil, beskrevet i CLAUDE.md | Data er forretningskritiske |
 
-**farmOS** blev overvejet. Det er modent, men domænet (danske afgrødekoder, sprøjtejournalformat, N-register)
-er så specifikt, at et lille eget skema giver mindre friktion. Spike T0.2 skal bekræfte valget, inden der bygges.
+**farmOS** (open source driftsregistrering, GPL, PHP/Drupal, JSON:API) blev fravalgt uden afprøvning.
+Det er ikke et GPS-system, men et alternativ til selve markregistret. At forke eller integrere ville binde os til PHP/Drupal,
+og det danske domæne (afgrødekoder, N-register, AgOpenGPS-spor) skulle vi alligevel bygge selv.
+Vi låner dets grundidé: **ting med geometri** (mark, bed, plante, maskine) og **hændelser på dem** (aktiviteter med mængder).
+
+## Designprincipper
+- **Geometrien er ikke låst til polygoner.** I dag er der marker (polygon) og kørespor (multipolygon/linje). Senere skal
+  et bed eller en enkelt plante kunne registreres som en polygon eller et punkt, uden at aktivitetsmodellen skal laves om.
+- **Kørespor er rådata, aktiviteter er fortolkning.** Spor gemmes uændret og kobles til en aktivitet. Det gør det muligt at regne
+  om senere, fx udbytte pr. zone.
+- **Alt er knyttet til år.** Marker, sædskifte og aktiviteter er versioneret pr. år.
 
 ## Datamodel (første udkast)
 ```
@@ -50,5 +61,8 @@ Aktivitet(id, mark_id, aar, type, dato_start, dato_slut, maskine, areal_ha, note
           bbch, vejr_note, udfoert_af, oprettet, aendret)
 AktivitetInput(aktivitet_id, input_id, maengde, enhed, dosis_pr_ha)
 Hoest(id, mark_id, aar, afgroede_kode, maengde_t, vand_pct, kvalitet, dato)
+Koerespor(id, mark_id, aktivitet_id?, dato, kilde[agopengps], geometri, areal_ha,
+          overlap_ha, fil_hash, raadata_sti)                  -- dækket areal fra GPS
+-- senere: Bed / Plante som "ting" med polygon/punkt, som Aktivitet kan pege på
 AuditLog(id, tabel, raekke_id, handling, foer, efter, tidspunkt)
 ```
