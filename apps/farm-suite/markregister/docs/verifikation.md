@@ -72,3 +72,29 @@ Hele suiten: **56 passed** på 30 s, incl. container-tests. Login-flowet er ogs�
 
 Kendt: IP-adressen på "Mine sessioner" er Dockers interne gateway (172.23.0.1). Den rigtige klient-IP kommer med T0.8, når Caddy
 sender den videre, og appen stoler på den proxy.
+
+## T0.8 HTTPS på det lokale wifi – færdig 2026-12-02
+
+Hele suiten: **67 passed** (unit + container). End-to-end mod den kørende stak via wifi-adressen
+(`$env:MARKREGISTER_E2E_URL="https://192.168.32.8"; uv run pytest tests/test_e2e.py`): **4 passed**.
+
+| Acceptkriterium | Dækket af | Resultat |
+|---|---|---|
+| HTTPS via wifi-adressen med certifikat fra den lokale CA | `test_e2e.py::test_https_certificate_verifies_against_the_local_ca` (httpx verificerer mod CA'en, hentet over http som en telefon gør) | grøn |
+| Login, service worker, installérbar, offline-side | `test_e2e.py::test_login_pwa_and_offline_in_edge`: Edge med mobil-viewport, stoler kun på serverens certifikat efter at have verificeret det mod CA'en, logger ind med kodeord + TOTP, tjekker `navigator.serviceWorker.ready`, `Page.getInstallabilityErrors == []` og slår nettet fra | grøn |
+| http → https | `test_e2e.py::test_http_redirects_to_https` | 308 |
+| Kun Caddy er eksponeret | `test_e2e.py::test_only_the_proxy_listens_on_the_network` | app og DB kun på 127.0.0.1 |
+| Security headers, Host-tjek, PWA-filer | `tests/test_web_security.py` (13 tests) | grøn |
+| En forkert hemmelig nøgle giver ikke serverfejl | `test_auth.py::test_wrong_secret_key_refuses_login_without_a_server_error` | 401 og en tydelig besked i loggen |
+
+Fejl fundet undervejs:
+- Browsere sender ikke SNI til en IP-adresse, så Caddy kunne ikke vælge certifikat (TLS "internal error"). Løst med `default_sni`.
+- Caddys automatiske http→https-omdirigering ramte også hentning af CA-certifikatet. Løst ved at lade vores egen `:80`-blok omdirigere.
+- Med en forkert `MARKREGISTER_SECRET_KEY` gav 2FA en serverfejl (500). Nu afvises login kontrolleret, og loggen fortæller, hvad der skal gøres.
+
+**Ikke testet endnu:** en rigtig telefon. Det kræver, at nogen installerer certifikatet efter
+[`telefon-opsaetning.md`](telefon-opsaetning.md). Windows-firewall og NordVPN kan blokere.
+
+| Logget ind via https://192.168.32.8 (mobil) | Uden net (mobil) | Uden net (desktop) |
+|---|---|---|
+| ![](screenshots/t0.8-https-forside-mobil.png) | ![](screenshots/t0.8-offline-mobil.png) | ![](screenshots/t0.8-offline-desktop.png) |

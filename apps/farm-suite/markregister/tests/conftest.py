@@ -2,6 +2,8 @@ import os
 
 # Tests need a secret key for TOTP encryption; set it before the app reads its settings.
 os.environ.setdefault("MARKREGISTER_SECRET_KEY", "dGVzdC1rZXktb25seS1mb3ItdGVzdHMtMTIzNDU2Nzg=")
+# The test client calls itself "testserver".
+os.environ.setdefault("MARKREGISTER_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver")
 
 import pytest  # noqa: E402
 from sqlalchemy import create_engine, text  # noqa: E402

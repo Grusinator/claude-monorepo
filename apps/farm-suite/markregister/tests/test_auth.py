@@ -348,3 +348,19 @@ def test_cli_creates_user_with_prompted_password(app_db, monkeypatch, capsys):
     assert "Gendannelseskoder" in out
     with Session(app_db) as db:
         assert users.get_user(db, "carl@example.com").navn == "Carl"
+
+
+def test_wrong_secret_key_refuses_login_without_a_server_error(
+    client, user, app_db, monkeypatch, caplog
+):
+    """If MARKREGISTER_SECRET_KEY changes, 2FA fails cleanly and the log says what to do."""
+    from cryptography.fernet import Fernet
+
+    from markregister.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "secret_key", Fernet.generate_key().decode())
+    submit_password(client, user.email, user.password)
+    r = submit_code(client, code_for(user.secret))
+    assert r.status_code == 401
+    assert "MARKREGISTER_SECRET_KEY" in caplog.text and "ny-2fa" in caplog.text
+    assert user.secret not in caplog.text

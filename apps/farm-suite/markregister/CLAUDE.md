@@ -23,7 +23,8 @@ src/markregister/db.py        engine and session
 src/markregister/web/         templates and static files
 tests/                        pytest; conftest creates the test DB markregister_test
 scripts/screenshot.py         documentation screenshots to docs/screenshots/
-compose.yaml                  app (host port 8001) + PostGIS (127.0.0.1:5433, local only)
+compose.yaml                  app (127.0.0.1:8001), PostGIS (127.0.0.1:5433), Caddy (80/443, the only public part)
+caddy/Caddyfile               HTTPS with Caddy's local CA, http->https, CA download at /markregister-ca.crt
 ```
 
 ## Commands (run from `apps/farm-suite/markregister`)
@@ -54,6 +55,22 @@ uv run markregister deaktiver-bruger --email ...    # also: aktiver-bruger, ny-2
 
 Back up `MARKREGISTER_SECRET_KEY` together with the database: without it, every user needs `ny-2fa`.
 Auth code: `auth.py` (routes, sessions, CSRF, lockout), `security.py` (hashing, TOTP, encryption), `users.py`, `cli.py`.
+
+## HTTPS and phones (T0.8)
+
+Phones use `https://<MARKREGISTER_LAN_HOST>` (set in `.env`, today the PC's wifi IP 192.168.32.8). Certificates come
+from Caddy's own local CA; each phone trusts it once: `docs/telefon-opsaetning.md`. The CA key lives in the
+`markregister-caddy-data` volume: back it up, or every phone must be set up again.
+
+```powershell
+$env:MARKREGISTER_E2E_URL="https://192.168.32.8"; uv run pytest tests/test_e2e.py   # e2e via the LAN address in Edge
+```
+
+- The app trusts `X-Forwarded-*` only from 172.16.0.0/12 (Docker's network, i.e. Caddy), and answers only to the host
+  names in `MARKREGISTER_ALLOWED_HOSTS` + `MARKREGISTER_LAN_HOST` (others get 400).
+- Docker Desktop on Windows hides client IPs: all phones appear as 172.23.0.1. Fine for the test phase.
+- Later, with a real domain (T0.6): set `MARKREGISTER_LAN_HOST` to the domain name and replace `tls internal` with
+  Let's Encrypt (DNS challenge, needs a DNS provider with an API and a Caddy build with its DNS module).
 
 ## Definition of done for a task
 

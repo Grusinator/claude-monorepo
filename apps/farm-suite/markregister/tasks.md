@@ -78,19 +78,21 @@ Låsning pr. indtastet e-mail (5 fejl) og pr. IP (20 fejl) inden for 15 min, med
 - [ ] *Flyttet til T4.1:* En aktivitet, som bruger B opretter, har `udfoert_af = B`.
 - [ ] *Flyttet til T4.5:* Offline-køen mister intet, når sessionen er udløbet.
 
-### T0.8 HTTPS på det lokale wifi (S) – *testfasen*
-I testfasen kører appen kun på det lokale wifi. Login og sikkerhed bygges fuldt ud (T0.4), så kun eksponeringen (T0.6) venter.
-Telefoner kræver HTTPS for at PWA, service worker og registrering uden net (T4.5) virker, også på et lokalt net.
-**Løsning:** **Caddy** i compose med `tls internal` (Caddys egen lokale CA) foran appen, på et lokalt navn (fx `mark.lan` via routerens DNS,
-eller serverens IP). Caddys rodcertifikat installeres én gang på hver testtelefon, og hvordan beskrives i CLAUDE.md.
-Når T0.6 laves, skiftes kun Caddy-konfigurationen (eller Caddy erstattes af en tunnel). Appen ændres ikke.
-Security headers (HSTS, CSP osv. fra T0.6) og `TrustedHostMiddleware` sættes op allerede nu.
+### T0.8 HTTPS på det lokale wifi (S) – færdig 2026-12-02
+**Løsning (som bygget):** Caddy (`caddy:2-alpine`) foran appen med `tls internal` (Caddys egen lokale CA) for `localhost` og
+`MARKREGISTER_LAN_HOST` (i dag pc'ens wifi-IP `192.168.32.8`). Rodcertifikatet hentes over http på `/markregister-ca.crt`.
+Vejledning til telefoner: [`docs/telefon-opsaetning.md`](docs/telefon-opsaetning.md). Appen sætter selv security headers,
+afviser ukendte Host-headers og stoler kun på `X-Forwarded-*` fra Dockers interne net. PWA: manifest, ikoner, service worker
+og en offline-side. Sider med data caches aldrig.
 **AC:**
-- [ ] Fra en telefon på samme wifi kan `https://mark.lan` (eller `https://<server-ip>`) åbnes uden certifikatadvarsel, når rodcertifikatet er installeret.
-- [ ] Appen kan lægges på hjemmeskærmen, og service workeren er registreret (tjek: offline-siden vises med flytilstand slået til).
-- [ ] `http://` omdirigeres til `https://`.
-- [ ] Appen og DB lytter ikke direkte på værtens netværksinterface. Kun Caddy er eksponeret (`docker compose ps` viser kun Caddys porte).
-- [ ] Security headers er sat på alle svar (testet med en automatiseret test mod appen).
+- [x] Fra en enhed på samme wifi kan `https://<server-ip>` åbnes med et certifikat, der verificeres mod den lokale CA. Testet fra pc'en via wifi-adressen (e2e). **Mangler: en rigtig telefon (manuelt, se docs/telefon-opsaetning.md).**
+- [x] Appen kan installeres (Edge melder ingen installability-fejl), service workeren er aktiv, og offline-siden vises uden net.
+- [x] `http://` omdirigeres til `https://` (308). Undtagelsen er hentning af CA-certifikatet.
+- [x] Appen og DB lytter kun på 127.0.0.1. Kun Caddy er eksponeret (80/443).
+- [x] Security headers er sat på alle svar (HSTS, CSP uden inline-scripts, X-Frame-Options, nosniff, Referrer-, Permissions- og COOP-policy). Ukendte værter giver 400. Ingen `server`-header.
+**Kendt begrænsning:** Docker Desktop på Windows skjuler klientens IP. Alle telefoner ser ud til at komme fra `172.23.0.1`.
+Konsekvens: "Mine sessioner" viser den adresse, og IP-låsningen (20 fejl på 15 min) gælder alle enheder samlet.
+Det forsvinder, når stakken kører på Linux (VM, NAS eller lille server).
 
 ### T0.6 Domæne, offentlig HTTPS og eksponering (M) – *udskudt: når appen skal bruges uden for wifi*
 **Løsning:** Køb et domæne (fx `mark.<jeresdomæne>.dk`). Anbefalet: **Cloudflare Tunnel** (`cloudflared` som en container i compose).

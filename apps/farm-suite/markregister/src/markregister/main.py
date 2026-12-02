@@ -2,12 +2,15 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from markregister import __version__, auth
+from markregister.config import get_settings
 from markregister.db import db_is_up, get_engine
+from markregister.web.headers import SecurityHeadersMiddleware
 
 WEB = Path(__file__).parent / "web"
 
@@ -21,6 +24,9 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
+app.add_middleware(SecurityHeadersMiddleware)
+# Unknown Host headers get 400 (protects against DNS rebinding and host header tricks).
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=get_settings().host_names())
 app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
 app.include_router(auth.router)
 
@@ -37,3 +43,28 @@ def health(engine: EngineDep) -> JSONResponse:
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request) -> HTMLResponse:
     return auth.page(request, "index.html", {})
+
+
+# --- PWA: installable on the home screen, with an offline page ---
+
+
+@app.get("/manifest.webmanifest")
+def manifest() -> FileResponse:
+    return FileResponse(
+        WEB / "pwa" / "manifest.webmanifest", media_type="application/manifest+json"
+    )
+
+
+@app.get("/sw.js")
+def service_worker() -> FileResponse:
+    # Served from the root so it may control every page. Never cached, so updates arrive.
+    return FileResponse(
+        WEB / "pwa" / "sw.js",
+        media_type="text/javascript",
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
+@app.get("/offline", response_class=HTMLResponse)
+def offline(request: Request) -> HTMLResponse:
+    return auth.page(request, "offline.html", {})

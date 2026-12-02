@@ -8,10 +8,12 @@ at login. Everything except PUBLIC_PATHS and /static requires a full session.
 
 import hmac
 import ipaddress
+import logging
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Annotated
 
+from cryptography.fernet import InvalidToken
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
@@ -24,11 +26,20 @@ from markregister.db import get_session
 from markregister.models import AuditLog, Bruger, BrugerSession, Gendannelseskode, LoginFejl
 from markregister.users import normalise_email
 
+logger = logging.getLogger(__name__)
+
 SESSION_COOKIE = "__Host-session"
 LOGIN_COOKIE = "__Host-login"
 CSRF_COOKIE = "__Host-csrf"
 
-PUBLIC_PATHS = {"/health", "/login", "/login/2fa"}
+PUBLIC_PATHS = {
+    "/health",
+    "/login",
+    "/login/2fa",
+    "/manifest.webmanifest",
+    "/sw.js",
+    "/offline",
+}
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 USER_FAILURE_LIMIT = 5
@@ -318,9 +329,18 @@ def _check_second_factor(db: Session, user: Bruger, kode: str, t: datetime) -> s
             return None
         row.brugt = t
         return "gendannelseskode"
-    step = security.verify_totp(
-        security.decrypt(user.totp_secret_krypteret), kode, user.totp_sidste_trin, t.timestamp()
-    )
+    try:
+        secret = security.decrypt(user.totp_secret_krypteret)
+    except InvalidToken:
+        # The secret was encrypted with another MARKREGISTER_SECRET_KEY. Refuse like a wrong code,
+        # and tell the operator (without any secret) how to fix it.
+        logger.error(
+            "Cannot decrypt the 2FA secret of user id %s: MARKREGISTER_SECRET_KEY differs from "
+            "the key it was created with. Restore the old key or run `markregister ny-2fa`.",
+            user.id,
+        )
+        return None
+    step = security.verify_totp(secret, kode, user.totp_sidste_trin, t.timestamp())
     if step is None:
         return None
     user.totp_sidste_trin = step

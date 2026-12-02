@@ -48,3 +48,6 @@ button.secondary { background: #fff; color: var(--green); border: 1px solid var(
 .card.row span { display: block; font-weight: 400; color: var(--muted); font-size: 0.9rem; }
 .badge { display: inline-block !important; background: #e3efe4; color: var(--green) !important;
   border-radius: 999px; padding: 0.05rem 0.5rem; font-size: 0.8rem !important; margin-left: 0.4rem; }
+a.button { display: inline-block; text-decoration: none; text-align: center; border-radius: 8px;
+  min-height: 48px; padding: 0.75rem 1.1rem; font-weight: 600; }
+a.button.primary { background: var(--green); color: #fff; }

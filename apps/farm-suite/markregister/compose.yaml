@@ -26,7 +26,8 @@ services:
       - path: .env
         required: false
     ports:
-      - "8001:8000"
+      # Only from this machine (development, screenshots). Phones go through Caddy below.
+      - "127.0.0.1:8001:8000"
     environment:
       MARKREGISTER_ENVIRONMENT: docker
       MARKREGISTER_DATABASE_URL: postgresql+psycopg://markregister:${MARKREGISTER_DB_PASSWORD:-markregister}@markregister-db:5432/markregister
@@ -35,5 +36,25 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  markregister-proxy:
+    image: caddy:2-alpine
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Holds the local CA's private key and the certificates: back it up with the database.
+      - markregister-caddy-data:/data
+      - markregister-caddy-config:/config
+    depends_on:
+      markregister:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   markregister-db-data:
+  markregister-caddy-data:
+  markregister-caddy-config:
