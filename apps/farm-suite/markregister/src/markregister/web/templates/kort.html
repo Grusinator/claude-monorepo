@@ -17,7 +17,7 @@
   </form>
 </div>
 {% if not har_ortofoto %}
-<p class="hint">Luftfoto kommer, når der er sat en token fra Dataforsyningen i <code>.env</code>. Indtil da vises OpenStreetMap.</p>
+<p class="hint">Luftfoto kommer, når der er sat en API-nøgle fra Datafordeleren i <code>.env</code>. Indtil da vises OpenStreetMap.</p>
 {% endif %}
 <p class="hint">Tegn en ny mark med polygon-knappen. Tryk på en mark for at dele den i dyrkningsområder eller rette dens grænse.</p>
 <div id="kort" class="map" data-saeson="{{ saeson }}" data-layers="{{ layers }}" data-colours="{{ colours }}"></div>

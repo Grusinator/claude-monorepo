@@ -24,20 +24,15 @@ class Settings(BaseSettings):
     allowed_hosts: str = "localhost,127.0.0.1"
     # The name or IP phones use on the farm wifi, e.g. 192.168.32.8 or mark.wsh-it.dk.
     lan_host: str = "mark.lan"
-    # Background maps (T1.4). OpenStreetMap needs nothing. Danish orthophoto needs a free token
-    # from dataforsyningen.dk; {token}, {z}, {x}, {y} are filled in.
-    # Check the URL and token with: markregister tjek-ortofoto
+    # Background maps (T1.4). OpenStreetMap needs nothing. The Danish orthophoto comes from
+    # Datafordeler with the farm's API key (datafordeler.dk). The app fetches the tiles itself
+    # (/kort/luftfoto/...), so the key never reaches a browser.
+    # Check it with: markregister tjek-luftfoto
     osm_url: str = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-    dataforsyningen_token: str | None = None
-    ortofoto_url: str = (
-        "https://api.dataforsyningen.dk/orto_foraar_webm_DAF?service=WMTS&request=GetTile"
-        "&version=1.0.0&layer=orto_foraar_webm&style=default&format=image/jpeg"
-        "&tileMatrixSet=DFD_GoogleMapsCompatible&tileMatrix={z}&tileRow={y}&tileCol={x}"
-        "&token={token}"
-    )
+    datafordeler_api_key: str | None = None
 
     def map_layers(self) -> list[dict]:
-        """Background layers for the map page; the orthophoto only when a token is set."""
+        """Background layers for the map page; the orthophoto only when an API key is set."""
         layers = [
             {
                 "navn": "Kort (OpenStreetMap)",
@@ -46,27 +41,24 @@ class Settings(BaseSettings):
                 "attribution": "© OpenStreetMap-bidragydere",
             }
         ]
-        if self.dataforsyningen_token:
+        if self.datafordeler_api_key:
             layers.insert(
                 0,
                 {
-                    "navn": "Luftfoto (Dataforsyningen)",
-                    "url": self.ortofoto_url.replace("{token}", self.dataforsyningen_token),
+                    "navn": "Luftfoto (Datafordeler)",
+                    "url": "/kort/luftfoto/{z}/{x}/{y}",
                     "maxZoom": 20,
-                    "attribution": "Ortofoto © Klimadatastyrelsen / Dataforsyningen",
+                    "attribution": "Ortofoto © Klimadatastyrelsen / Datafordeler",
                 },
             )
         return layers
 
     def map_image_hosts(self) -> list[str]:
+        """Outside hosts the map loads images from (the orthophoto is served by the app itself)."""
         from urllib.parse import urlsplit
 
-        return sorted(
-            {
-                f"{urlsplit(u).scheme}://{urlsplit(u).netloc}"
-                for u in (self.osm_url, self.ortofoto_url)
-            }
-        )
+        u = urlsplit(self.osm_url)
+        return [f"{u.scheme}://{u.netloc}"]
 
     def host_names(self) -> list[str]:
         names = [h.strip() for h in self.allowed_hosts.split(",") if h.strip()]

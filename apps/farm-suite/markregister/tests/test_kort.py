@@ -1,11 +1,13 @@
 """T1.4: the map page, drawing fields and editing boundaries through the API."""
 
+import httpx
 import pytest
 from shapely.geometry import mapping
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from markregister import cli, omraader
+from markregister.adapters import datafordeler
 from markregister.config import Settings
 from markregister.models import AuditLog, Dyrkningsomraade, Mark, MarkVersion
 from tests.geofixtures import rect, to_wgs84
@@ -38,26 +40,132 @@ def new_field(api, marknr="1", geom=None, **extra):
 # --- page and background maps ---
 
 
-def test_map_page_without_token_offers_openstreetmap_only(api):
+KEY = "hemmelig-noegle-123"
+
+
+def test_map_page_without_key_offers_openstreetmap_only(api, monkeypatch):
+    monkeypatch.setattr(
+        "markregister.web.marker_routes.get_settings", lambda: Settings(datafordeler_api_key=None)
+    )
     page = api.get("/kort?saeson=2027")
     assert page.status_code == 200
     assert 'id="kort"' in page.text and "vendor/leaflet/leaflet.js" in page.text
-    assert "tile.openstreetmap.org" in page.text and "Luftfoto (Dataforsyningen)" not in page.text
-    assert "token fra Dataforsyningen" in page.text
+    assert "tile.openstreetmap.org" in page.text and "Luftfoto (Datafordeler)" not in page.text
+    assert "API-nøgle fra Datafordeleren" in page.text
 
 
-def test_orthophoto_layer_comes_first_when_a_token_is_set():
-    layers = Settings(dataforsyningen_token="abc123").map_layers()
-    assert layers[0]["navn"] == "Luftfoto (Dataforsyningen)"
-    assert "token=abc123" in layers[0]["url"] and "{token}" not in layers[0]["url"]
+def test_orthophoto_layer_comes_first_and_goes_through_the_app():
+    layers = Settings(datafordeler_api_key=KEY).map_layers()
+    assert layers[0]["navn"] == "Luftfoto (Datafordeler)"
+    assert layers[0]["url"] == "/kort/luftfoto/{z}/{x}/{y}"
     assert layers[1]["navn"].startswith("Kort")
+    assert KEY not in str(layers)
 
 
-def test_csp_allows_tiles_from_the_map_servers_only(api):
+def test_map_page_never_contains_the_key(api, monkeypatch):
+    monkeypatch.setattr(
+        "markregister.web.marker_routes.get_settings", lambda: Settings(datafordeler_api_key=KEY)
+    )
+    page = api.get("/kort?saeson=2027")
+    assert "Luftfoto (Datafordeler)" in page.text and KEY not in page.text
+
+
+def test_csp_allows_tiles_from_openstreetmap_and_the_app_only(api):
     csp = api.get("/kort").headers["content-security-policy"]
     img = next(d for d in csp.split("; ") if d.startswith("img-src"))
-    assert "https://tile.openstreetmap.org" in img and "https://api.dataforsyningen.dk" in img
+    assert img == "img-src 'self' data: https://tile.openstreetmap.org"
     assert "script-src 'self'" in csp  # scripts still only from the app
+
+
+# --- orthophoto tiles through the app ---
+
+
+def _settings_with_key(monkeypatch):
+    monkeypatch.setattr(
+        "markregister.web.marker_routes.get_settings", lambda: Settings(datafordeler_api_key=KEY)
+    )
+
+
+def test_orthophoto_tile_is_fetched_with_the_key_and_cached_by_the_phone(api, monkeypatch):
+    _settings_with_key(monkeypatch)
+    calls = []
+
+    def fake(z, x, y, key):
+        calls.append((z, x, y, key))
+        return datafordeler.Tile(b"\xff\xd8jpeg", "image/jpeg")
+
+    monkeypatch.setattr(datafordeler, "orthophoto_tile", fake)
+    r = api.get("/kort/luftfoto/15/17096/9940")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
+    assert r.content == b"\xff\xd8jpeg" and "max-age=604800" in r.headers["cache-control"]
+    assert calls == [(15, 17096, 9940, KEY)]
+
+
+def test_orthophoto_tile_needs_login(client, monkeypatch):
+    _settings_with_key(monkeypatch)
+    r = client.get("/kort/luftfoto/15/17096/9940")
+    assert r.status_code in (302, 303, 401) and r.content != b"\xff\xd8jpeg"
+
+
+def test_orthophoto_tile_errors(api, monkeypatch):
+    monkeypatch.setattr(
+        "markregister.web.marker_routes.get_settings", lambda: Settings(datafordeler_api_key=None)
+    )
+    assert api.get("/kort/luftfoto/15/1/1").status_code == 404  # no key
+    _settings_with_key(monkeypatch)
+
+    def down(z, x, y, key):
+        raise datafordeler.DatafordelerError("Datafordeler svarede 503.")
+
+    monkeypatch.setattr(datafordeler, "orthophoto_tile", down)
+    r = api.get("/kort/luftfoto/15/1/1")
+    assert r.status_code == 502 and KEY not in r.text
+
+
+def _transport(statuses):
+    """A fake Datafordeler that answers the given statuses in turn and records the requests."""
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        status = statuses[min(len(seen) - 1, len(statuses) - 1)]
+        if status == 200:
+            return httpx.Response(
+                200, content=b"\xff\xd8" + b"x" * 600, headers={"content-type": "image/jpeg"}
+            )
+        return httpx.Response(status, json={"status": status})
+
+    return httpx.MockTransport(handler), seen
+
+
+def test_adapter_asks_for_the_right_tile_and_retries_a_flaky_401(monkeypatch):
+    monkeypatch.setattr(datafordeler.time, "sleep", lambda s: None)
+    transport, seen = _transport([401, 200])
+    tile = datafordeler.orthophoto_tile(15, 17096, 9940, KEY, httpx.Client(transport=transport))
+    assert tile.media_type == "image/jpeg" and len(seen) == 2
+    q = seen[-1].url.params
+    assert seen[-1].url.host == "wmts.datafordeler.dk" and q["layer"] == "orto_foraar_webm"
+    asked = (q["tileMatrix"], q["tileCol"], q["tileRow"], q["apikey"])
+    assert asked == ("15", "17096", "9940", KEY)
+
+
+def test_adapter_gives_up_without_leaking_the_key(monkeypatch, caplog):
+    monkeypatch.setattr(datafordeler.time, "sleep", lambda s: None)
+    transport, seen = _transport([403])
+    with pytest.raises(datafordeler.DatafordelerError) as e:
+        datafordeler.orthophoto_tile(15, 1, 1, KEY, httpx.Client(transport=transport))
+    assert len(seen) == 1  # 403 is not retried
+    assert KEY not in str(e.value) and KEY not in caplog.text
+    transport, seen = _transport([503])
+    with pytest.raises(datafordeler.DatafordelerError):
+        datafordeler.orthophoto_tile(15, 1, 1, KEY, httpx.Client(transport=transport))
+    assert len(seen) == datafordeler.ATTEMPTS
+
+
+def test_adapter_refuses_tiles_outside_the_grid():
+    for z, x, y in ((22, 0, 0), (2, 4, 0), (2, 0, -1)):
+        with pytest.raises(ValueError):
+            datafordeler.orthophoto_tile(z, x, y, KEY, httpx.Client())
 
 
 def test_vendored_libraries_are_served_by_the_app(api):
@@ -83,12 +191,12 @@ def test_tile_numbers_match_web_mercator():
     )
 
 
-def test_orthophoto_check_needs_a_token(monkeypatch, capsys):
+def test_orthophoto_check_needs_a_key(monkeypatch, capsys):
     monkeypatch.setattr(
-        "markregister.config.get_settings", lambda: Settings(dataforsyningen_token=None)
+        "markregister.config.get_settings", lambda: Settings(datafordeler_api_key=None)
     )
     assert cli.check_orthophoto() == 1
-    assert "TOKEN er ikke sat" in capsys.readouterr().err
+    assert "API_KEY er ikke sat" in capsys.readouterr().err
 
 
 # --- drawing a new field ---

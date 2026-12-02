@@ -54,43 +54,30 @@ def tile_xy(lon: float, lat: float, z: int) -> tuple[int, int]:
 
 
 def check_orthophoto() -> int:
-    import urllib.error
-    import urllib.request
-
+    from markregister.adapters import datafordeler
     from markregister.config import get_settings
 
     s = get_settings()
-    if not s.dataforsyningen_token:
-        print("MARKREGISTER_DATAFORSYNINGEN_TOKEN er ikke sat i .env.", file=sys.stderr)
+    if not s.datafordeler_api_key:
+        print("MARKREGISTER_DATAFORDELER_API_KEY er ikke sat i .env.", file=sys.stderr)
         return 1
     x, y = tile_xy(9.5, 56.2, 15)  # countryside in central Jutland
-    url = (
-        s.ortofoto_url.replace("{token}", s.dataforsyningen_token)
-        .replace("{z}", "15")
-        .replace("{x}", str(x))
-        .replace("{y}", str(y))
-    )
-    shown = url.replace(s.dataforsyningen_token, "<token>")
     try:
-        with urllib.request.urlopen(url, timeout=15) as r:
-            ctype, body = r.headers.get("content-type", ""), r.read()
-    except urllib.error.HTTPError as e:
-        print(f"Fejl {e.code} fra {shown}", file=sys.stderr)
+        tile = datafordeler.orthophoto_tile(15, x, y, s.datafordeler_api_key)
+    except datafordeler.DatafordelerError as e:
         print(
-            "401/403: tjek token. 404: adressen (MARKREGISTER_ORTOFOTO_URL) er forkert.",
+            f"Luftfoto virker ikke: {e} 401: nøglen er forkert, for ny (vent 15 min) "
+            "eller har ikke adgang til GeoDanmark Ortofoto.",
             file=sys.stderr,
         )
         return 1
-    except OSError as e:
-        print(f"Kunne ikke nå Dataforsyningen: {e}", file=sys.stderr)
-        return 1
-    if not ctype.startswith("image/") or len(body) < 500:
+    if len(tile.content) < 500:
         print(
-            f"Svaret er ikke et billede ({ctype}, {len(body)} bytes): {body[:300]!r}",
+            f"Svaret er for lille til at være et luftfoto ({len(tile.content)} bytes).",
             file=sys.stderr,
         )
         return 1
-    print(f"Luftfoto virker: {ctype}, {len(body)} bytes fra {shown}")
+    print(f"Luftfoto virker: {tile.media_type}, {len(tile.content)} bytes (felt 15/{x}/{y}).")
     return 0
 
 
@@ -112,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
         sub.add_parser(name, help=helptext).add_argument("--email", required=True)
     sub.add_parser("ny-noegle", help="Generér en MARKREGISTER_SECRET_KEY til .env")
     sub.add_parser(
-        "tjek-ortofoto", help="Tjek at luftfoto-adressen og token fra Dataforsyningen virker"
+        "tjek-luftfoto", help="Tjek at luftfoto fra Datafordeleren virker med API-nøglen"
     )
     imp = sub.add_parser(
         "import-afgroeder", help="Importér afgrødekoder (standard: SGAV's liste, der følger med)"
@@ -124,7 +111,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "ny-noegle":
         print(security.new_secret_key())
         return 0
-    if args.cmd == "tjek-ortofoto":
+    if args.cmd == "tjek-luftfoto":
         return check_orthophoto()
 
     with Session(get_engine()) as db:

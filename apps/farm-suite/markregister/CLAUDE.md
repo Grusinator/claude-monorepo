@@ -101,8 +101,10 @@ Never rename them, and never run `docker compose down -v` on the real stack.
 
 `/kort`: Leaflet + Leaflet-Geoman, vendored in `src/markregister/web/static/vendor/` (see its README for versions and how
 to update). Map logic is in `static/kort.js` (no inline scripts: the CSP forbids them). Background maps come from
-`Settings.map_layers()`: OpenStreetMap always, Dataforsyningen's orthophoto when `MARKREGISTER_DATAFORSYNINGEN_TOKEN` is set.
-The CSP allows images from the map hosts only. Check the orthophoto URL and token with `uv run markregister tjek-ortofoto`.
+`Settings.map_layers()`: OpenStreetMap always, and the orthophoto from Datafordeler when `MARKREGISTER_DATAFORDELER_API_KEY` is set.
+The app fetches orthophoto tiles itself (`/kort/luftfoto/{z}/{x}/{y}`, `adapters/datafordeler.py`), so the key never reaches a
+browser or a log. The CSP allows images from the app and OpenStreetMap only. Check the key with `uv run markregister tjek-luftfoto`.
+A new Datafordeler key answers 401 now and then for a while; the adapter retries.
 
 Lighter screenshots (no extra Docker stack): a separate demo database in the running server, the app with uvicorn.
 
