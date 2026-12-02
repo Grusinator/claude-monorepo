@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Log {{ aar }} · Markregister{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Log {{ aar }}</h1>
+  <div class="actions">
+    <a class="button secondary" href="/inputs">Frø og gødning</a>
+    <a class="button primary" href="/log/ny?aar={{ aar }}">+ Registrér arbejde</a>
+  </div>
+</div>
+{% if rows %}
+<ul class="list">
+  {% for a, marknr, hvem in rows %}
+  <li class="card logentry">
+    <div class="logtop">
+      <strong>{{ labels[a.type] }}</strong>
+      <span class="muted">{{ a.dato.strftime("%d-%m-%Y") }}</span>
+    </div>
+    {% set navne = strips[a.id]|map(attribute=0)|list %}
+    <div>Mark {{ marknr }}{% if navne|length > 1 or navne[0] != marknr %}: {{ navne|join(", ") }}{% endif %} · {{ ha(strips[a.id]|sum(attribute=1)) }} ha</div>
+    {% if a.redskab %}<div class="muted">{{ a.redskab }}{% if a.dybde_cm is not none %}, {{ a.dybde_cm }} cm{% endif %}{% if a.vender_jord %}, vender jorden{% endif %}</div>{% endif %}
+    {% if a.sort %}<div class="muted">Sort {{ a.sort }}{% if a.udsaed_maengde %}, {{ tal(a.udsaed_maengde) }} {{ a.udsaed_enhed }}{% endif %}{% if a.raekkeafstand_cm %}, {{ a.raekkeafstand_cm }} cm rækker{% endif %}</div>{% endif %}
+    {% for navn, dose, total, unit in used.get(a.id, []) %}
+    <div class="muted">{{ navn }}: {{ tal(dose) }} {{ unit }}/ha · i alt {{ tal(total, 1) }} {{ unit }}</div>
+    {% endfor %}
+    {% if a.note %}<div class="note">{{ a.note }}</div>{% endif %}
+    <div class="muted small">{{ hvem or "ukendt" }}</div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<section class="panel">
+  <p>Der er ikke registreret noget arbejde i {{ aar }} endnu.</p>
+  <a class="button primary" href="/log/ny?aar={{ aar }}">+ Registrér arbejde</a>
+</section>
+{% endif %}
+{% endblock %}

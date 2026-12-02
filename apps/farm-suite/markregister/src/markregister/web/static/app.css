@@ -117,3 +117,22 @@ td.indent { padding-left: 1.6rem; }
 .copyyear { margin-top: 1rem; display: grid; gap: 0.75rem; }
 .copyyear h2 { margin: 0; font-size: 1.1rem; }
 .copyyear button { justify-self: start; }
+
+.typegrid { border: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.5rem; }
+.typegrid legend { font-weight: 600; margin-bottom: 0.5rem; }
+.typechoice { display: flex !important; align-items: center; gap: 0.5rem; background: var(--card);
+  border: 1px solid var(--border); border-radius: 8px; padding: 0.7rem; font-weight: 600; min-height: 48px; }
+.typechoice input { width: auto; min-height: 0; }
+.choice input[type=checkbox], .choice input[type=radio] { width: auto; min-height: 0; }
+.inputs { border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem; display: grid; gap: 0.5rem; }
+.inputrow { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 0.4rem; }
+.inputrow > * { min-width: 0; }
+textarea { font: inherit; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px; width: 100%; }
+.logentry { display: grid; gap: 0.2rem; font-weight: 400; }
+.logtop { display: flex; justify-content: space-between; gap: 1rem; }
+.logentry .note { margin-top: 0.3rem; font-style: italic; }
+.small { font-size: 0.85rem; }
+.npk { border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem; display: grid;
+  grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.newinput { margin-top: 1rem; }
+.newinput h2 { margin: 0; font-size: 1.1rem; }

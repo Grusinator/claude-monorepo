@@ -90,7 +90,7 @@ def db(migrated_engine):
 
 AUTH_TABLES = (
     "bruger, bruger_session, gendannelseskode, login_fejl, audit_log, "
-    "mark_import, afgroedevalg, delareal, mark_version, mark, bedrift"
+    "mark_import, aktivitet, input, afgroedevalg, delareal, mark_version, mark, bedrift"
 )
 
 

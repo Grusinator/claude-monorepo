@@ -256,6 +256,7 @@ def page(request: Request, name: str, ctx: dict, status: int = 200) -> HTMLRespo
         "local_time": display.local_time,
         "device_name": display.device_name,
         "ha": display.hectares,
+        "tal": display.number,
     }
     return templates.TemplateResponse(
         request, name, {"version": __version__, **helpers, **ctx}, status_code=status

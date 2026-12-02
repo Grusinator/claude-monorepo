@@ -4,7 +4,7 @@ Coordinates are stored in EPSG:25832 (ETRS89 / UTM 32N), the Danish standard, so
 are correct. Areas in hectares are computed by the database from the geometry.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 
 from geoalchemy2 import Geometry
 from sqlalchemy import (
@@ -12,12 +12,14 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Computed,
+    Date,
     DateTime,
     ForeignKey,
     Index,
     Integer,
     Numeric,
     String,
+    Text,
     UniqueConstraint,
     func,
 )
@@ -247,3 +249,112 @@ class MarkImport(Base):
     felter: Mapped[list] = mapped_column(JSONB)
     # [{"index", "properties", "wkt" (EPSG:25832) or null, "warnings", "error"}]
     features: Mapped[list] = mapped_column(JSONB)
+
+
+# --- Inputs and field work (M3: T3.1, T4.1, T4.6) ---
+
+INPUT_TYPES = ("froe", "goedning", "kalk", "middel", "andet")
+INPUT_UNITS = ("kg", "t", "l", "m3", "stk")
+ACTIVITY_TYPES = (
+    "jordbearbejdning",
+    "saaning",
+    "goedskning",
+    "kalkning",
+    "radrensning",
+    "ukrudtsharvning",
+    "valsning",
+    "sproejtning",
+    "slaet",
+    "andet",
+)
+ACTIVITY_STATUS = ("planlagt", "udfoert")
+
+
+def _in(column: str, values: tuple[str, ...]) -> str:
+    return f"{column} IN (" + ", ".join(f"'{v}'" for v in values) + ")"
+
+
+class Input(Base):
+    """Something put on a field: seed, fertiliser, lime, plant protection product or other."""
+
+    __tablename__ = "input"
+    __table_args__ = (
+        CheckConstraint(_in("type", INPUT_TYPES), name="input_type_kendt"),
+        CheckConstraint(_in("enhed", INPUT_UNITS), name="input_enhed_kendt"),
+        CheckConstraint("type <> 'middel' OR reg_nr IS NOT NULL", name="input_middel_har_regnr"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    type: Mapped[str] = mapped_column(String(20))
+    navn: Mapped[str] = mapped_column(String(200))
+    reg_nr: Mapped[str | None] = mapped_column(String(50))
+    enhed: Mapped[str] = mapped_column(String(10))
+    n_pct: Mapped[float | None] = mapped_column(Numeric(5, 2))
+    p_pct: Mapped[float | None] = mapped_column(Numeric(5, 2))
+    k_pct: Mapped[float | None] = mapped_column(Numeric(5, 2))
+    arkiveret: Mapped[bool] = mapped_column(Boolean, default=False)
+    oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Aktivitet(Base):
+    """A piece of field work on one field (one or more of its strips)."""
+
+    __tablename__ = "aktivitet"
+    __table_args__ = (
+        CheckConstraint(_in("type", ACTIVITY_TYPES), name="aktivitet_type_kendt"),
+        CheckConstraint(_in("status", ACTIVITY_STATUS), name="aktivitet_status_kendt"),
+        CheckConstraint("dybde_cm IS NULL OR dybde_cm BETWEEN 0 AND 100", name="aktivitet_dybde"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    aar: Mapped[int] = mapped_column(Integer, index=True)
+    mark_id: Mapped[int] = mapped_column(ForeignKey("mark.id"), index=True)
+    type: Mapped[str] = mapped_column(String(30))
+    status: Mapped[str] = mapped_column(String(10), default="udfoert")
+    dato: Mapped[date] = mapped_column(Date)
+    maskine: Mapped[str | None] = mapped_column(String(100))
+    note: Mapped[str | None] = mapped_column(Text)
+    # Tillage (T4.6)
+    redskab: Mapped[str | None] = mapped_column(String(100))
+    dybde_cm: Mapped[int | None] = mapped_column(Integer)
+    vender_jord: Mapped[bool | None] = mapped_column(Boolean)
+    # Sowing (T4.6)
+    sort: Mapped[str | None] = mapped_column(String(100))
+    udsaed_maengde: Mapped[float | None] = mapped_column(Numeric(10, 2))
+    udsaed_enhed: Mapped[str | None] = mapped_column(String(20))
+    parti: Mapped[str | None] = mapped_column(String(100))
+    raekkeafstand_cm: Mapped[int | None] = mapped_column(Integer)
+    # Who, when, and soft delete
+    udfoert_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
+    klient_uuid: Mapped[str | None] = mapped_column(String(36), unique=True)
+    oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    aendret: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+    slettet: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AktivitetDelareal(Base):
+    """Which strips the work covered, and how much of each (ha)."""
+
+    __tablename__ = "aktivitet_delareal"
+
+    aktivitet_id: Mapped[int] = mapped_column(
+        ForeignKey("aktivitet.id", ondelete="CASCADE"), primary_key=True
+    )
+    delareal_id: Mapped[int] = mapped_column(
+        ForeignKey("delareal.id"), primary_key=True, index=True
+    )
+    areal_ha: Mapped[float] = mapped_column(Numeric(10, 4))
+
+
+class AktivitetInput(Base):
+    __tablename__ = "aktivitet_input"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    aktivitet_id: Mapped[int] = mapped_column(
+        ForeignKey("aktivitet.id", ondelete="CASCADE"), index=True
+    )
+    input_id: Mapped[int] = mapped_column(ForeignKey("input.id"), index=True)
+    maengde: Mapped[float] = mapped_column(Numeric(12, 3))  # in the input's unit, total
+    dosis_pr_ha: Mapped[float] = mapped_column(Numeric(12, 3))

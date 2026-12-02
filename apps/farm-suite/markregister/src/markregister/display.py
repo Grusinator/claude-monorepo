@@ -67,3 +67,11 @@ def group_label(group: str | None) -> str:
 
 def group_colour(group: str | None) -> str | None:
     return CROP_GROUPS[group][1] if group in CROP_GROUPS else None
+
+
+def number(value, max_decimals: int = 2) -> str:
+    """Danish number without needless decimals: 220, 1.980, 0,5, 2,25."""
+    if value is None:
+        return "–"
+    text = f"{float(value):,.{max_decimals}f}".rstrip("0").rstrip(".")
+    return text.replace(",", " ").replace(".", ",").replace(" ", ".")

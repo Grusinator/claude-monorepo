@@ -1,0 +1,115 @@
+"""The input catalogue (T3.1): seed, fertiliser, lime, plant protection products and other."""
+
+from dataclasses import dataclass
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from markregister.models import INPUT_TYPES, INPUT_UNITS, AktivitetInput, Input
+
+TYPE_LABELS = {
+    "froe": "Frø/udsæd",
+    "goedning": "Gødning",
+    "kalk": "Kalk",
+    "middel": "Plantebeskyttelse",
+    "andet": "Andet",
+}
+DEFAULT_UNIT = {"froe": "kg", "goedning": "kg", "kalk": "t", "middel": "l", "andet": "kg"}
+
+
+class InputError(ValueError):
+    pass
+
+
+@dataclass
+class InputForm:
+    type: str
+    navn: str
+    enhed: str
+    reg_nr: str | None = None
+    n_pct: float | None = None
+    p_pct: float | None = None
+    k_pct: float | None = None
+
+
+def _pct(value: str | None, label: str) -> float | None:
+    v = (value or "").strip().replace(",", ".")
+    if not v:
+        return None
+    try:
+        f = float(v)
+    except ValueError as e:
+        raise InputError(f"{label} skal være et tal.") from e
+    if not 0 <= f <= 100:
+        raise InputError(f"{label} skal være mellem 0 og 100 %.")
+    return f
+
+
+def parse_form(
+    type_: str, navn: str, enhed: str, reg_nr: str = "", n: str = "", p: str = "", k: str = ""
+) -> InputForm:
+    if type_ not in INPUT_TYPES:
+        raise InputError("Vælg en type.")
+    navn = " ".join((navn or "").split())
+    if not navn:
+        raise InputError("Skriv et navn.")
+    if len(navn) > 200:
+        raise InputError("Navnet må højst være 200 tegn.")
+    enhed = enhed or DEFAULT_UNIT[type_]
+    if enhed not in INPUT_UNITS:
+        raise InputError("Vælg en enhed.")
+    reg = " ".join((reg_nr or "").split()) or None
+    if type_ == "middel" and not reg:
+        raise InputError("Et plantebeskyttelsesmiddel skal have et registreringsnummer.")
+    form = InputForm(type_, navn, enhed, reg)
+    if type_ == "goedning":
+        form.n_pct, form.p_pct, form.k_pct = _pct(n, "N"), _pct(p, "P"), _pct(k, "K")
+    return form
+
+
+def create(db: Session, form: InputForm) -> Input:
+    clash = db.scalar(
+        select(Input.id).where(
+            Input.type == form.type, Input.navn == form.navn, Input.arkiveret.is_(False)
+        )
+    )
+    if clash:
+        raise InputError(f"{form.navn} findes allerede i kataloget.")
+    item = Input(
+        type=form.type,
+        navn=form.navn,
+        enhed=form.enhed,
+        reg_nr=form.reg_nr,
+        n_pct=form.n_pct,
+        p_pct=form.p_pct,
+        k_pct=form.k_pct,
+        arkiveret=False,
+    )
+    db.add(item)
+    db.flush()
+    return item
+
+
+def in_use(db: Session, input_id: int) -> bool:
+    return (
+        db.scalar(select(AktivitetInput.id).where(AktivitetInput.input_id == input_id).limit(1))
+        is not None
+    )
+
+
+def remove(db: Session, item: Input) -> str:
+    """Delete an unused input; archive one that has been used (history keeps it)."""
+    if in_use(db, item.id):
+        item.arkiveret = True
+        db.flush()
+        return "arkiveret"
+    db.delete(item)
+    db.flush()
+    return "slettet"
+
+
+def active(db: Session, types: tuple[str, ...] | None = None) -> list[Input]:
+    q = select(Input).where(Input.arkiveret.is_(False)).order_by(Input.type, Input.navn)
+    if types:
+        q = q.where(Input.type.in_(types))
+    return list(db.scalars(q))

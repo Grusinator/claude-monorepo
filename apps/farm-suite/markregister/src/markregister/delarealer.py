@@ -14,7 +14,7 @@ from shapely.geometry.base import BaseGeometry
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from markregister.models import Afgroedevalg, Delareal, MarkVersion
+from markregister.models import Afgroedevalg, AktivitetDelareal, Delareal, MarkVersion
 
 TOLERANCE_M2 = 100.0  # 0.01 ha: allowed gap or overlap from drawing and rounding
 
@@ -94,6 +94,25 @@ def new_version(
     return version
 
 
+def has_records(db: Session, part_ids: list[int]) -> str | None:
+    """What is registered on these strips ('afgrøder', 'markarbejde'), or None if nothing.
+
+    Strips with records must not be deleted (split, merged or cut away), or history is lost.
+    Harvest (T5.1) will be checked the same way.
+    """
+    if not part_ids:
+        return None
+    if db.scalar(
+        select(AktivitetDelareal.aktivitet_id)
+        .where(AktivitetDelareal.delareal_id.in_(part_ids))
+        .limit(1)
+    ):
+        return "markarbejde"
+    if db.scalar(select(Afgroedevalg.id).where(Afgroedevalg.delareal_id.in_(part_ids)).limit(1)):
+        return "afgrøder"
+    return None
+
+
 def replace_parts(
     db: Session, version: MarkVersion, parts: list[tuple[str, BaseGeometry]]
 ) -> list[Delareal]:
@@ -108,11 +127,10 @@ def replace_parts(
     if len(set(names)) != len(names):
         raise PartitionError("To delarealer har samme navn.")
     old = parts_of(db, version)
-    if old and db.scalar(
-        select(Afgroedevalg.id).where(Afgroedevalg.delareal_id.in_([p.id for p in old])).limit(1)
-    ):
+    in_use = has_records(db, [p.id for p in old])
+    if in_use:
         raise PartitionError(
-            "Marken har allerede afgrøder registreret på sine delarealer. "
+            f"Marken har allerede {in_use} registreret på sine striber. "
             "Ret opdelingen for næste år."
         )
     for p in old:
@@ -156,11 +174,11 @@ def set_boundary(db: Session, version: MarkVersion, new_boundary: BaseGeometry) 
     shapes = {p.id: to_shape(p.geometri).intersection(new_boundary) for p in parts}
     vanished = [p for p in parts if shapes[p.id].area < 1]
     for p in vanished:
-        has_crop = db.scalar(select(Afgroedevalg.id).where(Afgroedevalg.delareal_id == p.id))
-        if has_crop:
+        in_use = has_records(db, [p.id])
+        if in_use:
             raise PartitionError(
                 f"Delareal {p.navn} ville forsvinde med den nye grænse, "
-                "men har en afgrøde registreret."
+                f"men har {in_use} registreret."
             )
     added = new_boundary.difference(unary_union(list(shapes.values())))
     remaining = [p for p in parts if p not in vanished]

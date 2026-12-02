@@ -34,3 +34,19 @@ def test_device_name(ua, name):
 def test_local_time_is_danish_winter_and_summer_time():
     assert local_time(datetime(2026, 12, 2, 15, 49, tzinfo=UTC)) == "02-12-2026 16:49"
     assert local_time(datetime(2027, 7, 1, 10, 0, tzinfo=UTC)) == "01-07-2027 12:00"
+
+
+@pytest.mark.parametrize(
+    "value, decimals, text",
+    [
+        (220, 2, "220"),
+        (1980.0, 1, "1.980"),
+        (0.5, 2, "0,5"),
+        (2.25, 2, "2,25"),
+        (None, 2, "–"),
+    ],
+)
+def test_danish_numbers(value, decimals, text):
+    from markregister.display import number
+
+    assert number(value, decimals) == text

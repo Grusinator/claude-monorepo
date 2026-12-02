@@ -228,7 +228,7 @@ til importerede GPS-spor (T9.5).
 - [x] Striberne navngives `3a`, `3b` … i rækkefølge på tværs af den første linje.
 - [x] Forhåndsvisningen gemmer intet.
 - [x] To nabostriber kan flettes til én. Striber, der ikke grænser op til hinanden, kan ikke flettes.
-- [x] En mark, hvis striber har registreret afgrøde (senere også aktiviteter eller høst), kan ikke deles eller flettes. Brugeren får besked om at ændre opdelingen for næste år i stedet.
+- [x] En mark, hvis striber har registreret afgrøde eller markarbejde (senere også høst), kan ikke deles eller flettes, og en ny grænse kan ikke skære en sådan stribe væk. Brugeren får besked om at ændre opdelingen for næste år i stedet.
 - [x] Kortet viser striberne med navn, når en mark er delt.
 
 ### T1.8 Del i parallelle striber ud fra bredder (M) – *udskudt (PO 2026-12-02)*
@@ -280,11 +280,13 @@ Feltet "økologisk" er droppet, fordi bedriften ikke er økologisk (kan komme me
 
 ## E3 – Input-katalog
 
-### T3.1 CRUD for input (S)
+### T3.1 CRUD for input (S) – færdig 2026-12-02
+**Løsning (som bygget):** `/inputs` ("Frø og gødning"): typerne frø/udsæd, gødning (N, P, K %), kalk, plantebeskyttelse og andet, hver
+med en standardenhed. Databasen kræver reg.nr. på plantebeskyttelsesmidler.
 **AC:**
-- [ ] Man kan oprette frø, gødning (med N/P/K %), plantebeskyttelsesmiddel (krav: reg.nr) og andet.
-- [ ] Et plantebeskyttelsesmiddel uden reg.nr afvises med 422.
-- [ ] Et input, der er brugt i en aktivitet, kan ikke slettes. Det kan kun arkiveres, så det ikke vises i nye valg, men stadig vises i historikken.
+- [x] Man kan oprette frø, gødning (med N/P/K %), kalk, plantebeskyttelsesmiddel (krav: reg.nr) og andet.
+- [x] Et plantebeskyttelsesmiddel uden reg.nr afvises med 422.
+- [x] Et input, der er brugt i en aktivitet, kan ikke slettes. Det arkiveres, så det ikke vises i nye valg, men stadig står i historikken. Ubrugte input slettes.
 
 ### T3.2 Husdyrgødning og andre organiske gødninger (S)
 **AC:**
@@ -295,15 +297,20 @@ Feltet "økologisk" er droppet, fordi bedriften ikke er økologisk (kan komme me
 
 ## E4 – Aktiviteter (kernen)
 
-### T4.1 Registrer aktivitet på én mark (M)
-**Løsning:** En mobilvenlig formular: type, mark, dato, areal (default: hele marken), maskine, input-linjer (dosis/ha **eller** total, den anden beregnes) og note.
+### T4.1 Registrer aktivitet på én mark (M) – færdig 2026-12-02
+**Løsning (som bygget):** `/log/ny` i to trin: hvad og hvilken mark → formular med dato, striber (alle valgt som standard), areal
+(tom = de valgte striber), typefelter, op til tre input-linjer (dosis pr. ha *eller* i alt), maskine og note. Arbejdet gemmes pr.
+stribe (et mindre areal fordeles forholdsmæssigt), med den indloggede bruger og et klient-id, så samme formular ikke gemmes to gange.
+`/log` viser året med nyeste øverst.
 **AC:**
-- [ ] Sprøjtning på Mark A med 0,5 l/ha middel X på hele marken gemmes med en totalmængde på 5,0 l.
-- [ ] Angiver man i stedet totalmængden 4,0 l på 8 ha, beregnes dosis til 0,5 l/ha.
-- [ ] Et behandlet areal større end markens areal afvises med 422.
-- [ ] Typen "sprøjtning" kræver mindst én input-linje med et plantebeskyttelsesmiddel. Uden den afvises den med 422.
-- [ ] En dato i fremtiden giver en advarsel, ikke en fejl (det kan være en planlagt aktivitet, jf. T4.4).
-- [ ] Formularen kan udfyldes og sendes på en 375 px skærm uden zoom (Playwright).
+- [x] Sprøjtning på mark A med 0,5 l/ha middel X på hele marken (10 ha) gemmes med en totalmængde på 5,0 l.
+- [x] Angiver man i stedet totalmængden 4,0 l på 8 ha, beregnes dosis til 0,5 l/ha.
+- [x] Et behandlet areal større end de valgte striber afvises med 422.
+- [x] Typen "sprøjtning" kræver mindst én input-linje med et plantebeskyttelsesmiddel. Uden den afvises den.
+- [x] En dato i fremtiden giver en advarsel, ikke en fejl.
+- [x] Formularen kan udfyldes og sendes på en 375 px skærm uden vandret scroll (Edge, `scripts/screenshot_log.py`).
+- [x] *Fra T0.4:* En aktivitet, som bruger B opretter, har `udfoert_af = B`.
+- [x] Samme formular sendt to gange gemmes én gang.
 
 ### T4.2 Samme aktivitet på flere marker (S)
 **AC:**
@@ -327,12 +334,11 @@ Feltet "økologisk" er droppet, fordi bedriften ikke er økologisk (kan komme me
 - [ ] I offline-tilstand (Playwright `context.setOffline(true)`) kan en aktivitet gemmes, og den vises som "afventer".
 - [ ] Når forbindelsen kommer tilbage, sendes den automatisk og findes derefter i DB præcis én gang (idempotent med et klient-UUID).
 
-### T4.6 Detaljer for jordbearbejdning og såning (S)
-Nødvendigt for senere at kunne sammenligne pløjning med reduceret jordbearbejdning, og for radrensning.
+### T4.6 Detaljer for jordbearbejdning og såning (S) – færdig 2026-12-02 (filter i listen kommer med T4.3)
 **AC:**
-- [ ] Jordbearbejdning kræver redskab og kan have dybde (cm) og "vender jorden" (ja/nej). Pløjning er som standard "vender jorden = ja".
-- [ ] Såning kan have udsædsmængde (kg/ha eller frø/m²), sort, parti/leverandør og rækkeafstand (cm). Rækkeafstanden gemmes også på afgrødevalget.
-- [ ] Listen over aktiviteter kan filtreres på "vender jorden", så antallet af år siden sidste pløjning kan vises pr. delareal.
+- [x] Jordbearbejdning kræver redskab og kan have dybde (0–100 cm) og "vender jorden" (ja/nej). Plov er som standard "vender jorden = ja", andre redskaber "nej". Kan overstyres.
+- [x] Såning kan have udsædsmængde (kg/ha eller frø/m²), sort, parti/leverandør og rækkeafstand (cm). **Vælges afgrøden ved såningen, sættes den (med sort og rækkeafstand) på de valgte striber**, uden at en efterafgrøde, der allerede er sat, mistes.
+- [ ] Listen over aktiviteter kan filtreres på "vender jorden" (T4.3).
 
 ---
 

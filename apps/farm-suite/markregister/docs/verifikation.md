@@ -265,3 +265,33 @@ Fundet undervejs via screenshots:
 | Formular (mobil) | Resultat (mobil) | Desktop |
 |---|---|---|
 | ![](screenshots/t1.5-opret-naeste-aar-mobil.png) | ![](screenshots/t1.5-naeste-aar-oprettet-mobil.png) | ![](screenshots/t1.5-opret-naeste-aar-desktop.png) |
+
+## M3 del 1: T3.1 Inputkatalog, T4.1 Registrér arbejde, T4.6 Jordbearbejdning og såning – færdig 2026-12-02
+
+Tests: `tests/test_aktiviteter.py` (19), `tests/test_log_sider.py` (9), `tests/test_display.py` (+5). Hele suiten: **209 passed**.
+Browsertjek i Edge på 375 px mod en demodatabase (`scripts/screenshot_log.py`): registrerer en såning af hestebønner på 3a + 3b
+(9,00 ha, 220 kg/ha = 1.980 kg) og tjekker, at der ikke er vandret scroll på nogen af siderne.
+
+| Acceptkriterium | Tests | Resultat |
+|---|---|---|
+| Input af alle typer, reg.nr. kræves for midler, brugt input arkiveres | `test_inputs_of_each_type_can_be_created`, `test_plant_protection_product_needs_a_registration_number`, `test_used_input_is_archived_not_deleted`, `test_duplicate_active_input_is_refused`, `test_add_and_remove_inputs`, `test_plant_protection_without_reg_nr_is_refused_on_the_page` | grøn |
+| 0,5 l/ha på 10 ha → 5,0 l, og 4,0 l på 8 ha → 0,5 l/ha | `test_dose_per_ha_gives_the_total_for_the_whole_field`, `test_total_on_part_of_the_field_gives_the_dose` | grøn. 8 ha fordelt 3,2 + 4,8 på striberne |
+| For stort areal, sprøjtning uden middel, dosis og total der ikke passer | `test_area_larger_than_the_chosen_strips_is_refused`, `test_spraying_needs_a_plant_protection_product`, `test_dose_and_total_that_disagree_are_refused` | afvist |
+| Fremtidig dato = advarsel | `test_a_future_date_is_a_warning_not_an_error` | grøn |
+| Hvem gjorde det (fra T0.4), dobbelt indsendelse | `test_who_did_it_is_recorded`, `test_the_same_registration_sent_twice_is_saved_once`, `test_sending_the_same_form_twice_saves_once` | grøn |
+| Jordbearbejdning: redskab, dybde, vender jorden | `test_tillage_needs_a_tool_and_ploughing_turns_the_soil`, `test_depth_outside_0_to_100_cm_is_refused`, `test_registering_tillage_on_one_strip` | Plov = vender, harve = vender ikke |
+| Såning sætter afgrøden og bevarer efterafgrøden | `test_sowing_stores_seed_details_and_sets_the_crop_on_the_strips`, `test_sowing_with_seed_from_the_catalogue_sets_the_crop`, `test_seed_unit_must_be_known` | grøn |
+| Fejl beholder det indtastede | `test_a_mistake_keeps_what_was_typed_and_saves_nothing` | grøn |
+| Striber med arbejde kan ikke deles eller skæres væk | `test_strips_with_field_work_cannot_be_split_or_cut_away` | Ny regel, se nedenfor |
+
+Fundet undervejs:
+- **Deling af striber med registreret arbejde ville give en serverfejl.** Delingen sletter de gamle striber, og databasen
+  blokerer (korrekt), fordi arbejdet peger på dem. Reglen fra T1.9 dækkede kun afgrøder. Nu afvises det med en forklaring.
+- En testkørsel hang, fordi to fixtures låste hinanden (en åben transaktion og TRUNCATE). Testen er rettet.
+- Tal vises nu i dansk format (220 kg/ha, 1.980 kg) i stedet for 220.0.
+
+| Trin 1 | Såning (375 px) | Gemt | Log | Inputs |
+|---|---|---|---|---|
+| ![](screenshots/t4.1-trin1-mobil.png) | ![](screenshots/t4.1-saaning-mobil.png) | ![](screenshots/t4.1-gemt-mobil.png) | ![](screenshots/t4.1-log-mobil.png) | ![](screenshots/t3.1-inputs-mobil.png) |
+
+Kun mobil-screenshots: siderne er de samme på desktop, bare bredere.

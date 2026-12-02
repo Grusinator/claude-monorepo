@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Inputs · Markregister{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Frø, gødning og andet</h1>
+  <a class="button secondary" href="/log">Log</a>
+</div>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+{% if items %}
+<table class="table">
+  <thead><tr><th>Navn</th><th>Type</th><th>Enhed</th><th></th></tr></thead>
+  <tbody>
+  {% for i in items %}
+    <tr>
+      <td>{{ i.navn }}{% if i.reg_nr %} <span class="muted">reg.nr {{ i.reg_nr }}</span>{% endif %}
+        {% if i.n_pct is not none %}<br><span class="muted">N {{ tal(i.n_pct) }} · P {{ tal(i.p_pct or 0) }} · K {{ tal(i.k_pct or 0) }} %</span>{% endif %}</td>
+      <td>{{ type_labels[i.type] }}</td>
+      <td>{{ i.enhed }}</td>
+      <td>
+        <form method="post" action="/inputs/{{ i.id }}/fjern">
+          <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+          <button type="submit" class="secondary small">Fjern</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="hint">Kataloget er tomt. Tilføj den udsæd, gødning og kalk, I bruger.</p>
+{% endif %}
+
+<form method="post" action="/inputs" class="panel form grid2 newinput">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2 class="wide">Tilføj</h2>
+  <label>Type
+    <select name="type" required>
+      {% for t, label in type_labels.items() %}<option value="{{ t }}">{{ label }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Navn <input name="navn" maxlength="200" required placeholder="fx Vårbyg Laureate eller NPK 21-3-10"></label>
+  <label>Enhed
+    <select name="enhed">
+      <option value="">standard for typen</option>
+      {% for u in ("kg", "t", "l", "m3", "stk") %}<option>{{ u }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Reg.nr. <span class="muted">(kun plantebeskyttelse)</span> <input name="reg_nr" maxlength="50"></label>
+  <fieldset class="wide npk">
+    <legend>Gødning: N, P og K i procent</legend>
+    <label>N % <input name="n" inputmode="decimal"></label>
+    <label>P % <input name="p" inputmode="decimal"></label>
+    <label>K % <input name="k" inputmode="decimal"></label>
+  </fieldset>
+  <div class="actions wide"><button type="submit" class="primary">Tilføj</button></div>
+</form>
+{% endblock %}

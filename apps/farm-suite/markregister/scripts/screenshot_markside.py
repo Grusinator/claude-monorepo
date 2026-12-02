@@ -19,7 +19,7 @@ from demo_user import demo_user  # noqa: E402
 from markregister import afgroeder, delarealer, marker, striber  # noqa: E402
 from markregister.config import get_settings  # noqa: E402
 from markregister.db import get_engine  # noqa: E402
-from markregister.models import Delareal, Mark  # noqa: E402
+from markregister.models import Aktivitet, Delareal, Mark  # noqa: E402
 from tests.geofixtures import X0, Y0, rect  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[1] / "docs" / "screenshots"
@@ -29,6 +29,7 @@ URL = "http://127.0.0.1:8011"
 def seed() -> int:
     with Session(get_engine()) as db:
         afgroeder.import_file(db, None)
+        db.execute(delete(Aktivitet))  # demo database only; work first, it refers to fields
         db.execute(delete(Mark))
         marker.create_field(db, 2027, "1", "Bakken", rect(-300, 0, 200, 600), confirm_overlap=True)
         v = marker.create_field(db, 2027, "3", "Mosen", rect(0, 0, 240, 600), confirm_overlap=True)

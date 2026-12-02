@@ -23,6 +23,10 @@ src/markregister/db.py        engine and session
 src/markregister/web/         templates and static files
 src/markregister/adapters/    file formats and outside systems (geofil.py: field files)
 src/markregister/marker.py    fields: import, listing per year
+src/markregister/delarealer.py strips: partition rule, split, merge, boundary changes
+src/markregister/striber.py   strip names and crops
+src/markregister/inputs.py    input catalogue (seed, fertiliser, lime, products)
+src/markregister/aktiviteter.py field work: rules for registering (used by the web layer and later offline sync)
 tests/                        pytest; conftest creates the test DB markregister_test
 scripts/screenshot.py         documentation screenshots to docs/screenshots/
 compose.yaml                  app (127.0.0.1:8001), PostGIS (127.0.0.1:5433), Caddy (80/443, the only public part)

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Registrér arbejde · Markregister{% endblock %}
+{% block content %}
+<h1>Registrér arbejde</h1>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+{% if not (type and mark) %}
+<form method="get" action="/log/ny" class="form">
+  <input type="hidden" name="aar" value="{{ aar }}">
+  <fieldset class="typegrid">
+    <legend>Hvad er der lavet?</legend>
+    {% for t, label in labels.items() %}
+    <label class="typechoice"><input type="radio" name="type" value="{{ t }}" required {% if t == type %}checked{% endif %}> {{ label }}</label>
+    {% endfor %}
+  </fieldset>
+  <label>Mark
+    <select name="mark" required>
+      <option value="">– vælg mark –</option>
+      {% for id, nr, navn in fields %}<option value="{{ id }}" {% if id == mark_id %}selected{% endif %}>{{ nr }}{% if navn %} · {{ navn }}{% endif %}</option>{% endfor %}
+    </select>
+  </label>
+  {% if not fields %}<p class="hint">Der er ingen marker i {{ aar }}. Opret dem først under <a href="/kort?aar={{ aar }}">Kort</a>.</p>{% endif %}
+  <button type="submit" class="primary">Videre</button>
+</form>
+{% else %}
+<p class="hint"><strong>{{ labels[type] }}</strong> · mark {{ mark.marknr }}{% if mark.navn %} · {{ mark.navn }}{% endif %} · {{ aar }}
+  · <a href="/log/ny?aar={{ aar }}">skift</a></p>
+<form method="post" action="/log/ny" class="form">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <input type="hidden" name="klient_uuid" value="{{ values.get('klient_uuid') or uuid }}">
+  <input type="hidden" name="type" value="{{ type }}">
+  <input type="hidden" name="mark_id" value="{{ mark.id }}">
+  <input type="hidden" name="aar" value="{{ aar }}">
+
+  <label>Dato <input type="date" name="dato" value="{{ values.get('dato') or today }}" required></label>
+
+  <fieldset class="choice">
+    <legend>Hvor</legend>
+    {% for p in parts %}
+    <label><input type="checkbox" name="delareal" value="{{ p.id }}" checked> {{ p.navn }} · {{ ha(p.areal_ha|float) }} ha</label>
+    {% endfor %}
+  </fieldset>
+  <label>Areal (ha) <span class="muted">tom = hele det valgte</span>
+    <input name="areal" inputmode="decimal" value="{{ values.get('areal', '') }}">
+  </label>
+
+  {% if type == "jordbearbejdning" %}
+  <label>Redskab
+    <input name="redskab" list="redskaber" required value="{{ values.get('redskab', '') }}">
+  </label>
+  <datalist id="redskaber">{% for t in tools %}<option value="{{ t }}">{% endfor %}</datalist>
+  <div class="grid2 form">
+    <label>Dybde (cm) <input name="dybde" inputmode="numeric" value="{{ values.get('dybde', '') }}"></label>
+    <label>Vender jorden
+      <select name="vender_jord">
+        <option value="">automatisk (plov = ja)</option>
+        <option value="ja">ja</option>
+        <option value="nej">nej</option>
+      </select>
+    </label>
+  </div>
+  {% endif %}
+
+  {% if type == "saaning" %}
+  <label>Afgrøde <span class="muted">(sættes på de valgte striber)</span>
+    <select name="afgroede_kode">
+      <option value="">– uændret –</option>
+      {% if used_crops %}<optgroup label="Brugt på bedriften">{% for c in used_crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endif %}
+      {% for g, crops in crop_groups.items() %}<optgroup label="{{ group_label(g) }}">{% for c in crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endfor %}
+    </select>
+  </label>
+  <div class="grid2 form">
+    <label>Sort <input name="sort" maxlength="100" value="{{ values.get('sort', '') }}"></label>
+    <label>Parti / leverandør <input name="parti" maxlength="100" value="{{ values.get('parti', '') }}"></label>
+    <label>Udsæd <input name="udsaed_maengde" inputmode="decimal" value="{{ values.get('udsaed_maengde', '') }}"></label>
+    <label>Enhed
+      <select name="udsaed_enhed">{% for u in seed_units %}<option>{{ u }}</option>{% endfor %}</select>
+    </label>
+    <label>Rækkeafstand (cm) <input name="raekkeafstand" inputmode="numeric" value="{{ values.get('raekkeafstand', '') }}"></label>
+  </div>
+  {% endif %}
+
+  {% if catalogue %}
+  <fieldset class="inputs">
+    <legend>Brugt <span class="muted">dosis pr. ha eller i alt, den anden regnes ud</span></legend>
+    {% for _ in input_rows %}
+    <div class="inputrow">
+      <select name="input_id">
+        <option value="">–</option>
+        {% for i in catalogue %}<option value="{{ i.id }}">{{ i.navn }} ({{ i.enhed }})</option>{% endfor %}
+      </select>
+      <input name="dosis" inputmode="decimal" placeholder="pr. ha">
+      <input name="maengde" inputmode="decimal" placeholder="i alt">
+    </div>
+    {% endfor %}
+  </fieldset>
+  {% elif type in ("saaning", "goedskning", "kalkning", "sproejtning") %}
+  <p class="hint">Tilføj udsæd, gødning eller kalk under <a href="/inputs">Frø og gødning</a> for at registrere mængder.</p>
+  {% endif %}
+
+  <label>Maskine <input name="maskine" maxlength="100" value="{{ values.get('maskine', '') }}"></label>
+  <label>Note <textarea name="note" rows="3" maxlength="2000">{{ values.get('note', '') }}</textarea></label>
+  <button type="submit" class="primary">Gem</button>
+</form>
+{% endif %}
+{% endblock %}
