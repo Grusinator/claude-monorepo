@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Mark {{ mark.marknr }} {{ aar }} · Markregister{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Mark {{ mark.marknr }}{% if mark.navn %} · {{ mark.navn }}{% endif %}</h1>
+  <div class="actions">
+    <a class="button secondary" href="/kort?aar={{ aar }}">Kort</a>
+    <a class="button secondary" href="/marker?aar={{ aar }}">Alle marker</a>
+  </div>
+</div>
+<p class="hint">{{ aar }} · {{ ha(mv.areal_ha|float) }} ha{% if parts|length > 1 %} · {{ parts|length }} striber{% endif %}</p>
+
+{% for part, choice, crop in parts %}
+<section class="panel strip-card" id="stribe-{{ part.id }}">
+  <div class="strip-head">
+    <span class="swatch" {% if crop %}data-colour="{{ group_colour(crop.gruppe) }}"{% endif %}></span>
+    <h2>{{ part.navn }}</h2>
+    <span class="muted">{{ ha(part.areal_ha|float) }} ha</span>
+    {% if saved == part.id %}<span class="badge">Gemt</span>{% endif %}
+  </div>
+  {% if error and error[0] == part.id %}<p class="error" role="alert">{{ error[1] }}</p>{% endif %}
+
+  <form method="post" action="/marker/{{ mark.id }}/delareal/{{ part.id }}/afgroede" class="form grid2">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+    <label class="wide">Afgrøde {{ aar }}
+      <select name="kode">
+        <option value="">– ingen valgt –</option>
+        {% if used %}
+        <optgroup label="Brugt på bedriften">
+          {% for c in used %}<option value="{{ c.kode }}" {% if choice and choice.hovedafgroede_kode == c.kode %}selected{% endif %}>{{ c.navn }} ({{ c.kode }})</option>{% endfor %}
+        </optgroup>
+        {% endif %}
+        {% for group, crops in groups.items() %}
+        <optgroup label="{{ group_label(group) }}">
+          {% for c in crops %}<option value="{{ c.kode }}" {% if choice and choice.hovedafgroede_kode == c.kode and c not in used %}selected{% endif %}>{{ c.navn }} ({{ c.kode }})</option>{% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Sort
+      <input name="sort" maxlength="100" value="{{ choice.sort if choice and choice.sort else '' }}">
+    </label>
+    <label>Rækkeafstand (cm)
+      <input name="raekkeafstand" type="number" inputmode="numeric" min="5" max="300"
+             value="{{ choice.raekkeafstand_cm if choice and choice.raekkeafstand_cm else '' }}">
+    </label>
+    <label class="wide">Efterafgrøde
+      <input name="efterafgroede" maxlength="100" list="efterafgroeder"
+             value="{{ choice.efterafgroede if choice and choice.efterafgroede else '' }}">
+    </label>
+    <div class="actions wide"><button type="submit" class="primary">Gem afgrøde</button></div>
+  </form>
+
+  <details class="rename">
+    <summary>Omdøb {{ part.navn }}</summary>
+    <form method="post" action="/marker/{{ mark.id }}/delareal/{{ part.id }}/navn" class="form inline">
+      <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+      <label>Nyt navn <input name="navn" maxlength="50" value="{{ part.navn }}" required></label>
+      <button type="submit" class="secondary">Omdøb</button>
+    </form>
+  </details>
+</section>
+{% endfor %}
+
+<datalist id="efterafgroeder">
+  {% for s in suggestions %}<option value="{{ s }}">{% endfor %}
+</datalist>
+{% endblock %}

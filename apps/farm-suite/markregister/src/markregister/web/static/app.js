@@ -13,3 +13,8 @@ document.addEventListener("change", (event) => {
     el.form.requestSubmit();
   }
 });
+
+// Colour swatches: <span data-colour="#e2b54a">. Set via the DOM, since the CSP forbids style="".
+document.querySelectorAll("[data-colour]").forEach((el) => {
+  el.style.background = el.dataset.colour;
+});

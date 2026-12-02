@@ -41,3 +41,29 @@ def hectares(value: float | None) -> str:
     if value is None:
         return "–"
     return f"{value:,.2f}".replace(",", " ").replace(".", ",").replace(" ", ".")
+
+
+# Crop groups: Danish label and map colour.
+CROP_GROUPS = {
+    "korn": ("Korn", "#e2b54a"),
+    "baelgsaed": ("Bælgsæd", "#8e6bbf"),
+    "olie": ("Oliefrø", "#f2e14c"),
+    "graes": ("Græs og kløver", "#6fbf73"),
+    "groentsager": ("Grøntsager", "#e07a5f"),
+    "kartofler": ("Kartofler", "#c49a6c"),
+    "roer": ("Roer", "#b5527a"),
+    "efterafgroede": ("Efterafgrøder", "#9ccc65"),
+    "brak": ("Brak", "#bdbdbd"),
+    "frugt_baer": ("Frugt og bær", "#d9534f"),
+    "skov": ("Skov", "#2e7d32"),
+    "natur": ("Natur og miljø", "#81c784"),
+    "andet": ("Andet", "#90a4ae"),
+}
+
+
+def group_label(group: str | None) -> str:
+    return CROP_GROUPS.get(group or "", ("", ""))[0]
+
+
+def group_colour(group: str | None) -> str | None:
+    return CROP_GROUPS[group][1] if group in CROP_GROUPS else None

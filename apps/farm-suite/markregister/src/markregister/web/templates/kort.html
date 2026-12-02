@@ -20,7 +20,8 @@
 <p class="hint">Luftfoto kommer, når der er sat en token fra Dataforsyningen i <code>.env</code>. Indtil da vises OpenStreetMap.</p>
 {% endif %}
 <p class="hint">Tegn en ny mark med polygon-knappen. Tryk på en mark for at dele den i striber eller rette dens grænse.</p>
-<div id="kort" class="map" data-aar="{{ aar }}" data-layers="{{ layers }}"></div>
+<div id="kort" class="map" data-aar="{{ aar }}" data-layers="{{ layers }}" data-colours="{{ colours }}"></div>
+<ul class="legend">{% for g, (label, colour) in groups.items() %}<li><span class="swatch" data-colour="{{ colour }}"></span>{{ label }}</li>{% endfor %}</ul>
 <div id="besked" class="mapmsg" role="status" hidden></div>
 
 <form id="ny-mark" class="panel mappanel" hidden>

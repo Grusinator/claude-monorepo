@@ -234,10 +234,13 @@ til importerede GPS-spor (T9.5).
 Hjælpeværktøj, hvis der bliver behov: en retning og en liste af bredder i meter (fx `12, 12, 24, rest`) giver parallelle linjer, som så
 bruges som i T1.9. Acceptkriterierne fra første udkast gælder, hvis den tages op igen.
 
-### T1.10 Navngiv og vis striber (S)
+### T1.10 Navngiv og vis striber (S) – færdig 2026-12-02 (sædskiftematrix kommer med T2.2)
+**Løsning (som bygget):** Marksiden `/marker/{id}?aar=` viser hver stribe med navn, areal og afgrøde, og striben kan omdøbes.
+Kort og markliste viser striberne. Kortet farver efter afgrødegruppe med en forklaring.
 **AC:**
-- [ ] Delarealer får automatiske navne (`3a`, `3b` … for mark 3), som kan omdøbes.
-- [ ] Kortet viser delarealerne med afgrødens farve og navn. Markliste og sædskiftematrix viser en række pr. delareal, grupperet under marken.
+- [x] Delarealer får automatiske navne (`3a`, `3b` … for mark 3, T1.9), som kan omdøbes. Navne skal være unikke i marken, ikke tomme og højst 50 tegn. Omdøbning skrives i auditloggen.
+- [x] Kortet viser delarealerne med afgrødens farve og navn. Marklisten viser en række pr. stribe, grupperet under marken.
+- [ ] Sædskiftematrixen viser en række pr. delareal (T2.2).
 
 ### T1.11 Opdeling følger med til næste år (S)
 **AC:**
@@ -248,11 +251,16 @@ bruges som i T1.9. Acceptkriterierne fra første udkast gælder, hvis den tages 
 
 ## E2 – Sædskifte
 
-### T2.1 Afgrøde pr. delareal pr. år (S)
+### T2.1 Afgrøde pr. delareal pr. år (S) – færdig 2026-12-02
+**Løsning (som bygget):** Hver stribe har sin egen formular på marksiden: hovedafgrøde (SGAV-kode, de afgrøder bedriften har brugt
+står øverst), sort, rækkeafstand og efterafgrøde. **Efterafgrøde er tekst med forslag**, fordi efterafgrøder ikke står i
+SGAV's liste over afgrødekoder. Kan erstattes af en kode, når den officielle liste over efterafgrødetyper er importeret.
+Feltet "økologisk" er droppet, fordi bedriften ikke er økologisk (kan komme med en senere omlægning).
 **AC:**
-- [ ] Man kan sætte hovedafgrøde, sort, efterafgrøde og flaget "økologisk" for Mark A i 2027.
-- [ ] Et nyt valg af hovedafgrøde for samme mark og år erstatter det gamle (højst én række pr. mark og år).
-- [ ] Ændringen kan ses i auditloggen.
+- [x] Man kan sætte hovedafgrøde, sort, rækkeafstand og efterafgrøde for en stribe i 2027.
+- [x] Et nyt valg erstatter det gamle (højst ét afgrødevalg pr. stribe). Afgrøden kan også fjernes.
+- [x] Ændringen står i auditloggen med før og efter.
+- [x] Ugyldige værdier (ukendt kode, rækkeafstand uden for 5–300 cm, for lange tekster) afvises med en besked på striben, og intet gemmes.
 
 ### T2.2 Sædskiftematrix (M)
 **Løsning:** En tabel med marker som rækker og de sidste 5 år + næste år som kolonner, farvet efter afgrødegruppe. Klik på en celle redigerer den.

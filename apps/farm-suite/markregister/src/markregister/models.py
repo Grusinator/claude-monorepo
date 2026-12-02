@@ -153,8 +153,12 @@ class Afgroedevalg(Base):
     )
     hovedafgroede_kode: Mapped[int] = mapped_column(ForeignKey("afgroede.kode"))
     sort: Mapped[str | None] = mapped_column(String(100))
-    efterafgroede_kode: Mapped[int | None] = mapped_column(ForeignKey("afgroede.kode"))
+    # Catch crops are not in SGAV's crop code list; free text until we have their own list (T2.1).
+    efterafgroede: Mapped[str | None] = mapped_column(String(100))
     raekkeafstand_cm: Mapped[int | None] = mapped_column(Integer)
+    aendret: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
 
 
 # --- Users, sessions and audit (T0.4) ---

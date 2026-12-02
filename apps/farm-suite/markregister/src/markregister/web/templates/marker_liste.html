@@ -21,12 +21,29 @@
   <thead><tr><th>Nr.</th><th>Navn</th><th class="num">Areal (ha)</th><th>Afgrøde</th></tr></thead>
   <tbody>
   {% for r in rows %}
-    <tr>
-      <td>{{ r.marknr }}</td>
-      <td>{{ r.navn or "" }}{% if r.delarealer > 1 %} <span class="badge">{{ r.delarealer }} striber</span>{% endif %}</td>
+    {% if r.delarealer > 1 %}
+    <tr class="field-row">
+      <td><a href="/marker/{{ r.mark_id }}?aar={{ aar }}">{{ r.marknr }}</a></td>
+      <td>{{ r.navn or "" }} <span class="badge">{{ r.delarealer }} striber</span></td>
       <td class="num">{{ ha(r.areal_ha) }}</td>
-      <td class="muted">–</td>
+      <td></td>
     </tr>
+      {% for s in r.striber %}
+      <tr class="strip-row">
+        <td class="indent"><a href="/marker/{{ r.mark_id }}?aar={{ aar }}#stribe-{{ s.id }}">{{ s.navn }}</a></td>
+        <td></td>
+        <td class="num">{{ ha(s.areal_ha) }}</td>
+        <td>{{ s.afgroede or "–" }}</td>
+      </tr>
+      {% endfor %}
+    {% else %}
+    <tr>
+      <td><a href="/marker/{{ r.mark_id }}?aar={{ aar }}">{{ r.marknr }}</a></td>
+      <td>{{ r.navn or "" }}</td>
+      <td class="num">{{ ha(r.areal_ha) }}</td>
+      <td>{{ r.striber[0].afgroede or "–" }}</td>
+    </tr>
+    {% endif %}
   {% endfor %}
   </tbody>
   <tfoot><tr><th colspan="2">{{ rows|length }} marker</th><th class="num">{{ ha(total) }}</th><th></th></tr></tfoot>
@@ -34,7 +51,7 @@
 {% else %}
 <section class="panel">
   <p>Der er ingen marker for {{ aar }} endnu.</p>
-  <p class="hint">Har I markkortet som fil (fx shapefil fra fællesskemaet), så importér det. Tegning af marker på kortet kommer i T1.4.</p>
+  <p class="hint">Tegn dem på <a href="/kort?aar={{ aar }}">kortet</a>, eller importér markkortet som fil (fx shapefil fra fællesskemaet).</p>
 </section>
 {% endif %}
 {% endblock %}

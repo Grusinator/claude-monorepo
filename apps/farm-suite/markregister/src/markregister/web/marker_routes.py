@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from markregister import auth, delarealer, marker
+from markregister import auth, delarealer, display, marker
 from markregister.adapters import geofil
 from markregister.config import get_settings
 from markregister.db import get_session
@@ -194,6 +194,23 @@ def map_page(request: Request, db: DbDep, aar: int | None = None):
             "years": sorted(set(years) | {year}, reverse=True),
             "layers": json.dumps(settings.map_layers()),
             "har_ortofoto": bool(settings.dataforsyningen_token),
+            "colours": json.dumps({g: c for g, (_, c) in display.CROP_GROUPS.items()}),
+            "groups": {
+                g: v
+                for g, v in display.CROP_GROUPS.items()
+                if g
+                in (
+                    "korn",
+                    "baelgsaed",
+                    "olie",
+                    "graes",
+                    "groentsager",
+                    "kartofler",
+                    "roer",
+                    "brak",
+                    "andet",
+                )
+            },
         },
     )
 
@@ -348,3 +365,125 @@ def merge_parts(mark_id: int, request: Request, db: DbDep, payload: Annotated[di
     except (marker.FieldError, ValueError) as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     return {"gemt": True, "delarealer": _parts_response(result)}
+
+
+# --- field page: strips, names and crops (T1.10, T2.1) ---
+
+
+def _field_page(
+    request: Request,
+    db: Session,
+    mark_id: int,
+    aar: int,
+    error: tuple[int, str] | None = None,
+    saved: int | None = None,
+    status: int = 200,
+):
+    from markregister import display, striber
+    from markregister.models import Afgroede, Afgroedevalg, Delareal
+
+    try:
+        mark, version = marker.version_of(db, mark_id, aar)
+    except marker.FieldError:
+        return auth.page(
+            request, "marker_liste.html", {"aar": aar, "years": [aar], "rows": [], "total": 0}, 404
+        )
+    parts = db.execute(
+        select(Delareal, Afgroedevalg, Afgroede)
+        .outerjoin(Afgroedevalg, Afgroedevalg.delareal_id == Delareal.id)
+        .outerjoin(Afgroede, Afgroede.kode == Afgroedevalg.hovedafgroede_kode)
+        .where(Delareal.mark_version_id == version.id)
+        .order_by(Delareal.sortering)
+    ).all()
+    used, groups = striber.crops_for_picker(db)
+    return auth.page(
+        request,
+        "marker_side.html",
+        {
+            "mark": mark,
+            "mv": version,
+            "aar": aar,
+            "parts": parts,
+            "used": used,
+            "groups": groups,
+            "group_label": display.group_label,
+            "group_colour": display.group_colour,
+            "suggestions": striber.CATCH_CROP_SUGGESTIONS,
+            "error": error,
+            "saved": saved,
+        },
+        status,
+    )
+
+
+@router.get("/marker/{mark_id}", response_class=HTMLResponse)
+def field_page(
+    mark_id: int, request: Request, db: DbDep, aar: int | None = None, gemt: int | None = None
+):
+    return _field_page(request, db, mark_id, aar or marker.default_year(), saved=gemt)
+
+
+def _part(db, mark_id, part_id):
+    from markregister import striber
+
+    try:
+        return striber.part_of_field(db, mark_id, part_id)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+
+
+@router.post("/marker/{mark_id}/delareal/{part_id}/navn", response_class=HTMLResponse)
+def rename_strip(
+    mark_id: int, part_id: int, request: Request, db: DbDep, navn: Annotated[str, Form()] = ""
+):
+    from markregister import striber
+
+    part, version, _ = _part(db, mark_id, part_id)
+    try:
+        old, new = striber.rename(db, part, navn)
+    except striber.StripError as e:
+        db.rollback()
+        return _field_page(request, db, mark_id, version.aar, error=(part_id, str(e)), status=409)
+    auth.audit(
+        db,
+        request,
+        "stribe_omdoebt",
+        request.state.user.id,
+        {"delareal_id": part_id, "navn": new},
+        foer={"delareal_id": part_id, "navn": old},
+    )
+    db.commit()
+    return RedirectResponse(f"/marker/{mark_id}?aar={version.aar}&gemt={part_id}", status_code=303)
+
+
+@router.post("/marker/{mark_id}/delareal/{part_id}/afgroede", response_class=HTMLResponse)
+def set_strip_crop(
+    mark_id: int,
+    part_id: int,
+    request: Request,
+    db: DbDep,
+    kode: Annotated[str, Form()] = "",
+    sort: Annotated[str, Form()] = "",
+    efterafgroede: Annotated[str, Form()] = "",
+    raekkeafstand: Annotated[str, Form()] = "",
+):
+    from markregister import striber
+
+    part, version, _ = _part(db, mark_id, part_id)
+    try:
+        before, after = striber.set_crop(
+            db, part, striber.parse_crop_form(kode, sort, efterafgroede, raekkeafstand)
+        )
+    except striber.StripError as e:
+        db.rollback()
+        return _field_page(request, db, mark_id, version.aar, error=(part_id, str(e)), status=422)
+    auth.audit(
+        db,
+        request,
+        "afgroede_valgt",
+        request.state.user.id,
+        {"delareal_id": part_id, **(after or {})},
+        foer={"delareal_id": part_id, **(before or {})},
+    )
+    db.commit()
+    return RedirectResponse(f"/marker/{mark_id}?aar={version.aar}&gemt={part_id}", status_code=303)

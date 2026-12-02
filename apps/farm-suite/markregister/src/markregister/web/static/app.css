@@ -91,3 +91,26 @@ button.small { min-height: 36px; padding: 0.3rem 0.7rem; margin-top: 0.5rem; }
 .popup-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
 .popup-actions button.small { margin-top: 0; }
 .striber { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-weight: 600; }
+
+.strip-card { margin-bottom: 1rem; }
+.strip-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.strip-head h2 { margin: 0; font-size: 1.2rem; }
+.swatch { width: 18px; height: 18px; border-radius: 4px; border: 1px solid var(--border); background: #fff; }
+.form.grid2 { grid-template-columns: 1fr 1fr; }
+.form.grid2 .wide { grid-column: 1 / -1; }
+@media (max-width: 520px) { .form.grid2 { grid-template-columns: 1fr; } }
+.rename { margin-top: 0.75rem; }
+.rename summary { cursor: pointer; color: var(--green); font-weight: 600; }
+.table td a { color: var(--green); font-weight: 600; }
+.strip-row td { background: #fbfaf6; }
+td.indent { padding-left: 1.6rem; }
+.legend { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin: 0.5rem 0 0;
+  font-size: 0.85rem; color: var(--muted); }
+.legend li { display: flex; align-items: center; gap: 0.35rem; }
+.legend .swatch { width: 14px; height: 14px; }
+/* Grid and flex items may shrink below their content (long crop names in selects otherwise
+   make the page wider than a phone). */
+.form label, .form .actions { min-width: 0; }
+.form input, .form select { width: 100%; max-width: 100%; min-width: 0; }
+.form.inline input, .form.inline select { width: auto; }
+.badge { white-space: nowrap; }

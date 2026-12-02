@@ -8,6 +8,7 @@
 
   const aar = Number(el.dataset.aar);
   const layers = JSON.parse(el.dataset.layers);
+  const colours = JSON.parse(el.dataset.colours || "{}"); // crop group -> colour
   const csrf = document.querySelector('meta[name="csrf-token"]').content;
   const fmt = (n) => Number(n).toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const $ = (id) => document.getElementById(id);
@@ -34,8 +35,15 @@
   map.pm.setGlobalOptions({ snappable: true, snapDistance: 25 });
 
   // --- layers: fields (clickable) and strips (shown for split fields) ---
-  const fieldStyle = { color: "#f2c94c", weight: 2, fillColor: "#f2c94c", fillOpacity: 0.12 };
-  const stripStyle = { color: "#ffffff", weight: 2, dashArray: "6 4", fill: false, interactive: false };
+  const fieldStyle = { color: "#f2c94c", weight: 2, fillColor: "#f2c94c", fillOpacity: 0.05 };
+  // Strips are coloured by crop group; a field that is not split is one strip covering it.
+  const stripStyle = (f) => {
+    const c = colours[f.properties.gruppe];
+    return {
+      color: f.properties.antal_i_mark > 1 ? "#ffffff" : "transparent", weight: 2, dashArray: "6 4",
+      fill: Boolean(c), fillColor: c, fillOpacity: 0.55, interactive: false,
+    };
+  };
   let splitCounts = {};
 
   const fields = L.geoJSON(null, {
@@ -49,12 +57,14 @@
   }).addTo(map);
 
   const strips = L.geoJSON(null, {
-    style: () => stripStyle,
-    filter: (f) => f.properties.antal_i_mark > 1,
+    style: stripStyle,
     onEachFeature: (f, layer) => {
-      layer.bindTooltip(f.properties.navn, { permanent: true, direction: "center", className: "marklabel strip" });
+      if (f.properties.antal_i_mark > 1) {
+        layer.bindTooltip(f.properties.navn, { permanent: true, direction: "center", className: "marklabel strip" });
+      }
     },
   }).addTo(map);
+  strips.bringToBack();
 
   const msgBox = $("besked");
   function message(text, kind) {

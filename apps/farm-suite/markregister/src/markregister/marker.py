@@ -208,28 +208,54 @@ def confirm(
 
 
 @dataclass
+class StripRow:
+    id: int
+    navn: str
+    areal_ha: float
+    afgroede: str | None
+    gruppe: str | None
+
+
+@dataclass
 class FieldRow:
     mark_id: int
     marknr: str
     navn: str | None
     areal_ha: float
-    delarealer: int
+    striber: list[StripRow]
+
+    @property
+    def delarealer(self) -> int:
+        return len(self.striber)
 
 
 def fields_for_year(db: Session, aar: int) -> list[FieldRow]:
-    parts = (
-        select(Delareal.mark_version_id, func.count().label("n"))
-        .group_by(Delareal.mark_version_id)
-        .subquery()
-    )
+    from markregister.models import Afgroede, Afgroedevalg
+
     rows = db.execute(
-        select(Mark.id, Mark.marknr, Mark.navn, MarkVersion.areal_ha, func.coalesce(parts.c.n, 0))
+        select(
+            Mark.id,
+            Mark.marknr,
+            Mark.navn,
+            MarkVersion.areal_ha,
+            Delareal.id,
+            Delareal.navn,
+            Delareal.areal_ha,
+            Afgroede.navn,
+            Afgroede.gruppe,
+        )
         .join(MarkVersion, MarkVersion.mark_id == Mark.id)
-        .outerjoin(parts, parts.c.mark_version_id == MarkVersion.id)
+        .join(Delareal, Delareal.mark_version_id == MarkVersion.id)
+        .outerjoin(Afgroedevalg, Afgroedevalg.delareal_id == Delareal.id)
+        .outerjoin(Afgroede, Afgroede.kode == Afgroedevalg.hovedafgroede_kode)
         .where(MarkVersion.aar == aar, Mark.aktiv.is_(True))
+        .order_by(Delareal.sortering)
     ).all()
-    result = [FieldRow(r[0], r[1], r[2], float(r[3]), int(r[4])) for r in rows]
-    return sorted(result, key=lambda r: _natural_key(r.marknr))
+    by_field: dict[int, FieldRow] = {}
+    for r in rows:
+        f = by_field.setdefault(r[0], FieldRow(r[0], r[1], r[2], float(r[3]), []))
+        f.striber.append(StripRow(r[4], r[5], float(r[6]), r[7], r[8]))
+    return sorted(by_field.values(), key=lambda r: _natural_key(r.marknr))
 
 
 def _natural_key(marknr: str):
@@ -378,6 +404,11 @@ def version_of(db: Session, mark_id: int, aar: int) -> tuple[Mark, MarkVersion]:
 
 
 def parts_geojson(db: Session, aar: int) -> dict:
+    """The year's strips as GeoJSON (WGS 84), with their crop and crop group."""
+    import json
+
+    from markregister.models import Afgroede, Afgroedevalg
+
     rows = db.execute(
         select(
             Delareal.id,
@@ -387,13 +418,16 @@ def parts_geojson(db: Session, aar: int) -> dict:
             Mark.marknr,
             func.ST_AsGeoJSON(func.ST_Transform(Delareal.geometri, 4326), 7),
             func.count().over(partition_by=Delareal.mark_version_id),
+            Afgroede.kode,
+            Afgroede.navn,
+            Afgroede.gruppe,
         )
         .join(MarkVersion, Delareal.mark_version_id == MarkVersion.id)
         .join(Mark, MarkVersion.mark_id == Mark.id)
+        .outerjoin(Afgroedevalg, Afgroedevalg.delareal_id == Delareal.id)
+        .outerjoin(Afgroede, Afgroede.kode == Afgroedevalg.hovedafgroede_kode)
         .where(MarkVersion.aar == aar, Mark.aktiv.is_(True))
     ).all()
-    import json
-
     return {
         "type": "FeatureCollection",
         "features": [
@@ -407,6 +441,9 @@ def parts_geojson(db: Session, aar: int) -> dict:
                     "mark_id": r[3],
                     "marknr": r[4],
                     "antal_i_mark": r[6],
+                    "afgroede_kode": r[7],
+                    "afgroede": r[8],
+                    "gruppe": r[9],
                 },
             }
             for r in rows

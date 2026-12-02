@@ -222,3 +222,30 @@ Fundet undervejs: `PartitionError` er en `ValueError`, så fletning gav 422 i st
 
 **Ikke testet:** snap med fingeren på en rigtig telefon. Snap er slået til med Geoman (25 px). Browsertesten tegner fra lige
 uden for kanten og afhænger derfor ikke af snap.
+
+## T1.10 Navngiv og vis striber og T2.1 Afgrøde pr. stribe – færdig 2026-12-02
+
+`tests/test_markside.py` (16 tests). Hele suiten: **168 passed**. Screenshots fra Edge mod en demodatabase
+(`scripts/screenshot_markside.py`, som fejler på andet end HTTP 200 og på vandret scroll).
+
+| Acceptkriterium | Tests | Resultat |
+|---|---|---|
+| Marksiden viser striber med areal | `test_field_page_shows_each_strip_with_area` | grøn |
+| Afgrøde, sort, rækkeafstand, efterafgrøde gemmes, ændres og fjernes, auditlog før/efter | `test_setting_a_crop_saves_it_and_audits_before_and_after`, `test_removing_a_crop` | grøn |
+| Ugyldige værdier afvises på striben | `test_bad_crop_input_shows_a_message_on_the_strip` (5 varianter) | 422, intet gemt |
+| Omdøb, og afvis dublet, tomt eller for langt navn | `test_renaming_a_strip`, `test_bad_strip_names_are_refused` (3) | grøn |
+| En stribe kan ikke ændres via en anden marks adresse | `test_a_strip_of_another_field_cannot_be_changed_through_this_field` | 404 |
+| Marklisten viser striber med afgrøde | `test_field_list_shows_strips_with_their_crops` | grøn |
+| Kortet får afgrøde og gruppe, og de brugte afgrøder står først | `test_strips_api_has_crop_and_group_for_the_map`, `test_the_crop_picker_lists_used_crops_first` | grøn |
+
+Fundet undervejs via screenshots:
+- Footeren viste `v<…MarkVersion object…>`, fordi skabelonvariablen `version` overskrev appens versionsnummer. Variablen er
+  omdøbt, og testen tjekker nu footeren.
+- Marksiden var bredere end en mobil, fordi lange afgrødenavne i valgfeltet strakte formularen (grid-elementer krymper ikke
+  under deres indhold). Rettet i CSS, og screenshot-skriptet fejler nu ved vandret scroll.
+
+| | Mobil | Desktop |
+|---|---|---|
+| Markside | ![](screenshots/t2.1-markside-mobil.png) | ![](screenshots/t2.1-markside-desktop.png) |
+| Markliste med striber | ![](screenshots/t1.10-markliste-mobil.png) | ![](screenshots/t1.10-markliste-desktop.png) |
+| Kort farvet efter afgrøde | ![](screenshots/t2.1-kort-afgroeder-mobil.png) | ![](screenshots/t2.1-kort-afgroeder-desktop.png) |
