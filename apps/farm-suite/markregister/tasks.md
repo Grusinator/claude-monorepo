@@ -78,7 +78,21 @@ Appen står åbent på internettet, så login skal være stærkt fra dag ét. Kr
 - [ ] `markregister opret-bruger` beder om kodeordet interaktivt (det kan ikke gives som argument, så det ikke havner i shell-historikken).
 - [ ] Når offline-køen (T4.5) sendes efter en udløbet session, mistes intet: registreringerne bliver liggende i køen, indtil brugeren har logget ind igen.
 
-### T0.6 Domæne, HTTPS og eksponering (M)
+### T0.8 HTTPS på det lokale wifi (S) – *testfasen*
+I testfasen kører appen kun på det lokale wifi. Login og sikkerhed bygges fuldt ud (T0.4), så kun eksponeringen (T0.6) venter.
+Telefoner kræver HTTPS for at PWA, service worker og registrering uden net (T4.5) virker, også på et lokalt net.
+**Løsning:** **Caddy** i compose med `tls internal` (Caddys egen lokale CA) foran appen, på et lokalt navn (fx `mark.lan` via routerens DNS,
+eller serverens IP). Caddys rodcertifikat installeres én gang på hver testtelefon, og hvordan beskrives i CLAUDE.md.
+Når T0.6 laves, skiftes kun Caddy-konfigurationen (eller Caddy erstattes af en tunnel). Appen ændres ikke.
+Security headers (HSTS, CSP osv. fra T0.6) og `TrustedHostMiddleware` sættes op allerede nu.
+**AC:**
+- [ ] Fra en telefon på samme wifi kan `https://mark.lan` (eller `https://<server-ip>`) åbnes uden certifikatadvarsel, når rodcertifikatet er installeret.
+- [ ] Appen kan lægges på hjemmeskærmen, og service workeren er registreret (tjek: offline-siden vises med flytilstand slået til).
+- [ ] `http://` omdirigeres til `https://`.
+- [ ] Appen og DB lytter ikke direkte på værtens netværksinterface. Kun Caddy er eksponeret (`docker compose ps` viser kun Caddys porte).
+- [ ] Security headers er sat på alle svar (testet med en automatiseret test mod appen).
+
+### T0.6 Domæne, offentlig HTTPS og eksponering (M) – *udskudt: når appen skal bruges uden for wifi*
 **Løsning:** Køb et domæne (fx `mark.<jeresdomæne>.dk`). Anbefalet: **Cloudflare Tunnel** (`cloudflared` som en container i compose).
 Den kræver ingen åbne porte i routeren, virker med en dynamisk IP, og HTTPS-certifikatet håndteres automatisk.
 Alternativet er **Caddy** med Let's Encrypt. Det kræver port 443 åben, port forwarding og dynamisk DNS, men der er ingen tredjepart, der ser trafikken.
@@ -348,12 +362,12 @@ til at opdatere markens geometri.
 | Automatisk sync med tablet/robot | Kræver T9 først | Importen i T9.2 er bygget som en funktion, der kan kaldes fra både upload og sync. |
 
 ## Rækkefølge (forslag)
-T0.1 → T0.2 → T0.3 → T0.4 → T0.6 → T0.5 → T1.1 → T1.2 → T1.6 → T2.1 → T1.4 → T3.1 → T4.1 → T4.2 → T4.3 → T4.5 → T5.1
-→ T9.1 → T9.2 → T9.3 → T8.1 → T0.7 → resten efter behov.
+T0.1 → T0.2 → T0.3 → T0.4 → T0.8 → T0.5 → T1.1 → T1.2 → T1.6 → T2.1 → T1.4 → T3.1 → T4.1 → T4.2 → T4.3 → T4.5 → T5.1
+→ T9.1 → T9.2 → T9.3 → T8.1 → (T0.6 → T0.7 når appen skal ud af wifi) → resten efter behov.
 T9.1 kan laves tidligt og parallelt, fordi den kun kræver AgOpenGPS' simulator.
 
 ## Afklaret med product owner
 - Flere personer registrerer → personlige logins (T0.4), men ingen roller.
-- Appen bruges fra mobildata mod en central server → eget domæne med HTTPS, offentligt tilgængelig (T0.6),
+- Testfasen kører kun på det lokale wifi med lokal HTTPS (T0.8). På sigt bruges appen fra mobildata via eget domæne med offentlig HTTPS (T0.6, udskudt),
   og registrering uden net (T4.5) er en del af M3.
 - Auth skal være stærk fra start → kodeord + obligatorisk 2FA, sessioner der kan tilbagekaldes, CSRF og rate limiting (T0.4). Passkeys senere (T0.7).

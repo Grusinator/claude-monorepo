@@ -35,7 +35,7 @@ direkte indberetning til offentlige systemer.
 | Koordinater | Lagres i EPSG:25832 (UTM32/ETRS89), vises i WGS84 | Dansk standard. Areal i ha beregnes korrekt i UTM. |
 | Port | 8001 | Næste ledige port i repoet |
 | Auth | Personlige brugere: argon2id + obligatorisk TOTP-2FA, sessioner i DB, CSRF, rate limiting. Passkeys senere. Ingen roller. | Appen står på internettet. Flere registrerer, og det skal kunne ses, hvem der gjorde hvad. |
-| Adgang | Eget domæne med HTTPS via Cloudflare Tunnel (alternativ: Caddy + Let's Encrypt), security headers | Bruges fra mobildata i marken uden VPN-app. Ingen åbne porte med en tunnel. |
+| Adgang | Test: Caddy med lokal HTTPS på wifi. Senere: eget domæne via Cloudflare Tunnel eller Caddy + Let's Encrypt. Security headers fra start. | Bruges fra mobildata i marken uden VPN-app. Ingen åbne porte med en tunnel. |
 | Backup | `pg_dump` til fil, beskrevet i CLAUDE.md | Data er forretningskritiske |
 
 **farmOS** (open source driftsregistrering, GPL, PHP/Drupal, JSON:API) blev fravalgt uden afprøvning.
