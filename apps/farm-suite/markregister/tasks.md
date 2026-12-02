@@ -1,0 +1,267 @@
+# Markregister – backlog
+
+**Størrelse:** S ≈ ½ dag, M ≈ 1–2 dage, L ≈ 3–5 dage.
+Acceptkriterierne (AC) er skrevet så de kan blive til automatiske tests (pytest + httpx mod en test-DB med PostGIS).
+"Mark A" er en testmark i fixtures på 10,00 ha.
+
+## Milepæle
+| Milepæl | Indhold | Kan bruges til |
+|---|---|---|
+| **M1 Fundament** | E0 | App kører i compose med DB, health og backup |
+| **M2 Marker på kort** | E1, E2 | Overblik over marker og sædskifte pr. år |
+| **M3 Daglig registrering** | E3, E4, E5 | Erstatter papir og notesbog fra sæsonen 2027 |
+| **M4 Dokumentation** | E6, E7, E8 | Digital sprøjtejournal (frist 31/1-2028) og data til de andre moduler |
+
+M3 skal være klar til forårsarbejdet 2027, så hele sæsonen 2027 bliver registreret digitalt.
+
+---
+
+## E0 – Fundament
+
+### T0.1 Spike: eget skema eller farmOS (S)
+**Løsning:** Installer farmOS i en container, og forsøg at registrere 2 marker, en såning og en sprøjtning med reg.nr.
+Vurder, hvor svært det er at lave eksporten til sprøjtejournalen.
+**AC:**
+- [ ] Et kort beslutningsnotat (`markregister/decisions/001-backend.md`) beskriver valget og begrundelsen.
+- [ ] Hvis farmOS vælges, skal resten af backloggen tilpasses, før der bygges videre.
+
+### T0.2 App-skelet (M)
+**Løsning:** Kopiér `apps/demo-api`. Tilføj `postgis/postgis:16`-service, `compose.yaml`, `.env.example`, Alembic og port 8001.
+Medtag i root `compose.yaml` og app-tabellen.
+**AC:**
+- [ ] `docker compose up --build markregister` starter app og DB uden fejl.
+- [ ] `GET /health` returnerer 200 og `{"status":"ok","db":"ok"}`, når DB kører.
+- [ ] `GET /health` returnerer 503 og `"db":"error"`, når DB er stoppet.
+- [ ] Containeren kører som en non-root bruger (`docker compose exec markregister id -u` ≠ 0).
+- [ ] `.env` er i `.gitignore`. `.env.example` indeholder alle variabler uden hemmeligheder.
+- [ ] `uv run pytest` kører grønt i en ren checkout.
+
+### T0.3 Datamodel og migrationer (M)
+**Løsning:** SQLAlchemy-modeller som i README. Alembic-migration 001. Geometri `MULTIPOLYGON, 25832`.
+**AC:**
+- [ ] `alembic upgrade head` på en tom DB opretter alle tabeller. `alembic downgrade base` fjerner dem igen.
+- [ ] En MarkVersion med en polygon på 100 × 1000 m i EPSG:25832 får `areal_ha = 10.00` (beregnet af DB).
+- [ ] Der kan ikke oprettes to MarkVersion for samme mark og år (unik constraint giver fejl).
+- [ ] Der kan ikke oprettes en Saedskifte med en afgrødekode, der ikke findes (FK-fejl).
+
+### T0.4 Login (S)
+**Løsning:** Én bruger. Kodeordshash i `.env`, session-cookie (httponly, samesite=lax).
+**AC:**
+- [ ] Alle sider og API-kald undtagen `/health` og `/login` returnerer 401 (API) eller redirect til `/login` (HTML) uden session.
+- [ ] Forkert kodeord giver 401. Efter 5 fejl på 1 minut svarer login 429.
+- [ ] Ingen kodeord og hashes i logs (test fanger log-output under login).
+
+### T0.5 Backup og restore (S)
+**Løsning:** Script `scripts/backup.ps1` med `pg_dump -Fc` til en datomærket fil og `scripts/restore.ps1`. Dokumentér i CLAUDE.md.
+**AC:**
+- [ ] Backup → slet DB-volumen → restore → antal rækker i alle tabeller er det samme som før.
+- [ ] Backupfilens navn indeholder dato og tid (`markregister-YYYYMMDD-HHMM.dump`).
+
+---
+
+## E1 – Marker
+
+### T1.1 Import af afgrødekoder (S)
+**Løsning:** Seed-fil (CSV) med fællesskemaets afgrødekoder, navn og gruppe (korn, bælgsæd, græs, grøntsager, efterafgrøde, brak).
+Kilden er SGAV's liste for det aktuelle år. Importer med et CLI-kommando, der kan køres igen.
+**AC:**
+- [ ] `markregister import-afgroeder fil.csv` indlæser alle rækker. En gentagen kørsel giver ingen dubletter (upsert på kode).
+- [ ] Ukendte grupper eller en manglende kode giver en fejl med linjenummer, og intet bliver gemt (én transaktion).
+
+### T1.2 Import af marker fra fil (M)
+**Løsning:** Upload af GeoJSON, Shapefile (zip) eller GML, som landmanden kan hente fra Internet Markkort/fællesskemaet.
+Brug GeoPandas/Fiona. Reprojicér til 25832. Brugeren vælger, hvilke attributter der er marknr og navn.
+**AC:**
+- [ ] En shapefile-zip med 3 polygoner i EPSG:25832 bliver til 3 marker med MarkVersion for det valgte år.
+- [ ] En GeoJSON i WGS84 (EPSG:4326) gemmes i 25832, og arealet afviger < 0,1 % fra referencearealet.
+- [ ] Ugyldige polygoner (selvskærende) bliver repareret med `ST_MakeValid` og markeret med en advarsel. Polygoner, der ikke kan repareres, afvises med en besked, der nævner marknr.
+- [ ] Hvis marknr allerede findes i året, får brugeren valget "overskriv geometri" eller "spring over". Der sker ingen stille overskrivning.
+- [ ] En fil uden en .prj eller CRS afvises med en klar besked.
+
+### T1.3 Hent marker fra offentlig WFS (M, kan udskydes)
+**Løsning:** Hent markpolygoner fra SGAV's/Dataforsyningens offentlige markkort via WFS, filtreret på en bounding box eller markblok.
+Undersøg først, hvilket dataset og hvilke attributter (CVR?) der er offentligt tilgængelige.
+**AC:**
+- [ ] Med en markbloks nummer hentes de marker, der ligger i blokken, og vises som forslag. Intet gemmes før brugeren bekræfter.
+- [ ] Hvis tjenesten er nede (timeout 10 s), vises en fejlbesked, og appen fortsætter med at virke.
+- [ ] Testen kører mod et optaget WFS-svar (fixture) og ikke mod den rigtige tjeneste.
+
+### T1.4 Kortvisning og redigering (M)
+**Løsning:** Leaflet med ortofoto (Dataforsyningen) og marker som et lag. Med Leaflet.draw kan man tegne eller rette en mark. Klik viser markkortet.
+**AC:**
+- [ ] `/kort?aar=2027` viser alle aktive marker for 2027 med marknr som label.
+- [ ] En ny polygon, der overlapper en eksisterende mark med mere end 1 % af sit areal, giver en advarsel før den gemmes.
+- [ ] Når en geometri rettes, opdateres arealet, og ændringen skrives i auditloggen (se T8.1).
+- [ ] Siden kan bruges på en skærm, der er 375 px bred (Playwright-test med mobil-viewport: kortet fylder bredden, og der er ingen vandret scroll).
+
+### T1.5 Nyt år (S)
+**Løsning:** Funktionen "Opret 2028 ud fra 2027" kopierer MarkVersion for de aktive marker. Sædskiftet kopieres ikke.
+**AC:**
+- [ ] Når der findes 5 aktive og 1 inaktiv mark i 2027, opretter kørslen 5 MarkVersion for 2028 med samme geometri.
+- [ ] En gentagen kørsel ændrer intet (idempotent).
+- [ ] Ændringer i en geometri i 2028 påvirker ikke 2027.
+
+### T1.6 Markliste (S)
+**AC:**
+- [ ] `/marker?aar=2027` viser marknr, navn, areal (2 decimaler), afgrøde og sum af areal nederst.
+- [ ] Summen af areal er lig `SUM(areal_ha)` for året i DB.
+- [ ] `GET /api/marker?aar=2027` returnerer de samme data som GeoJSON FeatureCollection.
+
+---
+
+## E2 – Sædskifte
+
+### T2.1 Afgrøde pr. mark pr. år (S)
+**AC:**
+- [ ] Man kan sætte hovedafgrøde, sort, efterafgrøde og flaget "økologisk" for Mark A i 2027.
+- [ ] Et nyt valg af hovedafgrøde for samme mark og år erstatter det gamle (højst én række pr. mark og år).
+- [ ] Ændringen kan ses i auditloggen.
+
+### T2.2 Sædskiftematrix (M)
+**Løsning:** En tabel med marker som rækker og de sidste 5 år + næste år som kolonner, farvet efter afgrødegruppe. Klik på en celle redigerer den.
+**AC:**
+- [ ] For en mark med data i 2023–2027 vises 5 udfyldte celler og en tom celle for 2028.
+- [ ] Cellerne har en farve pr. afgrødegruppe og en tekstlabel (ikke kun farve, for tilgængelighed).
+
+### T2.3 Sædskifteadvarsler (S)
+**Løsning:** Simple regler i kode. Reglerne skal være nemme at udvide.
+**AC:**
+- [ ] Bælgsæd på samme mark mindre end 4 år efter sidste bælgsæd giver advarslen "kort interval for bælgsæd".
+- [ ] Samme hovedafgrøde 3 år i træk giver en advarsel.
+- [ ] Advarslerne blokerer ikke for at gemme.
+
+---
+
+## E3 – Input-katalog
+
+### T3.1 CRUD for input (S)
+**AC:**
+- [ ] Man kan oprette frø, gødning (med N/P/K %), plantebeskyttelsesmiddel (krav: reg.nr) og andet.
+- [ ] Et plantebeskyttelsesmiddel uden reg.nr afvises med 422.
+- [ ] Et input, der er brugt i en aktivitet, kan ikke slettes. Det kan kun arkiveres, så det ikke vises i nye valg, men stadig vises i historikken.
+
+### T3.2 Husdyrgødning og andre organiske gødninger (S)
+**AC:**
+- [ ] Man kan angive total-N og udnyttelsesprocent (fx kvæggylle) som felter.
+- [ ] Udnyttet N pr. ha beregnes som `maengde × total_N × udnyttelse / areal` og vises med 1 decimal.
+
+---
+
+## E4 – Aktiviteter (kernen)
+
+### T4.1 Registrer aktivitet på én mark (M)
+**Løsning:** En mobilvenlig formular: type, mark, dato, areal (default: hele marken), maskine, input-linjer (dosis/ha **eller** total, den anden beregnes) og note.
+**AC:**
+- [ ] Sprøjtning på Mark A med 0,5 l/ha middel X på hele marken gemmes med en totalmængde på 5,0 l.
+- [ ] Angiver man i stedet totalmængden 4,0 l på 8 ha, beregnes dosis til 0,5 l/ha.
+- [ ] Et behandlet areal større end markens areal afvises med 422.
+- [ ] Typen "sprøjtning" kræver mindst én input-linje med et plantebeskyttelsesmiddel. Uden den afvises den med 422.
+- [ ] En dato i fremtiden giver en advarsel, ikke en fejl (det kan være en planlagt aktivitet, jf. T4.4).
+- [ ] Formularen kan udfyldes og sendes på en 375 px skærm uden zoom (Playwright).
+
+### T4.2 Samme aktivitet på flere marker (S)
+**AC:**
+- [ ] Når Mark A og B vælges med samme dosis, oprettes 2 aktiviteter, hver med korrekt totalmængde ud fra sit eget areal.
+- [ ] Fejler den ene mark validering, gemmes ingen af dem (én transaktion).
+
+### T4.3 Aktivitetsliste og -redigering (S)
+**AC:**
+- [ ] `/aktiviteter?aar=2027&mark=A&type=sproejtning` filtrerer korrekt (test med 3 typer og 2 marker).
+- [ ] Redigering gemmer den gamle værdi i auditloggen. Sletning er en blød sletning (skjult, men den ligger stadig i DB og audit).
+
+### T4.4 Planlagt eller udført (S)
+**Løsning:** Status `planlagt|udfoert` på aktivitet. Planlagte aktiviteter tæller ikke med i journaler og eksport.
+**AC:**
+- [ ] En planlagt sprøjtning kommer ikke med i sprøjtejournal-eksporten. Når den markeres udført, kommer den med.
+- [ ] Når en planlagt aktivitet markeres udført, kan dato og mængde rettes.
+
+### T4.5 Hurtig registrering i marken (M, efter M3 hvis tiden er knap)
+**Løsning:** Gør appen til en PWA. Formularen gemmes lokalt (IndexedDB) uden net og sendes, når der igen er forbindelse.
+**AC:**
+- [ ] I offline-tilstand (Playwright `context.setOffline(true)`) kan en aktivitet gemmes, og den vises som "afventer".
+- [ ] Når forbindelsen kommer tilbage, sendes den automatisk og findes derefter i DB præcis én gang (idempotent med et klient-UUID).
+
+---
+
+## E5 – Høst
+
+### T5.1 Registrer høst (S)
+**AC:**
+- [ ] Høst af 52,0 t ved 18 % vand på Mark A (10 ha) giver et udbytte på 5,2 t/ha og 4,96 t/ha ved 14 % vand (normaliseret: `t × (100−vand)/(100−14)`).
+- [ ] Flere læs på samme mark og år lægges sammen.
+- [ ] Afgrøden er som default sædskiftets hovedafgrøde for året, men kan ændres.
+
+### T5.2 Udbyttehistorik (S)
+**AC:**
+- [ ] `/marker/A/udbytte` viser t/ha pr. år og afgrøde for alle år med høstdata.
+- [ ] `GET /api/marker/A/udbytte` returnerer de samme tal som JSON.
+
+---
+
+## E6 – Eksport og dokumentation
+
+### T6.1 Sprøjtejournal (M) – **lovkrav, deadline 31/1-2028 for sæson 2027**
+**Løsning:** Eksport pr. planperiode/år som CSV og PDF. Feltlisten skal verificeres mod sprøjtejournalbekendtgørelsen (BEK 1616/2025)
+og EU 2023/564 *før implementering*. Det forventede indhold er dato, mark, afgrøde, behandlet areal, middel (navn og reg.nr), dosis/ha og samlet mængde.
+**AC:**
+- [ ] Feltlisten er dokumenteret med kildehenvisning i `markregister/decisions/002-sproejtejournal.md`.
+- [ ] Eksporten for 2027 indeholder præcis de udførte sprøjtninger med dato i 2027 (test med en planlagt, en slettet og en 2026-aktivitet, som alle skal udelades).
+- [ ] CSV'en bruger UTF-8 med BOM, semikolon som separator og decimalkomma (så den åbner korrekt i dansk Excel).
+- [ ] En sammenligning med et "golden file" (forventet CSV) for testdatasættet er identisk.
+- [ ] PDF'en indeholder bedriftsnavn, CVR, år og dannelsestidspunkt.
+
+### T6.2 Markplan og markoversigt (S)
+**AC:**
+- [ ] Eksporten indeholder pr. mark: marknr, areal, afgrødekode og navn, efterafgrøde og økologi. Summen af areal svarer til marklisten.
+
+### T6.3 Næringsstofoversigt pr. mark (M)
+**Løsning:** Sum af tilført N (total og udnyttet), P og K pr. mark og år ud fra aktiviteter og inputs.
+Grundlag for gødningsregnskab og det kommende N-register. Ingen beregning af kvoter i MVP.
+**AC:**
+- [ ] 2 gødningsaktiviteter på Mark A (100 kg N og 50 kg N total) giver 15,0 kg N/ha total.
+- [ ] Bælgsæd og efterafgrøder vises som afgrødeinfo, ikke som N-tilførsel.
+- [ ] Tallene stemmer med en håndberegning for testdatasættet (golden file).
+
+### T6.4 Fuld dataeksport (S)
+**AC:**
+- [ ] `markregister export --format zip` laver en zip med CSV for alle tabeller og GeoJSON for alle MarkVersion.
+- [ ] En import af zip'en i en tom DB (T0.5-restore eller et import-script) giver identiske rækketal.
+
+---
+
+## E7 – API til andre moduler
+
+### T7.1 Læse-API (S)
+**AC:**
+- [ ] OpenAPI-dokumentationen er tilgængelig på `/docs` (efter login).
+- [ ] Endpoints for marker (GeoJSON), sædskifte, aktiviteter og høst kan filtreres på år og mark.
+- [ ] API-nøgle via header `X-API-Key` (fra `.env`) giver læseadgang uden session. En forkert nøgle giver 401.
+- [ ] Skrivekald med kun en API-nøgle giver 403.
+
+---
+
+## E8 – Datakvalitet
+
+### T8.1 Auditlog (S)
+**AC:**
+- [ ] Oprettelse, ændring og sletning af Mark, MarkVersion, Saedskifte, Aktivitet og Hoest giver en række i AuditLog med før- og efterværdier som JSON.
+- [ ] AuditLog kan ikke ændres via app eller API (der findes intet endpoint, og test bekræfter 404/405).
+
+### T8.2 Datatjek (S)
+**Løsning:** Siden "Mangler" viser huller i data.
+**AC:**
+- [ ] Det vises, hvis marker i året mangler en hovedafgrøde.
+- [ ] Det vises, hvis en mark med en afsluttet sæson mangler høstregistrering.
+- [ ] Det vises, hvis en sprøjtning har en ukendt eller arkiveret reg.nr.
+
+---
+
+## Rækkefølge (forslag)
+T0.1 → T0.2 → T0.3 → T0.4 → T1.1 → T1.2 → T1.6 → T2.1 → T1.4 → T3.1 → T4.1 → T4.2 → T4.3 → T5.1
+→ T6.1 → T8.1 → T0.5 → resten efter behov.
+
+## Åbne spørgsmål til product owner
+1. Hvor mange personer registrerer? (Afgør, om login med flere brugere skal ind i MVP.)
+2. Skal appen kun kunne nås hjemme, eller også i marken via mobildata (Tailscale/VPN eller offentlig adgang)?
+3. Findes der historik (papir eller Mark Online), som skal importeres? I så fald i hvilket format?
+4. Skal market garden-bede registreres som små marker, eller skal de have en egen bed-model? (Påvirker E1. Foreslås udskudt.)

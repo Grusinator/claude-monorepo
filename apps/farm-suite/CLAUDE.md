@@ -16,6 +16,8 @@ When the first service is built, follow the root CLAUDE.md rules (port in 8000-8
 - `research/02-udstyr-og-software.md`: existing products, prices (RTK, hoes, robots, SEGES).
 - `research/03-oekonomi.md`: subsidies, crop economics, payback of digitalisation.
 - `research/04-modeller-og-data.md`: yield models and free/open data sources.
+- `markregister/README.md`: product description, scope and proposed architecture of module 1 (field register).
+- `markregister/tasks.md`: backlog (epics, tasks, testable acceptance criteria, milestones).
 
 Notes are written in Danish. Prices are researched December 2026 and marked with
 their uncertainty; verify before buying.
