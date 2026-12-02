@@ -145,30 +145,27 @@ Mosen (14,2 ha)                                   [Del i områder]  [Kopiér pla
 ### Drift (mobil)
 **I dag:** planlagte kørsler for de næste 14 dage, delvist udførte (med "x ha tilbage") og seneste registreringer med *Gentag*.
 
-**Kørsel** er én formular. Der er ingen faner:
+**Kørsel** (ændret 2026-12-02 efter PO: én formular med frie arbejder virkede rodet). Først vælger man, *hvad* man har lavet,
+og får så en enkel formular for netop det:
 ```
-┌──────────────────────────────┐
-│ Kørsel             ○ Planlæg │
-│ Dato   i dag 14. apr.        │
-│ Hvor   [Mosen 3a 4,8 ha ×]   │
-│        [+ vælg]  [⌖ her]     │  liste / kort / telefonens position
-├─ Arbejde 1 ──────────────────┤
-│ [Såning                  ▾]  │
-│ Sammensætning [Vårbyg   ▾]   │
-│ Sort Laureate  Udsæd 180 kg/ha│
-│ Redskab [Kombisåmaskine ▾]   │
-├─ Arbejde 2 ──────────────────┤
-│ [Handelsgødning          ▾]  │
-│ Input [NS 27-4 ▾] 300 kg/ha  │
-│   = 1.440 kg · 81 kg N/ha    │
-├──────────────────────────────┤
-│ + Arbejde i samme kørsel     │
-│ Note · foto · udført af Anna │
-│ [ Gem ]                      │
-└──────────────────────────────┘
+┌──────────────────────────────┐      ┌──────────────────────────────┐
+│ Hvad har du lavet?           │      │ Såning              ○ Planlæg │
+│ [Jordbearbejdning] [Gødning] │  →   │ Dato   i dag 14. apr.        │
+│ [Såning] [Pleje] [Høst]      │      │ Hvor   [Mosen 3a 4,8 ha ×]   │
+│ [Halm] [Andet]               │      │ Sammensætning [Vårbyg   ▾]   │
+└──────────────────────────────┘      │ Sort Laureate  Udsæd 180 kg/ha│
+                                      │ Såmaskine [Kombisåmaskine ▾] │
+                                      │ ☐ Gødning i samme kørsel     │
+                                      │   NS 27-4 · 300 kg/ha        │
+                                      │   = 1.440 kg · 81 kg N/ha    │
+                                      │ Note · foto                  │
+                                      │ [ Gem ]                      │
+                                      └──────────────────────────────┘
 ```
-- Dropdown med arbejdstyper. Felterne under den afhænger af arbejdstypens slags: redskab, dybde og vender jorden ved jord;
-  input og dosis ved gødning; sammensætning, sort, udsæd og parti ved såning; skøn (t eller t/ha) og vand % ved høst; antal baller ved halm.
+- Syv formularer: jordbearbejdning, gødning og kalk, såning, pleje, høst, halm og andet. Hver har kun sine egne felter.
+  Arbejdstypen (fx pløjning, harvning) er en dropdown i formularen, ikke et valg man skal lede efter.
+- Kombinerede kørsler er afkrydsning i formularen: "gødning i samme kørsel" ved såning, "tromling i samme kørsel" ved jordbearbejdning.
+  I datamodellen er det stadig én kørsel med to arbejder.
 - Åbnes kørslen fra en planlagt kørsel, er alt udfyldt. Man retter og gemmer. Nåede man ikke det hele, retter man arealet, og resten bliver stående.
 - Flere kørsler af samme slags: *Gentag* på en tidligere kørsel, eller registrér igen. Nummereringen sker automatisk.
 

@@ -43,17 +43,16 @@
   <h2>3. Læg ind</h2>
   <p>{{ preview.marker_oprettet }} nye marker, {{ preview.saesoner_oprettet }} mark-sæsoner{% if preview.sprunget_over %}, {{ preview.sprunget_over }} findes allerede og springes over{% endif %}.</p>
   {% for w in preview.advarsler %}<p class="mapmsg warn">{{ w }}</p>{% endfor %}
-  <div class="tablewrap">
   <table class="table">
-    <thead><tr><th>År</th><th>Mark</th><th>Indberettet som</th><th class="num">Areal</th><th>Afgrøde</th><th>Hvad sker der</th></tr></thead>
+    <thead><tr><th>År</th><th>Mark</th><th>Afgrøde</th><th>Hvad sker der</th></tr></thead>
     <tbody>
     {% for r in preview.rows %}
-      <tr><td>{{ r.aar }}</td><td>{{ r.marknr }}</td><td>{{ r.dele|join(', ') }}</td><td class="num">{{ ha(r.areal_ha) }} ha</td>
-        <td>{{ r.afgroeder|join(', ') }}</td><td>{{ r.status }}</td></tr>
+      <tr><td>{{ r.aar }}</td>
+        <td><strong>{{ r.marknr }}</strong><br><span class="muted small">{{ r.dele|join(', ') }} · {{ ha(r.areal_ha) }} ha</span></td>
+        <td class="small">{{ r.afgroeder|join('; ') }}</td><td class="small">{{ r.status }}</td></tr>
     {% endfor %}
     </tbody>
   </table>
-  </div>
   <form method="post" action="/bedrift/faellesskema/importer" class="actions">
     <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
     {% for y in shown %}<input type="hidden" name="aar" value="{{ y }}">{% endfor %}

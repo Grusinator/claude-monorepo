@@ -316,3 +316,32 @@ når en browser. Kilderne, der er afprøvet, står i `decisions/003-datakilder.m
 ![Kort med luftfoto, mobil](screenshots/t1.4-kort-mobil.png)
 
 Fuld suite: 216 passed, 8 skipped. Den rigtige app kører migration 0007 (sæson og dyrkningsområder) efter backup `markregister-20261202-224303`.
+
+---
+
+## B6 + B1 + B2: CVR, marker fra fællesskemaet og matrikler (2026-12-02)
+
+Testene bruger optagede svar fra Landbrugsstyrelsen (2025 og 2026) og Datafordeleren (197 jordstykker), anonymiseret: CVR 12345678,
+journalnumre udskiftet, koordinater flyttet 130 km mod syd (`tests/fixtures/`). Ingen test går på nettet.
+
+| Hvad | Test | Resultat |
+|---|---|---|
+| SGAV-svar læses med æ/ø/å (serveren sender ISO-8859-1) og i EPSG:25832 | `test_sgav_fields_are_parsed_with_danish_letters_and_utm32` | grøn |
+| Kun ét CVR pr. forespørgsel; alt andet end 8 cifre afvises (ingen indsprøjtning i filteret) | `test_sgav_asks_for_one_cvr_and_refuses_anything_else` | grøn |
+| Jordstykker læses fra GML (akser: øst, nord), med ejerlav, matr.nr. og BFE | `test_parcels_are_parsed_from_gml` | grøn |
+| Opslag på matrikelnummer bruger et sikkert filter; fejl viser aldrig nøglen; for store områder afvises | `test_parcel_lookup_by_number_uses_a_safe_filter`, `test_parcel_errors_never_show_the_key` | grøn |
+| CVR findes ved et punkt på en mark (falder tilbage til sidste år) | `test_cvr_is_found_by_a_point_on_a_field`, `test_cvr_lookup_falls_back_to_last_year`, `test_cvr_lookup_by_point` | grøn |
+| Hentede år gemmes som kopi; hentes de igen, erstattes de (ingen dubletter); et år uden data giver en besked | `test_reported_fields_are_copied_once_per_year` | grøn |
+| "Vis" gemmer intet | `test_preview_saves_nothing` | grøn |
+| 2026 bliver til 11 marker; 15-0 og 15-1 bliver én mark med to dyrkningsområder med hver sin afgrødekode | `test_import_makes_fields_seasons_and_areas_with_crops` | grøn |
+| 2025 kobles til de samme marker (12-0 + 12-1 → mark 12), intet lægges ind to gange | `test_older_years_join_the_same_fields_and_nothing_is_imported_twice` | grøn |
+| Matrikler hentes omkring markerne; dem, markerne dækker, er forvalgt; ny hentning bevarer brugerens valg | `test_parcels_are_fetched_around_the_fields_*`, `test_fetching_again_keeps_the_users_choice` | grøn |
+| Siderne: gem navn/CVR med audit, hent → vis → læg ind, vælg jordstykker, tilføj på nummer, login kræves | `tests/test_bedrift_sider.py` (7 tests) | grøn |
+| Ingen vandret scroll på 390 px; markerne tegnes oven på matriklerne | `scripts/screenshot_bedrift.py` (Edge) | ok |
+
+![Bedrift, mobil](screenshots/b6-bedrift-mobil.png)
+![Marker fra fællesskemaet: vis før import, mobil](screenshots/b6-faellesskema-preview-mobil.png)
+![Markliste efter import, pc](screenshots/b6-markliste-2026-desktop.png)
+![Ejendom og matrikler, pc](screenshots/b1-ejendom-desktop.png)
+
+I demoen ligger markerne 130 km forkert i forhold til luftfotoet, fordi testdata er flyttet.

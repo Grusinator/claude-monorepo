@@ -68,16 +68,19 @@ tilføjer de manglende standardværdier efter navn. Sider under Bedrift: liste, 
 
 ## M4 – Drift
 
-### D1 Kørselsformular med flere arbejder (L)
+### D1 Kørselsformularer pr. slags arbejde (L)
 **Løsning:** `Aktivitet` bliver til `Koersel` (dato, status, områder, note, hvem) med ét eller flere `Arbejde`
-(arbejdstype, redskab, typefelter, inputs). Én formular på `/koersel/ny`. Felterne under hvert arbejde vises efter arbejdstypens slags.
+(arbejdstype, redskab, typefelter, inputs). `/koersel/ny` spørger først, hvad der er lavet (jordbearbejdning, gødning og kalk,
+såning, pleje, høst, halm, andet), og viser så en formular med kun de felter (`/koersel/ny/saaning` osv.). Kombinerede kørsler er
+afkrydsning i formularen ("gødning i samme kørsel" ved såning). *Ændret 2026-12-02 efter PO: én fri formular virkede rodet.*
 Domænelogikken fra `aktiviteter.py` (dosis/total, fordeling på områder, dubletsikring) genbruges.
 **AC:**
 - [ ] Én kørsel med såning (vårbyg, 180 kg/ha) og handelsgødning (NS 27-4, 300 kg/ha) på 4,8 ha gemmes som én kørsel med to arbejder:
       864 kg udsæd, 1.440 kg gødning og 81 kg N/ha.
 - [ ] Jord kræver et redskab. Gødning kræver et input. Såning kræver en sammensætning. Fejl afvises med 422, og intet gemmes.
 - [ ] Migrationen gør hver eksisterende aktivitet til én kørsel med ét arbejde. Antal, arealer, inputs og hvem er uændrede.
-- [ ] Formularen kan udfyldes og sendes på 375 px i Edge, også med to arbejder.
+- [ ] Hver formular viser kun sine egne felter (fx har gødningsformularen ingen sort eller rækkeafstand).
+- [ ] Formularerne kan udfyldes og sendes på 375 px i Edge, også såning med gødning i samme kørsel.
 
 ### D2 Flere områder i flere marker (S)
 **AC:**
@@ -142,28 +145,31 @@ Domænelogikken fra `aktiviteter.py` (dosis/total, fordeling på områder, duble
 
 ## M6 – Ejendom
 
-### B6 Hent egne marker og historik fra SGAV (M)
+### B6 Hent egne marker og historik fra SGAV (M) – færdig 2026-12-02
 **Løsning:** SGAV's åbne WFS-lag `Marker:Marker_<år>` filtreret på bedriftens CVR (`decisions/003-datakilder.md`).
 Vis et preview som ved filimport, og opret marker, sæsoner og dyrkningsområder med indberetningskode for de valgte år.
+**Som bygget:** `/bedrift` (navn og CVR; CVR kan findes ved at trykke på en mark på kortet), `/bedrift/faellesskema` (hent år →
+`faellesskema_mark`, vis hvad der bliver lagt ind, læg ind). Ældre år kobles til en eksisterende mark, når de deler mindst halvdelen af
+det mindste areal. Afgrødekoden sættes på områderne (bliver til indberetningskode med P3).
 **AC:**
-- [ ] Med CVR og år (fixture med en optaget respons) vises markerne med marknr., areal, afgrødekode og markblok, før noget gemmes.
-- [ ] Import af 2026 opretter marker med grænse og ét dyrkningsområde pr. indberettet mark med indberetningskoden.
-- [ ] Import af flere år (fx 2020–2026) giver en sæson pr. år. Findes sæsonen allerede for en mark, springes den over med en besked.
-- [ ] Marker, der i fællesskemaet hedder `3-0`, `3-1` (samme hovednummer), kan samles til én mark med to dyrkningsområder.
+- [x] Med CVR og år (fixture med en optaget respons) vises markerne med marknr., areal, afgrødekode og markblok, før noget gemmes.
+- [x] Import af 2026 opretter marker med grænse og ét dyrkningsområde pr. indberettet mark med indberetningskoden.
+- [x] Import af flere år (fx 2020–2026) giver en sæson pr. år. Findes sæsonen allerede for en mark, springes den over med en besked.
+- [x] Marker, der i fællesskemaet hedder `3-0`, `3-1` (samme hovednummer), kan samles til én mark med to dyrkningsområder.
 
-### B1 Hent matrikler (M)
+### B1 Hent matrikler (M) – delvist færdig 2026-12-02
 **Løsning:** Matriklen2-WFS på Datafordeleren med API-nøglen (afprøvet, se `decisions/003-datakilder.md`): `mat:Jordstykke_Gaeldende`
 med matrikelnummer, ejerlav, BFE og geometri i EPSG:25832 (GML). Adapter i `adapters/datafordeler.py`, filupload (GeoJSON) som reserve.
 **AC:**
-- [ ] Søgning med ejerlav + matrikelnr. og med et punkt på kortet giver jordstykker med geometri i EPSG:25832 (test mod optaget GML-fixture).
-- [ ] Valgte jordstykker gemmes som kopi med kilde og dato. Samme jordstykke kan ikke vælges to gange.
-- [ ] En fil med jordstykker (GeoJSON) kan uploades i stedet.
-- [ ] Nøglen står aldrig i en side, en fejlbesked eller loggen.
+- [x] Søgning med ejerlav + matrikelnr. og omkring markerne (bbox, i felter på højst 4,5 km) giver jordstykker med geometri i EPSG:25832 (test mod optaget GML-fixture).
+- [x] Valgte jordstykker gemmes som kopi med kilde og dato. Samme jordstykke kan ikke vælges to gange.
+- [ ] En fil med jordstykker (GeoJSON) kan uploades i stedet. *(mangler)*
+- [x] Nøglen står aldrig i en side, en fejlbesked eller loggen.
 
-### B2 Ejendom (S)
+### B2 Ejendom (S) – færdig 2026-12-02 (bygget med B1)
 **AC:**
-- [ ] `/bedrift/ejendom` viser jordstykkerne på kort og i en liste med registreret og beregnet areal og samlet areal.
-- [ ] Et jordstykke kan fjernes fra ejendommen (blødt) og vises så ikke længere.
+- [x] `/bedrift/ejendom` viser jordstykkerne på kort og i en liste med beregnet areal og samlet areal (Matriklen2 har intet registreret areal i dette lag). Forvalgt: jordstykker, som en mark dækker mindst 0,1 ha og 20 % af.
+- [x] Et jordstykke kan fjernes fra ejendommen (fravælges; det bliver i databasen som kandidat).
 
 ### B3 Marker inden for ejendommen (S)
 **AC:**

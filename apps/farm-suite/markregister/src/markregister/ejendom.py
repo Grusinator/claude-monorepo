@@ -462,6 +462,25 @@ def parcels(db: Session) -> list[Jordstykke]:
     )
 
 
+def parcels_touching_fields(db: Session) -> set[int]:
+    """Ids of fetched parcels that a field overlaps (more than slivers of 10 m²)."""
+    farm = marker.default_farm(db)
+    return set(
+        db.scalars(
+            text(
+                """
+                SELECT DISTINCT j.id FROM jordstykke j
+                JOIN mark_version mv ON ST_Intersects(mv.geometri, j.geometri)
+                JOIN mark m ON m.id = mv.mark_id AND m.bedrift_id = :farm
+                WHERE j.bedrift_id = :farm
+                  AND ST_Area(ST_Intersection(mv.geometri, j.geometri)) > 10
+                """
+            ),
+            {"farm": farm.id},
+        )
+    )
+
+
 def set_selection(db: Session, selected_ids: set[int]) -> tuple[list[str], list[str]]:
     """Choose which fetched parcels belong to the property. Returns (added, removed) labels."""
     added, removed = [], []

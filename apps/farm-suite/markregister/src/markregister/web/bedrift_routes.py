@@ -162,16 +162,20 @@ def reported_import(request: Request, db: DbDep, aar: Annotated[list[str] | None
 def _property_page(request, db, error=None, status=200, message=None):
     items = ejendom.parcels(db)
     chosen = [p for p in items if p.valgt]
+    near = ejendom.parcels_touching_fields(db)
     return auth.page(
         request,
         "bedrift_ejendom.html",
         {
             "items": items,
+            "main": [p for p in items if p.valgt or p.id in near],
+            "rest": [p for p in items if not (p.valgt or p.id in near)],
             "chosen_ha": sum(float(p.areal_ha) for p in chosen),
             "chosen": len(chosen),
             "has_key": bool(get_settings().datafordeler_api_key),
             "layers": json.dumps(get_settings().map_layers()),
-            "saeson": marker.default_year(),
+            # the newest season that has fields, so the map can draw them over the parcels
+            "saeson": (marker.years_with_fields(db) or [marker.default_year()])[0],
             "error": error,
             "message": message,
         },

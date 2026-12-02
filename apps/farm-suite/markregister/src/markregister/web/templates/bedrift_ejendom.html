@@ -26,17 +26,25 @@
 <form method="post" action="/bedrift/ejendom/valg" class="panel form">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
   <h2>{{ chosen }} jordstykker valgt · {{ ha(chosen_ha) }} ha</h2>
-  <div class="tablewrap">
+  {% macro rows(list) %}
   <table class="table">
-    <thead><tr><th>Med</th><th>Matr.nr.</th><th>Ejerlav</th><th class="num">Areal</th><th>BFE</th></tr></thead>
+    <thead><tr><th>Med</th><th>Matr.nr.</th><th>Ejerlav</th><th class="num">Areal</th></tr></thead>
     <tbody>
-    {% for p in items %}
+    {% for p in list %}
       <tr><td><input type="checkbox" name="valgt" value="{{ p.id }}" data-parcel="{{ p.id }}" aria-label="{{ p.matrikelnummer }}" {% if p.valgt %}checked{% endif %}></td>
-        <td>{{ p.matrikelnummer }}</td><td>{{ p.ejerlavskode }}</td><td class="num">{{ ha(p.areal_ha|float) }} ha</td><td>{{ p.bfe_nr or "" }}</td></tr>
+        <td>{{ p.matrikelnummer }}</td><td>{{ p.ejerlavskode }}</td><td class="num">{{ ha(p.areal_ha|float) }} ha</td></tr>
     {% endfor %}
     </tbody>
   </table>
-  </div>
+  {% endmacro %}
+  <p class="hint">Valgte og jordstykker, som markerne rører:</p>
+  {{ rows(main) }}
+  {% if rest %}
+  <details>
+    <summary>Øvrige jordstykker i nærheden ({{ rest|length }})</summary>
+    {{ rows(rest) }}
+  </details>
+  {% endif %}
   <div class="actions"><button type="submit" class="primary">Gem ejendom</button></div>
 </form>
 {% endif %}

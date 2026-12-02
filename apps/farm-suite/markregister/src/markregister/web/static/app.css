@@ -143,3 +143,4 @@ fieldset.years { border: 1px solid var(--border); border-radius: 8px; display: f
 .form label.check { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 400; }
 .form label.check input { width: auto; }
 .tablewrap { overflow-x: auto; max-width: 100%; }
+details > summary { cursor: pointer; color: var(--green); font-weight: 600; margin: 0.75rem 0; }
