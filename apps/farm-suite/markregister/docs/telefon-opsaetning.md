@@ -15,10 +15,18 @@ Forbind telefonen til gårdens wifi, og åbn **http://192.168.32.8/markregister-
 ## 2b. Android
 1. **Indstillinger → Sikkerhed og privatliv → Flere sikkerhedsindstillinger → Kryptering og loginoplysninger
    → Installer et certifikat → CA-certifikat** (navnene varierer lidt mellem mærker).
-2. Vælg den hentede fil `markregister-ca.crt` og bekræft.
+2. Vælg den hentede fil `markregister-ca.crt` og bekræft. Android advarer om, at netværket kan overvåges.
+   Det er forventet, fordi det er jeres egen udsteder.
+3. **Vælg typen "CA-certifikat".** Typerne "Wi-Fi-certifikat" og "VPN- og appbrugercertifikat" virker ikke til hjemmesider.
+   Er det installeret som Wi-Fi-certifikat, så slet det under **Brugerloginoplysninger** og installér det igen.
+4. Tjek: **Pålidelige loginoplysninger → fanen Bruger** skal vise **Markregister lokal CA**.
+5. Brug **Chrome**. Firefox på Android ignorerer som standard certifikater, man selv installerer. Skal det være Firefox:
+   **Indstillinger → Om Firefox** → tryk 5 gange på logoet → **Hemmelige indstillinger → Use third party CA certificates**.
 
 ## 3. Åbn appen og læg den på hjemmeskærmen
-1. Åbn **https://192.168.32.8**. Der må ikke komme en certifikatadvarsel. Gør der det, er trin 2 ikke færdigt.
+1. Åbn **https://192.168.32.8**. Der må ikke komme en certifikatadvarsel (fx "Accept the risk"), og der skal være en lås
+   i adresselinjen. Kommer der en advarsel, er trin 2 ikke færdigt. Tryk ikke bare "accepter": så virker hjemmeskærm-appen
+   og offline-delen ikke.
 2. Log ind med e-mail, kodeord og koden fra authenticator-appen.
 3. Læg appen på hjemmeskærmen: iPhone (Safari): **Del → Føj til hjemmeskærm**. Android (Chrome): **⋮ → Installer app**.
 
