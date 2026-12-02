@@ -92,8 +92,9 @@ Fejl fundet undervejs:
 - Caddys automatiske http→https-omdirigering ramte også hentning af CA-certifikatet. Løst ved at lade vores egen `:80`-blok omdirigere.
 - Med en forkert `MARKREGISTER_SECRET_KEY` gav 2FA en serverfejl (500). Nu afvises login kontrolleret, og loggen fortæller, hvad der skal gøres.
 
-**Ikke testet endnu:** en rigtig telefon. Det kræver, at nogen installerer certifikatet efter
-[`telefon-opsaetning.md`](telefon-opsaetning.md). Windows-firewall og NordVPN kan blokere.
+**Manuel test på telefon (2026-12-02):** Android, Chrome, via wifi. Første forsøg gav "Accept the risk", fordi certifikatet
+blev installeret som Wi-Fi-certifikat. Installeret som CA-certifikat åbner `https://192.168.32.8` uden advarsel.
+[`telefon-opsaetning.md`](telefon-opsaetning.md) er opdateret med den faldgrube og med engelske menunavne.
 
 | Logget ind via https://192.168.32.8 (mobil) | Uden net (mobil) | Uden net (desktop) |
 |---|---|---|

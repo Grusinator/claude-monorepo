@@ -15,11 +15,14 @@ Forbind telefonen til gårdens wifi, og åbn **http://192.168.32.8/markregister-
 ## 2b. Android
 1. **Indstillinger → Sikkerhed og privatliv → Flere sikkerhedsindstillinger → Kryptering og loginoplysninger
    → Installer et certifikat → CA-certifikat** (navnene varierer lidt mellem mærker).
+   På engelsk: **Settings → Security & privacy → More security settings → Encryption & credentials
+   → Install a certificate → CA certificate**.
 2. Vælg den hentede fil `markregister-ca.crt` og bekræft. Android advarer om, at netværket kan overvåges.
    Det er forventet, fordi det er jeres egen udsteder.
-3. **Vælg typen "CA-certifikat".** Typerne "Wi-Fi-certifikat" og "VPN- og appbrugercertifikat" virker ikke til hjemmesider.
+3. **Vælg typen "CA-certifikat" (CA certificate).** Typerne "Wi-Fi-certifikat" (Wi-Fi certificate) og
+   "VPN- og appbrugercertifikat" (VPN & app user certificate) virker ikke til hjemmesider.
    Er det installeret som Wi-Fi-certifikat, så slet det under **Brugerloginoplysninger** og installér det igen.
-4. Tjek: **Pålidelige loginoplysninger → fanen Bruger** skal vise **Markregister lokal CA**.
+4. Tjek: **Pålidelige loginoplysninger → fanen Bruger** (Trusted credentials → User) skal vise **Markregister lokal CA**.
 5. Brug **Chrome**. Firefox på Android ignorerer som standard certifikater, man selv installerer. Skal det være Firefox:
    **Indstillinger → Om Firefox** → tryk 5 gange på logoet → **Hemmelige indstillinger → Use third party CA certificates**.
 

@@ -85,7 +85,7 @@ Vejledning til telefoner: [`docs/telefon-opsaetning.md`](docs/telefon-opsaetning
 afviser ukendte Host-headers og stoler kun på `X-Forwarded-*` fra Dockers interne net. PWA: manifest, ikoner, service worker
 og en offline-side. Sider med data caches aldrig.
 **AC:**
-- [x] Fra en enhed på samme wifi kan `https://<server-ip>` åbnes med et certifikat, der verificeres mod den lokale CA. Testet fra pc'en via wifi-adressen (e2e). **Mangler: en rigtig telefon (manuelt, se docs/telefon-opsaetning.md).**
+- [x] Fra en enhed på samme wifi kan `https://<server-ip>` åbnes med et certifikat, der verificeres mod den lokale CA. Testet fra pc'en via wifi-adressen (e2e) og manuelt fra en Android-telefon 2026-12-02: ingen advarsel efter installation som CA-certifikat.
 - [x] Appen kan installeres (Edge melder ingen installability-fejl), service workeren er aktiv, og offline-siden vises uden net.
 - [x] `http://` omdirigeres til `https://` (308). Undtagelsen er hentning af CA-certifikatet.
 - [x] Appen og DB lytter kun på 127.0.0.1. Kun Caddy er eksponeret (80/443).
