@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlockFence</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="/static/style.css?v=__V__">
+</head>
+<body>
+<header>
+  <strong>🐑 FlockFence</strong>
+  <span id="bridge" class="pill">…</span>
+  <nav>
+    <button data-tab="flock" class="active">Flock</button>
+    <button data-tab="fences">Fences</button>
+    <button data-tab="events">Events</button>
+    <button data-tab="lab" id="lab-tab-btn" class="hidden">🧪 Lab</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+</header>
+
+<div id="testbanner" class="hidden">🧪 <b>TEST ENVIRONMENT</b>: collars marked 🧪 are simulated by the Lab.
+  Their positions, alarms and events are not real, and they never send phone alerts. <a href="#" id="testbanner-lab">Open Lab</a></div>
+<div id="authbar" class="hidden">🔒 <b>Read-only.</b> Enter the admin token to make changes:
+  <input id="authbar-token" type="password" placeholder="FLOCK_ADMIN_TOKEN from server/.env">
+  <button id="authbar-save" class="primary">Unlock</button>
+  <small>Tip: open the login link the server prints at start-up.</small></div>
+<main>
+  <div id="map"></div>
+
+  <aside>
+    <!-- FLOCK -->
+    <section id="tab-flock" class="tab active">
+      <h2>Collars <small id="flock-summary"></small></h2>
+      <table id="devices"><thead><tr>
+        <th>Name</th><th>State</th><th>Dist</th><th>Batt</th><th>Signal</th><th>Seen</th></tr></thead>
+        <tbody></tbody></table>
+      <div id="device-detail" class="card hidden"></div>
+      <details><summary>Add collar</summary>
+        <p class="hint">Normally done with <code>tools/provision.py</code>, which also writes the firmware key.</p>
+        <form id="add-device"><input name="id" type="number" min="1" max="65535" placeholder="ID" required>
+          <input name="name" placeholder="Name" required><button>Add</button></form>
+      </details>
+    </section>
+
+    <!-- FENCES -->
+    <section id="tab-fences" class="tab">
+      <h2>Fences</h2>
+      <div id="fence-list"></div>
+      <div class="card">
+        <h3>New fence</h3>
+        <div class="row">
+          <button id="draw-start">✏️ Draw on map</button>
+          <button id="walk-start">🚶 Walk the line</button>
+        </div>
+        <div id="editor" class="hidden">
+          <p id="editor-help" class="hint"></p>
+          <div id="walk-panel" class="hidden">
+            <div>GPS: <span id="walk-acc">waiting…</span></div>
+            <div class="row">
+              <button id="walk-corner">📍 Add corner here (averaged)</button>
+              <label><input type="checkbox" id="walk-trace"> auto-trace every 3 m</label>
+            </div>
+          </div>
+          <div>Vertices: <b id="ed-count">0</b> · area <b id="ed-area">–</b> · perimeter <b id="ed-perim">–</b></div>
+          <div id="ed-problems" class="warn"></div>
+          <div class="row">
+            <input id="ed-name" placeholder="Fence name">
+            <button id="ed-undo">Undo</button>
+            <button id="ed-simplify">Simplify</button>
+            <button id="ed-save" class="primary">Save</button>
+            <button id="ed-cancel">Cancel</button>
+          </div>
+        </div>
+      </div>
+      <details class="card"><summary>Import GeoJSON / KML (e.g. from an RTK survey)</summary>
+        <input type="file" id="import-file" accept=".geojson,.json,.kml">
+      </details>
+    </section>
+
+    <!-- EVENTS -->
+    <section id="tab-events" class="tab">
+      <h2>Events</h2>
+      <label><input type="checkbox" id="ev-important" checked> only important</label>
+      <ul id="events"></ul>
+      <h3>Alerts</h3>
+      <ul id="alerts"></ul>
+    </section>
+
+    <!-- LAB (mock devices, only when the server runs with --simulate) -->
+    <section id="tab-lab" class="tab">
+      <h2>Lab <small>virtual collars on the real protocol</small></h2>
+      <div class="card">
+        <div class="row">
+          <button id="lab-pause">⏸ Pause</button>
+          <label>Speed <input id="lab-speed" type="range" min="0.5" max="10" step="0.5" value="1"> <b id="lab-speed-v">1×</b></label>
+        </div>
+        <div class="row">
+          <label>Radio loss, all collars <input id="lab-loss" type="range" min="0" max="1" step="0.05" value="0"> <b id="lab-loss-v">0%</b></label>
+        </div>
+        <div class="row"><label><input type="checkbox" id="lab-truth" checked> show true positions (◌) vs reported</label></div>
+        <div id="lab-timers" class="hint"></div>
+      </div>
+      <div class="card">
+        <h3>Scenarios</h3>
+        <div id="lab-scenarios" class="scenario-grid"></div>
+      </div>
+      <div class="card">
+        <h3>Virtual collars <button id="lab-add" class="small">+ add sheep</button></h3>
+        <p class="hint">Pick a collar, then click the map: <b>Move</b> walks it there, <b>Teleport</b> jumps (a GPS glitch).</p>
+        <div id="lab-collars"></div>
+      </div>
+      <div class="card"><h3>Lab log</h3><ul id="lab-log" class="log"></ul></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-settings" class="tab">
+      <h2>Settings</h2>
+      <div class="card" id="setup-card">
+        <h3>Setup checklist <small id="setup-progress"></small></h3>
+        <ul id="setup-steps" class="checklist"></ul>
+      </div>
+      <div class="card">
+        <label>Admin token <input id="token" type="password" placeholder="from server/.env"></label>
+        <button id="token-save">Save</button> <span id="token-state"></span>
+      </div>
+      <div class="card"><h3>Radio / server</h3><pre id="stats"></pre></div>
+      <div class="card hint">
+        <p><b>Safety defaults:</b> new collars start in <b>learning mode</b> (sound only) with the
+        stimulus <b>disabled</b>. Read docs/10-animal-welfare-and-legal.md before you change that.</p>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<div id="modal" class="hidden" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div id="modal-msg"></div>
+    <input id="modal-input" class="hidden">
+    <div class="row modal-actions"><button id="modal-cancel">Cancel</button><button id="modal-ok" class="primary">OK</button></div>
+  </div>
+</div>
+<div id="toasts"></div>
+
+<template id="config-template">
+  <form class="config-form">
+    <fieldset><legend>Fence behaviour</legend>
+      <label>Warning zone (m) <input name="warn_dist_m" type="number" min="3" max="50"></label>
+      <label>1 Hz GPS zone (m) <input name="near_dist_m" type="number" min="8" max="200"></label>
+      <label>Pulse only within (m of line) <input name="pulse_dist_m" type="number" min="0" max="50"></label>
+      <label>Min. tone before pulse (ms) <input name="min_audio_ms" type="number" min="3000" max="30000" step="500"></label>
+      <label>Max position error (dm) <input name="max_hacc_dm" type="number" min="10" max="100"></label>
+    </fieldset>
+    <fieldset><legend>Stimulus</legend>
+      <label><input name="learning_mode" type="checkbox"> Learning mode (sound only)</label>
+      <label><input name="stim_enabled" type="checkbox"> Stimulus enabled</label>
+      <label>Pulse length (ms, ≤1000) <input name="pulse_ms" type="number" min="100" max="1000" step="50"></label>
+      <label>Max pulses per escape (≤3) <input name="max_pulses_event" type="number" min="0" max="3"></label>
+      <label>Max pulses per day (≤20) <input name="max_pulses_day" type="number" min="0" max="20"></label>
+    </fieldset>
+    <fieldset><legend>Power</legend>
+      <label>Report every (s) <input name="report_interval_s" type="number" min="60" max="3600"></label>
+      <label>Fix every, grazing (s) <input name="far_interval_s" type="number" min="10" max="600"></label>
+      <label>Fix every, resting (s) <input name="rest_interval_s" type="number" min="60" max="3600"></label>
+    </fieldset>
+    <button class="primary">Send to collar</button>
+    <span class="hint">Delivered after the collar's next report.</span>
+  </form>
+</template>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/app.js?v=__V__"></script>
+</body>
+</html>

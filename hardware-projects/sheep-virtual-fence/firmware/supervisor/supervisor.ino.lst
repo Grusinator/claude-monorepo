@@ -1,0 +1,1889 @@
+
+C:\Users\willi\AppData\Local\arduino\sketches\56B671013C46FFA9FCA1B9460B38E4BA/supervisor.ino.elf:     file format elf32-avr
+
+
+Disassembly of section .text:
+
+00000000 <__vectors>:
+__vectors():
+   0:	1d c0       	rjmp	.+58     	; 0x3c <__ctors_end>
+   2:	2c c0       	rjmp	.+88     	; 0x5c <__bad_interrupt>
+   4:	e3 c0       	rjmp	.+454    	; 0x1cc <__vector_2>
+   6:	2a c0       	rjmp	.+84     	; 0x5c <__bad_interrupt>
+   8:	29 c0       	rjmp	.+82     	; 0x5c <__bad_interrupt>
+   a:	96 c0       	rjmp	.+300    	; 0x138 <__vector_5>
+   c:	27 c0       	rjmp	.+78     	; 0x5c <__bad_interrupt>
+   e:	26 c0       	rjmp	.+76     	; 0x5c <__bad_interrupt>
+  10:	25 c0       	rjmp	.+74     	; 0x5c <__bad_interrupt>
+  12:	24 c0       	rjmp	.+72     	; 0x5c <__bad_interrupt>
+  14:	23 c0       	rjmp	.+70     	; 0x5c <__bad_interrupt>
+  16:	22 c0       	rjmp	.+68     	; 0x5c <__bad_interrupt>
+  18:	e3 c0       	rjmp	.+454    	; 0x1e0 <__vector_12>
+  1a:	20 c0       	rjmp	.+64     	; 0x5c <__bad_interrupt>
+  1c:	1f c0       	rjmp	.+62     	; 0x5c <__bad_interrupt>
+
+0000001e <__trampolines_end>:
+__trampolines_start():
+  1e:	00 00       	nop
+  20:	00 00       	nop
+  22:	37 00       	.word	0x0037	; ????
+
+00000024 <port_to_output_PGM>:
+  24:	00 00 00 00 38 00                                   ....8.
+
+0000002a <digital_pin_to_port_PGM>:
+  2a:	02 02 02 02 02 02                                   ......
+
+00000030 <digital_pin_to_bit_mask_PGM>:
+  30:	01 02 04 08 10 20                                   ..... 
+
+00000036 <digital_pin_to_timer_PGM>:
+  36:	01 03 00 00 04 00                                   ......
+
+0000003c <__ctors_end>:
+__dtors_end():
+  3c:	11 24       	eor	r1, r1
+  3e:	1f be       	out	0x3f, r1	; 63
+  40:	cf e5       	ldi	r28, 0x5F	; 95
+  42:	d2 e0       	ldi	r29, 0x02	; 2
+  44:	de bf       	out	0x3e, r29	; 62
+  46:	cd bf       	out	0x3d, r28	; 61
+
+00000048 <__do_clear_bss>:
+__do_clear_bss():
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:2441
+  48:	21 e0       	ldi	r18, 0x01	; 1
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:2442
+  4a:	a0 e6       	ldi	r26, 0x60	; 96
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:2443
+  4c:	b0 e0       	ldi	r27, 0x00	; 0
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:2444
+  4e:	01 c0       	rjmp	.+2      	; 0x52 <.do_clear_bss_start>
+
+00000050 <.do_clear_bss_loop>:
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:2446
+  50:	1d 92       	st	X+, r1
+
+00000052 <.do_clear_bss_start>:
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:2448
+  52:	af 30       	cpi	r26, 0x0F	; 15
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:2449
+  54:	b2 07       	cpc	r27, r18
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:2450
+  56:	e1 f7       	brne	.-8      	; 0x50 <.do_clear_bss_loop>
+.do_clear_bss_start():
+  58:	d4 d0       	rcall	.+424    	; 0x202 <main>
+  5a:	1e c4       	rjmp	.+2108   	; 0x898 <_exit>
+
+0000005c <__bad_interrupt>:
+__vector_1():
+  5c:	d1 cf       	rjmp	.-94     	; 0x0 <__vectors>
+
+0000005e <digitalWrite>:
+digitalWrite():
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:139
+}
+
+void digitalWrite(uint8_t pin, uint8_t val)
+{
+  if (pin&128) {pin=analogInputToDigitalPin((pin&127));}
+  uint8_t timer = digitalPinToTimer(pin);
+  5e:	90 e0       	ldi	r25, 0x00	; 0
+  60:	fc 01       	movw	r30, r24
+  62:	ea 5c       	subi	r30, 0xCA	; 202
+  64:	ff 4f       	sbci	r31, 0xFF	; 255
+  66:	34 91       	lpm	r19, Z
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:140
+  uint8_t bit = digitalPinToBitMask(pin);
+  68:	fc 01       	movw	r30, r24
+  6a:	e0 5d       	subi	r30, 0xD0	; 208
+  6c:	ff 4f       	sbci	r31, 0xFF	; 255
+  6e:	24 91       	lpm	r18, Z
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:141
+  uint8_t port = digitalPinToPort(pin);
+  70:	fc 01       	movw	r30, r24
+  72:	e6 5d       	subi	r30, 0xD6	; 214
+  74:	ff 4f       	sbci	r31, 0xFF	; 255
+  76:	e4 91       	lpm	r30, Z
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:144
+  volatile uint8_t *out;
+
+  if (port == NOT_A_PIN) return;
+  78:	ee 23       	and	r30, r30
+  7a:	b9 f0       	breq	.+46     	; 0xaa <digitalWrite+0x4c>
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:148
+
+  // If the pin that support PWM output, we need to turn it off
+  // before doing a digital write.
+  if (timer != NOT_ON_TIMER) turnOffPWM(timer);
+  7c:	33 23       	and	r19, r19
+  7e:	29 f0       	breq	.+10     	; 0x8a <digitalWrite+0x2c>
+turnOffPWM():
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:67
+}
+
+static void turnOffPWM(uint8_t timer)
+{
+  #if defined(TCCR0A) && defined(COM0A1)
+    if( timer == TIMER0A){
+  80:	31 30       	cpi	r19, 0x01	; 1
+  82:	a1 f4       	brne	.+40     	; 0xac <digitalWrite+0x4e>
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:68
+      cbi(TCCR0A, COM0A1);
+  84:	8a b5       	in	r24, 0x2a	; 42
+  86:	8f 77       	andi	r24, 0x7F	; 127
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:74
+      //cbi(TCCR0A, COM0A0);
+    } else
+  #endif
+  #if defined(TCCR0A) && defined(COM0B1)
+    if( timer == TIMER0B){
+      cbi(TCCR0A, COM0B1);
+  88:	8a bd       	out	0x2a, r24	; 42
+digitalWrite():
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:150
+
+  // If the pin that support PWM output, we need to turn it off
+  // before doing a digital write.
+  if (timer != NOT_ON_TIMER) turnOffPWM(timer);
+
+  out = portOutputRegister(port);
+  8a:	f0 e0       	ldi	r31, 0x00	; 0
+  8c:	ee 0f       	add	r30, r30
+  8e:	ff 1f       	adc	r31, r31
+  90:	ec 5d       	subi	r30, 0xDC	; 220
+  92:	ff 4f       	sbci	r31, 0xFF	; 255
+  94:	a5 91       	lpm	r26, Z+
+  96:	b4 91       	lpm	r27, Z
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:153
+
+  if (val == LOW) {
+    uint8_t oldSREG = SREG;
+  98:	8f b7       	in	r24, 0x3f	; 63
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:152
+  // before doing a digital write.
+  if (timer != NOT_ON_TIMER) turnOffPWM(timer);
+
+  out = portOutputRegister(port);
+
+  if (val == LOW) {
+  9a:	61 11       	cpse	r22, r1
+  9c:	18 c0       	rjmp	.+48     	; 0xce <digitalWrite+0x70>
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:154
+    uint8_t oldSREG = SREG;
+    cli();
+  9e:	f8 94       	cli
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:155
+    *out &= ~bit;
+  a0:	ec 91       	ld	r30, X
+  a2:	20 95       	com	r18
+  a4:	2e 23       	and	r18, r30
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:160
+    SREG = oldSREG;
+  } else {
+    uint8_t oldSREG = SREG;
+    cli();
+    *out |= bit;
+  a6:	2c 93       	st	X, r18
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:161
+    SREG = oldSREG;
+  a8:	8f bf       	out	0x3f, r24	; 63
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:163
+  }
+}
+  aa:	08 95       	ret
+turnOffPWM():
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:73
+      cbi(TCCR0A, COM0A1);
+      //cbi(TCCR0A, COM0A0);
+    } else
+  #endif
+  #if defined(TCCR0A) && defined(COM0B1)
+    if( timer == TIMER0B){
+  ac:	32 30       	cpi	r19, 0x02	; 2
+  ae:	19 f4       	brne	.+6      	; 0xb6 <digitalWrite+0x58>
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:74
+      cbi(TCCR0A, COM0B1);
+  b0:	8a b5       	in	r24, 0x2a	; 42
+  b2:	8f 7d       	andi	r24, 0xDF	; 223
+  b4:	e9 cf       	rjmp	.-46     	; 0x88 <digitalWrite+0x2a>
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:106
+      //cbi(TCCR1C,COM1D0);
+    } else
+  #else
+    // Timer1 for non-x61/x7
+    #if defined(TCCR1) && defined(COM1A1) // x5
+      if(timer == TIMER1A){
+  b6:	33 30       	cpi	r19, 0x03	; 3
+  b8:	21 f4       	brne	.+8      	; 0xc2 <digitalWrite+0x64>
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:107
+        TCCR1 &= ~(1<<COM1A1);
+  ba:	80 b7       	in	r24, 0x30	; 48
+  bc:	8f 7d       	andi	r24, 0xDF	; 223
+  be:	80 bf       	out	0x30, r24	; 48
+  c0:	e4 cf       	rjmp	.-56     	; 0x8a <digitalWrite+0x2c>
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:112
+        //cbi(TCCR1, COM1A0);
+      } else
+    #endif
+    #if defined(TCCR1) && defined(COM1B1) // x5
+      if( timer == TIMER1B){
+  c2:	34 30       	cpi	r19, 0x04	; 4
+  c4:	11 f7       	brne	.-60     	; 0x8a <digitalWrite+0x2c>
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:113
+        GTCCR &= ~(1<<COM1B1);
+  c6:	8c b5       	in	r24, 0x2c	; 44
+  c8:	8f 7d       	andi	r24, 0xDF	; 223
+  ca:	8c bd       	out	0x2c, r24	; 44
+  cc:	de cf       	rjmp	.-68     	; 0x8a <digitalWrite+0x2c>
+digitalWrite():
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:159
+    cli();
+    *out &= ~bit;
+    SREG = oldSREG;
+  } else {
+    uint8_t oldSREG = SREG;
+    cli();
+  ce:	f8 94       	cli
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:160
+    *out |= bit;
+  d0:	ec 91       	ld	r30, X
+  d2:	2e 2b       	or	r18, r30
+  d4:	e8 cf       	rjmp	.-48     	; 0xa6 <digitalWrite+0x48>
+
+000000d6 <pinMode>:
+pinMode():
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:33
+#define ARDUINO_MAIN
+#include "wiring_private.h"
+#include "pins_arduino.h"
+
+void pinMode(uint8_t pin, uint8_t mode)
+{
+  d6:	cf 93       	push	r28
+  d8:	df 93       	push	r29
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:35
+  if (pin&128) {pin=analogInputToDigitalPin((pin&127));}
+  uint8_t bit = digitalPinToBitMask(pin);
+  da:	90 e0       	ldi	r25, 0x00	; 0
+  dc:	fc 01       	movw	r30, r24
+  de:	e0 5d       	subi	r30, 0xD0	; 208
+  e0:	ff 4f       	sbci	r31, 0xFF	; 255
+  e2:	24 91       	lpm	r18, Z
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:36
+  uint8_t port = digitalPinToPort(pin);
+  e4:	86 5d       	subi	r24, 0xD6	; 214
+  e6:	9f 4f       	sbci	r25, 0xFF	; 255
+  e8:	fc 01       	movw	r30, r24
+  ea:	84 91       	lpm	r24, Z
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:39
+  volatile uint8_t *reg, *out;
+
+  if (port == NOT_A_PIN) return;
+  ec:	88 23       	and	r24, r24
+  ee:	d1 f0       	breq	.+52     	; 0x124 <pinMode+0x4e>
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:41
+
+  reg = portModeRegister(port);
+  f0:	90 e0       	ldi	r25, 0x00	; 0
+  f2:	88 0f       	add	r24, r24
+  f4:	99 1f       	adc	r25, r25
+  f6:	fc 01       	movw	r30, r24
+  f8:	e2 5e       	subi	r30, 0xE2	; 226
+  fa:	ff 4f       	sbci	r31, 0xFF	; 255
+  fc:	a5 91       	lpm	r26, Z+
+  fe:	b4 91       	lpm	r27, Z
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:42
+  out = portOutputRegister(port);
+ 100:	fc 01       	movw	r30, r24
+ 102:	ec 5d       	subi	r30, 0xDC	; 220
+ 104:	ff 4f       	sbci	r31, 0xFF	; 255
+ 106:	c5 91       	lpm	r28, Z+
+ 108:	d4 91       	lpm	r29, Z
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:44
+
+  if (mode == INPUT) {
+ 10a:	61 11       	cpse	r22, r1
+ 10c:	0e c0       	rjmp	.+28     	; 0x12a <pinMode+0x54>
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:45
+    uint8_t oldSREG = SREG;
+ 10e:	9f b7       	in	r25, 0x3f	; 63
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:46
+                cli();
+ 110:	f8 94       	cli
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:47
+    *reg &= ~bit;
+ 112:	8c 91       	ld	r24, X
+ 114:	e2 2f       	mov	r30, r18
+ 116:	e0 95       	com	r30
+ 118:	8e 23       	and	r24, r30
+ 11a:	8c 93       	st	X, r24
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:48
+    *out &= ~bit;
+ 11c:	28 81       	ld	r18, Y
+ 11e:	e2 23       	and	r30, r18
+ 120:	e8 83       	st	Y, r30
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:49
+    SREG = oldSREG;
+ 122:	9f bf       	out	0x3f, r25	; 63
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:62
+    uint8_t oldSREG = SREG;
+                cli();
+    *reg |= bit;
+    SREG = oldSREG;
+  }
+}
+ 124:	df 91       	pop	r29
+ 126:	cf 91       	pop	r28
+ 128:	08 95       	ret
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:57
+                cli();
+    *reg &= ~bit;
+    *out |= bit;
+    SREG = oldSREG;
+  } else {
+    uint8_t oldSREG = SREG;
+ 12a:	8f b7       	in	r24, 0x3f	; 63
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:58
+                cli();
+ 12c:	f8 94       	cli
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:59
+    *reg |= bit;
+ 12e:	ec 91       	ld	r30, X
+ 130:	e2 2b       	or	r30, r18
+ 132:	ec 93       	st	X, r30
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:60
+    SREG = oldSREG;
+ 134:	8f bf       	out	0x3f, r24	; 63
+ 136:	f6 cf       	rjmp	.-20     	; 0x124 <pinMode+0x4e>
+
+00000138 <__vector_5>:
+__vector_5():
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:308
+      #error "cannot find Millis() timer overflow vector"
+    #endif
+  #else
+    #error "Millis() timer not defined!"
+  #endif
+  {
+ 138:	1f 92       	push	r1
+ 13a:	0f 92       	push	r0
+ 13c:	0f b6       	in	r0, 0x3f	; 63
+ 13e:	0f 92       	push	r0
+ 140:	11 24       	eor	r1, r1
+ 142:	2f 93       	push	r18
+ 144:	3f 93       	push	r19
+ 146:	8f 93       	push	r24
+ 148:	9f 93       	push	r25
+ 14a:	af 93       	push	r26
+ 14c:	bf 93       	push	r27
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:311
+    // copy these to local variables so they can be stored in registers
+    // (volatile variables must be read from memory on every access)
+    unsigned long m = millis_timer_millis;
+ 14e:	80 91 0b 01 	lds	r24, 0x010B	; 0x80010b <millis_timer_millis>
+ 152:	90 91 0c 01 	lds	r25, 0x010C	; 0x80010c <millis_timer_millis+0x1>
+ 156:	a0 91 0d 01 	lds	r26, 0x010D	; 0x80010d <millis_timer_millis+0x2>
+ 15a:	b0 91 0e 01 	lds	r27, 0x010E	; 0x80010e <millis_timer_millis+0x3>
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:312
+    unsigned char f = millis_timer_fract;
+ 15e:	30 91 0a 01 	lds	r19, 0x010A	; 0x80010a <millis_timer_fract>
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:319
+    static unsigned char correct_exact = 0;     // rollover intended
+    if (++correct_exact < CORRECT_EXACT_MANY) {
+      ++f;
+    }
+#endif
+    f += FRACT_INC;
+ 162:	26 e0       	ldi	r18, 0x06	; 6
+ 164:	23 0f       	add	r18, r19
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:321
+
+    if (f >= FRACT_MAX)
+ 166:	2d 37       	cpi	r18, 0x7D	; 125
+ 168:	68 f1       	brcs	.+90     	; 0x1c4 <__vector_5+0x8c>
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:323
+    {
+      f -= FRACT_MAX;
+ 16a:	29 e8       	ldi	r18, 0x89	; 137
+ 16c:	23 0f       	add	r18, r19
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:324
+      m += MILLIS_INC + 1;
+ 16e:	03 96       	adiw	r24, 0x03	; 3
+ 170:	a1 1d       	adc	r26, r1
+ 172:	b1 1d       	adc	r27, r1
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:331
+    else
+    {
+      m += MILLIS_INC;
+    }
+
+    millis_timer_fract = f;
+ 174:	20 93 0a 01 	sts	0x010A, r18	; 0x80010a <millis_timer_fract>
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:332
+    millis_timer_millis = m;
+ 178:	80 93 0b 01 	sts	0x010B, r24	; 0x80010b <millis_timer_millis>
+ 17c:	90 93 0c 01 	sts	0x010C, r25	; 0x80010c <millis_timer_millis+0x1>
+ 180:	a0 93 0d 01 	sts	0x010D, r26	; 0x80010d <millis_timer_millis+0x2>
+ 184:	b0 93 0e 01 	sts	0x010E, r27	; 0x80010e <millis_timer_millis+0x3>
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:334
+#ifndef CORRECT_EXACT_MICROS
+    millis_timer_overflow_count++;
+ 188:	80 91 06 01 	lds	r24, 0x0106	; 0x800106 <millis_timer_overflow_count>
+ 18c:	90 91 07 01 	lds	r25, 0x0107	; 0x800107 <millis_timer_overflow_count+0x1>
+ 190:	a0 91 08 01 	lds	r26, 0x0108	; 0x800108 <millis_timer_overflow_count+0x2>
+ 194:	b0 91 09 01 	lds	r27, 0x0109	; 0x800109 <millis_timer_overflow_count+0x3>
+ 198:	01 96       	adiw	r24, 0x01	; 1
+ 19a:	a1 1d       	adc	r26, r1
+ 19c:	b1 1d       	adc	r27, r1
+ 19e:	80 93 06 01 	sts	0x0106, r24	; 0x800106 <millis_timer_overflow_count>
+ 1a2:	90 93 07 01 	sts	0x0107, r25	; 0x800107 <millis_timer_overflow_count+0x1>
+ 1a6:	a0 93 08 01 	sts	0x0108, r26	; 0x800108 <millis_timer_overflow_count+0x2>
+ 1aa:	b0 93 09 01 	sts	0x0109, r27	; 0x800109 <millis_timer_overflow_count+0x3>
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:336
+#endif
+  }
+ 1ae:	bf 91       	pop	r27
+ 1b0:	af 91       	pop	r26
+ 1b2:	9f 91       	pop	r25
+ 1b4:	8f 91       	pop	r24
+ 1b6:	3f 91       	pop	r19
+ 1b8:	2f 91       	pop	r18
+ 1ba:	0f 90       	pop	r0
+ 1bc:	0f be       	out	0x3f, r0	; 63
+ 1be:	0f 90       	pop	r0
+ 1c0:	1f 90       	pop	r1
+ 1c2:	18 95       	reti
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:328
+      f -= FRACT_MAX;
+      m += MILLIS_INC + 1;
+    }
+    else
+    {
+      m += MILLIS_INC;
+ 1c4:	02 96       	adiw	r24, 0x02	; 2
+ 1c6:	a1 1d       	adc	r26, r1
+ 1c8:	b1 1d       	adc	r27, r1
+ 1ca:	d4 cf       	rjmp	.-88     	; 0x174 <__vector_5+0x3c>
+
+000001cc <__vector_2>:
+__vector_2():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:35
+static volatile uint8_t wdtTicks = 0;
+static uint32_t clockMs = 0;      // supervisor time base (ms since power-up)
+static uint32_t lastMillis = 0;
+
+ISR(WDT_vect) { wdtTicks++; }
+ISR(PCINT0_vect) {}  // wake only
+ 1cc:	1f 92       	push	r1
+ 1ce:	0f 92       	push	r0
+ 1d0:	0f b6       	in	r0, 0x3f	; 63
+ 1d2:	0f 92       	push	r0
+ 1d4:	11 24       	eor	r1, r1
+ 1d6:	0f 90       	pop	r0
+ 1d8:	0f be       	out	0x3f, r0	; 63
+ 1da:	0f 90       	pop	r0
+ 1dc:	1f 90       	pop	r1
+ 1de:	18 95       	reti
+
+000001e0 <__vector_12>:
+__vector_12():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:34
+static Sup sup;
+static volatile uint8_t wdtTicks = 0;
+static uint32_t clockMs = 0;      // supervisor time base (ms since power-up)
+static uint32_t lastMillis = 0;
+
+ISR(WDT_vect) { wdtTicks++; }
+ 1e0:	1f 92       	push	r1
+ 1e2:	0f 92       	push	r0
+ 1e4:	0f b6       	in	r0, 0x3f	; 63
+ 1e6:	0f 92       	push	r0
+ 1e8:	11 24       	eor	r1, r1
+ 1ea:	8f 93       	push	r24
+ 1ec:	80 91 68 00 	lds	r24, 0x0068	; 0x800068 <wdtTicks>
+ 1f0:	8f 5f       	subi	r24, 0xFF	; 255
+ 1f2:	80 93 68 00 	sts	0x0068, r24	; 0x800068 <wdtTicks>
+ 1f6:	8f 91       	pop	r24
+ 1f8:	0f 90       	pop	r0
+ 1fa:	0f be       	out	0x3f, r0	; 63
+ 1fc:	0f 90       	pop	r0
+ 1fe:	1f 90       	pop	r1
+ 200:	18 95       	reti
+
+00000202 <main>:
+main():
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:1138
+*/
+
+  // Use the Millis Timer for fast PWM (unless it doesn't have an output).
+  #if (TIMER_TO_USE_FOR_MILLIS == 0)
+    #if defined(WGM01) // if Timer0 has PWM
+      TCCR0A = (1<<WGM01) | (1<<WGM00);
+ 202:	83 e0       	ldi	r24, 0x03	; 3
+ 204:	8a bd       	out	0x2a, r24	; 42
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:1141
+    #endif
+    #if defined(TCCR0B) //The x61 has a wacky Timer0!
+      TCCR0B = (MillisTimer_Prescale_Index << CS00);
+ 206:	82 e0       	ldi	r24, 0x02	; 2
+ 208:	83 bf       	out	0x33, r24	; 51
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:1162
+    TCCR1A = 1<<WGM10;
+    TCCR1B = (1<<WGM12) | (MillisTimer_Prescale_Index << CS10);
+  #endif
+
+  // this needs to be called before setup() or some functions won't work there
+  sei();
+ 20a:	78 94       	sei
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:1167
+
+  #ifndef DISABLEMILLIS
+    // Enable the overflow interrupt (this is the basic system tic-toc for millis)
+    #if defined(TIMSK) && defined(TOIE0) && (TIMER_TO_USE_FOR_MILLIS == 0)
+      sbi(TIMSK, TOIE0);
+ 20c:	89 b7       	in	r24, 0x39	; 57
+ 20e:	82 60       	ori	r24, 0x02	; 2
+ 210:	89 bf       	out	0x39, r24	; 57
+initToneTimerInternal():
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:958
+    #elif defined(__AVR_ATtiny43__)
+      TCCR1A = 3; //WGM 10=1, WGM11=1
+      TCCR1B = 3; //prescaler of 64
+    #elif (TIMER_TO_USE_FOR_TONE == 1) && defined(TCCR1) // ATtiny x5
+      // Use the Tone Timer for fast PWM as phase correct not supported by this timer
+      GTCCR = (1<<PWM1B);
+ 212:	80 e4       	ldi	r24, 0x40	; 64
+ 214:	8c bd       	out	0x2c, r24	; 44
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:959
+      OCR1C = 0xFF; //Use 255 as the top to match with the others as this module doesn't have a 8bit PWM mode.
+ 216:	8f ef       	ldi	r24, 0xFF	; 255
+ 218:	8d bd       	out	0x2d, r24	; 45
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:960
+      TCCR1 = (1<<CTC1) | (1<<PWM1A) | (ToneTimer_Prescale_Index << CS10);
+ 21a:	84 ec       	ldi	r24, 0xC4	; 196
+ 21c:	80 bf       	out	0x30, r24	; 48
+main():
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:1214
+  #if defined( INITIALIZE_ANALOG_TO_DIGITAL_CONVERTER ) && INITIALIZE_ANALOG_TO_DIGITAL_CONVERTER
+    #if defined(ADCSRA)
+      // set a2d prescale factor
+      // ADCSRA = (ADCSRA & ~((1<<ADPS2)|(1<<ADPS1)|(1<<ADPS0))) | (ADC_ARDUINO_PRESCALER << ADPS0) | (1<<ADEN);
+      // dude, this is being called on startup. We know that ADCSRA is 0! Why add a RMW cycle?!
+      ADCSRA = (ADC_ARDUINO_PRESCALER << ADPS0) | (1<<ADEN);
+ 21e:	83 e8       	ldi	r24, 0x83	; 131
+ 220:	86 b9       	out	0x06, r24	; 6
+setup():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:77
+  clockMs += (uint32_t)t * 1000UL;
+  lastMillis = millis();
+}
+
+void setup() {
+  pinMode(PIN_EN, OUTPUT);
+ 222:	61 e0       	ldi	r22, 0x01	; 1
+ 224:	81 e0       	ldi	r24, 0x01	; 1
+ 226:	57 df       	rcall	.-338    	; 0xd6 <pinMode>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:78
+  digitalWrite(PIN_EN, LOW);  // first thing: switch off
+ 228:	60 e0       	ldi	r22, 0x00	; 0
+ 22a:	81 e0       	ldi	r24, 0x01	; 1
+ 22c:	18 df       	rcall	.-464    	; 0x5e <digitalWrite>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:79
+  pinMode(PIN_STIM_IN, INPUT);  // external 100k pull-down on the STIM line (docs/04)
+ 22e:	60 e0       	ldi	r22, 0x00	; 0
+ 230:	80 e0       	ldi	r24, 0x00	; 0
+ 232:	51 df       	rcall	.-350    	; 0xd6 <pinMode>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:80
+  pinMode(PIN_LED, OUTPUT);
+ 234:	61 e0       	ldi	r22, 0x01	; 1
+ 236:	82 e0       	ldi	r24, 0x02	; 2
+ 238:	4e df       	rcall	.-356    	; 0xd6 <pinMode>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:81
+  digitalWrite(PIN_LED, LOW);
+ 23a:	60 e0       	ldi	r22, 0x00	; 0
+ 23c:	82 e0       	ldi	r24, 0x02	; 2
+ 23e:	0f df       	rcall	.-482    	; 0x5e <digitalWrite>
+ 240:	e9 e6       	ldi	r30, 0x69	; 105
+ 242:	f0 e0       	ldi	r31, 0x00	; 0
+sup_init():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:57
+  uint16_t refused;            // requests refused (diagnostics)
+} Sup;
+
+static inline void sup_init(Sup* s) {
+  uint8_t* p = (uint8_t*)s;
+  for (unsigned i = 0; i < sizeof(Sup); i++) p[i] = 0;
+ 244:	11 92       	st	Z+, r1
+ 246:	41 e0       	ldi	r20, 0x01	; 1
+ 248:	e6 30       	cpi	r30, 0x06	; 6
+ 24a:	f4 07       	cpc	r31, r20
+ 24c:	d9 f7       	brne	.-10     	; 0x244 <main+0x42>
+millis():
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:341
+  }
+
+  unsigned long millis()
+  {
+    unsigned long m;
+    uint8_t oldSREG = SREG;
+ 24e:	2f b7       	in	r18, 0x3f	; 63
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:345
+
+    // disable interrupts while we read millis_timer_millis or we might get an
+    // inconsistent value (e.g. in the middle of a write to millis_timer_millis)
+    cli();
+ 250:	f8 94       	cli
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:346
+    m = millis_timer_millis;
+ 252:	80 91 0b 01 	lds	r24, 0x010B	; 0x80010b <millis_timer_millis>
+ 256:	90 91 0c 01 	lds	r25, 0x010C	; 0x80010c <millis_timer_millis+0x1>
+ 25a:	a0 91 0d 01 	lds	r26, 0x010D	; 0x80010d <millis_timer_millis+0x2>
+ 25e:	b0 91 0e 01 	lds	r27, 0x010E	; 0x80010e <millis_timer_millis+0x3>
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:347
+    SREG = oldSREG;
+ 262:	2f bf       	out	0x3f, r18	; 63
+setup():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:83
+  sup_init(&sup);
+  lastMillis = millis();
+ 264:	80 93 60 00 	sts	0x0060, r24	; 0x800060 <__DATA_REGION_ORIGIN__>
+ 268:	90 93 61 00 	sts	0x0061, r25	; 0x800061 <__DATA_REGION_ORIGIN__+0x1>
+ 26c:	a0 93 62 00 	sts	0x0062, r26	; 0x800062 <__DATA_REGION_ORIGIN__+0x2>
+ 270:	b0 93 63 00 	sts	0x0063, r27	; 0x800063 <__DATA_REGION_ORIGIN__+0x3>
+wdtStart1s():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:38
+
+ISR(WDT_vect) { wdtTicks++; }
+ISR(PCINT0_vect) {}  // wake only
+
+static void wdtStart1s() {
+  cli();
+ 274:	f8 94       	cli
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:39
+  wdt_reset();
+ 276:	a8 95       	wdr
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:40
+  MCUSR &= ~_BV(WDRF);
+ 278:	84 b7       	in	r24, 0x34	; 52
+ 27a:	87 7f       	andi	r24, 0xF7	; 247
+ 27c:	84 bf       	out	0x34, r24	; 52
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:41
+  WDTCR = _BV(WDCE) | _BV(WDE);
+ 27e:	88 e1       	ldi	r24, 0x18	; 24
+ 280:	81 bd       	out	0x21, r24	; 33
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:42
+  WDTCR = _BV(WDIE) | _BV(WDP2) | _BV(WDP1);  // interrupt mode, ~1 s
+ 282:	86 e4       	ldi	r24, 0x46	; 70
+ 284:	81 bd       	out	0x21, r24	; 33
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:43
+  sei();
+ 286:	78 94       	sei
+sup_step():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:100
+}
+
+// Call at least every 1 ms while STIM is high or state != SUP_IDLE. Returns EN (0/1).
+static inline uint8_t sup_step(Sup* s, uint32_t now, uint8_t stim) {
+  const uint8_t rise = stim && !s->last_stim;
+  const uint8_t fall = !stim && s->last_stim;
+ 288:	bb 24       	eor	r11, r11
+ 28a:	b3 94       	inc	r11
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:131
+          s->ring[s->ring_head] = now;
+          s->ring_head = (uint8_t)((s->ring_head + 1) % SUP_RING);
+          if (s->ring_n < SUP_RING) s->ring_n++;
+          s->delivered++;
+        } else {
+          s->state = SUP_WAIT_LOW;
+ 28c:	b4 e0       	ldi	r27, 0x04	; 4
+ 28e:	8b 2e       	mov	r8, r27
+sup_count_since():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:63
+}
+
+static inline uint8_t sup_count_since(const Sup* s, uint32_t now, uint32_t win) {
+  uint8_t n = 0;
+  for (uint8_t i = 0; i < s->ring_n; i++) {
+    uint8_t idx = (uint8_t)((s->ring_head + SUP_RING - 1 - i) % SUP_RING);
+ 290:	c8 e1       	ldi	r28, 0x18	; 24
+ 292:	d0 e0       	ldi	r29, 0x00	; 0
+sup_step():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:122
+      break;
+    case SUP_PRE_LOW:
+      if (rise) {
+        s->t_edge = now;
+        if (dt >= SUP_PRE_MIN_MS && dt <= SUP_PRE_MAX_MS && sup_allowed(s, now)) {
+          s->state = SUP_PULSE;
+ 294:	13 e0       	ldi	r17, 0x03	; 3
+ 296:	61 2e       	mov	r6, r17
+digitalRead():
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring_digital.c:180
+  // "read" should *NEVER* change the behavior of the thing you're using it on.
+  // That's why it's called "read" not "write". As an added bonus, sets the
+  // stage for auto-fast-digitalRead() for compile time known pins.
+  // if (timer != NOT_ON_TIMER) turnOffPWM(timer);
+
+  if (*portInputRegister(port) & bit) return HIGH;
+ 298:	86 b3       	in	r24, 0x16	; 22
+ 29a:	81 70       	andi	r24, 0x01	; 1
+ 29c:	78 2e       	mov	r7, r24
+millis():
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:341
+  }
+
+  unsigned long millis()
+  {
+    unsigned long m;
+    uint8_t oldSREG = SREG;
+ 29e:	2f b7       	in	r18, 0x3f	; 63
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:345
+
+    // disable interrupts while we read millis_timer_millis or we might get an
+    // inconsistent value (e.g. in the middle of a write to millis_timer_millis)
+    cli();
+ 2a0:	f8 94       	cli
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:346
+    m = millis_timer_millis;
+ 2a2:	80 91 0b 01 	lds	r24, 0x010B	; 0x80010b <millis_timer_millis>
+ 2a6:	90 91 0c 01 	lds	r25, 0x010C	; 0x80010c <millis_timer_millis+0x1>
+ 2aa:	a0 91 0d 01 	lds	r26, 0x010D	; 0x80010d <millis_timer_millis+0x2>
+ 2ae:	b0 91 0e 01 	lds	r27, 0x010E	; 0x80010e <millis_timer_millis+0x3>
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:347
+    SREG = oldSREG;
+ 2b2:	2f bf       	out	0x3f, r18	; 63
+nowMs():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:48
+}
+
+static uint32_t nowMs() {
+  const uint32_t m = millis();
+  clockMs += (uint32_t)(m - lastMillis);
+ 2b4:	00 91 64 00 	lds	r16, 0x0064	; 0x800064 <clockMs>
+ 2b8:	10 91 65 00 	lds	r17, 0x0065	; 0x800065 <clockMs+0x1>
+ 2bc:	20 91 66 00 	lds	r18, 0x0066	; 0x800066 <clockMs+0x2>
+ 2c0:	30 91 67 00 	lds	r19, 0x0067	; 0x800067 <clockMs+0x3>
+ 2c4:	08 0f       	add	r16, r24
+ 2c6:	19 1f       	adc	r17, r25
+ 2c8:	2a 1f       	adc	r18, r26
+ 2ca:	3b 1f       	adc	r19, r27
+ 2cc:	40 91 60 00 	lds	r20, 0x0060	; 0x800060 <__DATA_REGION_ORIGIN__>
+ 2d0:	50 91 61 00 	lds	r21, 0x0061	; 0x800061 <__DATA_REGION_ORIGIN__+0x1>
+ 2d4:	60 91 62 00 	lds	r22, 0x0062	; 0x800062 <__DATA_REGION_ORIGIN__+0x2>
+ 2d8:	70 91 63 00 	lds	r23, 0x0063	; 0x800063 <__DATA_REGION_ORIGIN__+0x3>
+ 2dc:	04 1b       	sub	r16, r20
+ 2de:	15 0b       	sbc	r17, r21
+ 2e0:	26 0b       	sbc	r18, r22
+ 2e2:	37 0b       	sbc	r19, r23
+ 2e4:	00 93 64 00 	sts	0x0064, r16	; 0x800064 <clockMs>
+ 2e8:	10 93 65 00 	sts	0x0065, r17	; 0x800065 <clockMs+0x1>
+ 2ec:	20 93 66 00 	sts	0x0066, r18	; 0x800066 <clockMs+0x2>
+ 2f0:	30 93 67 00 	sts	0x0067, r19	; 0x800067 <clockMs+0x3>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:49
+  lastMillis = m;
+ 2f4:	80 93 60 00 	sts	0x0060, r24	; 0x800060 <__DATA_REGION_ORIGIN__>
+ 2f8:	90 93 61 00 	sts	0x0061, r25	; 0x800061 <__DATA_REGION_ORIGIN__+0x1>
+ 2fc:	a0 93 62 00 	sts	0x0062, r26	; 0x800062 <__DATA_REGION_ORIGIN__+0x2>
+ 300:	b0 93 63 00 	sts	0x0063, r27	; 0x800063 <__DATA_REGION_ORIGIN__+0x3>
+ 304:	80 91 01 01 	lds	r24, 0x0101	; 0x800101 <sup+0x98>
+sup_step():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:99
+  s->t_end = now;
+}
+
+// Call at least every 1 ms while STIM is high or state != SUP_IDLE. Returns EN (0/1).
+static inline uint8_t sup_step(Sup* s, uint32_t now, uint8_t stim) {
+  const uint8_t rise = stim && !s->last_stim;
+ 308:	77 20       	and	r7, r7
+ 30a:	09 f4       	brne	.+2      	; 0x30e <__stack+0xaf>
+ 30c:	e6 c0       	rjmp	.+460    	; 0x4da <__LOCK_REGION_LENGTH__+0xda>
+ 30e:	61 e0       	ldi	r22, 0x01	; 1
+ 310:	81 11       	cpse	r24, r1
+ 312:	60 e0       	ldi	r22, 0x00	; 0
+main():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:100
+  const uint8_t fall = !stim && s->last_stim;
+ 314:	50 e0       	ldi	r21, 0x00	; 0
+sup_step():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:101
+  s->last_stim = stim;
+ 316:	70 92 01 01 	sts	0x0101, r7	; 0x800101 <sup+0x98>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:102
+  if (rise) sup_rising_edge(s, now);
+ 31a:	66 23       	and	r22, r22
+ 31c:	09 f4       	brne	.+2      	; 0x320 <__stack+0xc1>
+ 31e:	46 c0       	rjmp	.+140    	; 0x3ac <__stack+0x14d>
+sup_rising_edge():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:80
+  if (sup_count_since(s, now, SUP_WIN_DAY_MS) >= SUP_MAX_DAY) return 0;
+  return 1;
+}
+
+static inline void sup_rising_edge(Sup* s, uint32_t now) {
+  s->edges[s->edge_head] = now;
+ 320:	80 91 ff 00 	lds	r24, 0x00FF	; 0x8000ff <sup+0x96>
+ 324:	90 e0       	ldi	r25, 0x00	; 0
+ 326:	fc 01       	movw	r30, r24
+ 328:	ee 0f       	add	r30, r30
+ 32a:	ff 1f       	adc	r31, r31
+ 32c:	ee 0f       	add	r30, r30
+ 32e:	ff 1f       	adc	r31, r31
+ 330:	e1 52       	subi	r30, 0x21	; 33
+ 332:	ff 4f       	sbci	r31, 0xFF	; 255
+ 334:	00 83       	st	Z, r16
+ 336:	11 83       	std	Z+1, r17	; 0x01
+ 338:	22 83       	std	Z+2, r18	; 0x02
+ 33a:	33 83       	std	Z+3, r19	; 0x03
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:81
+  s->edge_head = (uint8_t)((s->edge_head + 1) % SUP_TOGGLE_EDGES);
+ 33c:	01 96       	adiw	r24, 0x01	; 1
+ 33e:	87 70       	andi	r24, 0x07	; 7
+ 340:	99 27       	eor	r25, r25
+ 342:	80 93 ff 00 	sts	0x00FF, r24	; 0x8000ff <sup+0x96>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:82
+  if (s->edge_n < SUP_TOGGLE_EDGES) s->edge_n++;
+ 346:	40 91 00 01 	lds	r20, 0x0100	; 0x800100 <sup+0x97>
+ 34a:	48 30       	cpi	r20, 0x08	; 8
+ 34c:	18 f4       	brcc	.+6      	; 0x354 <__stack+0xf5>
+ 34e:	4f 5f       	subi	r20, 0xFF	; 255
+ 350:	40 93 00 01 	sts	0x0100, r20	; 0x800100 <sup+0x97>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:83
+  if (s->edge_n == SUP_TOGGLE_EDGES) {
+ 354:	40 91 00 01 	lds	r20, 0x0100	; 0x800100 <sup+0x97>
+ 358:	48 30       	cpi	r20, 0x08	; 8
+ 35a:	41 f5       	brne	.+80     	; 0x3ac <__stack+0x14d>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:84
+    uint32_t oldest = s->edges[s->edge_head];  // the slot about to be overwritten next
+ 35c:	88 0f       	add	r24, r24
+ 35e:	99 1f       	adc	r25, r25
+ 360:	88 0f       	add	r24, r24
+ 362:	99 1f       	adc	r25, r25
+ 364:	fc 01       	movw	r30, r24
+ 366:	e1 52       	subi	r30, 0x21	; 33
+ 368:	ff 4f       	sbci	r31, 0xFF	; 255
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:85
+    if ((uint32_t)(now - oldest) < SUP_TOGGLE_WIN_MS) {
+ 36a:	80 81       	ld	r24, Z
+ 36c:	91 81       	ldd	r25, Z+1	; 0x01
+ 36e:	a2 81       	ldd	r26, Z+2	; 0x02
+ 370:	b3 81       	ldd	r27, Z+3	; 0x03
+ 372:	18 01       	movw	r2, r16
+ 374:	29 01       	movw	r4, r18
+ 376:	28 1a       	sub	r2, r24
+ 378:	39 0a       	sbc	r3, r25
+ 37a:	4a 0a       	sbc	r4, r26
+ 37c:	5b 0a       	sbc	r5, r27
+ 37e:	d2 01       	movw	r26, r4
+ 380:	c1 01       	movw	r24, r2
+ 382:	80 3d       	cpi	r24, 0xD0	; 208
+ 384:	97 40       	sbci	r25, 0x07	; 7
+ 386:	a1 05       	cpc	r26, r1
+ 388:	b1 05       	cpc	r27, r1
+ 38a:	80 f4       	brcc	.+32     	; 0x3ac <__stack+0x14d>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:86
+      s->locked = 1;
+ 38c:	b0 92 7c 00 	sts	0x007C, r11	; 0x80007c <sup+0x13>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:87
+      s->lockout_until = now + SUP_LOCKOUT_MS;
+ 390:	d9 01       	movw	r26, r18
+ 392:	c8 01       	movw	r24, r16
+ 394:	80 54       	subi	r24, 0x40	; 64
+ 396:	98 4d       	sbci	r25, 0xD8	; 216
+ 398:	a6 4f       	sbci	r26, 0xF6	; 246
+ 39a:	bf 4f       	sbci	r27, 0xFF	; 255
+ 39c:	80 93 78 00 	sts	0x0078, r24	; 0x800078 <sup+0xf>
+ 3a0:	90 93 79 00 	sts	0x0079, r25	; 0x800079 <sup+0x10>
+ 3a4:	a0 93 7a 00 	sts	0x007A, r26	; 0x80007a <sup+0x11>
+ 3a8:	b0 93 7b 00 	sts	0x007B, r27	; 0x80007b <sup+0x12>
+sup_step():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:103
+static inline uint8_t sup_step(Sup* s, uint32_t now, uint8_t stim) {
+  const uint8_t rise = stim && !s->last_stim;
+  const uint8_t fall = !stim && s->last_stim;
+  s->last_stim = stim;
+  if (rise) sup_rising_edge(s, now);
+  const uint32_t dt = (uint32_t)(now - s->t_edge);
+ 3ac:	80 91 6b 00 	lds	r24, 0x006B	; 0x80006b <sup+0x2>
+ 3b0:	90 91 6c 00 	lds	r25, 0x006C	; 0x80006c <sup+0x3>
+ 3b4:	a0 91 6d 00 	lds	r26, 0x006D	; 0x80006d <sup+0x4>
+ 3b8:	b0 91 6e 00 	lds	r27, 0x006E	; 0x80006e <sup+0x5>
+ 3bc:	18 01       	movw	r2, r16
+ 3be:	29 01       	movw	r4, r18
+ 3c0:	28 1a       	sub	r2, r24
+ 3c2:	39 0a       	sbc	r3, r25
+ 3c4:	4a 0a       	sbc	r4, r26
+ 3c6:	5b 0a       	sbc	r5, r27
+ 3c8:	d2 01       	movw	r26, r4
+ 3ca:	c1 01       	movw	r24, r2
+ 3cc:	a0 90 7c 00 	lds	r10, 0x007C	; 0x80007c <sup+0x13>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:105
+
+  switch (s->state) {
+ 3d0:	40 91 69 00 	lds	r20, 0x0069	; 0x800069 <sup>
+ 3d4:	42 30       	cpi	r20, 0x02	; 2
+ 3d6:	09 f4       	brne	.+2      	; 0x3da <__stack+0x17b>
+ 3d8:	b5 c0       	rjmp	.+362    	; 0x544 <__LOCK_REGION_LENGTH__+0x144>
+ 3da:	08 f0       	brcs	.+2      	; 0x3de <__stack+0x17f>
+ 3dc:	84 c0       	rjmp	.+264    	; 0x4e6 <__LOCK_REGION_LENGTH__+0xe6>
+ 3de:	44 23       	and	r20, r20
+ 3e0:	09 f4       	brne	.+2      	; 0x3e4 <__stack+0x185>
+ 3e2:	8d c0       	rjmp	.+282    	; 0x4fe <__LOCK_REGION_LENGTH__+0xfe>
+ 3e4:	41 30       	cpi	r20, 0x01	; 1
+ 3e6:	09 f4       	brne	.+2      	; 0x3ea <__stack+0x18b>
+ 3e8:	98 c0       	rjmp	.+304    	; 0x51a <__LOCK_REGION_LENGTH__+0x11a>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:146
+      break;
+    case SUP_WAIT_LOW:
+      if (fall) { s->state = SUP_IDLE; s->t_edge = now; }
+      break;
+  }
+  if (s->locked && (int32_t)(now - s->lockout_until) >= 0) s->locked = 0;
+ 3ea:	aa 20       	and	r10, r10
+ 3ec:	79 f0       	breq	.+30     	; 0x40c <__LOCK_REGION_LENGTH__+0xc>
+ 3ee:	80 91 78 00 	lds	r24, 0x0078	; 0x800078 <sup+0xf>
+ 3f2:	90 91 79 00 	lds	r25, 0x0079	; 0x800079 <sup+0x10>
+ 3f6:	a0 91 7a 00 	lds	r26, 0x007A	; 0x80007a <sup+0x11>
+ 3fa:	b0 91 7b 00 	lds	r27, 0x007B	; 0x80007b <sup+0x12>
+ 3fe:	08 1b       	sub	r16, r24
+ 400:	19 0b       	sbc	r17, r25
+ 402:	2a 0b       	sbc	r18, r26
+ 404:	3b 0b       	sbc	r19, r27
+ 406:	37 ff       	sbrs	r19, 7
+ 408:	10 92 7c 00 	sts	0x007C, r1	; 0x80007c <sup+0x13>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:147
+  return s->en;
+ 40c:	10 91 6a 00 	lds	r17, 0x006A	; 0x80006a <sup+0x1>
+loop():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:90
+}
+
+void loop() {
+  const uint8_t stim = digitalRead(PIN_STIM_IN);
+  const uint8_t en = sup_step(&sup, nowMs(), stim);
+  digitalWrite(PIN_EN, en ? HIGH : LOW);
+ 410:	61 e0       	ldi	r22, 0x01	; 1
+ 412:	11 11       	cpse	r17, r1
+ 414:	01 c0       	rjmp	.+2      	; 0x418 <__LOCK_REGION_LENGTH__+0x18>
+ 416:	60 e0       	ldi	r22, 0x00	; 0
+ 418:	81 e0       	ldi	r24, 0x01	; 1
+ 41a:	21 de       	rcall	.-958    	; 0x5e <digitalWrite>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:91
+  if (en) digitalWrite(PIN_LED, HIGH);
+ 41c:	11 23       	and	r17, r17
+ 41e:	09 f4       	brne	.+2      	; 0x422 <__LOCK_REGION_LENGTH__+0x22>
+ 420:	d6 c1       	rjmp	.+940    	; 0x7ce <__LOCK_REGION_LENGTH__+0x3ce>
+ 422:	61 e0       	ldi	r22, 0x01	; 1
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:92
+  else digitalWrite(PIN_LED, LOW);
+ 424:	82 e0       	ldi	r24, 0x02	; 2
+ 426:	1b de       	rcall	.-970    	; 0x5e <digitalWrite>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:94
+
+  if (!stim && sup.state == SUP_IDLE && !en) {
+ 428:	71 10       	cpse	r7, r1
+ 42a:	36 cf       	rjmp	.-404    	; 0x298 <__stack+0x39>
+ 42c:	80 91 69 00 	lds	r24, 0x0069	; 0x800069 <sup>
+ 430:	81 11       	cpse	r24, r1
+ 432:	32 cf       	rjmp	.-412    	; 0x298 <__stack+0x39>
+ 434:	11 11       	cpse	r17, r1
+ 436:	30 cf       	rjmp	.-416    	; 0x298 <__stack+0x39>
+sleepUntilEvent():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:54
+  lastMillis = m;
+  return clockMs;
+}
+
+static void sleepUntilEvent() {
+  digitalWrite(PIN_EN, LOW);  // never sleep with EN on
+ 438:	60 e0       	ldi	r22, 0x00	; 0
+ 43a:	81 e0       	ldi	r24, 0x01	; 1
+ 43c:	10 de       	rcall	.-992    	; 0x5e <digitalWrite>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:55
+  GIMSK |= _BV(PCIE);
+ 43e:	8b b7       	in	r24, 0x3b	; 59
+ 440:	80 62       	ori	r24, 0x20	; 32
+ 442:	8b bf       	out	0x3b, r24	; 59
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:56
+  PCMSK |= _BV(PCINT0);
+ 444:	a8 9a       	sbi	0x15, 0	; 21
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:57
+  ADCSRA &= ~_BV(ADEN);
+ 446:	37 98       	cbi	0x06, 7	; 6
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:58
+  set_sleep_mode(SLEEP_MODE_PWR_DOWN);
+ 448:	85 b7       	in	r24, 0x35	; 53
+ 44a:	87 7e       	andi	r24, 0xE7	; 231
+ 44c:	80 61       	ori	r24, 0x10	; 16
+ 44e:	85 bf       	out	0x35, r24	; 53
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:59
+  sleep_enable();
+ 450:	85 b7       	in	r24, 0x35	; 53
+ 452:	80 62       	ori	r24, 0x20	; 32
+ 454:	85 bf       	out	0x35, r24	; 53
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:61
+#if defined(sleep_bod_disable)
+  sleep_bod_disable();  // BOD draws ~20 uA; off while asleep, back on at wake-up
+ 456:	85 b7       	in	r24, 0x35	; 53
+ 458:	84 68       	ori	r24, 0x84	; 132
+ 45a:	85 bf       	out	0x35, r24	; 53
+ 45c:	8b 7f       	andi	r24, 0xFB	; 251
+ 45e:	85 bf       	out	0x35, r24	; 53
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:63
+#endif
+  sei();
+ 460:	78 94       	sei
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:64
+  sleep_cpu();
+ 462:	88 95       	sleep
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:65
+  sleep_disable();
+ 464:	85 b7       	in	r24, 0x35	; 53
+ 466:	8f 7d       	andi	r24, 0xDF	; 223
+ 468:	85 bf       	out	0x35, r24	; 53
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:68
+  // millis() stops in power-down: advance the clock by the watchdog ticks we slept through
+  uint8_t t;
+  cli();
+ 46a:	f8 94       	cli
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:69
+  t = wdtTicks;
+ 46c:	60 91 68 00 	lds	r22, 0x0068	; 0x800068 <wdtTicks>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:70
+  wdtTicks = 0;
+ 470:	10 92 68 00 	sts	0x0068, r1	; 0x800068 <wdtTicks>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:71
+  sei();
+ 474:	78 94       	sei
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:72
+  clockMs += (uint32_t)t * 1000UL;
+ 476:	70 e0       	ldi	r23, 0x00	; 0
+ 478:	90 e0       	ldi	r25, 0x00	; 0
+ 47a:	80 e0       	ldi	r24, 0x00	; 0
+ 47c:	28 ee       	ldi	r18, 0xE8	; 232
+ 47e:	33 e0       	ldi	r19, 0x03	; 3
+ 480:	40 e0       	ldi	r20, 0x00	; 0
+ 482:	50 e0       	ldi	r21, 0x00	; 0
+ 484:	c9 d1       	rcall	.+914    	; 0x818 <__mulsi3>
+ 486:	00 91 64 00 	lds	r16, 0x0064	; 0x800064 <clockMs>
+ 48a:	10 91 65 00 	lds	r17, 0x0065	; 0x800065 <clockMs+0x1>
+ 48e:	20 91 66 00 	lds	r18, 0x0066	; 0x800066 <clockMs+0x2>
+ 492:	30 91 67 00 	lds	r19, 0x0067	; 0x800067 <clockMs+0x3>
+ 496:	dc 01       	movw	r26, r24
+ 498:	cb 01       	movw	r24, r22
+ 49a:	80 0f       	add	r24, r16
+ 49c:	91 1f       	adc	r25, r17
+ 49e:	a2 1f       	adc	r26, r18
+ 4a0:	b3 1f       	adc	r27, r19
+ 4a2:	80 93 64 00 	sts	0x0064, r24	; 0x800064 <clockMs>
+ 4a6:	90 93 65 00 	sts	0x0065, r25	; 0x800065 <clockMs+0x1>
+ 4aa:	a0 93 66 00 	sts	0x0066, r26	; 0x800066 <clockMs+0x2>
+ 4ae:	b0 93 67 00 	sts	0x0067, r27	; 0x800067 <clockMs+0x3>
+millis():
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:341
+  }
+
+  unsigned long millis()
+  {
+    unsigned long m;
+    uint8_t oldSREG = SREG;
+ 4b2:	2f b7       	in	r18, 0x3f	; 63
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:345
+
+    // disable interrupts while we read millis_timer_millis or we might get an
+    // inconsistent value (e.g. in the middle of a write to millis_timer_millis)
+    cli();
+ 4b4:	f8 94       	cli
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:346
+    m = millis_timer_millis;
+ 4b6:	80 91 0b 01 	lds	r24, 0x010B	; 0x80010b <millis_timer_millis>
+ 4ba:	90 91 0c 01 	lds	r25, 0x010C	; 0x80010c <millis_timer_millis+0x1>
+ 4be:	a0 91 0d 01 	lds	r26, 0x010D	; 0x80010d <millis_timer_millis+0x2>
+ 4c2:	b0 91 0e 01 	lds	r27, 0x010E	; 0x80010e <millis_timer_millis+0x3>
+C:\Users\willi\AppData\Local\Arduino15\packages\ATTinyCore\hardware\avr\1.5.2\cores\tiny/wiring.c:347
+    SREG = oldSREG;
+ 4c6:	2f bf       	out	0x3f, r18	; 63
+sleepUntilEvent():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:73
+  lastMillis = millis();
+ 4c8:	80 93 60 00 	sts	0x0060, r24	; 0x800060 <__DATA_REGION_ORIGIN__>
+ 4cc:	90 93 61 00 	sts	0x0061, r25	; 0x800061 <__DATA_REGION_ORIGIN__+0x1>
+ 4d0:	a0 93 62 00 	sts	0x0062, r26	; 0x800062 <__DATA_REGION_ORIGIN__+0x2>
+ 4d4:	b0 93 63 00 	sts	0x0063, r27	; 0x800063 <__DATA_REGION_ORIGIN__+0x3>
+ 4d8:	df ce       	rjmp	.-578    	; 0x298 <__stack+0x39>
+sup_step():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:100
+}
+
+// Call at least every 1 ms while STIM is high or state != SUP_IDLE. Returns EN (0/1).
+static inline uint8_t sup_step(Sup* s, uint32_t now, uint8_t stim) {
+  const uint8_t rise = stim && !s->last_stim;
+  const uint8_t fall = !stim && s->last_stim;
+ 4da:	51 e0       	ldi	r21, 0x01	; 1
+ 4dc:	81 11       	cpse	r24, r1
+ 4de:	01 c0       	rjmp	.+2      	; 0x4e2 <__LOCK_REGION_LENGTH__+0xe2>
+ 4e0:	50 e0       	ldi	r21, 0x00	; 0
+ 4e2:	60 e0       	ldi	r22, 0x00	; 0
+ 4e4:	18 cf       	rjmp	.-464    	; 0x316 <__stack+0xb7>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:105
+  s->last_stim = stim;
+  if (rise) sup_rising_edge(s, now);
+  const uint32_t dt = (uint32_t)(now - s->t_edge);
+
+  switch (s->state) {
+ 4e6:	43 30       	cpi	r20, 0x03	; 3
+ 4e8:	09 f4       	brne	.+2      	; 0x4ec <__LOCK_REGION_LENGTH__+0xec>
+ 4ea:	51 c1       	rjmp	.+674    	; 0x78e <__LOCK_REGION_LENGTH__+0x38e>
+ 4ec:	44 30       	cpi	r20, 0x04	; 4
+ 4ee:	09 f0       	breq	.+2      	; 0x4f2 <__LOCK_REGION_LENGTH__+0xf2>
+ 4f0:	7c cf       	rjmp	.-264    	; 0x3ea <__stack+0x18b>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:143
+    case SUP_PULSE:
+      if (fall) { sup_end_pulse(s, now); s->state = SUP_IDLE; s->t_edge = now; }
+      else if ((uint32_t)(now - s->t_on) >= SUP_MAX_PULSE_MS) { sup_end_pulse(s, now); s->state = SUP_WAIT_LOW; }
+      break;
+    case SUP_WAIT_LOW:
+      if (fall) { s->state = SUP_IDLE; s->t_edge = now; }
+ 4f2:	55 23       	and	r21, r21
+ 4f4:	09 f4       	brne	.+2      	; 0x4f8 <__LOCK_REGION_LENGTH__+0xf8>
+ 4f6:	79 cf       	rjmp	.-270    	; 0x3ea <__stack+0x18b>
+ 4f8:	10 92 69 00 	sts	0x0069, r1	; 0x800069 <sup>
+ 4fc:	05 c0       	rjmp	.+10     	; 0x508 <__LOCK_REGION_LENGTH__+0x108>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:107
+  if (rise) sup_rising_edge(s, now);
+  const uint32_t dt = (uint32_t)(now - s->t_edge);
+
+  switch (s->state) {
+    case SUP_IDLE:
+      if (rise) { s->state = SUP_PRE_HIGH; s->t_edge = now; }
+ 4fe:	66 23       	and	r22, r22
+ 500:	09 f4       	brne	.+2      	; 0x504 <__LOCK_REGION_LENGTH__+0x104>
+ 502:	73 cf       	rjmp	.-282    	; 0x3ea <__stack+0x18b>
+ 504:	b0 92 69 00 	sts	0x0069, r11	; 0x800069 <sup>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:143
+    case SUP_PULSE:
+      if (fall) { sup_end_pulse(s, now); s->state = SUP_IDLE; s->t_edge = now; }
+      else if ((uint32_t)(now - s->t_on) >= SUP_MAX_PULSE_MS) { sup_end_pulse(s, now); s->state = SUP_WAIT_LOW; }
+      break;
+    case SUP_WAIT_LOW:
+      if (fall) { s->state = SUP_IDLE; s->t_edge = now; }
+ 508:	00 93 6b 00 	sts	0x006B, r16	; 0x80006b <sup+0x2>
+ 50c:	10 93 6c 00 	sts	0x006C, r17	; 0x80006c <sup+0x3>
+ 510:	20 93 6d 00 	sts	0x006D, r18	; 0x80006d <sup+0x4>
+ 514:	30 93 6e 00 	sts	0x006E, r19	; 0x80006e <sup+0x5>
+ 518:	68 cf       	rjmp	.-304    	; 0x3ea <__stack+0x18b>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:110
+  switch (s->state) {
+    case SUP_IDLE:
+      if (rise) { s->state = SUP_PRE_HIGH; s->t_edge = now; }
+      break;
+    case SUP_PRE_HIGH:
+      if (fall) {
+ 51a:	55 23       	and	r21, r21
+ 51c:	59 f0       	breq	.+22     	; 0x534 <__LOCK_REGION_LENGTH__+0x134>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:111
+        if (dt >= SUP_PRE_MIN_MS && dt <= SUP_PRE_MAX_MS) { s->state = SUP_PRE_LOW; }
+ 51e:	44 97       	sbiw	r24, 0x14	; 20
+ 520:	a1 09       	sbc	r26, r1
+ 522:	b1 09       	sbc	r27, r1
+ 524:	4a 97       	sbiw	r24, 0x1a	; 26
+ 526:	a1 05       	cpc	r26, r1
+ 528:	b1 05       	cpc	r27, r1
+ 52a:	30 f7       	brcc	.-52     	; 0x4f8 <__LOCK_REGION_LENGTH__+0xf8>
+ 52c:	82 e0       	ldi	r24, 0x02	; 2
+ 52e:	80 93 69 00 	sts	0x0069, r24	; 0x800069 <sup>
+ 532:	ea cf       	rjmp	.-44     	; 0x508 <__LOCK_REGION_LENGTH__+0x108>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:114
+        else { s->state = SUP_IDLE; }
+        s->t_edge = now;
+      } else if (dt > SUP_PRE_MAX_MS) {
+ 534:	8e 97       	sbiw	r24, 0x2e	; 46
+ 536:	a1 05       	cpc	r26, r1
+ 538:	b1 05       	cpc	r27, r1
+ 53a:	08 f4       	brcc	.+2      	; 0x53e <__LOCK_REGION_LENGTH__+0x13e>
+ 53c:	56 cf       	rjmp	.-340    	; 0x3ea <__stack+0x18b>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:115
+        s->state = SUP_WAIT_LOW;  // stuck or long high without preamble: never a pulse
+ 53e:	80 92 69 00 	sts	0x0069, r8	; 0x800069 <sup>
+ 542:	53 cf       	rjmp	.-346    	; 0x3ea <__stack+0x18b>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:119
+      }
+      break;
+    case SUP_PRE_LOW:
+      if (rise) {
+ 544:	66 23       	and	r22, r22
+ 546:	09 f4       	brne	.+2      	; 0x54a <__LOCK_REGION_LENGTH__+0x14a>
+ 548:	1a c1       	rjmp	.+564    	; 0x77e <__LOCK_REGION_LENGTH__+0x37e>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:120
+        s->t_edge = now;
+ 54a:	00 93 6b 00 	sts	0x006B, r16	; 0x80006b <sup+0x2>
+ 54e:	10 93 6c 00 	sts	0x006C, r17	; 0x80006c <sup+0x3>
+ 552:	20 93 6d 00 	sts	0x006D, r18	; 0x80006d <sup+0x4>
+ 556:	30 93 6e 00 	sts	0x006E, r19	; 0x80006e <sup+0x5>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:121
+        if (dt >= SUP_PRE_MIN_MS && dt <= SUP_PRE_MAX_MS && sup_allowed(s, now)) {
+ 55a:	44 97       	sbiw	r24, 0x14	; 20
+ 55c:	a1 09       	sbc	r26, r1
+ 55e:	b1 09       	sbc	r27, r1
+ 560:	4a 97       	sbiw	r24, 0x1a	; 26
+ 562:	a1 05       	cpc	r26, r1
+ 564:	b1 05       	cpc	r27, r1
+ 566:	08 f0       	brcs	.+2      	; 0x56a <__LOCK_REGION_LENGTH__+0x16a>
+ 568:	fa c0       	rjmp	.+500    	; 0x75e <__LOCK_REGION_LENGTH__+0x35e>
+sup_allowed():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:70
+  }
+  return n;
+}
+
+static inline uint8_t sup_allowed(const Sup* s, uint32_t now) {
+  if (now < SUP_BOOT_HOLDOFF_MS) return 0;
+ 56a:	00 36       	cpi	r16, 0x60	; 96
+ 56c:	4a ee       	ldi	r20, 0xEA	; 234
+ 56e:	14 07       	cpc	r17, r20
+ 570:	21 05       	cpc	r18, r1
+ 572:	31 05       	cpc	r19, r1
+ 574:	08 f4       	brcc	.+2      	; 0x578 <__LOCK_REGION_LENGTH__+0x178>
+ 576:	f3 c0       	rjmp	.+486    	; 0x75e <__LOCK_REGION_LENGTH__+0x35e>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:71
+  if (s->locked && (int32_t)(now - s->lockout_until) < 0) return 0;
+ 578:	aa 20       	and	r10, r10
+ 57a:	91 f0       	breq	.+36     	; 0x5a0 <__LOCK_REGION_LENGTH__+0x1a0>
+ 57c:	80 91 78 00 	lds	r24, 0x0078	; 0x800078 <sup+0xf>
+ 580:	90 91 79 00 	lds	r25, 0x0079	; 0x800079 <sup+0x10>
+ 584:	a0 91 7a 00 	lds	r26, 0x007A	; 0x80007a <sup+0x11>
+ 588:	b0 91 7b 00 	lds	r27, 0x007B	; 0x80007b <sup+0x12>
+ 58c:	18 01       	movw	r2, r16
+ 58e:	29 01       	movw	r4, r18
+ 590:	28 1a       	sub	r2, r24
+ 592:	39 0a       	sbc	r3, r25
+ 594:	4a 0a       	sbc	r4, r26
+ 596:	5b 0a       	sbc	r5, r27
+ 598:	d2 01       	movw	r26, r4
+ 59a:	c1 01       	movw	r24, r2
+ 59c:	b7 fd       	sbrc	r27, 7
+ 59e:	df c0       	rjmp	.+446    	; 0x75e <__LOCK_REGION_LENGTH__+0x35e>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:72
+  if (s->ever && (uint32_t)(now - s->t_end) < SUP_MIN_GAP_MS) return 0;
+ 5a0:	80 91 77 00 	lds	r24, 0x0077	; 0x800077 <sup+0xe>
+ 5a4:	88 23       	and	r24, r24
+ 5a6:	b1 f0       	breq	.+44     	; 0x5d4 <__LOCK_REGION_LENGTH__+0x1d4>
+ 5a8:	80 91 73 00 	lds	r24, 0x0073	; 0x800073 <sup+0xa>
+ 5ac:	90 91 74 00 	lds	r25, 0x0074	; 0x800074 <sup+0xb>
+ 5b0:	a0 91 75 00 	lds	r26, 0x0075	; 0x800075 <sup+0xc>
+ 5b4:	b0 91 76 00 	lds	r27, 0x0076	; 0x800076 <sup+0xd>
+ 5b8:	68 01       	movw	r12, r16
+ 5ba:	79 01       	movw	r14, r18
+ 5bc:	c8 1a       	sub	r12, r24
+ 5be:	d9 0a       	sbc	r13, r25
+ 5c0:	ea 0a       	sbc	r14, r26
+ 5c2:	fb 0a       	sbc	r15, r27
+ 5c4:	d7 01       	movw	r26, r14
+ 5c6:	c6 01       	movw	r24, r12
+ 5c8:	84 39       	cpi	r24, 0x94	; 148
+ 5ca:	91 41       	sbci	r25, 0x11	; 17
+ 5cc:	a1 05       	cpc	r26, r1
+ 5ce:	b1 05       	cpc	r27, r1
+ 5d0:	08 f4       	brcc	.+2      	; 0x5d4 <__LOCK_REGION_LENGTH__+0x1d4>
+ 5d2:	c5 c0       	rjmp	.+394    	; 0x75e <__LOCK_REGION_LENGTH__+0x35e>
+sup_count_since():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:62
+  for (unsigned i = 0; i < sizeof(Sup); i++) p[i] = 0;
+}
+
+static inline uint8_t sup_count_since(const Sup* s, uint32_t now, uint32_t win) {
+  uint8_t n = 0;
+  for (uint8_t i = 0; i < s->ring_n; i++) {
+ 5d4:	40 91 dd 00 	lds	r20, 0x00DD	; 0x8000dd <sup+0x74>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:63
+    uint8_t idx = (uint8_t)((s->ring_head + SUP_RING - 1 - i) % SUP_RING);
+ 5d8:	e0 91 de 00 	lds	r30, 0x00DE	; 0x8000de <sup+0x75>
+ 5dc:	f0 e0       	ldi	r31, 0x00	; 0
+ 5de:	6f 01       	movw	r12, r30
+ 5e0:	57 e1       	ldi	r21, 0x17	; 23
+ 5e2:	c5 0e       	add	r12, r21
+ 5e4:	d1 1c       	adc	r13, r1
+ 5e6:	f1 2c       	mov	r15, r1
+ 5e8:	e1 2c       	mov	r14, r1
+ 5ea:	91 2c       	mov	r9, r1
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:62
+  for (unsigned i = 0; i < sizeof(Sup); i++) p[i] = 0;
+}
+
+static inline uint8_t sup_count_since(const Sup* s, uint32_t now, uint32_t win) {
+  uint8_t n = 0;
+  for (uint8_t i = 0; i < s->ring_n; i++) {
+ 5ec:	e4 16       	cp	r14, r20
+ 5ee:	20 f5       	brcc	.+72     	; 0x638 <__LOCK_REGION_LENGTH__+0x238>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:63
+    uint8_t idx = (uint8_t)((s->ring_head + SUP_RING - 1 - i) % SUP_RING);
+ 5f0:	c6 01       	movw	r24, r12
+ 5f2:	8e 19       	sub	r24, r14
+ 5f4:	9f 09       	sbc	r25, r15
+ 5f6:	be 01       	movw	r22, r28
+ 5f8:	28 d1       	rcall	.+592    	; 0x84a <__divmodhi4>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:64
+    if ((uint32_t)(now - s->ring[idx]) < win) n++;
+ 5fa:	dc 01       	movw	r26, r24
+ 5fc:	bb 27       	eor	r27, r27
+ 5fe:	aa 0f       	add	r26, r26
+ 600:	bb 1f       	adc	r27, r27
+ 602:	aa 0f       	add	r26, r26
+ 604:	bb 1f       	adc	r27, r27
+ 606:	a3 58       	subi	r26, 0x83	; 131
+ 608:	bf 4f       	sbci	r27, 0xFF	; 255
+ 60a:	8d 91       	ld	r24, X+
+ 60c:	9d 91       	ld	r25, X+
+ 60e:	0d 90       	ld	r0, X+
+ 610:	bc 91       	ld	r27, X
+ 612:	a0 2d       	mov	r26, r0
+ 614:	18 01       	movw	r2, r16
+ 616:	29 01       	movw	r4, r18
+ 618:	28 1a       	sub	r2, r24
+ 61a:	39 0a       	sbc	r3, r25
+ 61c:	4a 0a       	sbc	r4, r26
+ 61e:	5b 0a       	sbc	r5, r27
+ 620:	d2 01       	movw	r26, r4
+ 622:	c1 01       	movw	r24, r2
+ 624:	80 3b       	cpi	r24, 0xB0	; 176
+ 626:	9d 4a       	sbci	r25, 0xAD	; 173
+ 628:	a1 40       	sbci	r26, 0x01	; 1
+ 62a:	b1 05       	cpc	r27, r1
+ 62c:	08 f4       	brcc	.+2      	; 0x630 <__LOCK_REGION_LENGTH__+0x230>
+ 62e:	93 94       	inc	r9
+ 630:	6f ef       	ldi	r22, 0xFF	; 255
+ 632:	e6 1a       	sub	r14, r22
+ 634:	f6 0a       	sbc	r15, r22
+ 636:	da cf       	rjmp	.-76     	; 0x5ec <__LOCK_REGION_LENGTH__+0x1ec>
+sup_allowed():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:73
+
+static inline uint8_t sup_allowed(const Sup* s, uint32_t now) {
+  if (now < SUP_BOOT_HOLDOFF_MS) return 0;
+  if (s->locked && (int32_t)(now - s->lockout_until) < 0) return 0;
+  if (s->ever && (uint32_t)(now - s->t_end) < SUP_MIN_GAP_MS) return 0;
+  if (sup_count_since(s, now, SUP_WIN_SHORT_MS) >= SUP_MAX_SHORT) return 0;
+ 638:	72 e0       	ldi	r23, 0x02	; 2
+ 63a:	79 15       	cp	r23, r9
+ 63c:	08 f4       	brcc	.+2      	; 0x640 <__LOCK_REGION_LENGTH__+0x240>
+ 63e:	8f c0       	rjmp	.+286    	; 0x75e <__LOCK_REGION_LENGTH__+0x35e>
+ 640:	f1 2c       	mov	r15, r1
+ 642:	e1 2c       	mov	r14, r1
+main():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:61
+  uint8_t* p = (uint8_t*)s;
+  for (unsigned i = 0; i < sizeof(Sup); i++) p[i] = 0;
+}
+
+static inline uint8_t sup_count_since(const Sup* s, uint32_t now, uint32_t win) {
+  uint8_t n = 0;
+ 644:	91 2c       	mov	r9, r1
+sup_count_since():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:62
+  for (uint8_t i = 0; i < s->ring_n; i++) {
+ 646:	e4 16       	cp	r14, r20
+ 648:	20 f5       	brcc	.+72     	; 0x692 <__LOCK_REGION_LENGTH__+0x292>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:63
+    uint8_t idx = (uint8_t)((s->ring_head + SUP_RING - 1 - i) % SUP_RING);
+ 64a:	c6 01       	movw	r24, r12
+ 64c:	8e 19       	sub	r24, r14
+ 64e:	9f 09       	sbc	r25, r15
+ 650:	be 01       	movw	r22, r28
+ 652:	fb d0       	rcall	.+502    	; 0x84a <__divmodhi4>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:64
+    if ((uint32_t)(now - s->ring[idx]) < win) n++;
+ 654:	dc 01       	movw	r26, r24
+ 656:	bb 27       	eor	r27, r27
+ 658:	aa 0f       	add	r26, r26
+ 65a:	bb 1f       	adc	r27, r27
+ 65c:	aa 0f       	add	r26, r26
+ 65e:	bb 1f       	adc	r27, r27
+ 660:	a3 58       	subi	r26, 0x83	; 131
+ 662:	bf 4f       	sbci	r27, 0xFF	; 255
+ 664:	8d 91       	ld	r24, X+
+ 666:	9d 91       	ld	r25, X+
+ 668:	0d 90       	ld	r0, X+
+ 66a:	bc 91       	ld	r27, X
+ 66c:	a0 2d       	mov	r26, r0
+ 66e:	18 01       	movw	r2, r16
+ 670:	29 01       	movw	r4, r18
+ 672:	28 1a       	sub	r2, r24
+ 674:	39 0a       	sbc	r3, r25
+ 676:	4a 0a       	sbc	r4, r26
+ 678:	5b 0a       	sbc	r5, r27
+ 67a:	d2 01       	movw	r26, r4
+ 67c:	c1 01       	movw	r24, r2
+ 67e:	80 3a       	cpi	r24, 0xA0	; 160
+ 680:	9a 45       	sbci	r25, 0x5A	; 90
+ 682:	a2 43       	sbci	r26, 0x32	; 50
+ 684:	b1 05       	cpc	r27, r1
+ 686:	08 f4       	brcc	.+2      	; 0x68a <__LOCK_REGION_LENGTH__+0x28a>
+ 688:	93 94       	inc	r9
+ 68a:	6f ef       	ldi	r22, 0xFF	; 255
+ 68c:	e6 1a       	sub	r14, r22
+ 68e:	f6 0a       	sbc	r15, r22
+ 690:	da cf       	rjmp	.-76     	; 0x646 <__LOCK_REGION_LENGTH__+0x246>
+sup_allowed():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:74
+static inline uint8_t sup_allowed(const Sup* s, uint32_t now) {
+  if (now < SUP_BOOT_HOLDOFF_MS) return 0;
+  if (s->locked && (int32_t)(now - s->lockout_until) < 0) return 0;
+  if (s->ever && (uint32_t)(now - s->t_end) < SUP_MIN_GAP_MS) return 0;
+  if (sup_count_since(s, now, SUP_WIN_SHORT_MS) >= SUP_MAX_SHORT) return 0;
+  if (sup_count_since(s, now, SUP_WIN_HOUR_MS) >= SUP_MAX_HOUR) return 0;
+ 692:	79 e0       	ldi	r23, 0x09	; 9
+ 694:	79 15       	cp	r23, r9
+ 696:	08 f4       	brcc	.+2      	; 0x69a <__LOCK_REGION_LENGTH__+0x29a>
+ 698:	62 c0       	rjmp	.+196    	; 0x75e <__LOCK_REGION_LENGTH__+0x35e>
+ 69a:	f1 2c       	mov	r15, r1
+ 69c:	e1 2c       	mov	r14, r1
+main():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:61
+  uint8_t* p = (uint8_t*)s;
+  for (unsigned i = 0; i < sizeof(Sup); i++) p[i] = 0;
+}
+
+static inline uint8_t sup_count_since(const Sup* s, uint32_t now, uint32_t win) {
+  uint8_t n = 0;
+ 69e:	91 2c       	mov	r9, r1
+sup_count_since():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:62
+  for (uint8_t i = 0; i < s->ring_n; i++) {
+ 6a0:	e4 16       	cp	r14, r20
+ 6a2:	20 f5       	brcc	.+72     	; 0x6ec <__LOCK_REGION_LENGTH__+0x2ec>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:63
+    uint8_t idx = (uint8_t)((s->ring_head + SUP_RING - 1 - i) % SUP_RING);
+ 6a4:	c6 01       	movw	r24, r12
+ 6a6:	8e 19       	sub	r24, r14
+ 6a8:	9f 09       	sbc	r25, r15
+ 6aa:	be 01       	movw	r22, r28
+ 6ac:	ce d0       	rcall	.+412    	; 0x84a <__divmodhi4>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:64
+    if ((uint32_t)(now - s->ring[idx]) < win) n++;
+ 6ae:	dc 01       	movw	r26, r24
+ 6b0:	bb 27       	eor	r27, r27
+ 6b2:	aa 0f       	add	r26, r26
+ 6b4:	bb 1f       	adc	r27, r27
+ 6b6:	aa 0f       	add	r26, r26
+ 6b8:	bb 1f       	adc	r27, r27
+ 6ba:	a3 58       	subi	r26, 0x83	; 131
+ 6bc:	bf 4f       	sbci	r27, 0xFF	; 255
+ 6be:	8d 91       	ld	r24, X+
+ 6c0:	9d 91       	ld	r25, X+
+ 6c2:	0d 90       	ld	r0, X+
+ 6c4:	bc 91       	ld	r27, X
+ 6c6:	a0 2d       	mov	r26, r0
+ 6c8:	18 01       	movw	r2, r16
+ 6ca:	29 01       	movw	r4, r18
+ 6cc:	28 1a       	sub	r2, r24
+ 6ce:	39 0a       	sbc	r3, r25
+ 6d0:	4a 0a       	sbc	r4, r26
+ 6d2:	5b 0a       	sbc	r5, r27
+ 6d4:	d2 01       	movw	r26, r4
+ 6d6:	c1 01       	movw	r24, r2
+ 6d8:	81 15       	cp	r24, r1
+ 6da:	9c 45       	sbci	r25, 0x5C	; 92
+ 6dc:	a6 42       	sbci	r26, 0x26	; 38
+ 6de:	b5 40       	sbci	r27, 0x05	; 5
+ 6e0:	08 f4       	brcc	.+2      	; 0x6e4 <__LOCK_REGION_LENGTH__+0x2e4>
+ 6e2:	93 94       	inc	r9
+ 6e4:	6f ef       	ldi	r22, 0xFF	; 255
+ 6e6:	e6 1a       	sub	r14, r22
+ 6e8:	f6 0a       	sbc	r15, r22
+ 6ea:	da cf       	rjmp	.-76     	; 0x6a0 <__LOCK_REGION_LENGTH__+0x2a0>
+sup_allowed():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:75
+  if (now < SUP_BOOT_HOLDOFF_MS) return 0;
+  if (s->locked && (int32_t)(now - s->lockout_until) < 0) return 0;
+  if (s->ever && (uint32_t)(now - s->t_end) < SUP_MIN_GAP_MS) return 0;
+  if (sup_count_since(s, now, SUP_WIN_SHORT_MS) >= SUP_MAX_SHORT) return 0;
+  if (sup_count_since(s, now, SUP_WIN_HOUR_MS) >= SUP_MAX_HOUR) return 0;
+  if (sup_count_since(s, now, SUP_WIN_DAY_MS) >= SUP_MAX_DAY) return 0;
+ 6ec:	77 e1       	ldi	r23, 0x17	; 23
+ 6ee:	79 15       	cp	r23, r9
+ 6f0:	b0 f1       	brcs	.+108    	; 0x75e <__LOCK_REGION_LENGTH__+0x35e>
+sup_step():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:122
+      break;
+    case SUP_PRE_LOW:
+      if (rise) {
+        s->t_edge = now;
+        if (dt >= SUP_PRE_MIN_MS && dt <= SUP_PRE_MAX_MS && sup_allowed(s, now)) {
+          s->state = SUP_PULSE;
+ 6f2:	60 92 69 00 	sts	0x0069, r6	; 0x800069 <sup>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:123
+          s->en = 1;
+ 6f6:	b0 92 6a 00 	sts	0x006A, r11	; 0x80006a <sup+0x1>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:124
+          s->t_on = now;
+ 6fa:	00 93 6f 00 	sts	0x006F, r16	; 0x80006f <sup+0x6>
+ 6fe:	10 93 70 00 	sts	0x0070, r17	; 0x800070 <sup+0x7>
+ 702:	20 93 71 00 	sts	0x0071, r18	; 0x800071 <sup+0x8>
+ 706:	30 93 72 00 	sts	0x0072, r19	; 0x800072 <sup+0x9>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:125
+          s->ever = 1;
+ 70a:	b0 92 77 00 	sts	0x0077, r11	; 0x800077 <sup+0xe>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:126
+          s->ring[s->ring_head] = now;
+ 70e:	df 01       	movw	r26, r30
+ 710:	aa 0f       	add	r26, r26
+ 712:	bb 1f       	adc	r27, r27
+ 714:	aa 0f       	add	r26, r26
+ 716:	bb 1f       	adc	r27, r27
+ 718:	a3 58       	subi	r26, 0x83	; 131
+ 71a:	bf 4f       	sbci	r27, 0xFF	; 255
+ 71c:	0d 93       	st	X+, r16
+ 71e:	1d 93       	st	X+, r17
+ 720:	2d 93       	st	X+, r18
+ 722:	3c 93       	st	X, r19
+ 724:	13 97       	sbiw	r26, 0x03	; 3
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:127
+          s->ring_head = (uint8_t)((s->ring_head + 1) % SUP_RING);
+ 726:	cf 01       	movw	r24, r30
+ 728:	01 96       	adiw	r24, 0x01	; 1
+ 72a:	be 01       	movw	r22, r28
+ 72c:	8e d0       	rcall	.+284    	; 0x84a <__divmodhi4>
+ 72e:	80 93 de 00 	sts	0x00DE, r24	; 0x8000de <sup+0x75>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:128
+          if (s->ring_n < SUP_RING) s->ring_n++;
+ 732:	48 31       	cpi	r20, 0x18	; 24
+ 734:	00 f1       	brcs	.+64     	; 0x776 <__LOCK_REGION_LENGTH__+0x376>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:129
+          s->delivered++;
+ 736:	80 91 02 01 	lds	r24, 0x0102	; 0x800102 <sup+0x99>
+ 73a:	90 91 03 01 	lds	r25, 0x0103	; 0x800103 <sup+0x9a>
+ 73e:	01 96       	adiw	r24, 0x01	; 1
+ 740:	90 93 03 01 	sts	0x0103, r25	; 0x800103 <sup+0x9a>
+ 744:	80 93 02 01 	sts	0x0102, r24	; 0x800102 <sup+0x99>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:146
+      break;
+    case SUP_WAIT_LOW:
+      if (fall) { s->state = SUP_IDLE; s->t_edge = now; }
+      break;
+  }
+  if (s->locked && (int32_t)(now - s->lockout_until) >= 0) s->locked = 0;
+ 748:	a1 10       	cpse	r10, r1
+ 74a:	51 ce       	rjmp	.-862    	; 0x3ee <__stack+0x18f>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:147
+  return s->en;
+ 74c:	10 91 6a 00 	lds	r17, 0x006A	; 0x80006a <sup+0x1>
+loop():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:90
+}
+
+void loop() {
+  const uint8_t stim = digitalRead(PIN_STIM_IN);
+  const uint8_t en = sup_step(&sup, nowMs(), stim);
+  digitalWrite(PIN_EN, en ? HIGH : LOW);
+ 750:	61 e0       	ldi	r22, 0x01	; 1
+ 752:	11 11       	cpse	r17, r1
+ 754:	01 c0       	rjmp	.+2      	; 0x758 <__LOCK_REGION_LENGTH__+0x358>
+ 756:	60 e0       	ldi	r22, 0x00	; 0
+ 758:	81 e0       	ldi	r24, 0x01	; 1
+ 75a:	81 dc       	rcall	.-1790   	; 0x5e <digitalWrite>
+ 75c:	62 ce       	rjmp	.-828    	; 0x422 <__LOCK_REGION_LENGTH__+0x22>
+sup_step():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:131
+          s->ring[s->ring_head] = now;
+          s->ring_head = (uint8_t)((s->ring_head + 1) % SUP_RING);
+          if (s->ring_n < SUP_RING) s->ring_n++;
+          s->delivered++;
+        } else {
+          s->state = SUP_WAIT_LOW;
+ 75e:	80 92 69 00 	sts	0x0069, r8	; 0x800069 <sup>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:132
+          s->refused++;
+ 762:	80 91 04 01 	lds	r24, 0x0104	; 0x800104 <sup+0x9b>
+ 766:	90 91 05 01 	lds	r25, 0x0105	; 0x800105 <sup+0x9c>
+ 76a:	01 96       	adiw	r24, 0x01	; 1
+ 76c:	90 93 05 01 	sts	0x0105, r25	; 0x800105 <sup+0x9c>
+ 770:	80 93 04 01 	sts	0x0104, r24	; 0x800104 <sup+0x9b>
+ 774:	3a ce       	rjmp	.-908    	; 0x3ea <__stack+0x18b>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:128
+          s->en = 1;
+          s->t_on = now;
+          s->ever = 1;
+          s->ring[s->ring_head] = now;
+          s->ring_head = (uint8_t)((s->ring_head + 1) % SUP_RING);
+          if (s->ring_n < SUP_RING) s->ring_n++;
+ 776:	4f 5f       	subi	r20, 0xFF	; 255
+ 778:	40 93 dd 00 	sts	0x00DD, r20	; 0x8000dd <sup+0x74>
+ 77c:	dc cf       	rjmp	.-72     	; 0x736 <__LOCK_REGION_LENGTH__+0x336>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:134
+          s->delivered++;
+        } else {
+          s->state = SUP_WAIT_LOW;
+          s->refused++;
+        }
+      } else if (dt > SUP_PRE_MAX_MS) {
+ 77e:	8e 97       	sbiw	r24, 0x2e	; 46
+ 780:	a1 05       	cpc	r26, r1
+ 782:	b1 05       	cpc	r27, r1
+ 784:	08 f4       	brcc	.+2      	; 0x788 <__LOCK_REGION_LENGTH__+0x388>
+ 786:	31 ce       	rjmp	.-926    	; 0x3ea <__stack+0x18b>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:135
+        s->state = SUP_IDLE;
+ 788:	10 92 69 00 	sts	0x0069, r1	; 0x800069 <sup>
+ 78c:	2e ce       	rjmp	.-932    	; 0x3ea <__stack+0x18b>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:139
+      }
+      break;
+    case SUP_PULSE:
+      if (fall) { sup_end_pulse(s, now); s->state = SUP_IDLE; s->t_edge = now; }
+ 78e:	55 23       	and	r21, r21
+ 790:	01 f1       	breq	.+64     	; 0x7d2 <__LOCK_REGION_LENGTH__+0x3d2>
+sup_end_pulse():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:93
+    }
+  }
+}
+
+static inline void sup_end_pulse(Sup* s, uint32_t now) {
+  s->en = 0;
+ 792:	10 92 6a 00 	sts	0x006A, r1	; 0x80006a <sup+0x1>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:94
+  s->t_end = now;
+ 796:	00 93 73 00 	sts	0x0073, r16	; 0x800073 <sup+0xa>
+ 79a:	10 93 74 00 	sts	0x0074, r17	; 0x800074 <sup+0xb>
+ 79e:	20 93 75 00 	sts	0x0075, r18	; 0x800075 <sup+0xc>
+ 7a2:	30 93 76 00 	sts	0x0076, r19	; 0x800076 <sup+0xd>
+sup_step():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:139
+      } else if (dt > SUP_PRE_MAX_MS) {
+        s->state = SUP_IDLE;
+      }
+      break;
+    case SUP_PULSE:
+      if (fall) { sup_end_pulse(s, now); s->state = SUP_IDLE; s->t_edge = now; }
+ 7a6:	10 92 69 00 	sts	0x0069, r1	; 0x800069 <sup>
+ 7aa:	00 93 6b 00 	sts	0x006B, r16	; 0x80006b <sup+0x2>
+ 7ae:	10 93 6c 00 	sts	0x006C, r17	; 0x80006c <sup+0x3>
+ 7b2:	20 93 6d 00 	sts	0x006D, r18	; 0x80006d <sup+0x4>
+ 7b6:	30 93 6e 00 	sts	0x006E, r19	; 0x80006e <sup+0x5>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:146
+      break;
+    case SUP_WAIT_LOW:
+      if (fall) { s->state = SUP_IDLE; s->t_edge = now; }
+      break;
+  }
+  if (s->locked && (int32_t)(now - s->lockout_until) >= 0) s->locked = 0;
+ 7ba:	a1 10       	cpse	r10, r1
+ 7bc:	18 ce       	rjmp	.-976    	; 0x3ee <__stack+0x18f>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:147
+  return s->en;
+ 7be:	10 91 6a 00 	lds	r17, 0x006A	; 0x80006a <sup+0x1>
+loop():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:90
+ 7c2:	61 e0       	ldi	r22, 0x01	; 1
+ 7c4:	11 11       	cpse	r17, r1
+ 7c6:	01 c0       	rjmp	.+2      	; 0x7ca <__LOCK_REGION_LENGTH__+0x3ca>
+ 7c8:	60 e0       	ldi	r22, 0x00	; 0
+ 7ca:	81 e0       	ldi	r24, 0x01	; 1
+ 7cc:	48 dc       	rcall	.-1904   	; 0x5e <digitalWrite>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor.ino:92
+  if (en) digitalWrite(PIN_LED, HIGH);
+  else digitalWrite(PIN_LED, LOW);
+ 7ce:	60 e0       	ldi	r22, 0x00	; 0
+ 7d0:	29 ce       	rjmp	.-942    	; 0x424 <__LOCK_REGION_LENGTH__+0x24>
+sup_step():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:140
+        s->state = SUP_IDLE;
+      }
+      break;
+    case SUP_PULSE:
+      if (fall) { sup_end_pulse(s, now); s->state = SUP_IDLE; s->t_edge = now; }
+      else if ((uint32_t)(now - s->t_on) >= SUP_MAX_PULSE_MS) { sup_end_pulse(s, now); s->state = SUP_WAIT_LOW; }
+ 7d2:	80 91 6f 00 	lds	r24, 0x006F	; 0x80006f <sup+0x6>
+ 7d6:	90 91 70 00 	lds	r25, 0x0070	; 0x800070 <sup+0x7>
+ 7da:	a0 91 71 00 	lds	r26, 0x0071	; 0x800071 <sup+0x8>
+ 7de:	b0 91 72 00 	lds	r27, 0x0072	; 0x800072 <sup+0x9>
+ 7e2:	18 01       	movw	r2, r16
+ 7e4:	29 01       	movw	r4, r18
+ 7e6:	28 1a       	sub	r2, r24
+ 7e8:	39 0a       	sbc	r3, r25
+ 7ea:	4a 0a       	sbc	r4, r26
+ 7ec:	5b 0a       	sbc	r5, r27
+ 7ee:	d2 01       	movw	r26, r4
+ 7f0:	c1 01       	movw	r24, r2
+ 7f2:	8c 34       	cpi	r24, 0x4C	; 76
+ 7f4:	94 40       	sbci	r25, 0x04	; 4
+ 7f6:	a1 05       	cpc	r26, r1
+ 7f8:	b1 05       	cpc	r27, r1
+ 7fa:	08 f4       	brcc	.+2      	; 0x7fe <__LOCK_REGION_LENGTH__+0x3fe>
+ 7fc:	f6 cd       	rjmp	.-1044   	; 0x3ea <__stack+0x18b>
+sup_end_pulse():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:93
+    }
+  }
+}
+
+static inline void sup_end_pulse(Sup* s, uint32_t now) {
+  s->en = 0;
+ 7fe:	10 92 6a 00 	sts	0x006A, r1	; 0x80006a <sup+0x1>
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:94
+  s->t_end = now;
+ 802:	00 93 73 00 	sts	0x0073, r16	; 0x800073 <sup+0xa>
+ 806:	10 93 74 00 	sts	0x0074, r17	; 0x800074 <sup+0xb>
+ 80a:	20 93 75 00 	sts	0x0075, r18	; 0x800075 <sup+0xc>
+ 80e:	30 93 76 00 	sts	0x0076, r19	; 0x800076 <sup+0xd>
+sup_step():
+C:\Users\willi\repo\claude-monorepo\.claude\worktrees\sheep-virtual-fence-collar-3e3ab3\hardware-projects\sheep-virtual-fence\firmware\supervisor/supervisor_rules.h:140
+        s->state = SUP_IDLE;
+      }
+      break;
+    case SUP_PULSE:
+      if (fall) { sup_end_pulse(s, now); s->state = SUP_IDLE; s->t_edge = now; }
+      else if ((uint32_t)(now - s->t_on) >= SUP_MAX_PULSE_MS) { sup_end_pulse(s, now); s->state = SUP_WAIT_LOW; }
+ 812:	80 92 69 00 	sts	0x0069, r8	; 0x800069 <sup>
+ 816:	d1 cf       	rjmp	.-94     	; 0x7ba <__LOCK_REGION_LENGTH__+0x3ba>
+
+00000818 <__mulsi3>:
+__mulsi3():
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:445
+ 818:	ee 27       	eor	r30, r30
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:446
+ 81a:	ff 27       	eor	r31, r31
+
+0000081c <__mulsi3_helper>:
+__mulsi3_helper():
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:451
+ 81c:	aa 27       	eor	r26, r26
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:452
+ 81e:	bb 27       	eor	r27, r27
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:453
+ 820:	08 c0       	rjmp	.+16     	; 0x832 <__mulsi3_helper+0x16>
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:457
+ 822:	a2 0f       	add	r26, r18
+ 824:	b3 1f       	adc	r27, r19
+ 826:	e4 1f       	adc	r30, r20
+ 828:	f5 1f       	adc	r31, r21
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:460
+ 82a:	22 0f       	add	r18, r18
+ 82c:	33 1f       	adc	r19, r19
+ 82e:	44 1f       	adc	r20, r20
+ 830:	55 1f       	adc	r21, r21
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:463
+ 832:	96 95       	lsr	r25
+ 834:	87 95       	ror	r24
+ 836:	77 95       	ror	r23
+ 838:	67 95       	ror	r22
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:465
+ 83a:	98 f3       	brcs	.-26     	; 0x822 <__mulsi3_helper+0x6>
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:467
+ 83c:	70 40       	sbci	r23, 0x00	; 0
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:468
+ 83e:	a9 f7       	brne	.-22     	; 0x82a <__mulsi3_helper+0xe>
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:469
+ 840:	00 97       	sbiw	r24, 0x00	; 0
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:470
+ 842:	99 f7       	brne	.-26     	; 0x82a <__mulsi3_helper+0xe>
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:473
+ 844:	bd 01       	movw	r22, r26
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:474
+ 846:	cf 01       	movw	r24, r30
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:480
+ 848:	08 95       	ret
+
+0000084a <__divmodhi4>:
+__divmodhi4():
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1440
+ 84a:	97 fb       	bst	r25, 7
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1441
+ 84c:	07 2e       	mov	r0, r23
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1442
+ 84e:	16 f4       	brtc	.+4      	; 0x854 <__divmodhi4+0xa>
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1443
+ 850:	00 94       	com	r0
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1444
+ 852:	06 d0       	rcall	.+12     	; 0x860 <__divmodhi4_neg1>
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1446
+ 854:	77 fd       	sbrc	r23, 7
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1447
+ 856:	08 d0       	rcall	.+16     	; 0x868 <__divmodhi4_neg2>
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1448
+ 858:	0b d0       	rcall	.+22     	; 0x870 <__udivmodhi4>
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1449
+ 85a:	07 fc       	sbrc	r0, 7
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1450
+ 85c:	05 d0       	rcall	.+10     	; 0x868 <__divmodhi4_neg2>
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1451
+ 85e:	3e f4       	brtc	.+14     	; 0x86e <__divmodhi4_exit>
+
+00000860 <__divmodhi4_neg1>:
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1454
+ 860:	90 95       	com	r25
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1455
+ 862:	81 95       	neg	r24
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1456
+ 864:	9f 4f       	sbci	r25, 0xFF	; 255
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1457
+ 866:	08 95       	ret
+
+00000868 <__divmodhi4_neg2>:
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1460
+ 868:	70 95       	com	r23
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1461
+ 86a:	61 95       	neg	r22
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1462
+ 86c:	7f 4f       	sbci	r23, 0xFF	; 255
+
+0000086e <__divmodhi4_exit>:
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1464
+ 86e:	08 95       	ret
+
+00000870 <__udivmodhi4>:
+__udivmodhi4():
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1408
+ 870:	aa 1b       	sub	r26, r26
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1409
+ 872:	bb 1b       	sub	r27, r27
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1410
+ 874:	51 e1       	ldi	r21, 0x11	; 17
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1411
+ 876:	07 c0       	rjmp	.+14     	; 0x886 <__udivmodhi4_ep>
+
+00000878 <__udivmodhi4_loop>:
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1413
+ 878:	aa 1f       	adc	r26, r26
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1414
+ 87a:	bb 1f       	adc	r27, r27
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1415
+ 87c:	a6 17       	cp	r26, r22
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1416
+ 87e:	b7 07       	cpc	r27, r23
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1417
+ 880:	10 f0       	brcs	.+4      	; 0x886 <__udivmodhi4_ep>
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1418
+ 882:	a6 1b       	sub	r26, r22
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1419
+ 884:	b7 0b       	sbc	r27, r23
+
+00000886 <__udivmodhi4_ep>:
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1421
+ 886:	88 1f       	adc	r24, r24
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1422
+ 888:	99 1f       	adc	r25, r25
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1423
+ 88a:	5a 95       	dec	r21
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1424
+ 88c:	a9 f7       	brne	.-22     	; 0x878 <__udivmodhi4_loop>
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1425
+ 88e:	80 95       	com	r24
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1426
+ 890:	90 95       	com	r25
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1428
+ 892:	bc 01       	movw	r22, r24
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1430
+ 894:	cd 01       	movw	r24, r26
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:1432
+ 896:	08 95       	ret
+
+00000898 <_exit>:
+exit():
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:2278
+ 898:	f8 94       	cli
+
+0000089a <__stop_program>:
+__stop_program():
+/home/jenkins-mingw32/workspace/avr-gcc-staging/label/Ubuntu14.04x64-mingw32/gcc-build/avr/avr25/libgcc/../../../../gcc/libgcc/config/avr/lib1funcs.S:2280
+ 89a:	ff cf       	rjmp	.-2      	; 0x89a <__stop_program>

@@ -5,13 +5,17 @@ This repo holds several independent projects, run locally with Docker Compose:
 - `apps/<name>/`: code we write; each app builds its own Docker image.
 - `services/<name>/`: off-the-shelf software (e.g. Home Assistant) that we only
   configure and run from its official image. No source code lives here.
+- `hardware-projects/<name>/`: buildable hardware (robotics, IoT): docs, BOM, enclosure,
+  firmware, server, tools. Read `hardware-projects/README.md` (ground rules, standard layout,
+  lifecycle) before working there; its safety rules apply. Start new ones from `_template/`.
 
 All of it runs on one machine for now. The same images can later be pushed
 to a registry and deployed somewhere bigger (a VM, Kubernetes, etc.).
 
 ## Which project am I working on?
 
-- Every project lives in `apps/<name>/` or `services/<name>/` and has its own `CLAUDE.md`.
+- Every project lives in `apps/<name>/`, `services/<name>/` or `hardware-projects/<name>/`
+  and has its own `CLAUDE.md` (hardware projects: `README.md` and `TASKS.md`).
   Below, "app" means either.
 - **Work out the active app before editing anything:**
   1. If the session was started inside an app's folder, that is the app.
@@ -45,6 +49,7 @@ services/
 |-----|------|-------|-----------|
 | demo-api | `apps/demo-api` | Python 3.12, FastAPI, uv | http://localhost:8000 |
 | home-assistant | `services/home-assistant` | Official image (home automation) | http://localhost:8123 |
+| sheep-virtual-fence (FlockFence) | `hardware-projects/sheep-virtual-fence` | Arduino firmware, Python FastAPI server (pytest) | not in Compose |
 
 Update this table whenever an app is added, removed or moved to a new port.
 Ports 8000-8099 are for our own apps; services keep their usual port (8123 for Home Assistant).
@@ -147,6 +152,16 @@ A task is done only when:
   (a Claude Code session branch such as `claude/...` is fine for the task it was made for).
 - Small, logical commits with clear messages.
 - When done: push and open a PR. The user reviews and merges.
+
+## Hardware projects
+
+- FlockFence server: `cd hardware-projects/sheep-virtual-fence/server; pip install -r requirements.txt; pytest`
+- FlockFence firmware (Arduino): build/flash scripts in `hardware-projects/sheep-virtual-fence/firmware/scripts/` (PowerShell).
+- Firmware that can't run in CI: put the logic in testable form (as with `supervisor_model.py`
+  and `tools/collar_bench.py`), test that, and describe how to verify on real hardware.
+- Firmware secrets go in `secrets.h` (never in git); only `secrets.example.h` is committed.
+- No custom PCBs; safe defaults on; document trade-offs. Parametric CAD source (OpenSCAD) is
+  fine in git, exported binaries and photos are not.
 
 ## Common commands (run from the repo root)
 
