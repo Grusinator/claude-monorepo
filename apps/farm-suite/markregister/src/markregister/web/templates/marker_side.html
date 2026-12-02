@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Mark {{ mark.marknr }} {{ aar }} · Markregister{% endblock %}
+{% block title %}Mark {{ mark.marknr }} {{ saeson }} · Markregister{% endblock %}
 {% block content %}
 <div class="pagehead">
   <h1>Mark {{ mark.marknr }}{% if mark.navn %} · {{ mark.navn }}{% endif %}</h1>
   <div class="actions">
-    <a class="button secondary" href="/kort?aar={{ aar }}">Kort</a>
-    <a class="button secondary" href="/marker?aar={{ aar }}">Alle marker</a>
+    <a class="button secondary" href="/kort?saeson={{ saeson }}">Kort</a>
+    <a class="button secondary" href="/marker?saeson={{ saeson }}">Alle marker</a>
   </div>
 </div>
-<p class="hint">{{ aar }} · {{ ha(mv.areal_ha|float) }} ha{% if parts|length > 1 %} · {{ parts|length }} striber{% endif %}</p>
+<p class="hint">{{ saeson }} · {{ ha(mv.areal_ha|float) }} ha{% if parts|length > 1 %} · {{ parts|length }} områder{% endif %}</p>
 
 {% for part, choice, crop in parts %}
 <section class="panel strip-card" id="stribe-{{ part.id }}">
@@ -20,9 +20,9 @@
   </div>
   {% if error and error[0] == part.id %}<p class="error" role="alert">{{ error[1] }}</p>{% endif %}
 
-  <form method="post" action="/marker/{{ mark.id }}/delareal/{{ part.id }}/afgroede" class="form grid2">
+  <form method="post" action="/marker/{{ mark.id }}/omraade/{{ part.id }}/afgroede" class="form grid2">
     <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
-    <label class="wide">Afgrøde {{ aar }}
+    <label class="wide">Afgrøde {{ saeson }}
       <select name="kode">
         <option value="">– ingen valgt –</option>
         {% if used %}
@@ -53,7 +53,7 @@
 
   <details class="rename">
     <summary>Omdøb {{ part.navn }}</summary>
-    <form method="post" action="/marker/{{ mark.id }}/delareal/{{ part.id }}/navn" class="form inline">
+    <form method="post" action="/marker/{{ mark.id }}/omraade/{{ part.id }}/navn" class="form inline">
       <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
       <label>Nyt navn <input name="navn" maxlength="50" value="{{ part.navn }}" required></label>
       <button type="submit" class="secondary">Omdøb</button>

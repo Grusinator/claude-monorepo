@@ -6,8 +6,8 @@
   <p><strong>{{ labels[a.type] }}</strong> på mark {{ mark.marknr }} den {{ a.dato.strftime("%d-%m-%Y") }} · {{ ha(areal|float) }} ha.</p>
   {% for w in warnings %}<p class="mapmsg warn">{{ w }}</p>{% endfor %}
   <div class="actions">
-    <a class="button primary" href="/log/ny?aar={{ aar }}&type={{ a.type }}">Registrér mere</a>
-    <a class="button secondary" href="/log?aar={{ aar }}">Se log</a>
+    <a class="button primary" href="/log/ny?saeson={{ saeson }}&type={{ a.type }}">Registrér mere</a>
+    <a class="button secondary" href="/log?saeson={{ saeson }}">Se log</a>
   </div>
 </section>
 {% endblock %}

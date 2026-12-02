@@ -7,9 +7,15 @@ import pytest
 from shapely.geometry import LineString
 from sqlalchemy import select
 
-from markregister import afgroeder, aktiviteter, delarealer, inputs, marker
+from markregister import afgroeder, aktiviteter, inputs, marker, omraader
 from markregister.aktiviteter import ActivityError, ActivityForm, InputLine
-from markregister.models import Afgroedevalg, Aktivitet, AktivitetDelareal, AktivitetInput, Delareal
+from markregister.models import (
+    Afgroedevalg,
+    Aktivitet,
+    AktivitetInput,
+    AktivitetOmraade,
+    Dyrkningsomraade,
+)
 from tests.geofixtures import X0, Y0, rect
 
 TODAY = date.today()
@@ -20,9 +26,11 @@ def field(db):
     """Field A, 10 ha, split into 4 ha + 6 ha strips. Returns (mark_id, [strip ids])."""
     afgroeder.import_file(db, None)
     v = marker.create_field(db, 2027, "A", None, rect(0, 0, 100, 1000))
-    delarealer.split_field(db, v, "A", [LineString([(X0 + 40, Y0), (X0 + 40, Y0 + 1000)])])
+    omraader.split_field(db, v, "A", [LineString([(X0 + 40, Y0), (X0 + 40, Y0 + 1000)])])
     parts = db.scalars(
-        select(Delareal).where(Delareal.mark_version_id == v.id).order_by(Delareal.sortering)
+        select(Dyrkningsomraade)
+        .where(Dyrkningsomraade.mark_version_id == v.id)
+        .order_by(Dyrkningsomraade.sortering)
     ).all()
     return v.mark_id, [p.id for p in parts]
 
@@ -35,9 +43,9 @@ def form(mark_id, parts, **kw):
     base = {
         "type": "goedskning",
         "mark_id": mark_id,
-        "aar": 2027,
+        "saeson": 2027,
         "dato": TODAY.replace(year=2027) if TODAY.year == 2027 else date(2027, 4, 15),
-        "delarealer": parts,
+        "omraader": parts,
     }
     return ActivityForm(**{**base, **kw})
 
@@ -117,7 +125,7 @@ def test_total_on_part_of_the_field_gives_the_dose(db, field):
     line = db.scalar(select(AktivitetInput))
     assert (float(line.dosis_pr_ha), float(line.maengde)) == (0.5, 4.0)
     # The 8 ha are spread over the strips in proportion: 3.2 + 4.8.
-    shares = sorted(float(a) for a in db.scalars(select(AktivitetDelareal.areal_ha)))
+    shares = sorted(float(a) for a in db.scalars(select(AktivitetOmraade.areal_ha)))
     assert shares == [3.2, 4.8]
 
 
@@ -129,7 +137,7 @@ def test_one_strip_only(db, field):
 
 def test_area_larger_than_the_chosen_strips_is_refused(db, field):
     mark_id, parts = field
-    with pytest.raises(ActivityError, match="større end de valgte striber"):
+    with pytest.raises(ActivityError, match="større end de valgte områder"):
         aktiviteter.save(db, form(mark_id, [parts[0]], areal_ha=Decimal(5)), None)
 
 
@@ -150,7 +158,7 @@ def test_a_future_date_is_a_warning_not_an_error(db, field):
             mark_id,
             parts,
             dato=TODAY + timedelta(days=3),
-            aar=TODAY.year if TODAY.year == 2027 else 2027,
+            saeson=TODAY.year if TODAY.year == 2027 else 2027,
         ),
         None,
     )
@@ -185,8 +193,10 @@ def test_who_did_it_is_recorded(db, field):
 def test_strips_of_another_field_are_refused(db, field):
     mark_id, parts = field
     other = marker.create_field(db, 2027, "B", None, rect(500, 0, 100, 100))
-    other_part = db.scalar(select(Delareal.id).where(Delareal.mark_version_id == other.id))
-    with pytest.raises(ActivityError, match="mindst én stribe"):
+    other_part = db.scalar(
+        select(Dyrkningsomraade.id).where(Dyrkningsomraade.mark_version_id == other.id)
+    )
+    with pytest.raises(ActivityError, match="mindst ét område"):
         aktiviteter.save(db, form(mark_id, [other_part]), None)
 
 
@@ -235,7 +245,9 @@ def test_sowing_stores_seed_details_and_sets_the_crop_on_the_strips(db, field):
     # A catch crop already planned on the first strip must survive the sowing.
     from markregister import striber
 
-    striber.set_crop(db, db.get(Delareal, parts[0]), striber.CropInput(1, None, "Olieræddike"))
+    striber.set_crop(
+        db, db.get(Dyrkningsomraade, parts[0]), striber.CropInput(1, None, "Olieræddike")
+    )
     a = aktiviteter.save(
         db,
         form(
@@ -259,7 +271,7 @@ def test_sowing_stores_seed_details_and_sets_the_crop_on_the_strips(db, field):
         "L-2027-04",
         50,
     )
-    choices = {c.delareal_id: c for c in db.scalars(select(Afgroedevalg))}
+    choices = {c.omraade_id: c for c in db.scalars(select(Afgroedevalg))}
     assert {c.hovedafgroede_kode for c in choices.values()} == {31}
     assert {c.raekkeafstand_cm for c in choices.values()} == {50}
     assert choices[parts[0]].efterafgroede == "Olieræddike"
@@ -277,14 +289,14 @@ def test_seed_unit_must_be_known(db, field):
 
 def test_strips_with_field_work_cannot_be_split_or_cut_away(db, field):
     """History must not disappear: a strip with registered work is never deleted."""
-    from markregister.delarealer import PartitionError
+    from markregister.omraader import PartitionError
 
     mark_id, parts = field
     aktiviteter.save(db, form(mark_id, [parts[0]], type="radrensning"), None)
-    version = db.scalar(select(Delareal).where(Delareal.id == parts[0])).mark_version
+    version = db.scalar(
+        select(Dyrkningsomraade).where(Dyrkningsomraade.id == parts[0])
+    ).mark_version
     with pytest.raises(PartitionError, match="markarbejde registreret"):
-        delarealer.split_field(
-            db, version, "A", [LineString([(X0 + 70, Y0), (X0 + 70, Y0 + 1000)])]
-        )
+        omraader.split_field(db, version, "A", [LineString([(X0 + 70, Y0), (X0 + 70, Y0 + 1000)])])
     with pytest.raises(PartitionError, match="ville forsvinde.*markarbejde"):
-        delarealer.set_boundary(db, version, rect(40, 0, 60, 1000))  # would cut away strip Aa
+        omraader.set_boundary(db, version, rect(40, 0, 60, 1000))  # would cut away strip Aa

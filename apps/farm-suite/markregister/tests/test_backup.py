@@ -32,12 +32,12 @@ SEED = """
 INSERT INTO bedrift (id, navn) VALUES (1, 'Testgård');
 INSERT INTO afgroede (kode, navn, gruppe) VALUES (1, 'Vårbyg', 'korn'), (2, 'Vinterhvede', 'korn');
 INSERT INTO mark (id, bedrift_id, marknr, navn, aktiv) VALUES (1, 1, '3', 'Bakken', true);
-INSERT INTO mark_version (id, mark_id, aar, geometri)
+INSERT INTO mark_version (id, mark_id, saeson, geometri)
   VALUES (1, 1, 2027, ST_Multi(ST_MakeEnvelope(530000, 6120000, 530100, 6121000, 25832)));
-INSERT INTO delareal (id, mark_version_id, navn, geometri, sortering) VALUES
+INSERT INTO dyrkningsomraade (id, mark_version_id, navn, geometri, sortering) VALUES
   (1, 1, '3a', ST_Multi(ST_MakeEnvelope(530000, 6120000, 530020, 6121000, 25832)), 0),
   (2, 1, '3b', ST_Multi(ST_MakeEnvelope(530020, 6120000, 530100, 6121000, 25832)), 1);
-INSERT INTO afgroedevalg (delareal_id, hovedafgroede_kode, raekkeafstand_cm)
+INSERT INTO afgroedevalg (omraade_id, hovedafgroede_kode, raekkeafstand_cm)
   VALUES (1, 1, 25), (2, 2, 12);
 """
 
@@ -72,7 +72,7 @@ def test_backup_wipe_restore_round_trip(stack, tmp_path):
     stack.psql(SEED)
     before = row_counts(stack)
     ca_before = _ca(stack)
-    assert before["delareal"] == 2 and before["mark"] == 1
+    assert before["dyrkningsomraade"] == 2 and before["mark"] == 1
 
     bundle = backup(tmp_path / "backups", stack)
 
@@ -97,7 +97,7 @@ def test_backup_wipe_restore_round_trip(stack, tmp_path):
     assert _ca(stack) == ca_before  # phones keep trusting the server
     assert "dGVzdC1rZXktb25seS1mb3ItdGVzdHMtMTIzNDU2Nzg=" in stack.env_file.read_text()
     assert list(stack.env_file.parent.glob(".env.before-restore-*"))  # the old .env is kept
-    area = stack.psql("SELECT areal_ha FROM delareal WHERE navn = '3b'").strip()
+    area = stack.psql("SELECT areal_ha FROM dyrkningsomraade WHERE navn = '3b'").strip()
     assert float(area) == 8.0
     health = subprocess.run(
         [

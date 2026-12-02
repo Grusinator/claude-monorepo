@@ -5,9 +5,9 @@ from shapely.geometry import mapping
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from markregister import cli, delarealer
+from markregister import cli, omraader
 from markregister.config import Settings
-from markregister.models import AuditLog, Delareal, Mark, MarkVersion
+from markregister.models import AuditLog, Dyrkningsomraade, Mark, MarkVersion
 from tests.geofixtures import rect, to_wgs84
 from tests.helpers import csrf_from, login
 
@@ -26,7 +26,7 @@ def api(client, user):
 
 def new_field(api, marknr="1", geom=None, **extra):
     body = {
-        "aar": 2027,
+        "saeson": 2027,
         "marknr": marknr,
         "navn": "Bakken",
         "geometry": gj(geom or rect(0, 0, 100, 1000)),
@@ -39,7 +39,7 @@ def new_field(api, marknr="1", geom=None, **extra):
 
 
 def test_map_page_without_token_offers_openstreetmap_only(api):
-    page = api.get("/kort?aar=2027")
+    page = api.get("/kort?saeson=2027")
     assert page.status_code == 200
     assert 'id="kort"' in page.text and "vendor/leaflet/leaflet.js" in page.text
     assert "tile.openstreetmap.org" in page.text and "Luftfoto (Dataforsyningen)" not in page.text
@@ -100,9 +100,12 @@ def test_drawn_field_is_saved_in_utm32_with_one_part_and_audited(api, app_db, us
     assert abs(r.json()["areal_ha"] - 10.0) < 0.01  # WGS 84 -> UTM 32 round trip
     with Session(app_db) as db:
         mv = db.scalar(select(MarkVersion))
-        assert db.scalar(select(Delareal).where(Delareal.mark_version_id == mv.id)) is not None
+        assert (
+            db.scalar(select(Dyrkningsomraade).where(Dyrkningsomraade.mark_version_id == mv.id))
+            is not None
+        )
         audit = db.scalar(select(AuditLog).where(AuditLog.handling == "mark_oprettet"))
-        assert audit.bruger_id == user.id and audit.efter["aar"] == 2027
+        assert audit.bruger_id == user.id and audit.efter["saeson"] == 2027
 
 
 def test_field_overlapping_more_than_1_percent_needs_confirmation(api, app_db):
@@ -131,10 +134,14 @@ def test_same_field_number_twice_in_a_year_is_refused(api):
     "body, status",
     [
         (
-            {"aar": 2027, "marknr": "1", "geometry": {"type": "Point", "coordinates": [9.5, 56]}},
+            {
+                "saeson": 2027,
+                "marknr": "1",
+                "geometry": {"type": "Point", "coordinates": [9.5, 56]},
+            },
             422,
         ),
-        ({"aar": 2027, "marknr": "1", "geometry": {"type": "Nonsense"}}, 422),
+        ({"saeson": 2027, "marknr": "1", "geometry": {"type": "Nonsense"}}, 422),
         ({"marknr": "1", "geometry": None}, 422),
     ],
 )
@@ -150,7 +157,7 @@ def test_missing_field_number_is_refused(api):
 def test_json_writes_need_the_csrf_header(client, user):
     login(client, user)
     r = client.post(
-        "/api/marker", json={"aar": 2027, "marknr": "1", "geometry": gj(rect(0, 0, 10, 10))}
+        "/api/marker", json={"saeson": 2027, "marknr": "1", "geometry": gj(rect(0, 0, 10, 10))}
     )
     assert r.status_code == 403
 
@@ -165,13 +172,14 @@ def test_writes_need_login(client):
 def test_editing_a_boundary_updates_area_and_audits_before_and_after(api, app_db):
     mark_id = new_field(api).json()["mark_id"]
     r = api.put(
-        f"/api/marker/{mark_id}/geometri", json={"aar": 2027, "geometry": gj(rect(0, 0, 120, 1000))}
+        f"/api/marker/{mark_id}/geometri",
+        json={"saeson": 2027, "geometry": gj(rect(0, 0, 120, 1000))},
     )
     assert r.status_code == 200
     body = r.json()
     assert abs(body["areal_ha_foer"] - 10.0) < 0.01 and abs(body["areal_ha"] - 12.0) < 0.01
     with Session(app_db) as db:
-        part = db.scalar(select(Delareal))
+        part = db.scalar(select(Dyrkningsomraade))
         assert abs(float(part.areal_ha) - 12.0) < 0.01  # the single part followed
         audit = db.scalar(select(AuditLog).where(AuditLog.handling == "mark_graense_aendret"))
         assert (
@@ -183,12 +191,13 @@ def test_editing_a_split_field_reports_what_happened_to_the_strips(api, app_db):
     mark_id = new_field(api).json()["mark_id"]
     with Session(app_db) as db:
         mv = db.scalar(select(MarkVersion))
-        delarealer.replace_parts(
+        omraader.replace_parts(
             db, mv, [("1a", rect(0, 0, 40, 1000)), ("1b", rect(40, 0, 60, 1000))]
         )
         db.commit()
     r = api.put(
-        f"/api/marker/{mark_id}/geometri", json={"aar": 2027, "geometry": gj(rect(0, 0, 80, 1000))}
+        f"/api/marker/{mark_id}/geometri",
+        json={"saeson": 2027, "geometry": gj(rect(0, 0, 80, 1000))},
     )
     assert r.status_code == 200
     assert any("1b er beskåret" in w for w in r.json()["advarsler"])
@@ -197,6 +206,6 @@ def test_editing_a_split_field_reports_what_happened_to_the_strips(api, app_db):
 def test_editing_a_field_that_is_not_in_the_year_is_refused(api):
     mark_id = new_field(api).json()["mark_id"]
     r = api.put(
-        f"/api/marker/{mark_id}/geometri", json={"aar": 2030, "geometry": gj(rect(0, 0, 10, 10))}
+        f"/api/marker/{mark_id}/geometri", json={"saeson": 2030, "geometry": gj(rect(0, 0, 10, 10))}
     )
     assert r.status_code == 409

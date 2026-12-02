@@ -12,13 +12,13 @@ from markregister.models import (
     Afgroedevalg,
     Base,
     Bedrift,
-    Delareal,
+    Dyrkningsomraade,
     Mark,
     MarkVersion,
 )
 from tests.conftest import alembic_config
 
-CORE_TABLES = {"bedrift", "mark", "mark_version", "delareal", "afgroede", "afgroedevalg"}
+CORE_TABLES = {"bedrift", "mark", "mark_version", "dyrkningsomraade", "afgroede", "afgroedevalg"}
 # A point in Southern Jutland in EPSG:25832, so test fields sit somewhere realistic.
 X0, Y0 = 530_000, 6_120_000
 
@@ -27,7 +27,7 @@ def wkt(geom) -> str:
     return f"SRID=25832;{MultiPolygon([geom]).wkt}"
 
 
-def a_field(db, marknr="1", aar=2027, geom=None) -> MarkVersion:
+def a_field(db, marknr="1", saeson=2027, geom=None) -> MarkVersion:
     bedrift = db.scalar(select(Bedrift)) or Bedrift(navn="Testgård")
     db.add(bedrift)
     db.flush()
@@ -35,7 +35,7 @@ def a_field(db, marknr="1", aar=2027, geom=None) -> MarkVersion:
     db.add(mark)
     db.flush()
     mv = MarkVersion(
-        mark_id=mark.id, aar=aar, geometri=wkt(geom or box(X0, Y0, X0 + 100, Y0 + 1000))
+        mark_id=mark.id, saeson=saeson, geometri=wkt(geom or box(X0, Y0, X0 + 100, Y0 + 1000))
     )
     db.add(mv)
     db.flush()
@@ -76,7 +76,9 @@ def test_area_is_computed_by_the_database(db):
 
 def test_one_version_per_field_and_year(db):
     mv = a_field(db)
-    db.add(MarkVersion(mark_id=mv.mark_id, aar=2027, geometri=wkt(box(X0, Y0, X0 + 10, Y0 + 10))))
+    db.add(
+        MarkVersion(mark_id=mv.mark_id, saeson=2027, geometri=wkt(box(X0, Y0, X0 + 10, Y0 + 10)))
+    )
     with pytest.raises(IntegrityError):
         db.flush()
 
@@ -89,20 +91,24 @@ def test_invalid_geometry_is_rejected(db):
 
 def test_crop_choice_needs_a_known_crop_code(db):
     mv = a_field(db)
-    d = Delareal(mark_version_id=mv.id, navn="1", geometri=wkt(box(X0, Y0, X0 + 100, Y0 + 1000)))
+    d = Dyrkningsomraade(
+        mark_version_id=mv.id, navn="1", geometri=wkt(box(X0, Y0, X0 + 100, Y0 + 1000))
+    )
     db.add(d)
     db.flush()
-    db.add(Afgroedevalg(delareal_id=d.id, hovedafgroede_kode=999_999))
+    db.add(Afgroedevalg(omraade_id=d.id, hovedafgroede_kode=999_999))
     with pytest.raises(IntegrityError):
         db.flush()
 
 
 def test_crop_choice_with_known_crop_is_stored(db):
     mv = a_field(db)
-    d = Delareal(mark_version_id=mv.id, navn="1", geometri=wkt(box(X0, Y0, X0 + 100, Y0 + 1000)))
+    d = Dyrkningsomraade(
+        mark_version_id=mv.id, navn="1", geometri=wkt(box(X0, Y0, X0 + 100, Y0 + 1000))
+    )
     db.add_all([d, Afgroede(kode=1, navn="Vårbyg", gruppe="korn")])
     db.flush()
-    db.add(Afgroedevalg(delareal_id=d.id, hovedafgroede_kode=1, raekkeafstand_cm=25))
+    db.add(Afgroedevalg(omraade_id=d.id, hovedafgroede_kode=1, raekkeafstand_cm=25))
     db.flush()
     db.refresh(d)
     assert float(d.areal_ha) == 10.0

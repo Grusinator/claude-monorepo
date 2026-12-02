@@ -16,9 +16,9 @@ from markregister.models import (
     ACTIVITY_TYPES,
     Afgroedevalg,
     Aktivitet,
-    AktivitetDelareal,
     AktivitetInput,
-    Delareal,
+    AktivitetOmraade,
+    Dyrkningsomraade,
     Input,
     Mark,
     MarkVersion,
@@ -67,9 +67,9 @@ class InputLine:
 class ActivityForm:
     type: str
     mark_id: int
-    aar: int
+    saeson: int
     dato: date
-    delarealer: list[int]
+    omraader: list[int]
     areal_ha: Decimal | None = None  # None: the whole of the chosen strips
     maskine: str | None = None
     note: str | None = None
@@ -141,26 +141,30 @@ def save(db: Session, form: ActivityForm, bruger_id: int | None) -> Saved:
 
     mark = db.get(Mark, form.mark_id)
     version = db.scalar(
-        select(MarkVersion).where(MarkVersion.mark_id == form.mark_id, MarkVersion.aar == form.aar)
+        select(MarkVersion).where(
+            MarkVersion.mark_id == form.mark_id, MarkVersion.saeson == form.saeson
+        )
     )
     if mark is None or version is None:
-        raise ActivityError(f"Marken findes ikke i {form.aar}.")
-    parts = db.scalars(select(Delareal).where(Delareal.mark_version_id == version.id)).all()
-    chosen = [p for p in parts if p.id in set(form.delarealer)]
-    if not chosen or len(chosen) != len(set(form.delarealer)):
-        raise ActivityError("Vælg mindst én stribe i marken.")
+        raise ActivityError(f"Marken findes ikke i {form.saeson}.")
+    parts = db.scalars(
+        select(Dyrkningsomraade).where(Dyrkningsomraade.mark_version_id == version.id)
+    ).all()
+    chosen = [p for p in parts if p.id in set(form.omraader)]
+    if not chosen or len(chosen) != len(set(form.omraader)):
+        raise ActivityError("Vælg mindst ét område i marken.")
     chosen_ha = sum(Decimal(str(p.areal_ha)) for p in chosen)
     area = form.areal_ha if form.areal_ha is not None else chosen_ha
     if area <= 0:
         raise ActivityError("Arealet skal være større end 0.")
     if area > chosen_ha + AREA_TOLERANCE_HA:
         raise ActivityError(
-            f"Arealet ({area:.2f} ha) er større end de valgte striber ({chosen_ha:.2f} ha)."
+            f"Arealet ({area:.2f} ha) er større end de valgte områder ({chosen_ha:.2f} ha)."
         )
     if form.dato > date.today():
         warnings.append("Datoen ligger i fremtiden. Er det en planlagt aktivitet?")
-    if form.dato.year not in (form.aar, form.aar - 1):
-        warnings.append(f"Datoen ligger ikke i {form.aar} eller året før.")
+    if form.dato.year not in (form.saeson, form.saeson - 1):
+        warnings.append(f"Datoen ligger ikke i {form.saeson} eller året før.")
 
     # Type rules (T4.6)
     if form.type == "jordbearbejdning" and not form.redskab:
@@ -190,7 +194,7 @@ def save(db: Session, form: ActivityForm, bruger_id: int | None) -> Saved:
         raise ActivityError("En sprøjtning skal have mindst ét plantebeskyttelsesmiddel.")
 
     activity = Aktivitet(
-        aar=form.aar,
+        saeson=form.saeson,
         mark_id=mark.id,
         type=form.type,
         status=form.status,
@@ -218,8 +222,8 @@ def save(db: Session, form: ActivityForm, bruger_id: int | None) -> Saved:
     for p in chosen:
         share = Decimal(str(p.areal_ha)) / chosen_ha * area
         db.add(
-            AktivitetDelareal(
-                aktivitet_id=activity.id, delareal_id=p.id, areal_ha=_q(share, "0.0001")
+            AktivitetOmraade(
+                aktivitet_id=activity.id, omraade_id=p.id, areal_ha=_q(share, "0.0001")
             )
         )
     for item, dose, total in lines:
@@ -233,7 +237,7 @@ def save(db: Session, form: ActivityForm, bruger_id: int | None) -> Saved:
     # Only the fields the sowing gives are overwritten; e.g. a catch crop already set stays.
     if form.type == "saaning" and form.afgroede_kode:
         for p in chosen:
-            old = db.scalar(select(Afgroedevalg).where(Afgroedevalg.delareal_id == p.id))
+            old = db.scalar(select(Afgroedevalg).where(Afgroedevalg.omraade_id == p.id))
             crop = striber.CropInput(
                 form.afgroede_kode,
                 form.sort or (old.sort if old else None),

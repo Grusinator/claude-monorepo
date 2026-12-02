@@ -3,7 +3,7 @@
 {% block content %}
 <section class="panel narrow">
   <h1>Import færdig</h1>
-  <p class="hint">{{ filnavn }} → {{ aar }}</p>
+  <p class="hint">{{ filnavn }} → {{ saeson }}</p>
   <ul class="summary">
     <li><strong>{{ summary.created|length }}</strong> nye marker</li>
     <li><strong>{{ summary.updated|length }}</strong> opdateret</li>
@@ -14,6 +14,6 @@
     <ul>{% for s in summary.skipped %}<li>{{ s }}</li>{% endfor %}</ul>
   </details>
   {% endif %}
-  <a class="button primary" href="/marker?aar={{ aar }}">Se marker {{ aar }}</a>
+  <a class="button primary" href="/marker?saeson={{ saeson }}">Se marker {{ saeson }}</a>
 </section>
 {% endblock %}

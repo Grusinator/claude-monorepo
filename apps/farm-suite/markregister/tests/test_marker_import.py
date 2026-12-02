@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from markregister import marker
 from markregister.adapters import geofil
 from markregister.main import app
-from markregister.models import Delareal, Mark, MarkImport, MarkVersion
+from markregister.models import Dyrkningsomraade, Mark, MarkImport, MarkVersion
 from tests.geofixtures import (
     BOWTIE,
     LINE,
@@ -87,11 +87,11 @@ def test_default_year_moves_to_next_season_in_august():
 # --- the pages ---
 
 
-def upload(client, data: bytes, name="marker.zip", aar=2027, mime=ZIP):
+def upload(client, data: bytes, name="marker.zip", saeson=2027, mime=ZIP):
     page = client.get("/marker/import")
     return client.post(
         "/marker/import",
-        data={"csrf_token": csrf_from(page), "aar": str(aar)},
+        data={"csrf_token": csrf_from(page), "saeson": str(saeson)},
         files={"fil": (name, data, mime)},
     )
 
@@ -100,7 +100,7 @@ def confirm(client, location, **form):
     page = client.get(location)
     data = {
         "csrf_token": csrf_from(page),
-        "aar": "2027",
+        "saeson": "2027",
         "marknr_felt": "MARKNR",
         "navn_felt": "MARKNAVN",
         **form,
@@ -129,10 +129,12 @@ def test_import_flow_creates_fields_with_one_sub_area_each(logged_in, app_db):
     done = confirm(logged_in, location)
     assert done.status_code == 200 and "<strong>3</strong> nye marker" in done.text
     with Session(app_db) as db:
-        versions = db.scalars(select(MarkVersion).where(MarkVersion.aar == 2027)).all()
+        versions = db.scalars(select(MarkVersion).where(MarkVersion.saeson == 2027)).all()
         assert sorted(float(v.areal_ha) for v in versions) == [2.5, 6.0, 10.0]
         for v in versions:
-            parts = db.scalars(select(Delareal).where(Delareal.mark_version_id == v.id)).all()
+            parts = db.scalars(
+                select(Dyrkningsomraade).where(Dyrkningsomraade.mark_version_id == v.id)
+            ).all()
             assert len(parts) == 1 and float(parts[0].areal_ha) == float(v.areal_ha)
         assert db.scalar(select(func.count()).select_from(MarkImport)) == 0
 
@@ -156,7 +158,7 @@ def test_existing_fields_are_skipped_or_overwritten_never_silently(logged_in, ap
     assert "<strong>1</strong> opdateret" in done.text
     with Session(app_db) as db:
         mv = db.scalar(select(MarkVersion).join(Mark).where(Mark.marknr == "1"))
-        part = db.scalar(select(Delareal).where(Delareal.mark_version_id == mv.id))
+        part = db.scalar(select(Dyrkningsomraade).where(Dyrkningsomraade.mark_version_id == mv.id))
         assert float(mv.areal_ha) == 12.0 and float(part.areal_ha) == 12.0
 
 
@@ -165,7 +167,7 @@ def test_overwrite_does_not_touch_a_field_split_into_strips(logged_in, app_db):
     with Session(app_db) as db:
         mv = db.scalar(select(MarkVersion).join(Mark).where(Mark.marknr == "1"))
         db.add(
-            Delareal(
+            Dyrkningsomraade(
                 mark_version_id=mv.id,
                 navn="1b",
                 geometri=marker.ewkt(rect(0, 0, 10, 10)),
@@ -177,7 +179,7 @@ def test_overwrite_does_not_touch_a_field_split_into_strips(logged_in, app_db):
         "location"
     ]
     done = confirm(logged_in, location, ved_konflikt="overskriv")
-    assert "er delt i 2 striber" in done.text
+    assert "er delt i 2 områder" in done.text
 
 
 def test_rows_with_problems_are_shown_and_skipped(logged_in, app_db):
@@ -216,7 +218,7 @@ def test_another_user_cannot_see_or_confirm_my_import(logged_in, make_user, app_
     assert bo.get(location).status_code == 404
     page = bo.get("/marker/import")
     r = bo.post(
-        location, data={"csrf_token": csrf_from(page), "aar": "2027", "marknr_felt": "MARKNR"}
+        location, data={"csrf_token": csrf_from(page), "saeson": "2027", "marknr_felt": "MARKNR"}
     )
     assert r.status_code == 404
     with Session(app_db) as db:
@@ -225,7 +227,7 @@ def test_another_user_cannot_see_or_confirm_my_import(logged_in, make_user, app_
 
 def test_field_list_shows_fields_and_total(logged_in):
     confirm(logged_in, upload(logged_in, shapefile_zip()).headers["location"])
-    page = logged_in.get("/marker?aar=2027").text
+    page = logged_in.get("/marker?saeson=2027").text
     # Natural sort: 1, 2, 10. Danish decimals.
     assert page.index(">Bakken<") < page.index(">Engen<") < page.index(">Kæret<")
     assert "10,00" in page and "6,00" in page and "2,50" in page
@@ -234,7 +236,7 @@ def test_field_list_shows_fields_and_total(logged_in):
 
 def test_field_api_returns_geojson_in_wgs84(logged_in):
     confirm(logged_in, upload(logged_in, shapefile_zip()).headers["location"])
-    r = logged_in.get("/api/marker?aar=2027")
+    r = logged_in.get("/api/marker?saeson=2027")
     assert r.headers["content-type"] == "application/geo+json"
     fc = r.json()
     assert len(fc["features"]) == 3
@@ -244,5 +246,5 @@ def test_field_api_returns_geojson_in_wgs84(logged_in):
 
 
 def test_empty_year_explains_how_to_get_fields(logged_in):
-    page = logged_in.get("/marker?aar=2027").text
+    page = logged_in.get("/marker?saeson=2027").text
     assert "Der er ingen marker for 2027" in page

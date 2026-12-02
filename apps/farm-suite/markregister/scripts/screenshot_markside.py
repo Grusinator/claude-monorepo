@@ -16,10 +16,10 @@ sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from demo_user import demo_user  # noqa: E402
 
-from markregister import afgroeder, delarealer, marker, striber  # noqa: E402
+from markregister import afgroeder, marker, omraader, striber  # noqa: E402
 from markregister.config import get_settings  # noqa: E402
 from markregister.db import get_engine  # noqa: E402
-from markregister.models import Aktivitet, Delareal, Mark  # noqa: E402
+from markregister.models import Aktivitet, Dyrkningsomraade, Mark  # noqa: E402
 from tests.geofixtures import X0, Y0, rect  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[1] / "docs" / "screenshots"
@@ -34,16 +34,22 @@ def seed() -> int:
         marker.create_field(db, 2027, "1", "Bakken", rect(-300, 0, 200, 600), confirm_overlap=True)
         v = marker.create_field(db, 2027, "3", "Mosen", rect(0, 0, 240, 600), confirm_overlap=True)
         lines = [LineString([(X0 + x, Y0 - 1), (X0 + x, Y0 + 601)]) for x in (80, 150)]
-        delarealer.split_field(db, v, "3", lines)
+        omraader.split_field(db, v, "3", lines)
         crops = {
             "3a": (31, "Fuego", None, 50),
             "3b": (1, "Laureate", "Olieræddike", 12),
             "3c": (256, None, None, None),
         }
-        for part in db.scalars(select(Delareal).where(Delareal.mark_version_id == v.id)):
+        for part in db.scalars(
+            select(Dyrkningsomraade).where(Dyrkningsomraade.mark_version_id == v.id)
+        ):
             k, s, e, r = crops[part.navn]
             striber.set_crop(db, part, striber.CropInput(k, s, e, r))
-        first = db.scalar(select(Delareal).join(Delareal.mark_version).where(Delareal.navn == "1"))
+        first = db.scalar(
+            select(Dyrkningsomraade)
+            .join(Dyrkningsomraade.mark_version)
+            .where(Dyrkningsomraade.navn == "1")
+        )
         striber.set_crop(db, first, striber.CropInput(11, "Sheriff"))
         db.commit()
         return v.mark_id
@@ -69,9 +75,9 @@ def main() -> None:
             page.click("main form button[type=submit]")
             page.wait_for_url(f"{URL}/")
             for name, path, full in (
-                ("t2.1-markside", f"/marker/{mark_id}?aar=2027", True),
-                ("t1.10-markliste", "/marker?aar=2027", True),
-                ("t2.1-kort-afgroeder", "/kort?aar=2027", False),
+                ("t2.1-markside", f"/marker/{mark_id}?saeson=2027", True),
+                ("t1.10-markliste", "/marker?saeson=2027", True),
+                ("t2.1-kort-afgroeder", "/kort?saeson=2027", False),
             ):
                 resp = page.goto(URL + path)
                 assert resp is not None and resp.status == 200, (

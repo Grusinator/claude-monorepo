@@ -49,7 +49,7 @@ def main() -> None:
             page.click("button[type=submit]")
             page.wait_for_url(f"{URL}/")
             shot("t1.2-forside")
-            page.goto(f"{URL}/marker?aar=2027")
+            page.goto(f"{URL}/marker?saeson=2027")
             if label == "mobil":
                 shot("t1.6-markliste-tom")
             page.goto(f"{URL}/marker/import")
@@ -62,7 +62,7 @@ def main() -> None:
                 page.click("main form[method=post] button.primary")
                 page.wait_for_load_state()
                 shot("t1.2-resultat")
-            page.goto(f"{URL}/marker?aar=2027")
+            page.goto(f"{URL}/marker?saeson=2027")
             shot("t1.6-markliste")
             ctx.close()
         browser.close()

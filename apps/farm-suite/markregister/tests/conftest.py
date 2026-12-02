@@ -74,9 +74,15 @@ def migrated_engine(engine):
 
 @pytest.fixture
 def db(migrated_engine):
-    """A session inside a transaction that is rolled back after the test."""
+    """A session inside a transaction that is rolled back after the test.
+
+    Starts from empty tables: web tests (app_db) commit their data, which would
+    otherwise leak into the next test.
+    """
     from sqlalchemy.orm import Session
 
+    with migrated_engine.begin() as c:
+        c.execute(text(f"TRUNCATE {AUTH_TABLES} RESTART IDENTITY CASCADE"))
     conn = migrated_engine.connect()
     trans = conn.begin()
     session = Session(bind=conn, join_transaction_mode="create_savepoint")
@@ -90,7 +96,7 @@ def db(migrated_engine):
 
 AUTH_TABLES = (
     "bruger, bruger_session, gendannelseskode, login_fejl, audit_log, "
-    "mark_import, aktivitet, input, afgroedevalg, delareal, mark_version, mark, bedrift"
+    "mark_import, aktivitet, input, afgroedevalg, dyrkningsomraade, mark_version, mark, bedrift"
 )
 
 

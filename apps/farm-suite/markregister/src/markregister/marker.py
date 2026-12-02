@@ -1,7 +1,7 @@
 """Fields: import from files, and listing per year.
 
 The geo file adapter gives features in EPSG:25832; this module turns them into Mark, MarkVersion
-and Delareal. A new field version always gets exactly one sub-area covering the whole field
+and Dyrkningsomraade. A new field version always gets exactly one sub-area covering the whole field
 (T1.7); splitting into strips comes later.
 """
 
@@ -12,9 +12,9 @@ from shapely import wkt as shapely_wkt
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from markregister import delarealer
+from markregister import omraader
 from markregister.adapters.geofil import GeoFile
-from markregister.models import Bedrift, Delareal, Mark, MarkImport, MarkVersion
+from markregister.models import Bedrift, Dyrkningsomraade, Mark, MarkImport, MarkVersion
 
 IMPORT_TTL = timedelta(days=1)
 MARKNR_CANDIDATES = ("marknr", "mark_nr", "marknummer", "mark", "field_id", "fieldno", "nr")
@@ -100,7 +100,7 @@ class Row:
 
 
 def preview(
-    db: Session, imp: MarkImport, aar: int, marknr_felt: str | None, navn_felt: str | None
+    db: Session, imp: MarkImport, saeson: int, marknr_felt: str | None, navn_felt: str | None
 ) -> list[Row]:
     farm = db.scalar(select(Bedrift).order_by(Bedrift.id))
     existing: set[str] = set()
@@ -109,7 +109,7 @@ def preview(
             db.scalars(
                 select(Mark.marknr)
                 .join(MarkVersion)
-                .where(Mark.bedrift_id == farm.id, MarkVersion.aar == aar)
+                .where(Mark.bedrift_id == farm.id, MarkVersion.saeson == saeson)
             )
         )
     rows = []
@@ -155,7 +155,7 @@ class Summary:
 def confirm(
     db: Session,
     imp: MarkImport,
-    aar: int,
+    saeson: int,
     marknr_felt: str | None,
     navn_felt: str | None,
     on_conflict: str,
@@ -165,7 +165,7 @@ def confirm(
     farm = default_farm(db)
     wkt_by_index = {f["index"]: f["wkt"] for f in imp.features}
     summary = Summary()
-    for row in preview(db, imp, aar, marknr_felt, navn_felt):
+    for row in preview(db, imp, saeson, marknr_felt, navn_felt):
         label = f"Række {row.index}" + (f" (mark {row.marknr})" if row.marknr else "")
         if not row.importable:
             summary.skipped.append(f"{label}: {row.error}")
@@ -180,19 +180,22 @@ def confirm(
         elif row.navn and not mark.navn:
             mark.navn = row.navn
         version = db.scalar(
-            select(MarkVersion).where(MarkVersion.mark_id == mark.id, MarkVersion.aar == aar)
+            select(MarkVersion).where(MarkVersion.mark_id == mark.id, MarkVersion.saeson == saeson)
         )
         if version is None:
-            delarealer.new_version(db, mark.id, aar, shape, part_name=row.marknr)
+            omraader.new_version(db, mark.id, saeson, shape, part_name=row.marknr)
             summary.created.append(row.marknr)
             continue
         if on_conflict == SKIP:
-            summary.skipped.append(f"{label}: findes allerede i {aar}, sprunget over")
+            summary.skipped.append(f"{label}: findes allerede i {saeson}, sprunget over")
             continue
-        parts = db.scalars(select(Delareal).where(Delareal.mark_version_id == version.id)).all()
+        parts = db.scalars(
+            select(Dyrkningsomraade).where(Dyrkningsomraade.mark_version_id == version.id)
+        ).all()
         if len(parts) > 1:
             summary.skipped.append(
-                f"{label}: er delt i {len(parts)} striber i {aar}; ret grænsen på kortet i stedet"
+                f"{label}: er delt i {len(parts)} områder i sæson {saeson}; "
+                "ret grænsen på kortet i stedet"
             )
             continue
         version.geometri = geometry
@@ -225,11 +228,11 @@ class FieldRow:
     striber: list[StripRow]
 
     @property
-    def delarealer(self) -> int:
+    def omraader(self) -> int:
         return len(self.striber)
 
 
-def fields_for_year(db: Session, aar: int) -> list[FieldRow]:
+def fields_for_year(db: Session, saeson: int) -> list[FieldRow]:
     from markregister.models import Afgroede, Afgroedevalg
 
     rows = db.execute(
@@ -238,18 +241,18 @@ def fields_for_year(db: Session, aar: int) -> list[FieldRow]:
             Mark.marknr,
             Mark.navn,
             MarkVersion.areal_ha,
-            Delareal.id,
-            Delareal.navn,
-            Delareal.areal_ha,
+            Dyrkningsomraade.id,
+            Dyrkningsomraade.navn,
+            Dyrkningsomraade.areal_ha,
             Afgroede.navn,
             Afgroede.gruppe,
         )
         .join(MarkVersion, MarkVersion.mark_id == Mark.id)
-        .join(Delareal, Delareal.mark_version_id == MarkVersion.id)
-        .outerjoin(Afgroedevalg, Afgroedevalg.delareal_id == Delareal.id)
+        .join(Dyrkningsomraade, Dyrkningsomraade.mark_version_id == MarkVersion.id)
+        .outerjoin(Afgroedevalg, Afgroedevalg.omraade_id == Dyrkningsomraade.id)
         .outerjoin(Afgroede, Afgroede.kode == Afgroedevalg.hovedafgroede_kode)
-        .where(MarkVersion.aar == aar, Mark.aktiv.is_(True))
-        .order_by(Delareal.sortering)
+        .where(MarkVersion.saeson == saeson, Mark.aktiv.is_(True))
+        .order_by(Dyrkningsomraade.sortering)
     ).all()
     by_field: dict[int, FieldRow] = {}
     for r in rows:
@@ -266,7 +269,7 @@ def _natural_key(marknr: str):
 
 
 def years_with_fields(db: Session) -> list[int]:
-    return sorted(set(db.scalars(select(MarkVersion.aar).distinct())), reverse=True)
+    return sorted(set(db.scalars(select(MarkVersion.saeson).distinct())), reverse=True)
 
 
 # --- drawing and editing on the map (T1.4) ---
@@ -302,19 +305,21 @@ def from_wgs84(geojson_geometry: dict):
     except Exception as e:  # malformed GeoJSON
         raise FieldError("Geometrien kan ikke læses.") from e
     to_utm = Transformer.from_crs(4326, 25832, always_xy=True).transform
-    geom = delarealer.as_multipolygon(transform(to_utm, geom))
+    geom = omraader.as_multipolygon(transform(to_utm, geom))
     if geom.is_empty or geom.area < 1:
         raise FieldError("Marken skal være en flade (polygon).")
     return geom
 
 
-def overlaps_with(db: Session, aar: int, geom, exclude_mark_id: int | None = None) -> list[Overlap]:
+def overlaps_with(
+    db: Session, saeson: int, geom, exclude_mark_id: int | None = None
+) -> list[Overlap]:
     g = func.ST_GeomFromEWKT(ewkt(geom))
     rows = db.execute(
         select(Mark.marknr, func.ST_Area(func.ST_Intersection(MarkVersion.geometri, g)))
         .join(MarkVersion)
         .where(
-            MarkVersion.aar == aar,
+            MarkVersion.saeson == saeson,
             Mark.aktiv.is_(True),
             func.ST_Intersects(MarkVersion.geometri, g),
             Mark.id != (exclude_mark_id or -1),
@@ -326,7 +331,7 @@ def overlaps_with(db: Session, aar: int, geom, exclude_mark_id: int | None = Non
 
 
 def create_field(
-    db: Session, aar: int, marknr: str, navn: str | None, geom, confirm_overlap: bool = False
+    db: Session, saeson: int, marknr: str, navn: str | None, geom, confirm_overlap: bool = False
 ) -> MarkVersion:
     marknr = (marknr or "").strip()
     if not marknr:
@@ -336,10 +341,10 @@ def create_field(
     farm = default_farm(db)
     mark = db.scalar(select(Mark).where(Mark.bedrift_id == farm.id, Mark.marknr == marknr))
     if mark is not None and db.scalar(
-        select(MarkVersion.id).where(MarkVersion.mark_id == mark.id, MarkVersion.aar == aar)
+        select(MarkVersion.id).where(MarkVersion.mark_id == mark.id, MarkVersion.saeson == saeson)
     ):
-        raise FieldError(f"Mark {marknr} findes allerede i {aar}.")
-    overlap = overlaps_with(db, aar, geom)
+        raise FieldError(f"Mark {marknr} findes allerede i {saeson}.")
+    overlap = overlaps_with(db, saeson, geom)
     if not confirm_overlap and sum(o.areal_ha for o in overlap) * 10_000 > (
         OVERLAP_WARN_FRACTION * geom.area
     ):
@@ -350,20 +355,20 @@ def create_field(
         )
         db.add(mark)
         db.flush()
-    return delarealer.new_version(db, mark.id, aar, geom, part_name=marknr)
+    return omraader.new_version(db, mark.id, saeson, geom, part_name=marknr)
 
 
-def change_boundary(db: Session, mark_id: int, aar: int, geom) -> tuple[float, list[str]]:
+def change_boundary(db: Session, mark_id: int, saeson: int, geom) -> tuple[float, list[str]]:
     """New outer boundary for a field in a year. Returns the old area and warnings."""
     version = db.scalar(
-        select(MarkVersion).where(MarkVersion.mark_id == mark_id, MarkVersion.aar == aar)
+        select(MarkVersion).where(MarkVersion.mark_id == mark_id, MarkVersion.saeson == saeson)
     )
     if version is None:
-        raise FieldError(f"Marken findes ikke i {aar}.")
+        raise FieldError(f"Marken findes ikke i {saeson}.")
     old_ha = float(version.areal_ha)
     try:
-        change = delarealer.set_boundary(db, version, geom)
-    except delarealer.PartitionError as e:
+        change = omraader.set_boundary(db, version, geom)
+    except omraader.PartitionError as e:
         raise FieldError(str(e)) from e
     return old_ha, change.warnings
 
@@ -393,17 +398,17 @@ def to_wgs84_geojson(geom) -> dict:
     return mapping(transform(Transformer.from_crs(25832, 4326, always_xy=True).transform, geom))
 
 
-def version_of(db: Session, mark_id: int, aar: int) -> tuple[Mark, MarkVersion]:
+def version_of(db: Session, mark_id: int, saeson: int) -> tuple[Mark, MarkVersion]:
     mark = db.get(Mark, mark_id)
     version = db.scalar(
-        select(MarkVersion).where(MarkVersion.mark_id == mark_id, MarkVersion.aar == aar)
+        select(MarkVersion).where(MarkVersion.mark_id == mark_id, MarkVersion.saeson == saeson)
     )
     if mark is None or version is None:
-        raise FieldError(f"Marken findes ikke i {aar}.")
+        raise FieldError(f"Marken findes ikke i {saeson}.")
     return mark, version
 
 
-def parts_geojson(db: Session, aar: int) -> dict:
+def parts_geojson(db: Session, saeson: int) -> dict:
     """The year's strips as GeoJSON (WGS 84), with their crop and crop group."""
     import json
 
@@ -411,22 +416,22 @@ def parts_geojson(db: Session, aar: int) -> dict:
 
     rows = db.execute(
         select(
-            Delareal.id,
-            Delareal.navn,
-            Delareal.areal_ha,
+            Dyrkningsomraade.id,
+            Dyrkningsomraade.navn,
+            Dyrkningsomraade.areal_ha,
             Mark.id,
             Mark.marknr,
-            func.ST_AsGeoJSON(func.ST_Transform(Delareal.geometri, 4326), 7),
-            func.count().over(partition_by=Delareal.mark_version_id),
+            func.ST_AsGeoJSON(func.ST_Transform(Dyrkningsomraade.geometri, 4326), 7),
+            func.count().over(partition_by=Dyrkningsomraade.mark_version_id),
             Afgroede.kode,
             Afgroede.navn,
             Afgroede.gruppe,
         )
-        .join(MarkVersion, Delareal.mark_version_id == MarkVersion.id)
+        .join(MarkVersion, Dyrkningsomraade.mark_version_id == MarkVersion.id)
         .join(Mark, MarkVersion.mark_id == Mark.id)
-        .outerjoin(Afgroedevalg, Afgroedevalg.delareal_id == Delareal.id)
+        .outerjoin(Afgroedevalg, Afgroedevalg.omraade_id == Dyrkningsomraade.id)
         .outerjoin(Afgroede, Afgroede.kode == Afgroedevalg.hovedafgroede_kode)
-        .where(MarkVersion.aar == aar, Mark.aktiv.is_(True))
+        .where(MarkVersion.saeson == saeson, Mark.aktiv.is_(True))
     ).all()
     return {
         "type": "FeatureCollection",
@@ -469,29 +474,31 @@ def copy_year(db: Session, fra: int, til: int, keep_strips: bool = True) -> Year
     rows, so editing one never changes the other.
     """
     if til == fra:
-        raise FieldError("Vælg et andet år end det, der kopieres fra.")
+        raise FieldError("Vælg en anden sæson end den, der kopieres fra.")
     result = YearCopy()
     sources = db.execute(
         select(Mark, MarkVersion)
         .join(MarkVersion)
-        .where(MarkVersion.aar == fra, Mark.aktiv.is_(True))
+        .where(MarkVersion.saeson == fra, Mark.aktiv.is_(True))
     ).all()
     for mark, old in sources:
         if db.scalar(
-            select(MarkVersion.id).where(MarkVersion.mark_id == mark.id, MarkVersion.aar == til)
+            select(MarkVersion.id).where(MarkVersion.mark_id == mark.id, MarkVersion.saeson == til)
         ):
             result.already_there.append(mark.marknr)
             continue
-        new = MarkVersion(mark_id=mark.id, aar=til, geometri=old.geometri, markblok=old.markblok)
+        new = MarkVersion(mark_id=mark.id, saeson=til, geometri=old.geometri, markblok=old.markblok)
         db.add(new)
         db.flush()
         old_parts = db.scalars(
-            select(Delareal).where(Delareal.mark_version_id == old.id).order_by(Delareal.sortering)
+            select(Dyrkningsomraade)
+            .where(Dyrkningsomraade.mark_version_id == old.id)
+            .order_by(Dyrkningsomraade.sortering)
         ).all()
         if keep_strips and old_parts:
             for p in old_parts:
                 db.add(
-                    Delareal(
+                    Dyrkningsomraade(
                         mark_version_id=new.id,
                         navn=p.navn,
                         geometri=p.geometri,
@@ -500,7 +507,7 @@ def copy_year(db: Session, fra: int, til: int, keep_strips: bool = True) -> Year
                 )
         else:
             db.add(
-                Delareal(
+                Dyrkningsomraade(
                     mark_version_id=new.id, navn=mark.marknr, geometri=old.geometri, sortering=0
                 )
             )

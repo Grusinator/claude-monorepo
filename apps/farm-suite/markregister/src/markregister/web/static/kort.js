@@ -6,7 +6,7 @@
   const el = document.getElementById("kort");
   if (!el || !window.L) return;
 
-  const aar = Number(el.dataset.aar);
+  const saeson = Number(el.dataset.saeson);
   const layers = JSON.parse(el.dataset.layers);
   const colours = JSON.parse(el.dataset.colours || "{}"); // crop group -> colour
   const csrf = document.querySelector('meta[name="csrf-token"]').content;
@@ -75,7 +75,7 @@
 
   async function load(fit) {
     const [fr, sr] = await Promise.all([
-      fetch(`/api/marker?aar=${aar}`), fetch(`/api/delarealer?aar=${aar}`),
+      fetch(`/api/marker?saeson=${saeson}`), fetch(`/api/omraader?saeson=${saeson}`),
     ]);
     const fc = await fr.json();
     const sc = await sr.json();
@@ -120,14 +120,14 @@
     title.textContent = `Mark ${f.properties.marknr}` + (f.properties.navn ? ` · ${f.properties.navn}` : "");
     const area = document.createElement("div");
     const n = splitCounts[f.id] || 1;
-    area.textContent = `${fmt(f.properties.areal_ha)} ha` + (n > 1 ? ` · ${n} striber` : "");
+    area.textContent = `${fmt(f.properties.areal_ha)} ha` + (n > 1 ? ` · ${n} områder` : "");
     const actions = document.createElement("div");
     actions.className = "popup-actions";
     actions.append(
       button("Del mark", () => startSplit(f)),
       button("Ret grænse", () => startEdit(f, layer)),
     );
-    if (n > 1) actions.append(button("Flet striber", () => startMerge(f)));
+    if (n > 1) actions.append(button("Flet områder", () => startMerge(f)));
     box.append(title, area, actions);
     layer.bindPopup(box).openPopup();
   }
@@ -157,7 +157,7 @@
 
   async function saveNew(confirmOverlap) {
     const body = {
-      aar, marknr: newForm.elements.marknr.value, navn: newForm.elements.navn.value,
+      saeson, marknr: newForm.elements.marknr.value, navn: newForm.elements.navn.value,
       geometry: drawn.toGeoJSON().geometry, bekraeft_overlap: confirmOverlap,
     };
     const r = await send("POST", "/api/marker", body);
@@ -196,7 +196,7 @@
   editPanel.querySelector('[data-action="fortryd-ret"]').addEventListener("click", () => { stopEdit(); load(false); });
   editPanel.querySelector('[data-action="gem-graense"]').addEventListener("click", async () => {
     const { f, layer } = editing;
-    const r = await send("PUT", `/api/marker/${f.id}/geometri`, { aar, geometry: layer.toGeoJSON().geometry });
+    const r = await send("PUT", `/api/marker/${f.id}/geometri`, { saeson, geometry: layer.toGeoJSON().geometry });
     if (r.status !== 200) { message(r.data.detail || "Grænsen kunne ikke gemmes.", "error"); return; }
     stopEdit();
     const warnings = (r.data.advarsler || []).join(" ");
@@ -237,7 +237,7 @@
   async function onSplitLine(layer) {
     splitting.lines.push(layer);
     const r = await send("POST", `/api/marker/${splitting.f.id}/del`, {
-      aar, linjer: splitting.lines.map((l) => l.toGeoJSON().geometry),
+      saeson, linjer: splitting.lines.map((l) => l.toGeoJSON().geometry),
     });
     if (r.status !== 200) {
       map.removeLayer(layer);
@@ -247,10 +247,10 @@
     }
     message("");
     preview.clearLayers();
-    r.data.delarealer.forEach((d, i) => preview.addData({
+    r.data.omraader.forEach((d, i) => preview.addData({
       type: "Feature", geometry: d.geometry, properties: { navn: d.navn, areal_ha: d.areal_ha, i },
     }));
-    splitList.replaceChildren(...r.data.delarealer.map((d) => {
+    splitList.replaceChildren(...r.data.omraader.map((d) => {
       const li = document.createElement("li");
       li.textContent = `${d.navn}: ${fmt(d.areal_ha)} ha`;
       return li;
@@ -272,11 +272,11 @@
   splitSave.addEventListener("click", async () => {
     const { f, lines } = splitting;
     const r = await send("POST", `/api/marker/${f.id}/del`, {
-      aar, linjer: lines.map((l) => l.toGeoJSON().geometry), gem: true,
+      saeson, linjer: lines.map((l) => l.toGeoJSON().geometry), gem: true,
     });
     if (r.status !== 200) { message(r.data.detail || "Delingen kunne ikke gemmes.", "error"); return; }
     stopSplit();
-    message(`Mark ${f.properties.marknr} er delt: ` + r.data.delarealer.map((d) => `${d.navn} ${fmt(d.areal_ha)} ha`).join(", ") + ".");
+    message(`Mark ${f.properties.marknr} er delt: ` + r.data.omraader.map((d) => `${d.navn} ${fmt(d.areal_ha)} ha`).join(", ") + ".");
     load(false);
   });
 
@@ -302,7 +302,7 @@
     map.closePopup();
     mode = "flet";
     merging = { f, chosen: new Set() };
-    const sc = await (await fetch(`/api/delarealer?aar=${aar}`)).json();
+    const sc = await (await fetch(`/api/omraader?saeson=${saeson}`)).json();
     choosable.clearLayers();
     choosable.addData({ type: "FeatureCollection", features: sc.features.filter((s) => s.properties.mark_id === f.id) });
     choosable.addTo(map);
@@ -323,10 +323,10 @@
   mergePanel.querySelector('[data-action="fortryd-flet"]').addEventListener("click", stopMerge);
   mergeSave.addEventListener("click", async () => {
     const { f, chosen } = merging;
-    const r = await send("POST", `/api/marker/${f.id}/flet`, { aar, delarealer: [...chosen] });
-    if (r.status !== 200) { message(r.data.detail || "Striberne kunne ikke flettes.", "error"); return; }
+    const r = await send("POST", `/api/marker/${f.id}/flet`, { saeson, omraader: [...chosen] });
+    if (r.status !== 200) { message(r.data.detail || "Områderne kunne ikke flettes.", "error"); return; }
     stopMerge();
-    message(`Mark ${f.properties.marknr}: ` + r.data.delarealer.map((d) => `${d.navn} ${fmt(d.areal_ha)} ha`).join(", ") + ".");
+    message(`Mark ${f.properties.marknr}: ` + r.data.omraader.map((d) => `${d.navn} ${fmt(d.areal_ha)} ha`).join(", ") + ".");
     load(false);
   });
 

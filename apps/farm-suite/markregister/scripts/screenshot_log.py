@@ -58,14 +58,14 @@ def main() -> None:
         page.click("main form button[type=submit]")
         page.wait_for_url(f"{URL}/")
 
-        page.goto(f"{URL}/log/ny?aar=2027")
+        page.goto(f"{URL}/log/ny?saeson=2027")
         no_overflow(page, "trin 1")
         page.screenshot(path=str(OUT / "t4.1-trin1-mobil.png"), full_page=True)
         page.check("input[name=type][value=saaning]")
         page.select_option("select[name=mark]", label="3 · Mosen")
         page.click("main form button[type=submit]")
         page.wait_for_selector("input[name=dato]")
-        page.uncheck("input[name=delareal] >> nth=2")  # sow 3a and 3b, not the clover grass 3c
+        page.uncheck("input[name=omraade] >> nth=2")  # sow 3a and 3b, not the clover grass 3c
         page.select_option("select[name=afgroede_kode]", label="Hestebønner (31)")
         page.fill("input[name=sort]", "Fuego")
         page.fill("input[name=udsaed_maengde]", "220")
@@ -79,7 +79,7 @@ def main() -> None:
         assert "9,00 ha" in page.content(), "3a + 3b = 4,80 + 4,20 ha"
         page.screenshot(path=str(OUT / "t4.1-gemt-mobil.png"), full_page=True)
 
-        page.goto(f"{URL}/log?aar=2027")
+        page.goto(f"{URL}/log?saeson=2027")
         no_overflow(page, "log")
         assert "Hestebønner Fuego: 220 kg/ha · i alt 1.980 kg" in page.content()
         page.screenshot(path=str(OUT / "t4.1-log-mobil.png"), full_page=True)

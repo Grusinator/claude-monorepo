@@ -74,19 +74,19 @@ class Mark(Base):
 
 
 class MarkVersion(Base):
-    """The field's outer boundary in a given year."""
+    """The field's outer boundary in a given season (harvest year)."""
 
     __tablename__ = "mark_version"
     __table_args__ = (
-        UniqueConstraint("mark_id", "aar"),
+        UniqueConstraint("mark_id", "saeson"),
         CheckConstraint("ST_IsValid(geometri)", name="mark_version_geometri_gyldig"),
-        CheckConstraint("aar BETWEEN 1990 AND 2100", name="mark_version_aar_rimeligt"),
+        CheckConstraint("saeson BETWEEN 1990 AND 2100", name="mark_version_saeson_rimeligt"),
         Index("ix_mark_version_geometri", "geometri", postgresql_using="gist"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     mark_id: Mapped[int] = mapped_column(ForeignKey("mark.id", ondelete="CASCADE"))
-    aar: Mapped[int] = mapped_column(Integer)
+    saeson: Mapped[int] = mapped_column(Integer)
     geometri = mapped_column(
         Geometry("MULTIPOLYGON", srid=SRID, spatial_index=False), nullable=False
     )
@@ -94,19 +94,23 @@ class MarkVersion(Base):
     markblok: Mapped[str | None] = mapped_column(String(20))
 
     mark: Mapped[Mark] = relationship(back_populates="versioner")
-    delarealer: Mapped[list["Delareal"]] = relationship(
-        back_populates="mark_version", order_by="Delareal.sortering"
+    omraader: Mapped[list["Dyrkningsomraade"]] = relationship(
+        back_populates="mark_version", order_by="Dyrkningsomraade.sortering"
     )
 
 
-class Delareal(Base):
-    """A strip or other part of a field in a given year. Every MarkVersion has at least one."""
+class Dyrkningsomraade(Base):
+    """A cultivation area: part of a field that has one crop mix in one season.
 
-    __tablename__ = "delareal"
+    Every MarkVersion has at least one, and together they cover the field without gaps or overlaps.
+    Areas that are not cultivated (buffer strip, track, fallow) have dyrket = False.
+    """
+
+    __tablename__ = "dyrkningsomraade"
     __table_args__ = (
         UniqueConstraint("mark_version_id", "navn"),
-        CheckConstraint("ST_IsValid(geometri)", name="delareal_geometri_gyldig"),
-        Index("ix_delareal_geometri", "geometri", postgresql_using="gist"),
+        CheckConstraint("ST_IsValid(geometri)", name="dyrkningsomraade_geometri_gyldig"),
+        Index("ix_dyrkningsomraade_geometri", "geometri", postgresql_using="gist"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -117,8 +121,9 @@ class Delareal(Base):
     )
     areal_ha: Mapped[float] = mapped_column(Numeric(10, 4), Computed(AREA_HA, persisted=True))
     sortering: Mapped[int] = mapped_column(Integer, default=0)
+    dyrket: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
 
-    mark_version: Mapped[MarkVersion] = relationship(back_populates="delarealer")
+    mark_version: Mapped[MarkVersion] = relationship(back_populates="omraader")
 
 
 class Afgroede(Base):
@@ -150,8 +155,8 @@ class Afgroedevalg(Base):
     __tablename__ = "afgroedevalg"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    delareal_id: Mapped[int] = mapped_column(
-        ForeignKey("delareal.id", ondelete="CASCADE"), unique=True
+    omraade_id: Mapped[int] = mapped_column(
+        ForeignKey("dyrkningsomraade.id", ondelete="CASCADE"), unique=True
     )
     hovedafgroede_kode: Mapped[int] = mapped_column(ForeignKey("afgroede.kode"))
     sort: Mapped[str | None] = mapped_column(String(100))
@@ -307,7 +312,7 @@ class Aktivitet(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    aar: Mapped[int] = mapped_column(Integer, index=True)
+    saeson: Mapped[int] = mapped_column(Integer, index=True)
     mark_id: Mapped[int] = mapped_column(ForeignKey("mark.id"), index=True)
     type: Mapped[str] = mapped_column(String(30))
     status: Mapped[str] = mapped_column(String(10), default="udfoert")
@@ -334,16 +339,16 @@ class Aktivitet(Base):
     slettet: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class AktivitetDelareal(Base):
+class AktivitetOmraade(Base):
     """Which strips the work covered, and how much of each (ha)."""
 
-    __tablename__ = "aktivitet_delareal"
+    __tablename__ = "aktivitet_omraade"
 
     aktivitet_id: Mapped[int] = mapped_column(
         ForeignKey("aktivitet.id", ondelete="CASCADE"), primary_key=True
     )
-    delareal_id: Mapped[int] = mapped_column(
-        ForeignKey("delareal.id"), primary_key=True, index=True
+    omraade_id: Mapped[int] = mapped_column(
+        ForeignKey("dyrkningsomraade.id"), primary_key=True, index=True
     )
     areal_ha: Mapped[float] = mapped_column(Numeric(10, 4))
 

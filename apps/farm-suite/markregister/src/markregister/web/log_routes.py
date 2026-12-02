@@ -14,10 +14,10 @@ from markregister.aktiviteter import ActivityError, ActivityForm, InputLine
 from markregister.db import get_session
 from markregister.models import (
     Aktivitet,
-    AktivitetDelareal,
     AktivitetInput,
+    AktivitetOmraade,
     Bruger,
-    Delareal,
+    Dyrkningsomraade,
     Input,
     Mark,
     MarkVersion,
@@ -99,22 +99,22 @@ def input_remove(input_id: int, request: Request, db: DbDep):
 
 
 @router.get("/log", response_class=HTMLResponse)
-def log_list(request: Request, db: DbDep, aar: int | None = None):
-    year = aar or marker.default_year()
+def log_list(request: Request, db: DbDep, saeson: int | None = None):
+    year = saeson or marker.default_year()
     rows = db.execute(
         select(Aktivitet, Mark.marknr, Bruger.navn)
         .join(Mark, Aktivitet.mark_id == Mark.id)
         .outerjoin(Bruger, Aktivitet.udfoert_af == Bruger.id)
-        .where(Aktivitet.aar == year, Aktivitet.slettet.is_(None))
+        .where(Aktivitet.saeson == year, Aktivitet.slettet.is_(None))
         .order_by(Aktivitet.dato.desc(), Aktivitet.id.desc())
     ).all()
     ids = [r[0].id for r in rows]
     strips: dict[int, list[tuple[str, float]]] = {}
     for aid, navn, ha in db.execute(
-        select(AktivitetDelareal.aktivitet_id, Delareal.navn, AktivitetDelareal.areal_ha)
-        .join(Delareal)
-        .where(AktivitetDelareal.aktivitet_id.in_(ids))
-        .order_by(Delareal.sortering)
+        select(AktivitetOmraade.aktivitet_id, Dyrkningsomraade.navn, AktivitetOmraade.areal_ha)
+        .join(Dyrkningsomraade)
+        .where(AktivitetOmraade.aktivitet_id.in_(ids))
+        .order_by(Dyrkningsomraade.sortering)
     ):
         strips.setdefault(aid, []).append((navn, float(ha)))
     used: dict[int, list[tuple[str, float, float, str]]] = {}
@@ -134,7 +134,7 @@ def log_list(request: Request, db: DbDep, aar: int | None = None):
         request,
         "log_liste.html",
         {
-            "aar": year,
+            "saeson": year,
             "rows": rows,
             "strips": strips,
             "used": used,
@@ -143,18 +143,18 @@ def log_list(request: Request, db: DbDep, aar: int | None = None):
     )
 
 
-def _field_choices(db: Session, aar: int):
+def _field_choices(db: Session, saeson: int):
     return db.execute(
         select(Mark.id, Mark.marknr, Mark.navn)
         .join(MarkVersion)
-        .where(MarkVersion.aar == aar, Mark.aktiv.is_(True))
+        .where(MarkVersion.saeson == saeson, Mark.aktiv.is_(True))
     ).all()
 
 
-def _form_page(request, db, aar, type_, mark_id, values=None, error=None, status=200):
-    fields = sorted(_field_choices(db, aar), key=lambda r: marker._natural_key(r[1]))
+def _form_page(request, db, saeson, type_, mark_id, values=None, error=None, status=200):
+    fields = sorted(_field_choices(db, saeson), key=lambda r: marker._natural_key(r[1]))
     ctx = {
-        "aar": aar,
+        "saeson": saeson,
         "type": type_,
         "mark_id": mark_id,
         "fields": fields,
@@ -169,14 +169,14 @@ def _form_page(request, db, aar, type_, mark_id, values=None, error=None, status
     }
     if type_ and mark_id:
         try:
-            mark, version = marker.version_of(db, mark_id, aar)
+            mark, version = marker.version_of(db, mark_id, saeson)
         except marker.FieldError:
-            return _form_page(request, db, aar, type_, None, values, "Vælg en mark.", 422)
+            return _form_page(request, db, saeson, type_, None, values, "Vælg en mark.", 422)
         ctx["mark"] = mark
         ctx["parts"] = db.scalars(
-            select(Delareal)
-            .where(Delareal.mark_version_id == version.id)
-            .order_by(Delareal.sortering)
+            select(Dyrkningsomraade)
+            .where(Dyrkningsomraade.mark_version_id == version.id)
+            .order_by(Dyrkningsomraade.sortering)
         ).all()
         wanted = {
             "saaning": ("froe",),
@@ -195,12 +195,12 @@ def _form_page(request, db, aar, type_, mark_id, values=None, error=None, status
 def log_new(
     request: Request,
     db: DbDep,
-    aar: int | None = None,
+    saeson: int | None = None,
     type: str | None = None,
     mark: int | None = None,
 ):
     type_ = type if type in aktiviteter.TYPE_LABELS else None
-    return _form_page(request, db, aar or marker.default_year(), type_, mark)
+    return _form_page(request, db, saeson or marker.default_year(), type_, mark)
 
 
 def _activity_from_form(form) -> ActivityForm:
@@ -227,9 +227,9 @@ def _activity_from_form(form) -> ActivityForm:
     return ActivityForm(
         type=form.get("type", ""),
         mark_id=int(form.get("mark_id") or 0),
-        aar=int(form.get("aar") or 0),
+        saeson=int(form.get("saeson") or 0),
         dato=dato,
-        delarealer=[int(x) for x in form.getlist("delareal") if x.isdigit()],
+        omraader=[int(x) for x in form.getlist("omraade") if x.isdigit()],
         areal_ha=n(form.get("areal"), "Areal"),
         maskine=t(form.get("maskine"), 100, "Maskine"),
         note=t(form.get("note"), 2000, "Note"),
@@ -250,14 +250,14 @@ def _activity_from_form(form) -> ActivityForm:
 @router.post("/log/ny", response_class=HTMLResponse)
 async def log_create(request: Request, db: DbDep):
     form = await request.form()
-    aar = int(form.get("aar") or marker.default_year())
+    saeson = int(form.get("saeson") or marker.default_year())
     type_, mark_id = form.get("type"), int(form.get("mark_id") or 0) or None
     try:
         activity = _activity_from_form(form)
         saved = aktiviteter.save(db, activity, request.state.user.id)
     except (ActivityError, ValueError) as e:
         db.rollback()
-        return _form_page(request, db, aar, type_, mark_id, dict(form), str(e), 422)
+        return _form_page(request, db, saeson, type_, mark_id, dict(form), str(e), 422)
     a = saved.aktivitet
     auth.audit(
         db,
@@ -283,6 +283,6 @@ async def log_create(request: Request, db: DbDep):
             "areal": saved.areal_ha,
             "warnings": saved.advarsler,
             "labels": aktiviteter.TYPE_LABELS,
-            "aar": a.aar,
+            "saeson": a.saeson,
         },
     )

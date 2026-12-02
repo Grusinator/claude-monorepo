@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from markregister.models import Afgroede, Afgroedevalg, Delareal, Mark, MarkVersion
+from markregister.models import Afgroede, Afgroedevalg, Dyrkningsomraade, Mark, MarkVersion
 
 # Suggestions for catch crops (efterafgrøder) until SGAV's own list is imported.
 CATCH_CROP_SUGGESTIONS = (
@@ -28,33 +28,35 @@ class StripError(ValueError):
     pass
 
 
-def part_of_field(db: Session, mark_id: int, part_id: int) -> tuple[Delareal, MarkVersion, Mark]:
+def part_of_field(
+    db: Session, mark_id: int, part_id: int
+) -> tuple[Dyrkningsomraade, MarkVersion, Mark]:
     row = db.execute(
-        select(Delareal, MarkVersion, Mark)
-        .join(MarkVersion, Delareal.mark_version_id == MarkVersion.id)
+        select(Dyrkningsomraade, MarkVersion, Mark)
+        .join(MarkVersion, Dyrkningsomraade.mark_version_id == MarkVersion.id)
         .join(Mark, MarkVersion.mark_id == Mark.id)
-        .where(Delareal.id == part_id, Mark.id == mark_id)
+        .where(Dyrkningsomraade.id == part_id, Mark.id == mark_id)
     ).first()
     if row is None:
         raise LookupError("Striben findes ikke i den mark.")
     return row[0], row[1], row[2]
 
 
-def rename(db: Session, part: Delareal, new_name: str) -> tuple[str, str]:
+def rename(db: Session, part: Dyrkningsomraade, new_name: str) -> tuple[str, str]:
     name = " ".join((new_name or "").split())
     if not name:
         raise StripError("Navnet må ikke være tomt.")
     if len(name) > 50:
         raise StripError("Navnet må højst være 50 tegn.")
     clash = db.scalar(
-        select(Delareal.id).where(
-            Delareal.mark_version_id == part.mark_version_id,
-            Delareal.navn == name,
-            Delareal.id != part.id,
+        select(Dyrkningsomraade.id).where(
+            Dyrkningsomraade.mark_version_id == part.mark_version_id,
+            Dyrkningsomraade.navn == name,
+            Dyrkningsomraade.id != part.id,
         )
     )
     if clash:
-        raise StripError(f"Der er allerede en stribe, der hedder {name}.")
+        raise StripError(f"Der er allerede et område, der hedder {name}.")
     old, part.navn = part.navn, name
     db.flush()
     return old, name
@@ -100,9 +102,11 @@ def crop_dict(choice: Afgroedevalg | None) -> dict | None:
     }
 
 
-def set_crop(db: Session, part: Delareal, crop: CropInput) -> tuple[dict | None, dict | None]:
+def set_crop(
+    db: Session, part: Dyrkningsomraade, crop: CropInput
+) -> tuple[dict | None, dict | None]:
     """Set, change or (kode None) remove the strip's crop. Returns (before, after) for audit."""
-    choice = db.scalar(select(Afgroedevalg).where(Afgroedevalg.delareal_id == part.id))
+    choice = db.scalar(select(Afgroedevalg).where(Afgroedevalg.omraade_id == part.id))
     before = crop_dict(choice)
     if crop.kode is None:
         if choice is not None:
@@ -112,7 +116,7 @@ def set_crop(db: Session, part: Delareal, crop: CropInput) -> tuple[dict | None,
     if db.get(Afgroede, crop.kode) is None:
         raise StripError(f"Afgrødekode {crop.kode} findes ikke.")
     if choice is None:
-        choice = Afgroedevalg(delareal_id=part.id, hovedafgroede_kode=crop.kode)
+        choice = Afgroedevalg(omraade_id=part.id, hovedafgroede_kode=crop.kode)
         db.add(choice)
     choice.hovedafgroede_kode = crop.kode
     choice.sort = crop.sort

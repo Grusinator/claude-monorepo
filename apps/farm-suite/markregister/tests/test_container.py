@@ -46,4 +46,4 @@ def test_container_migrates_database_on_start():
         "-tAc",
         "SELECT tablename FROM pg_tables WHERE schemaname = 'public'",
     ).split()
-    assert {"mark", "mark_version", "delareal", "afgroede", "afgroedevalg"} <= set(tables)
+    assert {"mark", "mark_version", "dyrkningsomraade", "afgroede", "afgroedevalg"} <= set(tables)

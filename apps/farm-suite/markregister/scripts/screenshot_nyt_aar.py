@@ -32,17 +32,17 @@ def main() -> None:
             page.fill("input[name=kode]", second())
             page.click("main form button[type=submit]")
             page.wait_for_url(f"{URL}/")
-            resp = page.goto(f"{URL}/marker?aar=2027")
+            resp = page.goto(f"{URL}/marker?saeson=2027")
             assert resp.status == 200
-            page.screenshot(path=str(OUT / f"t1.5-opret-naeste-aar-{label}.png"), full_page=True)
+            page.screenshot(path=str(OUT / f"t1.5-opret-naeste-saeson-{label}.png"), full_page=True)
             if label == "mobil":
                 page.click("form.copyyear button[type=submit]")
-                page.wait_for_url("**/marker?aar=2028*")
+                page.wait_for_url("**/marker?saeson=2028*")
                 assert "marker er oprettet i 2028" in page.content()
                 overflow = page.evaluate("document.documentElement.scrollWidth - innerWidth")
                 assert overflow <= 0
                 page.screenshot(
-                    path=str(OUT / "t1.5-naeste-aar-oprettet-mobil.png"), full_page=True
+                    path=str(OUT / "t1.5-naeste-saeson-oprettet-mobil.png"), full_page=True
                 )
             ctx.close()
         browser.close()

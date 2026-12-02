@@ -65,7 +65,7 @@ def main() -> None:
             page.fill("input[name=kode]", second())
             page.click("main form button[type=submit]")
             page.wait_for_url(f"{args.url}/")
-            page.goto(f"{args.url}/kort?aar=2027")
+            page.goto(f"{args.url}/kort?saeson=2027")
             page.wait_for_selector("#kort[data-antal='4']")
             labels = page.locator(".marklabel").count()
             overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")

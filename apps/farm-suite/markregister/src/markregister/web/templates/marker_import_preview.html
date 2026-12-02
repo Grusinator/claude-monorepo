@@ -17,8 +17,8 @@
       {% for f in imp.felter %}<option {% if f == navn_felt %}selected{% endif %}>{{ f }}</option>{% endfor %}
     </select>
   </label>
-  <label>År
-    <input type="number" name="aar" value="{{ aar }}" min="1990" max="2100" data-autosubmit>
+  <label>Sæson
+    <input type="number" name="saeson" value="{{ saeson }}" min="1990" max="2100" data-autosubmit>
   </label>
   <noscript><button type="submit" class="secondary">Opdatér</button></noscript>
 </form>
@@ -34,7 +34,7 @@
       <td class="num">{{ ha(r.areal_ha) }}</td>
       <td>
         {% if r.error %}Springes over: {{ r.error }}
-        {% elif r.exists %}Findes allerede i {{ aar }}
+        {% elif r.exists %}Findes allerede i {{ saeson }}
         {% else %}Ny{% endif %}
         {% for w in r.warnings %}<br><span class="muted">{{ w }}</span>{% endfor %}
       </td>
@@ -46,12 +46,12 @@
 
 <form method="post" action="/marker/import/{{ imp.id }}" class="form">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
-  <input type="hidden" name="aar" value="{{ aar }}">
+  <input type="hidden" name="saeson" value="{{ saeson }}">
   <input type="hidden" name="marknr_felt" value="{{ marknr_felt or '' }}">
   <input type="hidden" name="navn_felt" value="{{ navn_felt or '' }}">
   {% if conflicts %}
   <fieldset class="choice">
-    <legend>{{ conflicts|length }} marker findes allerede i {{ aar }}</legend>
+    <legend>{{ conflicts|length }} marker findes allerede i {{ saeson }}</legend>
     <label><input type="radio" name="ved_konflikt" value="spring_over" checked> Spring dem over</label>
     <label><input type="radio" name="ved_konflikt" value="overskriv"> Erstat deres grænse med den nye</label>
   </fieldset>

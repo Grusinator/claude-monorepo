@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Log {{ aar }} · Markregister{% endblock %}
+{% block title %}Log {{ saeson }} · Markregister{% endblock %}
 {% block content %}
 <div class="pagehead">
-  <h1>Log {{ aar }}</h1>
+  <h1>Log {{ saeson }}</h1>
   <div class="actions">
     <a class="button secondary" href="/inputs">Frø og gødning</a>
-    <a class="button primary" href="/log/ny?aar={{ aar }}">+ Registrér arbejde</a>
+    <a class="button primary" href="/log/ny?saeson={{ saeson }}">+ Registrér arbejde</a>
   </div>
 </div>
 {% if rows %}
@@ -30,8 +30,8 @@
 </ul>
 {% else %}
 <section class="panel">
-  <p>Der er ikke registreret noget arbejde i {{ aar }} endnu.</p>
-  <a class="button primary" href="/log/ny?aar={{ aar }}">+ Registrér arbejde</a>
+  <p>Der er ikke registreret noget arbejde i {{ saeson }} endnu.</p>
+  <a class="button primary" href="/log/ny?saeson={{ saeson }}">+ Registrér arbejde</a>
 </section>
 {% endif %}
 {% endblock %}

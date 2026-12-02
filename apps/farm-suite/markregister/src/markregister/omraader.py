@@ -1,4 +1,4 @@
-"""Sub-areas (delarealer): every field version is covered by one or more parts, without gaps or
+"""Sub-areas (omraader): every field version is covered by one or more parts, without gaps or
 overlaps. Crops, field work and harvest belong to parts, so strips can differ (T1.7).
 
 All geometry work happens in EPSG:25832 (metres), where areas are true.
@@ -14,7 +14,7 @@ from shapely.geometry.base import BaseGeometry
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from markregister.models import Afgroedevalg, AktivitetDelareal, Delareal, MarkVersion
+from markregister.models import Afgroedevalg, AktivitetOmraade, Dyrkningsomraade, MarkVersion
 
 TOLERANCE_M2 = 100.0  # 0.01 ha: allowed gap or overlap from drawing and rounding
 
@@ -48,12 +48,12 @@ def as_multipolygon(geom: BaseGeometry) -> MultiPolygon:
     return MultiPolygon(parts)
 
 
-def parts_of(db: Session, version: MarkVersion) -> list[Delareal]:
+def parts_of(db: Session, version: MarkVersion) -> list[Dyrkningsomraade]:
     return list(
         db.scalars(
-            select(Delareal)
-            .where(Delareal.mark_version_id == version.id)
-            .order_by(Delareal.sortering)
+            select(Dyrkningsomraade)
+            .where(Dyrkningsomraade.mark_version_id == version.id)
+            .order_by(Dyrkningsomraade.sortering)
         )
     )
 
@@ -61,35 +61,37 @@ def parts_of(db: Session, version: MarkVersion) -> list[Delareal]:
 def check_partition(boundary: BaseGeometry, geometries: list[BaseGeometry]) -> None:
     """Raise PartitionError if the parts leave gaps or overlap by more than 0.01 ha."""
     if not geometries:
-        raise PartitionError("En mark skal have mindst ét delareal.")
+        raise PartitionError("En mark skal have mindst ét dyrkningsområde.")
     for i, g in enumerate(geometries, start=1):
         if g.is_empty or g.area < 1:
-            raise PartitionError(f"Delareal {i} er tomt.")
+            raise PartitionError(f"Dyrkningsomraade {i} er tomt.")
     overlap = sum(
         geometries[i].intersection(geometries[j]).area
         for i in range(len(geometries))
         for j in range(i + 1, len(geometries))
     )
     if overlap > TOLERANCE_M2:
-        raise PartitionError(f"Delarealerne overlapper med {overlap / 10_000:.2f} ha.")
+        raise PartitionError(f"Områderne overlapper med {overlap / 10_000:.2f} ha.")
     union = unary_union(geometries)
     outside = union.difference(boundary).area
     if outside > TOLERANCE_M2:
-        raise PartitionError(f"Delarealerne går {outside / 10_000:.2f} ha uden for marken.")
+        raise PartitionError(f"Områderne går {outside / 10_000:.2f} ha uden for marken.")
     gap = boundary.difference(union).area
     if gap > TOLERANCE_M2:
-        raise PartitionError(f"Delarealerne dækker ikke {gap / 10_000:.2f} ha af marken.")
+        raise PartitionError(f"Områderne dækker ikke {gap / 10_000:.2f} ha af marken.")
 
 
 def new_version(
-    db: Session, mark_id: int, aar: int, boundary: BaseGeometry, part_name: str
+    db: Session, mark_id: int, saeson: int, boundary: BaseGeometry, part_name: str
 ) -> MarkVersion:
     """A field version with exactly one part covering the whole field."""
     geometry = ewkt(boundary)
-    version = MarkVersion(mark_id=mark_id, aar=aar, geometri=geometry)
+    version = MarkVersion(mark_id=mark_id, saeson=saeson, geometri=geometry)
     db.add(version)
     db.flush()
-    db.add(Delareal(mark_version_id=version.id, navn=part_name, geometri=geometry, sortering=0))
+    db.add(
+        Dyrkningsomraade(mark_version_id=version.id, navn=part_name, geometri=geometry, sortering=0)
+    )
     db.flush()
     return version
 
@@ -103,19 +105,19 @@ def has_records(db: Session, part_ids: list[int]) -> str | None:
     if not part_ids:
         return None
     if db.scalar(
-        select(AktivitetDelareal.aktivitet_id)
-        .where(AktivitetDelareal.delareal_id.in_(part_ids))
+        select(AktivitetOmraade.aktivitet_id)
+        .where(AktivitetOmraade.omraade_id.in_(part_ids))
         .limit(1)
     ):
         return "markarbejde"
-    if db.scalar(select(Afgroedevalg.id).where(Afgroedevalg.delareal_id.in_(part_ids)).limit(1)):
+    if db.scalar(select(Afgroedevalg.id).where(Afgroedevalg.omraade_id.in_(part_ids)).limit(1)):
         return "afgrøder"
     return None
 
 
 def replace_parts(
     db: Session, version: MarkVersion, parts: list[tuple[str, BaseGeometry]]
-) -> list[Delareal]:
+) -> list[Dyrkningsomraade]:
     """Replace a field version's parts with new ones (used when splitting into strips).
 
     Parts with crops or other data must not disappear silently, so the call is refused if any
@@ -125,20 +127,20 @@ def replace_parts(
     check_partition(boundary, [g for _, g in parts])
     names = [n for n, _ in parts]
     if len(set(names)) != len(names):
-        raise PartitionError("To delarealer har samme navn.")
+        raise PartitionError("To omraader har samme navn.")
     old = parts_of(db, version)
     in_use = has_records(db, [p.id for p in old])
     if in_use:
         raise PartitionError(
             f"Marken har allerede {in_use} registreret på sine striber. "
-            "Ret opdelingen for næste år."
+            "Ret opdelingen for næste sæson."
         )
     for p in old:
         db.delete(p)
     db.flush()
     created = []
     for i, (name, geom) in enumerate(parts):
-        part = Delareal(
+        part = Dyrkningsomraade(
             mark_version_id=version.id,
             navn=name,
             geometri=ewkt(geom.intersection(boundary)),
@@ -177,7 +179,7 @@ def set_boundary(db: Session, version: MarkVersion, new_boundary: BaseGeometry) 
         in_use = has_records(db, [p.id])
         if in_use:
             raise PartitionError(
-                f"Delareal {p.navn} ville forsvinde med den nye grænse, "
+                f"Dyrkningsomraade {p.navn} ville forsvinde med den nye grænse, "
                 f"men har {in_use} registreret."
             )
     added = new_boundary.difference(unary_union(list(shapes.values())))
@@ -194,17 +196,19 @@ def set_boundary(db: Session, version: MarkVersion, new_boundary: BaseGeometry) 
         )
         shapes[best.id] = shapes[best.id].union(piece)
         change.warnings.append(
-            f"{piece.area / 10_000:.2f} ha nyt areal er lagt til delareal {best.navn}."
+            f"{piece.area / 10_000:.2f} ha nyt areal er lagt til område {best.navn}."
         )
     for p in vanished:
-        change.warnings.append(f"Delareal {p.navn} ligger uden for den nye grænse og er fjernet.")
+        change.warnings.append(
+            f"Dyrkningsomraade {p.navn} ligger uden for den nye grænse og er fjernet."
+        )
         db.delete(p)
     for p in remaining:
         before, after = to_shape(p.geometri).area, shapes[p.id].area
         p.geometri = ewkt(shapes[p.id])
         if before - after > TOLERANCE_M2:
             change.warnings.append(
-                f"Delareal {p.navn} er beskåret med {(before - after) / 10_000:.2f} ha."
+                f"Dyrkningsomraade {p.navn} er beskåret med {(before - after) / 10_000:.2f} ha."
             )
     db.flush()
     check_partition(new_boundary, [shapes[p.id] for p in remaining])
@@ -294,24 +298,26 @@ def preview_split(
     return named
 
 
-def split_field(db: Session, version: MarkVersion, marknr: str, lines: list) -> list[Delareal]:
+def split_field(
+    db: Session, version: MarkVersion, marknr: str, lines: list
+) -> list[Dyrkningsomraade]:
     return replace_parts(db, version, preview_split(db, version, marknr, lines))
 
 
 def merge_parts(
     db: Session, version: MarkVersion, marknr: str, part_ids: list[int]
-) -> list[Delareal]:
+) -> list[Dyrkningsomraade]:
     """Merge two or more neighbouring strips into one, and rename all strips in order."""
     parts = parts_of(db, version)
     chosen = [p for p in parts if p.id in set(part_ids)]
     if len(chosen) < 2 or len(chosen) != len(set(part_ids)):
-        raise PartitionError("Vælg mindst to striber i samme mark.")
+        raise PartitionError("Vælg mindst to områder i samme mark.")
     shapes = {p.id: to_shape(p.geometri) for p in parts}
     merged = unary_union([shapes[p.id] for p in chosen])
     if not isinstance(merged, Polygon):
         merged_mp = as_multipolygon(merged)
         if len(merged_mp.geoms) > 1:
-            raise PartitionError("Striberne grænser ikke op til hinanden og kan ikke flettes.")
+            raise PartitionError("Områderne grænser ikke op til hinanden og kan ikke flettes.")
         merged = merged_mp.geoms[0]
     rest = [shapes[p.id] for p in parts if p not in chosen]
     pieces = [merged, *rest]

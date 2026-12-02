@@ -6,7 +6,7 @@
 
 {% if not (type and mark) %}
 <form method="get" action="/log/ny" class="form">
-  <input type="hidden" name="aar" value="{{ aar }}">
+  <input type="hidden" name="saeson" value="{{ saeson }}">
   <fieldset class="typegrid">
     <legend>Hvad er der lavet?</legend>
     {% for t, label in labels.items() %}
@@ -19,25 +19,25 @@
       {% for id, nr, navn in fields %}<option value="{{ id }}" {% if id == mark_id %}selected{% endif %}>{{ nr }}{% if navn %} · {{ navn }}{% endif %}</option>{% endfor %}
     </select>
   </label>
-  {% if not fields %}<p class="hint">Der er ingen marker i {{ aar }}. Opret dem først under <a href="/kort?aar={{ aar }}">Kort</a>.</p>{% endif %}
+  {% if not fields %}<p class="hint">Der er ingen marker i {{ saeson }}. Opret dem først under <a href="/kort?saeson={{ saeson }}">Kort</a>.</p>{% endif %}
   <button type="submit" class="primary">Videre</button>
 </form>
 {% else %}
-<p class="hint"><strong>{{ labels[type] }}</strong> · mark {{ mark.marknr }}{% if mark.navn %} · {{ mark.navn }}{% endif %} · {{ aar }}
-  · <a href="/log/ny?aar={{ aar }}">skift</a></p>
+<p class="hint"><strong>{{ labels[type] }}</strong> · mark {{ mark.marknr }}{% if mark.navn %} · {{ mark.navn }}{% endif %} · {{ saeson }}
+  · <a href="/log/ny?saeson={{ saeson }}">skift</a></p>
 <form method="post" action="/log/ny" class="form">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
   <input type="hidden" name="klient_uuid" value="{{ values.get('klient_uuid') or uuid }}">
   <input type="hidden" name="type" value="{{ type }}">
   <input type="hidden" name="mark_id" value="{{ mark.id }}">
-  <input type="hidden" name="aar" value="{{ aar }}">
+  <input type="hidden" name="saeson" value="{{ saeson }}">
 
   <label>Dato <input type="date" name="dato" value="{{ values.get('dato') or today }}" required></label>
 
   <fieldset class="choice">
     <legend>Hvor</legend>
     {% for p in parts %}
-    <label><input type="checkbox" name="delareal" value="{{ p.id }}" checked> {{ p.navn }} · {{ ha(p.areal_ha|float) }} ha</label>
+    <label><input type="checkbox" name="omraade" value="{{ p.id }}" checked> {{ p.navn }} · {{ ha(p.areal_ha|float) }} ha</label>
     {% endfor %}
   </fieldset>
   <label>Areal (ha) <span class="muted">tom = hele det valgte</span>
@@ -62,7 +62,7 @@
   {% endif %}
 
   {% if type == "saaning" %}
-  <label>Afgrøde <span class="muted">(sættes på de valgte striber)</span>
+  <label>Afgrøde <span class="muted">(sættes på de valgte områder)</span>
     <select name="afgroede_kode">
       <option value="">– uændret –</option>
       {% if used_crops %}<optgroup label="Brugt på bedriften">{% for c in used_crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endif %}

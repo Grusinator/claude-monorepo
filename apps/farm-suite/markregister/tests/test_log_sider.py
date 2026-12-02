@@ -7,8 +7,8 @@ from shapely.geometry import LineString
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from markregister import afgroeder, delarealer, marker
-from markregister.models import Afgroedevalg, Aktivitet, AuditLog, Delareal, Input
+from markregister import afgroeder, marker, omraader
+from markregister.models import Afgroedevalg, Aktivitet, AuditLog, Dyrkningsomraade, Input
 from tests.geofixtures import X0, Y0, rect
 from tests.helpers import csrf_from, login
 
@@ -18,9 +18,9 @@ def farm(app_db):
     with Session(app_db) as db:
         afgroeder.import_file(db, None)
         v = marker.create_field(db, 2027, "A", "Bakken", rect(0, 0, 100, 1000))
-        delarealer.split_field(db, v, "A", [LineString([(X0 + 40, Y0), (X0 + 40, Y0 + 1000)])])
+        omraader.split_field(db, v, "A", [LineString([(X0 + 40, Y0), (X0 + 40, Y0 + 1000)])])
         db.commit()
-        parts = {p.navn: p.id for p in db.scalars(select(Delareal))}
+        parts = {p.navn: p.id for p in db.scalars(select(Dyrkningsomraade))}
         return v.mark_id, parts
 
 
@@ -36,13 +36,13 @@ def add_input(web, **data):
 
 
 def submit(web, mark_id, type_, **data):
-    page = web.get(f"/log/ny?aar=2027&type={type_}&mark={mark_id}")
+    page = web.get(f"/log/ny?saeson=2027&type={type_}&mark={mark_id}")
     assert page.status_code == 200
     fields = {
         "csrf_token": csrf_from(page),
         "type": type_,
         "mark_id": str(mark_id),
-        "aar": "2027",
+        "saeson": "2027",
         "dato": "2027-04-15",
         "klient_uuid": re.search(r'name="klient_uuid" value="([^"]+)"', page.text).group(1),
     }
@@ -73,13 +73,13 @@ def test_plant_protection_without_reg_nr_is_refused_on_the_page(web):
 
 
 def test_step_one_offers_types_and_fields(web, farm):
-    page = web.get("/log/ny?aar=2027").text
+    page = web.get("/log/ny?saeson=2027").text
     assert "Hvad er der lavet?" in page and "Jordbearbejdning" in page and ">A · Bakken<" in page
 
 
 def test_step_two_shows_strips_and_tillage_fields(web, farm):
     mark_id, _ = farm
-    page = web.get(f"/log/ny?aar=2027&type=jordbearbejdning&mark={mark_id}").text
+    page = web.get(f"/log/ny?saeson=2027&type=jordbearbejdning&mark={mark_id}").text
     assert "A a" not in page and "Aa · 4,00 ha" in page and "Ab · 6,00 ha" in page
     assert 'name="redskab"' in page and "Plov" in page and 'name="dybde"' in page
 
@@ -90,7 +90,7 @@ def test_registering_tillage_on_one_strip(web, farm, app_db, user):
         web,
         mark_id,
         "jordbearbejdning",
-        delareal=[str(parts["Ab"])],
+        omraade=[str(parts["Ab"])],
         redskab="Plov",
         dybde="22",
         note="Tung jord i bunden",
@@ -101,7 +101,7 @@ def test_registering_tillage_on_one_strip(web, farm, app_db, user):
         assert (a.redskab, a.dybde_cm, a.vender_jord, a.udfoert_af) == ("Plov", 22, True, user.id)
         audit = db.scalar(select(AuditLog).where(AuditLog.handling == "aktivitet_oprettet"))
         assert audit.efter["areal_ha"] == 6.0
-    log = web.get("/log?aar=2027").text
+    log = web.get("/log?saeson=2027").text
     assert "Jordbearbejdning" in log and "Mark A: Ab" in log and "Plov, 22 cm, vender jorden" in log
     assert "Tung jord i bunden" in log and user.navn in log
 
@@ -115,7 +115,7 @@ def test_sowing_with_seed_from_the_catalogue_sets_the_crop(web, farm, app_db):
         web,
         mark_id,
         "saaning",
-        delareal=[str(parts["Aa"]), str(parts["Ab"])],
+        omraade=[str(parts["Aa"]), str(parts["Ab"])],
         afgroede_kode="31",
         sort="Fuego",
         udsaed_maengde="220",
@@ -128,14 +128,14 @@ def test_sowing_with_seed_from_the_catalogue_sets_the_crop(web, farm, app_db):
     assert r.status_code == 200
     with Session(app_db) as db:
         assert {c.hovedafgroede_kode for c in db.scalars(select(Afgroedevalg))} == {31}
-    log = web.get("/log?aar=2027").text
+    log = web.get("/log?saeson=2027").text
     assert "Hestebønner Fuego: 220 kg/ha · i alt 2.200 kg" in log
 
 
 def test_a_mistake_keeps_what_was_typed_and_saves_nothing(web, farm, app_db):
     mark_id, parts = farm
     r = submit(
-        web, mark_id, "jordbearbejdning", delareal=[str(parts["Aa"])], dybde="10", note="husk dette"
+        web, mark_id, "jordbearbejdning", omraade=[str(parts["Aa"])], dybde="10", note="husk dette"
     )
     assert r.status_code == 422 and "Vælg hvilket redskab" in r.text and "husk dette" in r.text
     with Session(app_db) as db:
@@ -144,14 +144,14 @@ def test_a_mistake_keeps_what_was_typed_and_saves_nothing(web, farm, app_db):
 
 def test_sending_the_same_form_twice_saves_once(web, farm, app_db):
     mark_id, parts = farm
-    page = web.get(f"/log/ny?aar=2027&type=radrensning&mark={mark_id}")
+    page = web.get(f"/log/ny?saeson=2027&type=radrensning&mark={mark_id}")
     data = {
         "csrf_token": csrf_from(page),
         "type": "radrensning",
         "mark_id": str(mark_id),
-        "aar": "2027",
+        "saeson": "2027",
         "dato": "2027-05-10",
-        "delareal": [str(parts["Aa"])],
+        "omraade": [str(parts["Aa"])],
         "klient_uuid": re.search(r'name="klient_uuid" value="([^"]+)"', page.text).group(1),
     }
     first = web.post("/log/ny", data=data)
@@ -163,4 +163,4 @@ def test_sending_the_same_form_twice_saves_once(web, farm, app_db):
 
 
 def test_empty_log_invites_to_register(web):
-    assert "+ Registrér arbejde" in web.get("/log?aar=2027").text
+    assert "+ Registrér arbejde" in web.get("/log?saeson=2027").text
