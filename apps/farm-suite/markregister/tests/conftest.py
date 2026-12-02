@@ -42,3 +42,42 @@ def engine():
     eng = make_engine(TEST_DB_URL)
     yield eng
     eng.dispose()
+
+
+APP_DIR = __import__("pathlib").Path(__file__).resolve().parents[1]
+
+
+def alembic_config():
+    from alembic.config import Config
+
+    cfg = Config(str(APP_DIR / "alembic.ini"))
+    cfg.set_main_option("sqlalchemy.url", TEST_DB_URL)
+    cfg.attributes["configure_logger"] = False
+    return cfg
+
+
+@pytest.fixture(scope="session")
+def migrated_engine(engine):
+    """Test database rebuilt from scratch with every migration applied."""
+    from alembic import command
+
+    cfg = alembic_config()
+    command.downgrade(cfg, "base")
+    command.upgrade(cfg, "head")
+    return engine
+
+
+@pytest.fixture
+def db(migrated_engine):
+    """A session inside a transaction that is rolled back after the test."""
+    from sqlalchemy.orm import Session
+
+    conn = migrated_engine.connect()
+    trans = conn.begin()
+    session = Session(bind=conn, join_transaction_mode="create_savepoint")
+    try:
+        yield session
+    finally:
+        session.close()
+        trans.rollback()
+        conn.close()

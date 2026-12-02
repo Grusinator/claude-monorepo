@@ -30,3 +30,20 @@ def test_container_runs_as_non_root():
     _compose("build", "markregister")
     uid = _compose("run", "--rm", "--no-deps", "--entrypoint", "id", "markregister", "-u")
     assert uid.splitlines()[-1] != "0"
+
+
+def test_container_migrates_database_on_start():
+    _compose("up", "-d", "--build", "--wait")
+    tables = _compose(
+        "exec",
+        "-T",
+        "markregister-db",
+        "psql",
+        "-U",
+        "markregister",
+        "-d",
+        "markregister",
+        "-tAc",
+        "SELECT tablename FROM pg_tables WHERE schemaname = 'public'",
+    ).split()
+    assert {"mark", "mark_version", "delareal", "afgroede", "afgroedevalg"} <= set(tables)

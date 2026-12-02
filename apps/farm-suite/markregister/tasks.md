@@ -38,12 +38,16 @@ Medtag i root `compose.yaml` og app-tabellen.
 - [x] `uv run pytest` kører grønt i en ren checkout.
 
 ### T0.3 Datamodel og migrationer (M)
-**Løsning:** SQLAlchemy-modeller som i README. Alembic-migration 001. Geometri `MULTIPOLYGON, 25832`.
+**Løsning:** SQLAlchemy-modeller for kernen (bedrift, mark, markversion, delareal, afgrøde, afgrødevalg). Alembic-migration 0001.
+Geometri `MULTIPOLYGON, 25832`. Senere features tilføjer deres egne tabeller i egne migrationer.
 **AC:**
-- [ ] `alembic upgrade head` på en tom DB opretter alle tabeller. `alembic downgrade base` fjerner dem igen.
-- [ ] En MarkVersion med en polygon på 100 × 1000 m i EPSG:25832 får `areal_ha = 10.00` (beregnet af DB).
-- [ ] Der kan ikke oprettes to MarkVersion for samme mark og år (unik constraint giver fejl).
-- [ ] Der kan ikke oprettes en Saedskifte med en afgrødekode, der ikke findes (FK-fejl).
+- [x] `alembic upgrade head` på en tom DB opretter kernetabellerne. `alembic downgrade base` fjerner dem igen.
+- [x] En MarkVersion med en polygon på 100 × 1000 m i EPSG:25832 får `areal_ha = 10.00` (beregnet af DB).
+- [x] Der kan ikke oprettes to MarkVersion for samme mark og år (unik constraint giver fejl).
+- [x] Der kan ikke oprettes et afgrødevalg med en afgrødekode, der ikke findes (FK-fejl).
+- [x] Ugyldige geometrier (selvskærende) afvises af databasen.
+- [x] Modellerne og migrationerne er ens (autogenerate finder ingen forskelle).
+- [x] Containeren kører migrationerne, når den starter.
 
 ### T0.4 Login: personlige brugere med kodeord + 2FA (L)
 Appen står åbent på internettet, så login skal være stærkt fra dag ét. Kryptografien bygges ikke selv: brug gennemprøvede biblioteker
