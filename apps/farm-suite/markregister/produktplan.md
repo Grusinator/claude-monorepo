@@ -1,267 +1,261 @@
-# Markregister – produktplan v0.2 (forslag)
+# Markregister – produktplan v0.3 (forslag)
 
-*Skrevet 2026-12-02 efter PO-feedback: "træd et skridt tilbage". Afventer PO's godkendelse. Når den er godkendt,
-skrives `tasks.md` om efter planen her, og README's datamodel opdateres.*
+*2026-12-02. Erstatter v0.2 efter PO-feedback. Afventer godkendelse. Derefter skrives `tasks.md` om med testbare kriterier
+ud fra featurelisten i afsnit 5, og README's datamodel opdateres.*
 
-## 1. Hvad ændrer sig
+## 1. Afklaret med PO (v0.2 → v0.3)
 
-Hidtil har vi bygget **mark → delarealer (striber) → afgrøde**. Det virker, men blander tre ting sammen:
+- Et dyrkningsområde ligger altid inden for én mark.
+- Fællesskemaet: uvist, hvordan striber indberettes i dag. Appen laver en liste pr. område med kode og areal. Konsulenten afgør resten.
+- Afgrødesammensætninger og arbejdstyper: de gængse ligger klar i tabeller, som kan vælges og tilpasses.
+- Høst registreres som skøn til at begynde med.
+- Ingen forpagtet jord.
+- **Ingen faner pr. kategori.** Et stykke arbejde i marken er en **kørsel** med ét eller flere stykker arbejde, valgt i en dropdown
+  (fx såning + gødning i samme kørsel). Ukrudt, jordprøver o.l. registreres ikke som egne faner, men som et enkelt **notat**.
+- Appen deles i sider efter fase: **Bedrift** (opsætning), **Plan** og **Drift**, plus **Overblik**.
+- Matrikler hentes udefra, så man kan sætte sin ejendom op og oprette marker inden for den.
 
-1. **Hvem der ejer jorden** (matrikler).
-2. **Hvad der søges støtte på** (marker i fællesskemaet).
-3. **Hvad der dyrkes hvor i år** (striber med en afgrødesammensætning).
+## 2. Arbejdsgangen
 
-De tre ting ændrer sig i forskelligt tempo. Matrikler ændrer sig næsten aldrig, marker sjældent, og dyrkningen ændrer sig hver sæson.
-Forslaget er derfor at adskille dem i lag. Det, vi har kaldt en "stribe" eller et "delareal", bliver et **dyrkningsområde**: et område,
-der i én sæson dyrkes med én afgrødesammensætning.
+```
+BEDRIFT (én gang, sjældent)     PLAN (vinter, ved pc)            DRIFT (sæson, på mobil)          OVERBLIK (altid)
+1. Find og vælg matrikler   →   4. Sæson: del marker i       →   7. I dag: planlagte kørsler  →   10. Markside og historik
+2. Opret marker inden for       dyrkningsområder                8. Registrér kørsel                11. Sæsonopgørelse, høst
+   matriklerne                  5. Vælg sammensætning pr.          (fra plan eller ny)              12. Fællesskema-liste,
+3. Tabeller: sammensætninger,      område                       9. Notat med foto/position            markplan til traktoren
+   arbejdstyper, redskaber,     6. Planlæg kørsler (kopiér
+   inputs                          fra andet område eller år)
+```
 
-Samtidig bygges appen op om **sæsonens arbejdsgang**: plan om vinteren → opgaver → registreringer → høst → opgørelse.
-Planlagt og udført er den samme ting i to tilstande. Det gælder også, når en opgave kræver flere kørsler.
+**Sæson = høstår.** Vinterhvede sået i september 2026 hører til sæson 2027. Det samme gør efterafgrøden efter høst 2027.
+Når man registrerer, vælger man områder. Sæsonen følger med området. Om efteråret findes to sæsoner samtidig (efterafgrøde og halm i den gamle,
+stub og vintersæd i den nye). Det er normalt.
 
-## 2. Begreberne
-
-| Lag | Hvad det er | Ændrer sig | Kilde |
-|---|---|---|---|
-| **Matrikel** | Ejendommens juridiske skel (ejet eller forpagtet) | Næsten aldrig | Matrikelkortet (Dataforsyningen), kun til visning og kontrol |
-| **Markblok** | SGAV's faste blokke, som støttemarker skal ligge inden for | Sjældent | SGAV's offentlige data, kun til visning og kontrol |
-| **Mark** | Den mark, I kender ("Mosen") og søger hektarstøtte på. Har marknr. og grænse | Af og til (versioneret) | Tegnet, importeret eller fra fællesskemaet |
-| **Dyrkningsområde** | Et område i en mark, der i én sæson har én afgrødesammensætning. En mark uden opdeling har ét område | Hver sæson | Tegnet med linje og snap, senere ud fra GPS-såspor |
-| **Afgrødesammensætning** | Hvad der dyrkes på området: hovedafgrøde, evt. blandingspartnere (andel %), udlæg og efterafgrøde. Hver komponent med afgrødekode og sort | Hver sæson | Vælges i planen, bekræftes ved såning |
-| **Sæson (høstår)** | Alt, der hører til de afgrøder, der høstes i et år. Vinterhvede sået i sep. 2026 hører til sæson 2027. Efterafgrøden efter høst 2027 hører til 2027 (som i fællesskemaet) | – | – |
-| **Opgave** | En planlagt kørsel eller handling på et eller flere dyrkningsområder | – | Planen eller oprettet løbende |
-| **Registrering** | Det, der faktisk blev gjort: dato, område, areal, mængder, maskine, hvem. Kan opfylde en opgave helt eller delvist | – | Manuelt eller ud fra GPS-spor |
-| **Spor** | Rådata fra GPS (AgOpenGPS). Gemmes uændret og kobles til en registrering | – | Upload |
-
-**Regler, der følger med:**
-- Et dyrkningsområde ligger i én mark. En sæsons dyrkningsområder dækker hele marken uden huller og overlap. Areal, der ikke dyrkes
-  (randzone, vej, brak), er et område af typen "ikke dyrket". Det er den regel, vi har i dag, og den sikrer, at intet areal bliver glemt.
-- Arbejde og høst hører til dyrkningsområder, ikke marker. Én registrering kan dække mange områder i flere marker.
-- Arbejde efter høst, der forbereder næste afgrøde (stubbearbejdning, pløjning), hører som standard til næste sæson. Appen foreslår det,
-  og man kan ændre det.
-- Matrikel og markblok er referencelag. Appen advarer, hvis en mark ligger uden for egne matrikler eller sin markblok, men blokerer ikke.
-
-## 3. En hel sæson i kronologisk rækkefølge (eksempel: sæson 2027)
-
-| Hvornår | Hvad sker der på gården | Hvad appen gør |
+### Sæsonen kort (sæson 2027)
+| Hvornår | Side | Hvad |
 |---|---|---|
-| **Aug.–sep. 2026** | Stubbearbejdning efter høst 2026. Kalk. Pløjning eller reduceret jordbearbejdning til vintersæd. Såning af vinterhvede og vinterraps | Sæson 2027 oprettes (kopi af 2026's marker og opdeling, som i dag). Registreringer: Jord, Gødning/kalk, Såning. Såningen sætter afgrøden på området |
-| **Okt.–nov.** | Efterårspløjning til vårsæd. Markvandring i vintersæden | Registrering af Jord. Tjek (observation med foto) |
-| **Dec.–feb.: planlægning** | Hvad skal sås hvor? Hvor mange striber? Hvad skal købes? | **Plan**: sædskiftematrix (mark × år), dyrkningsområder og sammensætninger for alle marker. For hver sammensætning vælges en **dyrkningsplan** (skabelon), der laver opgaverne: "Vårbyg: pløjning, harvning, såning, gødning, ukrudtsharvning ×2, høst, presning". **Behov**: frø, gødning og kalk i kg mod lager → indkøbsliste |
-| **Feb.–apr.** | Fællesskema (selv eller via konsulent) | **Fællesskema-liste**: mark, areal, afgrødekode(r), efterafgrøder. Tjek mod markblokke. Udskriv eller CSV til konsulenten |
-| **Mar.–apr.** | Husdyr- og handelsgødning. Harvning. Såning af vårsæd, ærter og blandinger. Udlæg af kløvergræs. Tromling | **I dag** viser forårets opgaver. Tryk på en opgave → registreringen er udfyldt fra planen → ret og gem. Én kørsel over flere marker registreres én gang |
-| **Maj–jun.** | Ukrudtsharvning og radrensning (flere kørsler). Majs sås. Anden gødningstildeling. Markvandring | Pleje-registreringer med "gentag" (2., 3. kørsel). Tjek med foto og position: fremspiring, ukrudt, skadedyr |
-| **Jul.–sep.: høst** | Høst pr. stribe/område. Vejning eller læs. Vand %. Lager eller salg. Halm presses | **Høst**: mængde, vand %, omregning til standardvand, hvor kornet kom hen. **Halm**: antal og type baller. Efterafgrøder sås (før fristen) → registreres under Såning og indgår i sæson 2027 |
-| **Sep.–dec.** | Opgørelse. Næste sæson er allerede i gang | **Sæsonopgørelse**: udbytte pr. område, mark og afgrøde. Hvad blev gjort hvor (antal kørsler, vendt jord eller ej). Data til gødningsregnskab og senere N-registret. Sammenligning med tidligere år |
+| Aug.–sep. 2026 | Plan → Drift | Opret sæson 2027 (kopi af opdelingen). Stubbearbejdning, kalk, pløjning, såning af vintersæd |
+| Okt.–nov. | Drift | Efterårspløjning, notater fra markvandring |
+| Dec.–feb. | **Plan** | Dyrkningsområder og sammensætninger for vårsæden. Planlagte kørsler. Behov for frø og gødning |
+| Feb.–apr. | Overblik | Fællesskema-liste til konsulenten |
+| Mar.–jun. | **Drift** | Gødning, harvning, såning (+ gødning), ukrudtsharvning i flere kørsler, notater |
+| Jul.–sep. | **Drift** | Høst (skøn), halm, efterafgrøder |
+| Sep.–dec. | Overblik | Sæsonopgørelse, udbytte pr. område, sammenligning med tidligere år |
 
-Overlappet i august–september er bevidst: Sæson 2027 er ikke slut (efterafgrøde og halm), mens sæson 2028 begynder (stub og vintersæd).
-Appen viser derfor altid "aktuel sæson" ud fra datoen. Når man registrerer, vælger man område, ikke år. Sæsonen følger med området.
-
-## 4. Hvordan en registrering opstår: tre veje, ét resultat
+## 3. Datamodel (tredje udkast)
 
 ```
-Planen (opgave) ──┐
-Manuelt (+)     ──┼──> Registrering (udført) ──> Log, kort, mark, opgørelser
-GPS-spor        ──┘        ↑ kan kobles til et spor bagefter
+── Bedrift og ejendom ─────────────────────────────────────────────────────────────
+Bedrift(id, navn, cvr)
+Jordstykke(id, bedrift_id, ejerlavskode, ejerlavsnavn, matrikelnr, bfe_nr,
+           geometri, registreret_areal_ha, kilde, hentet_dato, aktiv)
+           -- en matrikel, valgt ind i ejendommen. Gemmes som kopi; kan opdateres fra kilden
+Markblok(nr, aar, geometri)                      -- senere, kun reference
+
+── Marker og dyrkningsområder ──────────────────────────────────────────────────────
+Mark(id, bedrift_id, marknr, navn, aktiv)        -- stabil identitet (findes)
+MarkVersion(id, mark_id, saeson, geometri, areal_ha)
+                                                 -- grænsen den sæson (findes, "aar" → "saeson")
+Dyrkningsomraade(id, mark_version_id, navn, geometri, areal_ha, dyrket,
+                 sammensaetning_id?, indberetningskode?, sortering)
+                                                 -- (i dag: Delareal) dækker marken uden huller/overlap.
+                                                 -- dyrket=false: randzone, vej, brak
+                                                 -- indberetningskode: fællesskema-kode; standard = hovedafgrødens
+
+── Tabeller (kan tilpasses, gængse værdier medfølger) ───────────────────────────────
+Afgroede(kode, navn, gruppe, ...)                -- SGAV's koder (findes)
+Sammensaetning(id, navn, aktiv)                  -- "Vårbyg", "Havre/ært 70/30", "Vårbyg m. udlæg af kløvergræs"
+Komponent(id, sammensaetning_id, rolle[hoved|blanding|udlaeg|efterafgroede],
+          afgroede_kode, andel_pct?, udsaed_kg_ha?)
+Arbejdstype(id, navn, slags[jord|goedning|saaning|pleje|hoest|halm|andet],
+            vender_jord_standard?, aktiv, sortering)
+                                                 -- dropdown-listen. "slags" styrer hvilke felter der vises
+Redskab(id, navn, slags, arbejdsbredde_m?, vender_jord?, aktiv)
+                                                 -- plov, harve, såmaskine, strigle ... (bredden bruges senere til GPS)
+Input(id, type, navn, enhed, n/p/k_pct, ...)     -- frø, gødning, kalk (findes)
+
+── Drift ──────────────────────────────────────────────────────────────────────────
+Koersel(id, saeson, status[planlagt|udfoert], dato?, planlagt_uge?, note,
+        udfoert_af, klient_uuid, slettet, oprettet, aendret)
+                                                 -- (i dag: Aktivitet) én tur i marken
+KoerselOmraade(koersel_id, dyrkningsomraade_id, areal_ha)
+                                                 -- én kørsel kan dække mange områder i flere marker
+Arbejde(id, koersel_id, arbejdstype_id, redskab_id?, dybde_cm?, vender_jord?,
+        sammensaetning_id?, sort?, parti?, raekkeafstand_cm?)
+                                                 -- ét eller flere pr. kørsel: såning + gødning
+ArbejdeInput(arbejde_id, input_id, dosis_pr_ha, maengde)
+                                                 -- (findes som AktivitetInput)
+Udbytte(id, arbejde_id, afgroede_kode, maengde, enhed[t|baller|stk],
+        vand_pct?, metode[skoen|laes|vejet], hvorhen?)
+                                                 -- høst og halm. "skoen" nu, vejning senere
+Notat(id, dato, punkt?, mark_id?, dyrkningsomraade_id?, emne?, tekst, foto?, udfoert_af)
+                                                 -- ukrudt, skadedyr, fremspiring, jordprøve-note ... ét felt "emne"
+Spor(...)                                        -- senere: GPS (AgOpenGPS), kobles til en kørsel
+AuditLog(...)                                    -- findes
 ```
 
-1. **Fra planen:** På "I dag" eller på marken trykker man på opgaven → formularen er udfyldt (type, områder, redskab, input, dosis)
-   → dato = i dag, ret evt. → **Udført**.
-2. **Manuelt, uden GPS:** **+ Registrér** → fanen for arbejdet → vælg områder (liste, kort eller "hvor står jeg?") → detaljer → **Udført**.
-   Areal: hele området (standard), et antal ha eller et stykke tegnet på kortet.
-   Hvis en planlagt opgave passer (samme type og område i samme sæson), spørger appen "Er det opgaven 'Ukrudtsharvning 2. kørsel'?".
-3. **Fra GPS-spor (senere):** Upload af spor → appen finder, hvilke områder sporet dækker, og hvor mange ha → foreslår en registrering eller
-   kobler sporet til en eksisterende manuel registrering. Sporet bliver også grundlag for at dele marken (snap til spor).
+**Regler i domænet:**
+- **Planlagt → udført** er den samme række, som skifter status. Bliver kun en del udført, deles kørslen: den udførte del får de
+  faktiske områder og arealer, og resten bliver stående som planlagt.
+- **Kørselsnummer** udregnes (ikke gemt): "2. ukrudtsharvning" = nr. 2 af den arbejdstype på området i sæsonen.
+- **Såning sætter sammensætningen** på områderne (findes i dag for én afgrøde).
+- **Vender jorden** foreslås fra redskabet og ellers fra arbejdstypen. Kan altid rettes.
+- Et område med registreret arbejde kan ikke slettes ved en ny opdeling (findes i dag).
+- En mark, der ligger uden for ejendommens jordstykker, giver en advarsel, men blokeres ikke.
 
-**Planlagt eller udført:** Det er én tilstand på en registrering, ikke to forskellige ting. En planlagt opgave har en måned eller uge,
-en udført har en dato. Gemmer man med en fremtidig dato, bliver den planlagt.
+**Gængse værdier, der følger med** (kan rettes og udvides; koderne slås op i SGAV-listen):
+- *Sammensætninger:* vårbyg, vinterhvede, vinterbyg, vinterrug, triticale, havre, vårhvede, vinterraps, ærter, hestebønner,
+  havre/ært, byg/ært, vårbyg m. udlæg af kløvergræs, kløvergræs, majs til ensilage, efterafgrøde (olieræddike, rug, blanding), brak.
+- *Arbejdstyper:* pløjning, stubbearbejdning, harvning, fræsning, tromling, såning, udlæg, såning af efterafgrøde, handelsgødning,
+  husdyrgødning, kalkning, ukrudtsharvning, strigling, radrensning, mejetærskning, slæt, presning, snitning af halm, andet.
+- *Redskaber:* plov, stubharve, rotorharve, tallerkenharve, tromle, såmaskine, kombisåmaskine, gødningsspreder, gyllevogn,
+  strigle, radrenser, mejetærsker, presser.
 
-**Flere kørsler er en naturlig del af loggen:**
-- Hver kørsel er én registrering. Appen nummererer automatisk ("Ukrudtsharvning, 2. kørsel") pr. område og sæson.
-- **Gentag:** Enhver registrering har en knap "Ny kørsel som denne" (samme områder, redskab og dosis, dato i dag).
-- I planen kan en opgave have **antal kørsler** (fx ukrudtsharvning ×3). Hver udført kørsel krydser én af.
-- **Delvist udført:** Nåede man 12 af 20 ha, bliver resten stående som opgave ("8 ha tilbage").
-- **Kombineret kørsel:** Kombisåning med gødning registreres som én såning med både frø og gødning som input.
+## 4. GUI
 
-## 5. Den samlede GUI
+### Navigation
+- **Mobil:** bundbjælke med *I dag · Kort · [+ Kørsel] · Log · Menu*. Menuen åbner *Plan*, *Overblik* og *Bedrift*.
+- **Pc:** topmenu med *Drift · Plan · Overblik · Bedrift*. Samme sider, men kort og liste side om side.
+- Sæsonen står altid øverst og kan skiftes.
 
-Mobil først. Fem faste punkter i bunden, samme struktur på pc (der bliver kort og liste vist side om side).
+### Bedrift (opsætning)
+1. **Ejendom:** kort med matrikelkortet som lag. Find med adresse, ejerlav + matrikelnr. eller BFE-nummer, eller zoom ind og tryk på
+   jordstykkerne → *Tilføj til ejendom*. Liste over valgte jordstykker med areal. Alternativ: upload en fil med jordstykker.
+2. **Marker:** opret ved at tegne, ved at *starte fra et jordstykke* (polygonen kopieres og rettes til) eller ved import af markfil (findes).
+   Marker uden for ejendommen er markeret med en advarsel.
+3. **Tabeller:** sammensætninger, arbejdstyper, redskaber, inputs (findes). Hver er en liste med *Tilføj*, *Ret* og *Skjul*.
+4. Brugere, sessioner og backup (findes).
 
+### Plan (mest pc)
+**Sæsonplan** er den centrale side. Én blok pr. mark, én række pr. dyrkningsområde:
+
+```
+Mosen (14,2 ha)                                   [Del i områder]  [Kopiér plan fra …]
+ Område  Areal   Sammensætning      Kode  Planlagte kørsler
+ 3a      4,8 ha  Vårbyg        ▾    1     Pløjning apr · Såning+gødning apr · Ukrudtsharvning maj ×2
+ 3b      6,1 ha  Havre/ært 70/30 ▾  ...   Harvning apr · Såning apr
+ 3c      3,3 ha  Kløvergræs    ▾    ...   Slæt jun
+```
+- *Del i områder* åbner kortet med linjeværktøjet og snap (findes).
+- Planlagte kørsler oprettes med den samme kørselsformular som i Drift (status "planlagt", med uge i stedet for dato), for ét eller mange
+  områder ad gangen.
+- *Kopiér plan fra …*: kopier kørslerne fra et andet område eller fra sidste år for samme sammensætning. Det erstatter separate skabeloner.
+- **Sædskifte:** matrix med områder × år, farvet efter afgrødegruppe.
+- **Behov:** frø, gødning og kalk i alt for de planlagte kørsler.
+
+### Drift (mobil)
+**I dag:** planlagte kørsler for de næste 14 dage, delvist udførte (med "x ha tilbage") og seneste registreringer med *Gentag*.
+
+**Kørsel** er én formular. Der er ingen faner:
 ```
 ┌──────────────────────────────┐
-│ Sæson 2027 · forår      ☰    │  ☰ = Mere: Lager og input, Rapporter, Kortlag,
-├──────────────────────────────┤      Brugere, Backup, Log ud
-│            (indhold)         │
-├──────────────────────────────┤
-│ I dag  Kort  [ + ]  Marker  Plan │
-└──────────────────────────────┘
-```
-
-### 5.1 I dag (forside)
-```
-┌──────────────────────────────┐
-│ ⚠ Efterafgrøde Mosen 3b:     │
-│   sås senest om 9 dage       │
-├──────────────────────────────┤
-│ Denne uge                    │
-│ ○ Harvning   Bakken  12,1 ha │  ← tryk = registrering udfyldt fra planen
-│ ○ Såning     Mosen 3a 4,8 ha │
-│   vårbyg Laureate 180 kg/ha  │
-│ ◐ Gødning NS 27-4  8 af 20 ha│  ← delvist udført
-├──────────────────────────────┤
-│ Senest registreret           │
-│ ✓ Pløjning Mosen 3a  i går   │
-│   Anna · 4,8 ha  [Gentag]    │
-└──────────────────────────────┘
-```
-Opgaver for de næste 14 dage, delvist udførte, frister, seneste registreringer. En stor **+**-knap.
-
-### 5.2 Kort
-- Lag kan slås til og fra: luftfoto/OSM, matrikler, markblokke, marker, dyrkningsområder (farvet efter afgrøde), GPS-spor og observationer.
-- Sæsonvælger. "Hvor er jeg?" viser telefonens position og hvilket område, man står i.
-- Tryk på et område → bundkort: sammensætning, areal, de seneste tre registreringer, knapperne **Registrér her** og **Åbn mark**.
-- Redigeringstilstand (mest på pc): tegn mark, ret grænse, del i dyrkningsområder med linje og snap (findes), flet, senere snap til spor.
-
-### 5.3 + Registrér (fanerne)
-Fanerne står i sæsonens rækkefølge. Appen åbner den fane, der passer til datoen og planen (om foråret Såning, i august Høst).
-
-```
-┌──────────────────────────────┐
-│ Jord Gødning [Såning] Pleje  →│  (vandret rul)
-│ Tjek Høst Halm Andet          │
-├──────────────────────────────┤
-│ Hvor?  [Mosen 3a ×] [+ vælg] │  liste / kort / hvor står jeg
-│ Areal  4,8 ha (hele området) │
+│ Kørsel             ○ Planlæg │
 │ Dato   i dag 14. apr.        │
-│ Afgrøde  Vårbyg · Laureate   │  udfyldt fra planen
-│ Udsæd  180 kg/ha = 864 kg    │
-│ Parti  ____  Rækkeafst. 12 cm│
-│ + Gødning i samme kørsel     │
-│ Note / foto                  │
-│ [ Gem som udført ]           │
-│   Gem som planlagt           │
+│ Hvor   [Mosen 3a 4,8 ha ×]   │
+│        [+ vælg]  [⌖ her]     │  liste / kort / telefonens position
+├─ Arbejde 1 ──────────────────┤
+│ [Såning                  ▾]  │
+│ Sammensætning [Vårbyg   ▾]   │
+│ Sort Laureate  Udsæd 180 kg/ha│
+│ Redskab [Kombisåmaskine ▾]   │
+├─ Arbejde 2 ──────────────────┤
+│ [Handelsgødning          ▾]  │
+│ Input [NS 27-4 ▾] 300 kg/ha  │
+│   = 1.440 kg · 81 kg N/ha    │
+├──────────────────────────────┤
+│ + Arbejde i samme kørsel     │
+│ Note · foto · udført af Anna │
+│ [ Gem ]                      │
 └──────────────────────────────┘
 ```
+- Dropdown med arbejdstyper. Felterne under den afhænger af arbejdstypens slags: redskab, dybde og vender jorden ved jord;
+  input og dosis ved gødning; sammensætning, sort, udsæd og parti ved såning; skøn (t eller t/ha) og vand % ved høst; antal baller ved halm.
+- Åbnes kørslen fra en planlagt kørsel, er alt udfyldt. Man retter og gemmer. Nåede man ikke det hele, retter man arealet, og resten bliver stående.
+- Flere kørsler af samme slags: *Gentag* på en tidligere kørsel, eller registrér igen. Nummereringen sker automatisk.
 
-| Fane | Typer | Særlige felter |
-|---|---|---|
-| **Jord** | Stubbearbejdning, pløjning, harvning, fræsning, tromling, nedfældning af efterafgrøde | Redskab, dybde, vender jorden (ja/nej, forudfyldt fra redskab), maskine |
-| **Gødning og kalk** | Handelsgødning, husdyrgødning, kalk, andet | Input fra katalog, dosis pr. ha eller i alt, kg N/P/K beregnes |
-| **Såning** | Såning af hovedafgrøde, blanding, udlæg, efterafgrøde | Sammensætning (sætter afgrøden på området), sort, parti, udsæd, rækkeafstand, kombineret gødning |
-| **Pleje** | Ukrudtsharvning, strigling, radrensning, hypning, vanding, (sprøjtning, skjult indtil det bliver relevant) | Redskab, kørselsnummer (automatisk), hastighed/vinkel som note |
-| **Tjek** | Markvandring, fremspiring, ukrudt, skadedyr, sygdom, lejesæd, vildt, jordprøve | Foto, GPS-punkt, alvorlighed 1–3, opfølgning (laver evt. en opgave) |
-| **Høst** | Mejetærskning, slæt, rodfrugter | Mængde (vejet, antal læs × læsstørrelse, eller skøn), vand %, omregnet mængde, lager eller køber, kvalitet |
-| **Halm** | Presning, snitning/nedmuldning, bjærgning | Antal baller, balletype og vægt, til eget brug eller salg |
-| **Andet** | Dræn, hegn, vedligehold, oprydning | Tekst og tid |
+**Notat:** tekst, emne (valgfrit: ukrudt, skadedyr, sygdom, fremspiring, jord, andet), foto og telefonens position. Knyttes til området
+ud fra positionen.
 
-Fælles for alle faner: **flere områder i én registrering**, **planlagt eller udført**, hvem og hvornår (automatisk) samt dobbelttryk-sikring (findes).
+**Log:** alle kørsler og notater med filtre (sæson, mark, arbejdstype, planlagt/udført, vender jorden, person). Ret (med audit) og slet (blødt).
 
-### 5.4 Marker
-Liste for den valgte sæson: mark, areal og dyrkningsområder med farve og sammensætning. Filter på afgrøde.
-**Markside** med faner:
-- **Oversigt:** kort over marken, dyrkningsområderne med sammensætning, åbne opgaver.
-- **Log:** alle registreringer i sæsonen, i datoorden, med kørselsnumre.
-- **Historik:** afgrøder pr. område gennem årene (sædskifte), udbytte pr. år og jordbearbejdning (hvor ofte er jorden vendt).
-- **Grænse:** markens versioner, matrikler og markblok. Ret grænse.
+**Kort:** lag for matrikler, marker, områder (farvet efter afgrøde) og notater. Tryk på et område → *Ny kørsel her*, *Notat her*, *Åbn mark*.
 
-### 5.5 Plan (mest pc, kan ses på mobil)
-- **Sædskifte:** matrix med marker/områder × år, farvet efter afgrødegruppe. Kopiér sæson frem (findes som "nyt år").
-- **Næste sæson:** del marker i dyrkningsområder og vælg sammensætning.
-- **Dyrkningsplaner:** skabeloner pr. afgrøde ("Vårbyg, pløjet", "Havre/ært, reduceret") med kørsler, måned, redskab og dosis.
-  Når de anvendes på områder, bliver de til opgaver.
-- **Opgaver:** alle planlagte opgaver i sæsonen, efter uge eller mark.
-- **Behov:** frø, gødning og kalk i alt mod lager → indkøbsliste.
-- **Fællesskema:** mark, areal og afgrødekode(r) med advarsler (område uden kode, mark uden for markblok, efterafgrøde mangler).
+### Overblik
+- **Markside:** områder og sammensætning, kørsler i sæsonen, historik (afgrøder, udbytte, hvor ofte jorden er vendt), grænseversioner.
+- **Sæsonopgørelse:** høst pr. område og sammensætning, antal kørsler pr. arbejdstype.
+- **Rapporter:** fællesskema-liste (mark, område, areal, kode), markplan til traktoren (PDF pr. mark), eksport (CSV/GeoJSON).
 
-### 5.6 Mere
-- **Lager og input:** katalog (findes) + beholdning (købt minus brugt).
-- **Rapporter:** markplan til traktoren (PDF, A4 pr. mark med kort og opgaver, fordi papir stadig er praktisk i traktoren),
-  fællesskema-liste, høstopgørelse, næringsstoffer pr. mark, fuld eksport (CSV/GeoJSON).
-- **Kortlag:** hent eller opdater matrikler og markblokke.
-- Brugere, sessioner, backup (findes).
+## 5. Features
 
-## 6. Opdateret featureliste
+Status: **[findes]** · **[ombyg]** · **[ny]** · **[senere]**
 
-Status: **[findes]** bygget og testet · **[ombyg]** findes, men skal tilpasses den nye model · **[ny]** · **[senere]**
+**Bedrift**
+- B1 Hent matrikler: søg (adresse, ejerlav+matr.nr., BFE) og vælg jordstykker på kort; gem som kopi **[ny]**
+  *Kilde afklares i en spike: INSPIRE-jordstykker som OGC API Features på api.dataforsyningen.dk (`cp_inspire`) eller Matrikel-WFS
+  på Datafordeleren (GeoServer siden april 2026). Begge kræver formentlig den token, du er ved at skaffe. Bygges som en adapter
+  med filupload som reserve, så vi ikke er låst til én kilde.*
+- B2 Ejendomsside: liste og kort over valgte jordstykker, samlet areal **[ny]**
+- B3 Opret mark fra jordstykke; advarsel for marker uden for ejendommen **[ny]**
+- B4 Marker: tegn, ret grænse, import fra fil **[findes]**
+- B5 Tabeller med gængse værdier: sammensætninger, arbejdstyper, redskaber **[ny]**
+- B6 Inputs **[findes]**
+- B7 Login, brugere, backup **[findes]**
 
-**A. Grundmodel og referencelag**
-- A1 Sæson = høstår, aktuel sæson ud fra dato **[ombyg]** (i dag: "år")
-- A2 Marker med versioneret grænse, import, kort og tegning **[findes]**
-- A3 Dyrkningsområder: del med linje og snap, flet, navngiv, opdeling følger med til ny sæson **[ombyg]** (i dag: delarealer)
-- A4 Afgrødesammensætning med komponenter (hoved, blanding med andel, udlæg, efterafgrøde) **[ombyg]** (i dag: én afgrøde + efterafgrøde som tekst)
-- A5 Område af typen "ikke dyrket" (randzone, vej, brak) **[ny]**
-- A6 Matrikler som referencelag + ejet/forpagtet **[ny]** (kræver Dataforsyningen-token)
-- A7 Markblokke som referencelag + kontrol af marker **[ny]**
+**Plan**
+- P1 Sæson (høstår) i stedet for år, kopiér sæson **[ombyg]**
+- P2 Dyrkningsområder: del, flet, navngiv, ikke-dyrket areal **[ombyg]** (fra delarealer)
+- P3 Sammensætning pr. område + indberetningskode **[ombyg]** (fra én afgrøde pr. stribe)
+- P4 Sæsonplan-siden **[ny]**
+- P5 Planlagte kørsler for ét eller flere områder **[ny]**
+- P6 Kopiér plan fra område eller sidste år **[ny]**
+- P7 Sædskiftematrix **[ny]**
+- P8 Behov for frø, gødning og kalk **[ny]**
 
-**B. Registrering**
-- B1 Registrér-skærm med faner i sæsonrækkefølge, fanen vælges ud fra dato og plan **[ombyg]** (i dag: vælg type i to trin)
-- B2 Jord og Såning (såning sætter sammensætningen) **[findes]**, flyttes ind i faner
-- B3 Gødning og kalk med N/P/K-beregning **[ombyg]**
-- B4 Pleje med automatisk kørselsnummer **[ny]**
-- B5 Flere områder i flere marker i én registrering **[ny]** (T4.2)
-- B6 Gentag ("ny kørsel som denne") **[ny]**
-- B7 Planlagt/udført, delvist udført, kobling til opgave **[ny]** (T4.4)
-- B8 Log med filtre (sæson, mark, type, status, vender jord, person), ret med audit, blød sletning **[ny]** (T4.3)
-- B9 Høst med læs, vand %, omregning, lager/køber **[ny]** (T5.1)
-- B10 Halm **[ny]**
-- B11 Tjek: observation med foto og position, evt. opfølgningsopgave **[ny]** (T10.1)
-- B12 "Hvor står jeg?": vælg område ud fra telefonens GPS **[ny]**
-- B13 Registrering uden net (synkroniseres senere) **[senere]** (T4.5, med domænet)
+**Drift**
+- D1 Kørselsformular med flere arbejder pr. kørsel og felter efter arbejdstype **[ombyg]** (fra `/log/ny`)
+- D2 Flere områder i flere marker i én kørsel **[ny]**
+- D3 Planlagt → udført, delvist udført **[ny]**
+- D4 Gentag og automatisk kørselsnummer **[ny]**
+- D5 Høst og halm som skøn **[ny]**
+- D6 I dag-siden **[ny]**
+- D7 Notat med foto og position **[ny]**
+- D8 "Her": vælg område ud fra telefonens position **[ny]**
+- D9 Log med filtre, ret med audit, blød sletning **[ny]**
+- D10 Registrering uden net **[senere]**, sammen med domænet
 
-**C. Plan**
-- C1 I dag-forside: opgaver, frister, seneste registreringer **[ny]**
-- C2 Dyrkningsplaner (skabeloner) → opgaver **[ny]**
-- C3 Sædskiftematrix **[ny]** (T2.2)
-- C4 Behov og indkøbsliste mod lager **[ny]**
-- C5 Lagerbeholdning for input og afgrøder **[senere]**
-- C6 Sædskifteadvarsler **[senere]** (T2.3)
+**Overblik**
+- O1 Markside med historik **[ombyg]**
+- O2 Kort med lag og handlinger fra et område **[ombyg]**
+- O3 Sæsonopgørelse og udbyttehistorik **[ny]**
+- O4 Fællesskema-liste **[ny]**
+- O5 Markplan til traktoren (PDF) **[ny]**
+- O6 Eksport **[senere]**
 
-**D. Opgørelse og eksport**
-- D1 Markside med faner: oversigt, log, historik, grænse **[ombyg]**
-- D2 Fællesskema-liste med kontrol **[ny]**
-- D3 Markplan til traktoren (PDF) **[ny]** (T6.2)
-- D4 Høst- og sæsonopgørelse, udbyttehistorik **[ny]** (T5.2)
-- D5 Næringsstoffer pr. mark og data til gødningsregnskab / N-register **[senere]** (T6.3)
-- D6 Fuld dataeksport **[senere]** (T6.4)
+**Senere:** markblokke (kontrol), GPS-spor fra AgOpenGPS (import, kørsel ud fra spor, snap til spor), jordprøver som import,
+næringsstoffer pr. mark og N-register, lager, domæne og offline, passkeys.
 
-**E. GPS-spor (AgOpenGPS)** – uændret fra backloggen
-- E1 Spike på filformat, E2 import, E3 registrering ud fra spor, E4 spor på kortet, E5 del område langs spor **[senere]** (T9.x)
+## 6. Fra det bestående
 
-**F. Drift og sikkerhed**
-- Login med 2FA, HTTPS på wifi, backup/restore, auditlog **[findes]** · domæne + offentlig HTTPS, passkeys **[senere]** (T0.6, T0.7)
+| I dag | Bliver til |
+|---|---|
+| `MarkVersion.aar` | `saeson` (samme tal) |
+| `Delareal` | `Dyrkningsomraade` (+ `dyrket`, `sammensaetning_id`, `indberetningskode`) |
+| `Afgroedevalg` | Sammensætning + komponenter; eksisterende valg flyttes over, efterafgrøden bliver en komponent |
+| `Aktivitet` / `AktivitetDelareal` / `AktivitetInput` | `Koersel` / `KoerselOmraade` / `Arbejde` + `ArbejdeInput`; hver aktivitet bliver én kørsel med ét arbejde |
+| `Aktivitet.redskab` (tekst) | `Redskab`-tabel; eksisterende tekster bliver redskaber |
+| `/log/ny` med to trin | Kørselsformularen |
 
-## 7. Hvad sker der med det, vi har bygget
+Domænelogikken i `aktiviteter.py` (dosis/total, arealfordeling, dubletsikring, såning sætter afgrøde) flyttes med.
+Der tages backup før hver migration.
 
-Næsten alt genbruges. Ombygningen er mest navne og en rigere afgrødemodel:
+## 7. Rækkefølge
 
-| I dag | Bliver til | Arbejde |
-|---|---|---|
-| `MarkVersion.aar` | Sæson (høstår) | Samme tal, ny betydning og tekst i GUI'en |
-| `Delareal` (stribe) | Dyrkningsområde | Omdøbes. Del/flet/snap og reglen om fuld dækning genbruges uændret |
-| `Afgroedevalg` (én afgrøde + efterafgrøde som tekst) | Afgrødesammensætning med komponenter | Ny tabel. Migration: hovedafgrøde → komponent "hoved", efterafgrøde → komponent "efterafgrøde" |
-| `Aktivitet` + `AktivitetDelareal` + `AktivitetInput` | Registrering (planlagt/udført) med opgavekobling og kørselsnr. | Nye kolonner. Data bevares |
-| `/log/ny` (to trin) | Registrér med faner | Ny skærm, samme domænelogik (`aktiviteter.save`) |
-| Forsiden | I dag | Ny |
+1. **Model:** P1, P2, P3, B5. Omdøbning og migration af data. Alle eksisterende tests skal stadig være grønne.
+2. **Drift:** D1, D2, D3, D4, D9, D6. Kørselsformularen, planlagt/udført og loggen.
+3. **Plan:** P4, P5, P6, P7, P8.
+4. **Ejendom:** B1 (spike på kilde først), B2, B3. Kan rykkes frem, når du har en token.
+5. **Høst og notater:** D5, D7, D8, O3.
+6. **Overblik:** O1, O2, O4, O5.
+7. **Senere:** GPS, markblokke, domæne og offline.
 
-Den rigtige database har kun få data. Der tages backup før hver migration, som hidtil.
-
-## 8. Rækkefølge (forslag)
-
-1. **Fase 1 – Ny grundmodel (før foråret):** A1, A3, A4, A5, D1. Sæson, dyrkningsområder og sammensætninger på plads.
-2. **Fase 2 – Registrering v2 (klar til forårsarbejdet):** B1–B8, B11, B12. Fanerne, flere områder, gentag, planlagt/udført, log med ret/slet.
-3. **Fase 3 – Plan:** C1, C2, C3, D2, D3. I dag-forside, dyrkningsplaner og opgaver, sædskifte, fællesskema-liste, markplan til traktoren.
-4. **Fase 4 – Høst (klar inden juli):** B9, B10, D4.
-5. **Fase 5 – Referencelag og GPS:** A6, A7, E1–E5.
-6. **Fase 6 – Ud af wifi:** domæne, offentlig HTTPS, offline (B13), passkeys.
-
-Hver feature bygges som hidtil: domænelogik og tests først, så skærmen, screenshots på mobil og pc, verifikation og commit.
-
-## 9. Spørgsmål til PO
-
-1. **Ligger et dyrkningsområde altid inden for én mark?** Forslaget siger ja. Det gør fællesskemaet og arealkontrollen enkel.
-   Hvis en stribe løber på tværs af to marker, bliver den til to områder.
-2. **Hvordan indberettes striberne i fællesskemaet i dag?** Som selvstændige marker (fx 3-0, 3-1) eller med en blandingskode?
-   Jeg tror, striber med forskellige afgrøder skal stå som hver sin mark, men det bør tjekkes med konsulenten eller SGAV's vejledning.
-   Svaret afgør, hvordan fællesskema-listen (D2) bygges.
-3. **Hvilke afgrøder og arbejdsgange er typiske?** En liste over 3–5 afgrøder med deres kørsler gør, at de første dyrkningsplaner kan være klar.
-4. **Hvordan måles høsten?** Vejning (brovægt, købers afregning), antal læs eller et skøn?
-5. **Er der forpagtet jord?** I så fald skal matrikler kunne markeres som forpagtet med periode.
+Hver feature bygges som hidtil: domænelogik og tests først, så siden, screenshots på mobil og pc, verifikation og commit.

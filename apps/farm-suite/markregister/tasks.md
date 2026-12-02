@@ -1,6 +1,6 @@
 # Markregister – backlog
 
-> **Under revision:** `produktplan.md` (v0.2) foreslår en ny model (sæson, dyrkningsområder, afgrødesammensætning) og en ny GUI.
+> **Under revision:** `produktplan.md` (v0.3) foreslår en ny model (ejendom og matrikler, sæson, dyrkningsområder, sammensætninger, kørsler) og en ny GUI.
 > Når PO har godkendt den, skrives denne backlog om. Færdige opgaver nedenfor gælder stadig.
 
 **Størrelse:** S ≈ ½ dag, M ≈ 1–2 dage, L ≈ 3–5 dage.
