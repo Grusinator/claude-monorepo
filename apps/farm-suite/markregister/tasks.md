@@ -17,7 +17,7 @@ Bevis: `docs/verifikation.md`.
 | **M3 Ny model** | P1, P2, P3, B5 | Sæsoner, dyrkningsområder og sammensætninger fra tabeller |
 | **M4 Drift** | D1, D2, D3, D4, D9, D6 | Forårsarbejdet 2027 registreres digitalt |
 | **M5 Plan** | P4, P5, P6, P7, P8 | Vinterens planlægning ved pc'en |
-| **M6 Ejendom** | B1, B2, B3 | Matrikler og marker inden for ejendommen (rykkes frem, når der er en token) |
+| **M6 Ejendom** | B6, B1, B2, B3, B7 | Egne marker og historik fra SGAV, matrikler, markblokke og jordbund |
 | **M7 Høst og notater** | D5, D7, D8, O3 | Høst 2027 og markvandring |
 | **M8 Overblik** | O1, O2, O4, O5 | Markside, kort, fællesskema-liste, markplan til traktoren |
 
@@ -142,14 +142,23 @@ Domænelogikken fra `aktiviteter.py` (dosis/total, fordeling på områder, duble
 
 ## M6 – Ejendom
 
-### B1 Hent matrikler (M, spike først)
-**Løsning:** Spike: afprøv INSPIRE-jordstykker (OGC API Features, `api.dataforsyningen.dk/ogcapi/features/cp_inspire`) og Matrikel-WFS
-på Datafordeleren (GeoServer). Vælg kilde i `decisions/003-matrikelkilde.md`. Adapter i `adapters/` med filupload (GeoJSON/GML) som reserve.
+### B6 Hent egne marker og historik fra SGAV (M)
+**Løsning:** SGAV's åbne WFS-lag `Marker:Marker_<år>` filtreret på bedriftens CVR (`decisions/003-datakilder.md`).
+Vis et preview som ved filimport, og opret marker, sæsoner og dyrkningsområder med indberetningskode for de valgte år.
 **AC:**
-- [ ] Beslutningsnotatet beskriver kilde, token, koordinatsystem, felter og en optaget testrespons, der ligger som fixture.
-- [ ] Søgning på ejerlav + matrikelnr. og på et punkt på kortet giver jordstykker med geometri i EPSG:25832 (test mod fixture).
+- [ ] Med CVR og år (fixture med en optaget respons) vises markerne med marknr., areal, afgrødekode og markblok, før noget gemmes.
+- [ ] Import af 2026 opretter marker med grænse og ét dyrkningsområde pr. indberettet mark med indberetningskoden.
+- [ ] Import af flere år (fx 2020–2026) giver en sæson pr. år. Findes sæsonen allerede for en mark, springes den over med en besked.
+- [ ] Marker, der i fællesskemaet hedder `3-0`, `3-1` (samme hovednummer), kan samles til én mark med to dyrkningsområder.
+
+### B1 Hent matrikler (M)
+**Løsning:** Matriklen2-WFS på Datafordeleren med API-nøglen (afprøvet, se `decisions/003-datakilder.md`): `mat:Jordstykke_Gaeldende`
+med matrikelnummer, ejerlav, BFE og geometri i EPSG:25832 (GML). Adapter i `adapters/datafordeler.py`, filupload (GeoJSON) som reserve.
+**AC:**
+- [ ] Søgning med ejerlav + matrikelnr. og med et punkt på kortet giver jordstykker med geometri i EPSG:25832 (test mod optaget GML-fixture).
 - [ ] Valgte jordstykker gemmes som kopi med kilde og dato. Samme jordstykke kan ikke vælges to gange.
 - [ ] En fil med jordstykker (GeoJSON) kan uploades i stedet.
+- [ ] Nøglen står aldrig i en side, en fejlbesked eller loggen.
 
 ### B2 Ejendom (S)
 **AC:**
@@ -160,6 +169,11 @@ på Datafordeleren (GeoServer). Vælg kilde i `decisions/003-matrikelkilde.md`. 
 **AC:**
 - [ ] "Ny mark fra jordstykke" opretter en mark med jordstykkets geometri, som derefter kan rettes til.
 - [ ] En mark, der ligger mere end 0,05 ha uden for ejendommens jordstykker, får en advarsel på marksiden og i marklisten.
+
+### B7 Referencelag: markblokke og jordbund (S)
+**AC:**
+- [ ] Kortet kan vise markblokke (SGAV, aktuelt år) og jordbundskortet (JB-nr.) som lag, hentet for bedriftens område og gemt som kopi.
+- [ ] Marksiden viser markblok og den dominerende JB-nr. for marken. En mark, der stikker mere end 0,05 ha uden for sin markblok, får en advarsel.
 
 ---
 
@@ -216,6 +230,6 @@ på Datafordeleren (GeoServer). Vælg kilde i `decisions/003-matrikelkilde.md`. 
 | Registrering uden net (offline) | Klient-id på kørsler fra start |
 | Domæne, offentlig HTTPS, passkeys | Auth er bygget til internettet |
 | GPS-spor fra AgOpenGPS (import, kørsel ud fra spor, snap til spor) | `Redskab.arbejdsbredde_m`; spor kobles til kørsler |
-| Markblokke (kontrol af marker) | Referencelag som jordstykker |
+| Udledningsgrænser og kvælstofretention (N-regulering 2027) som lag | SGAV's lag er afprøvet (`decisions/003-datakilder.md`) |
 | Jordprøver, næringsstoffer pr. mark, N-register | Inputs har N/P/K; notater har punkter |
 | Lager, fuld eksport, API | Kernen er adskilt fra adaptere |

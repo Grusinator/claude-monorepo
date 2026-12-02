@@ -72,6 +72,14 @@ def main() -> None:
             print(f"{label}: {labels} labels, horizontal overflow {overflow}px")
             assert labels == 4 and overflow <= 0
             page.wait_for_timeout(1500)  # let the tiles load
+            if get_settings().datafordeler_api_key:
+                # The orthophoto comes through the app; check that its tiles really loaded.
+                photos = page.evaluate(
+                    "[...document.querySelectorAll('img.leaflet-tile')]"
+                    ".filter(i => i.src.includes('/kort/luftfoto/') && i.naturalWidth > 0).length"
+                )
+                print(f"{label}: {photos} orthophoto tiles loaded")
+                assert photos > 0
             page.screenshot(path=str(OUT / f"t1.4-kort-{label}.png"))
             # Edit mode: open a field and press "Ret grænse".
             page.locator("path.leaflet-interactive").first.click()

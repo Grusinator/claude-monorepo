@@ -295,3 +295,24 @@ Fundet undervejs:
 | ![](screenshots/t4.1-trin1-mobil.png) | ![](screenshots/t4.1-saaning-mobil.png) | ![](screenshots/t4.1-gemt-mobil.png) | ![](screenshots/t4.1-log-mobil.png) | ![](screenshots/t3.1-inputs-mobil.png) |
 
 Kun mobil-screenshots: siderne er de samme på desktop, bare bredere.
+
+---
+
+## Luftfoto fra Datafordeleren (2026-12-02)
+
+Luftfotoet hentes nu fra Datafordeleren med bedriftens API-nøgle, gennem appen (`/kort/luftfoto/{z}/{x}/{y}`), så nøglen aldrig
+når en browser. Kilderne, der er afprøvet, står i `decisions/003-datakilder.md`.
+
+| Hvad | Hvordan | Resultat |
+|---|---|---|
+| Laget hedder "Luftfoto (Datafordeler)" og peger på appen, ikke Datafordeleren; nøglen står ikke i kortsiden | `test_orthophoto_layer_comes_first_and_goes_through_the_app`, `test_map_page_never_contains_the_key` | grøn |
+| CSP tillader kun billeder fra appen og OpenStreetMap | `test_csp_allows_tiles_from_openstreetmap_and_the_app_only` | grøn |
+| Ruten henter feltet med nøglen, kræver login og lader telefonen gemme det en uge; 404 uden nøgle, 502 ved fejl uden at vise nøglen | `test_orthophoto_tile_*` | grøn |
+| Adapteren beder om det rigtige felt, prøver igen ved 401 (ny nøgle), opgiver ved 403 og skriver aldrig nøglen i fejl eller log | `test_adapter_*` | grøn |
+| Den rigtige nøgle virker, også inde fra containeren | `markregister tjek-luftfoto`: `image/jpeg, 10790 bytes` | ok |
+| Fliserne indlæses i Edge (375 px og pc) | `scripts/screenshot_kort.py`: 6 og 15 luftfoto-fliser indlæst, ingen vandret scroll | ok |
+
+![Kort med luftfoto, pc](screenshots/t1.4-kort-desktop.png)
+![Kort med luftfoto, mobil](screenshots/t1.4-kort-mobil.png)
+
+Fuld suite: 216 passed, 8 skipped. Den rigtige app kører migration 0007 (sæson og dyrkningsområder) efter backup `markregister-20261202-224303`.
