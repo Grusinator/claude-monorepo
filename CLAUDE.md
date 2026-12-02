@@ -67,6 +67,87 @@ Ports 8000-8099 are for our own apps; services keep their usual port (8123 for H
   in the service's `CLAUDE.md`.
 - Set `restart: unless-stopped` so it comes back after a reboot.
 
+## Tasks and briefs
+
+Each app and service keeps a `TASKS.md` next to its `CLAUDE.md` (create it with the first
+feature). It holds one brief per feature (see "Feature intake" below) and the task list.
+Tick `[x]` only when the work is actually in the repo. Mark steps that need the user's own
+hands (physical devices, logins, 2FA codes, router settings) with **(you)**.
+
+## Feature intake: be insistent
+
+Before planning any feature, Claude **must** collect a complete brief from the user. Ask for
+every item below that is not already answered in `TASKS.md`, the docs or the conversation.
+Do not skip items because they seem obvious, and do not fill gaps with guesses.
+
+- **Goal:** what problem it solves and for whom. Why now?
+- **Behaviour:** acceptance criteria as Given/When/Then, one per behaviour.
+- **Out of scope:** what this feature explicitly does *not* do.
+- **Edge cases and errors:** empty/invalid input, device offline, network or cloud API down,
+  timeouts, duplicates, restarts. What should happen in each?
+- **Data:** what is stored, where, how long, and how it is backed up.
+- **Config and secrets:** new env vars, API keys, accounts, and where they come from.
+- **Interfaces:** endpoints, UI, ports, other apps or services it talks to.
+- **Constraints:** performance, security, privacy, cost, hardware limits.
+- **Verification:** how we will know it works (tests, a manual check, a screenshot).
+
+Rules for the intake:
+- Ask in rounds, grouped and numbered, so the answers are easy to give. Keep asking until
+  every item has an answer. Push back on vague answers ("make it work well") and ask for
+  something concrete and testable.
+- If the user says "you decide", propose a specific default and get an explicit yes.
+- Write the agreed brief into the app's `TASKS.md` and show it before moving on.
+- Only small fixes (typos, renames, one-line changes) skip the intake.
+
+## How we build features
+
+For anything non-trivial, follow these steps in order:
+
+1. **Intake.** Get the complete brief (above). No brief, no plan.
+2. **Plan.** Explore the relevant code, then propose a short plan: files touched, tests to
+   write, new dependencies, risks. Wait for approval before writing code.
+3. **Red.** Write tests for each acceptance criterion. Run them and show they fail for the
+   right reason. Stop and let the user review the tests before implementing.
+4. **Green.** Implement the minimum code to make the tests pass. Run the tests after each step.
+5. **Refactor.** Clean up while keeping all tests green.
+6. **Prove it.** Show the test, lint and format output (see the app's `CLAUDE.md` for commands,
+   e.g. `uv run pytest` and `uv run ruff check .`). Also run `docker compose config` and, if
+   the Dockerfile or compose file changed, build the image and check `GET /health`.
+   For UI changes, provide a screenshot.
+
+Services (`services/`) have no code to test: instead show `docker compose config`, the
+service's own config check where it has one (Home Assistant: Developer tools → Check
+configuration, or `docker compose exec home-assistant python -m homeassistant --script check_config -c /config`),
+and logs after a restart with no new errors.
+
+## Engineering rules
+
+- **Never modify, weaken, skip or delete a test to make it pass.** If a test seems wrong,
+  stop and ask.
+- Do not build anything listed as out of scope, and do not add features nobody asked for.
+- Follow existing patterns in the app before introducing new libraries or structures.
+  Ask before adding a dependency; pin it through the lockfile (`uv add` for Python apps).
+- Never commit secrets, tokens or `.env` files. Document every setting in `.env.example`.
+- Large binary files (media, datasets, backups, database dumps) do not belong in git.
+- Keep each app's `CLAUDE.md`, `TASKS.md` and the Apps table in this file current.
+- Report honestly: if something failed or was skipped, say so with the output.
+
+## Definition of done
+
+A task is done only when:
+- [ ] Every acceptance criterion has a test (or, for services, a documented check), and all pass
+- [ ] Test, lint and format output has been shown as evidence (not just "it works")
+- [ ] Docs, `CLAUDE.md` and `TASKS.md` are updated
+- [ ] Changes are committed on a branch and a PR is open with a short summary
+
+## Git workflow
+
+- Never commit directly to `main`.
+- One branch per task: `feature/<short-name>`, `fix/<short-name>` or `docs/<short-name>`
+  (a Claude Code session branch such as `claude/...` is fine for the task it was made for).
+- Small, logical commits with clear messages.
+- When done: push and open a PR. The user reviews and merges.
+
 ## Common commands (run from the repo root)
 
 ```powershell
