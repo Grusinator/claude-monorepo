@@ -167,3 +167,31 @@ Nye forsøg fejlede, fordi pc'en var løbet tør for hukommelse (commit 31,1 af 
 | Ny opdeling gemmes, en ugyldig afvises og den gamle bevares | `test_replace_parts_stores_a_valid_split` (4 + 6 ha), `test_replace_parts_refuses_an_invalid_split_and_keeps_the_old`, `test_parts_need_distinct_names` | grøn |
 | Ny grænse: ét delareal følger, flere beskæres, nyt areal tildeles nabo, delareal udenfor fjernes | `test_one_part_follows_the_new_boundary`, `test_several_parts_are_clipped_when_the_field_shrinks`, `test_new_land_goes_to_the_part_it_borders`, `test_a_part_outside_the_new_boundary_is_removed_with_a_warning` | Summen af delarealer = markens areal efter hver ændring |
 | Delarealer med afgrøde beskyttes | `test_parts_with_a_crop_are_not_replaced`, `test_a_part_with_a_crop_cannot_vanish` | grøn |
+
+## T1.4 Kortvisning og redigering – færdig 2026-12-02
+
+`tests/test_kort.py` (19 tests). Hele suiten: **136 passed**.
+
+| Acceptkriterium | Dækket af | Resultat |
+|---|---|---|
+| Marker vises med marknr | `scripts/screenshot_kort.py` i Edge: venter på 4 marker og tæller etiketter | 4 etiketter, mobil og desktop |
+| Overlap > 1 % kræver bekræftelse | `test_field_overlapping_more_than_1_percent_needs_confirmation` (10 % → 409 med liste, intet gemt, gemmes efter bekræftelse), `test_tiny_overlap_from_drawing_is_accepted_without_question` (0,5 %) | grøn |
+| Ret grænse: areal, delarealer, auditlog før/efter | `test_editing_a_boundary_updates_area_and_audits_before_and_after`, `test_editing_a_split_field_reports_what_happened_to_the_strips`, `test_editing_a_field_that_is_not_in_the_year_is_refused` | 10 → 12 ha, delareal fulgte med |
+| Ny mark gemmes i UTM32 med ét delareal og auditlog | `test_drawn_field_is_saved_in_utm32_with_one_part_and_audited` | 10,00 ha efter WGS84 → UTM32 |
+| Ugyldigt input, CSRF, login | `test_bad_input_is_refused` (3), `test_missing_field_number_is_refused`, `test_same_field_number_twice_in_a_year_is_refused`, `test_json_writes_need_the_csrf_header`, `test_writes_need_login` | grøn |
+| 375 px uden vandret scroll | `scripts/screenshot_kort.py` måler `scrollWidth - innerWidth` | 0 px |
+| Baggrundskort og CSP | `test_map_page_without_token_offers_openstreetmap_only`, `test_orthophoto_layer_comes_first_when_a_token_is_set`, `test_csp_allows_tiles_from_the_map_servers_only`, `test_vendored_libraries_are_served_by_the_app`, `test_tile_numbers_match_web_mercator` (mod pyproj), `test_orthophoto_check_needs_a_token` | grøn. OSM-fliserne indlæses i Edge gennem CSP'en. |
+
+Fundet undervejs: Det forventede flisenummer i testen var regnet forkert i hovedet. Testen sammenligner nu med pyproj.
+`.env.example` manglede kortindstillingerne (fanget af hygiejnetesten).
+
+Screenshots er taget mod en separat demodatabase (`markregister_demo` i den kørende server, slettet bagefter) med appen
+startet med uvicorn på port 8011. Det kræver meget mindre hukommelse end en ekstra Docker-stak. Markerne er opdigtede rektangler.
+
+| | Mobil (375 px) | Desktop |
+|---|---|---|
+| Kort | ![](screenshots/t1.4-kort-mobil.png) | ![](screenshots/t1.4-kort-desktop.png) |
+| Ret grænse | ![](screenshots/t1.4-ret-graense-mobil.png) | ![](screenshots/t1.4-ret-graense-desktop.png) |
+
+**Ikke testet:** luftfoto fra Dataforsyningen (venter på token) og at tegne en ny polygon med musen i browseren. Selve
+gemningen er testet via API'et.

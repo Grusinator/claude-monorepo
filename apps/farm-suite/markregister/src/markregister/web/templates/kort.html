@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Kort {{ aar }} · Markregister{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='vendor/geoman/leaflet-geoman.css') }}">
+{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Kort {{ aar }}</h1>
+  <form method="get" action="/kort" class="yearpick">
+    <label>År
+      <select name="aar" data-autosubmit>
+        {% for y in years %}<option value="{{ y }}" {% if y == aar %}selected{% endif %}>{{ y }}</option>{% endfor %}
+      </select>
+    </label>
+    <a class="button secondary" href="/marker?aar={{ aar }}">Liste</a>
+  </form>
+</div>
+{% if not har_ortofoto %}
+<p class="hint">Luftfoto kommer, når der er sat en token fra Dataforsyningen i <code>.env</code>. Indtil da vises OpenStreetMap.</p>
+{% endif %}
+<p class="hint">Tegn en ny mark med polygon-knappen. Tryk på en mark for at rette dens grænse.</p>
+<div id="kort" class="map" data-aar="{{ aar }}" data-layers="{{ layers }}"></div>
+<div id="besked" class="mapmsg" role="status" hidden></div>
+
+<form id="ny-mark" class="panel mappanel" hidden>
+  <h2>Ny mark</h2>
+  <div class="form">
+    <label>Marknummer <input name="marknr" maxlength="20" required></label>
+    <label>Navn <input name="navn" maxlength="200"></label>
+  </div>
+  <div class="actions">
+    <button type="submit" class="primary">Gem mark</button>
+    <button type="button" class="secondary" data-action="fortryd-ny">Fortryd</button>
+  </div>
+</form>
+
+<div id="ret-panel" class="panel mappanel" hidden>
+  <h2>Ret grænse for mark <span data-field="marknr"></span></h2>
+  <p class="hint">Træk i punkterne. Tryk på et midtpunkt for at tilføje et nyt punkt.</p>
+  <div class="actions">
+    <button type="button" class="primary" data-action="gem-graense">Gem grænse</button>
+    <button type="button" class="secondary" data-action="fortryd-ret">Fortryd</button>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}"></script>
+  <script src="{{ url_for('static', path='vendor/geoman/leaflet-geoman.min.js') }}"></script>
+  <script src="{{ url_for('static', path='kort.js') }}"></script>
+{% endblock %}

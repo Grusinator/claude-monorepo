@@ -73,3 +73,17 @@ button[disabled] { opacity: 0.5; cursor: not-allowed; }
 .card a { color: inherit; text-decoration: none; display: block; }
 .summary { list-style: none; padding: 0; display: grid; gap: 0.3rem; }
 a.button.secondary { background: #fff; color: var(--green); border: 1px solid var(--green); }
+
+.map { height: calc(100vh - 260px); min-height: 360px; width: 100%; border-radius: 10px;
+  border: 1px solid var(--border); }
+.marklabel { background: rgba(255, 255, 255, 0.85); border: 0; box-shadow: none; font-weight: 700;
+  padding: 0 4px; }
+.mapmsg { margin: 0.75rem 0; padding: 0.6rem 0.8rem; border-radius: 8px; background: #e3efe4; }
+.mapmsg.error { background: #fbe9e7; color: #8a1c0e; }
+.mapmsg.warn { background: #fdf6e3; }
+.mappanel { margin-top: 0.75rem; }
+.mappanel h2 { font-size: 1.1rem; margin: 0 0 0.75rem; }
+.mappanel .form { margin-bottom: 0.75rem; }
+button.small { min-height: 36px; padding: 0.3rem 0.7rem; margin-top: 0.5rem; }
+.yearpick { display: flex; gap: 0.75rem; align-items: end; flex-wrap: wrap; }
+.leaflet-pm-toolbar .leaflet-buttons-control-button { width: 40px; height: 40px; }

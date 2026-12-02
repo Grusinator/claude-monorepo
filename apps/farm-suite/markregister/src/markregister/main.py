@@ -25,7 +25,7 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
-app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(SecurityHeadersMiddleware, image_hosts=get_settings().map_image_hosts())
 # Unknown Host headers get 400 (protects against DNS rebinding and host header tricks).
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=get_settings().host_names())
 app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")

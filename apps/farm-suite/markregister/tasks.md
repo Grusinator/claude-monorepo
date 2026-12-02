@@ -171,13 +171,18 @@ Undersøg først, hvilket dataset og hvilke attributter (CVR?) der er offentligt
 - [ ] Hvis tjenesten er nede (timeout 10 s), vises en fejlbesked, og appen fortsætter med at virke.
 - [ ] Testen kører mod et optaget WFS-svar (fixture) og ikke mod den rigtige tjeneste.
 
-### T1.4 Kortvisning og redigering (M)
-**Løsning:** Leaflet med ortofoto (Dataforsyningen) og marker som et lag. Med Leaflet.draw kan man tegne eller rette en mark. Klik viser markkortet.
+### T1.4 Kortvisning og redigering (M) – færdig 2026-12-02
+**Løsning (som bygget):** `/kort` med Leaflet 1.9.4 og Leaflet-Geoman 2.20.8, begge lagt i appen (`static/vendor/`).
+Baggrundskort: OpenStreetMap og, når `MARKREGISTER_DATAFORSYNINGEN_TOKEN` er sat, luftfoto fra Dataforsyningen som standardlag.
+Adressen til luftfoto er en indstilling, fordi Dataforsyningen ændrede sine adresser i 2025. `markregister tjek-ortofoto`
+henter én flise og siger, om adresse og token virker. Nye marker tegnes som polygon og gemmes via `POST /api/marker`. Grænser
+rettes ved at trække i punkterne og gemmes via `PUT /api/marker/{id}/geometri` (bruger `delarealer.set_boundary`).
 **AC:**
-- [ ] `/kort?aar=2027` viser alle aktive marker for 2027 med marknr som label.
-- [ ] En ny polygon, der overlapper en eksisterende mark med mere end 1 % af sit areal, giver en advarsel før den gemmes.
-- [ ] Når en geometri rettes, opdateres arealet, og ændringen skrives i auditloggen (se T8.1).
-- [ ] Siden kan bruges på en skærm, der er 375 px bred (Playwright-test med mobil-viewport: kortet fylder bredden, og der er ingen vandret scroll).
+- [x] `/kort?aar=2027` viser alle aktive marker for 2027 med marknr som label.
+- [x] En ny polygon, der overlapper eksisterende marker med mere end 1 % af sit areal, giver en advarsel (med hvilke marker og hvor meget), før den gemmes.
+- [x] Når en geometri rettes, opdateres arealet, delarealerne følger med (T1.7), og ændringen skrives i auditloggen med areal før og efter.
+- [x] Siden kan bruges på en skærm, der er 375 px bred: kortet fylder bredden, og der er ingen vandret scroll (tjekket i Edge).
+- [ ] *Manuelt, når der er en token:* luftfoto vises. Kør `markregister tjek-ortofoto` og ret evt. `MARKREGISTER_ORTOFOTO_URL`.
 
 ### T1.5 Nyt år (S)
 **Løsning:** Funktionen "Opret 2028 ud fra 2027" kopierer MarkVersion for de aktive marker. Sædskiftet kopieres ikke.

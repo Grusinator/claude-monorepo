@@ -3,13 +3,14 @@
 import json
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
+from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from markregister import auth, marker
 from markregister.adapters import geofil
+from markregister.config import get_settings
 from markregister.db import get_session
 from markregister.models import Mark, MarkVersion
 
@@ -175,3 +176,103 @@ def import_confirm(
         "marker_import_resultat.html",
         {"summary": summary, "aar": aar, "filnavn": filename},
     )
+
+
+# --- map (T1.4) ---
+
+
+@router.get("/kort", response_class=HTMLResponse)
+def map_page(request: Request, db: DbDep, aar: int | None = None):
+    years = marker.years_with_fields(db)
+    year = aar or marker.default_year()
+    settings = get_settings()
+    return auth.page(
+        request,
+        "kort.html",
+        {
+            "aar": year,
+            "years": sorted(set(years) | {year}, reverse=True),
+            "layers": json.dumps(settings.map_layers()),
+            "har_ortofoto": bool(settings.dataforsyningen_token),
+        },
+    )
+
+
+def _geometry(payload: dict) -> object:
+    try:
+        return marker.from_wgs84(payload.get("geometry") or {})
+    except marker.FieldError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@router.post("/api/marker", status_code=201)
+def create_field(request: Request, db: DbDep, payload: Annotated[dict, Body()]):
+    """Create a field drawn on the map. 409 with the overlaps if it overlaps others by > 1 %."""
+    try:
+        aar = int(payload.get("aar"))
+    except (TypeError, ValueError) as e:
+        raise HTTPException(status_code=422, detail="Angiv år.") from e
+    geom = _geometry(payload)
+    try:
+        version = marker.create_field(
+            db,
+            aar,
+            str(payload.get("marknr") or ""),
+            payload.get("navn"),
+            geom,
+            confirm_overlap=bool(payload.get("bekraeft_overlap")),
+        )
+    except marker.OverlapWarning as w:
+        return JSONResponse(
+            status_code=409,
+            content={
+                "detail": "Marken overlapper andre marker.",
+                "overlap": [o.__dict__ for o in w.overlaps],
+            },
+        )
+    except marker.FieldError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    db.refresh(version)
+    auth.audit(
+        db,
+        request,
+        "mark_oprettet",
+        request.state.user.id,
+        {"mark_id": version.mark_id, "aar": aar, "areal_ha": float(version.areal_ha)},
+    )
+    db.commit()
+    return {"mark_id": version.mark_id, "aar": aar, "areal_ha": float(version.areal_ha)}
+
+
+@router.put("/api/marker/{mark_id}/geometri")
+def change_boundary(mark_id: int, request: Request, db: DbDep, payload: Annotated[dict, Body()]):
+    try:
+        aar = int(payload.get("aar"))
+    except (TypeError, ValueError) as e:
+        raise HTTPException(status_code=422, detail="Angiv år.") from e
+    geom = _geometry(payload)
+    try:
+        old_ha, warnings = marker.change_boundary(db, mark_id, aar, geom)
+    except marker.FieldError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    version = db.scalar(
+        select(MarkVersion).where(MarkVersion.mark_id == mark_id, MarkVersion.aar == aar)
+    )
+    db.refresh(version)
+    new_ha = float(version.areal_ha)
+    auth.audit(
+        db,
+        request,
+        "mark_graense_aendret",
+        request.state.user.id,
+        {"mark_id": mark_id, "aar": aar, "areal_ha": new_ha, "advarsler": warnings},
+        foer={"mark_id": mark_id, "aar": aar, "areal_ha": old_ha},
+    )
+    db.commit()
+    return {
+        "mark_id": mark_id,
+        "aar": aar,
+        "areal_ha": new_ha,
+        "areal_ha_foer": old_ha,
+        "advarsler": warnings,
+    }

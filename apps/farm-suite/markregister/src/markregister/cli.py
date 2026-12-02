@@ -43,6 +43,57 @@ def _print_two_factor(tf: users.NewTwoFactor) -> None:
     print()
 
 
+def tile_xy(lon: float, lat: float, z: int) -> tuple[int, int]:
+    """Web Mercator tile numbers (the scheme {z}/{x}/{y} uses)."""
+    import math
+
+    n = 2**z
+    x = int((lon + 180) / 360 * n)
+    y = int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n)
+    return x, y
+
+
+def check_orthophoto() -> int:
+    import urllib.error
+    import urllib.request
+
+    from markregister.config import get_settings
+
+    s = get_settings()
+    if not s.dataforsyningen_token:
+        print("MARKREGISTER_DATAFORSYNINGEN_TOKEN er ikke sat i .env.", file=sys.stderr)
+        return 1
+    x, y = tile_xy(9.5, 56.2, 15)  # countryside in central Jutland
+    url = (
+        s.ortofoto_url.replace("{token}", s.dataforsyningen_token)
+        .replace("{z}", "15")
+        .replace("{x}", str(x))
+        .replace("{y}", str(y))
+    )
+    shown = url.replace(s.dataforsyningen_token, "<token>")
+    try:
+        with urllib.request.urlopen(url, timeout=15) as r:
+            ctype, body = r.headers.get("content-type", ""), r.read()
+    except urllib.error.HTTPError as e:
+        print(f"Fejl {e.code} fra {shown}", file=sys.stderr)
+        print(
+            "401/403: tjek token. 404: adressen (MARKREGISTER_ORTOFOTO_URL) er forkert.",
+            file=sys.stderr,
+        )
+        return 1
+    except OSError as e:
+        print(f"Kunne ikke nå Dataforsyningen: {e}", file=sys.stderr)
+        return 1
+    if not ctype.startswith("image/") or len(body) < 500:
+        print(
+            f"Svaret er ikke et billede ({ctype}, {len(body)} bytes): {body[:300]!r}",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"Luftfoto virker: {ctype}, {len(body)} bytes fra {shown}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -60,6 +111,9 @@ def main(argv: list[str] | None = None) -> int:
     ):
         sub.add_parser(name, help=helptext).add_argument("--email", required=True)
     sub.add_parser("ny-noegle", help="Generér en MARKREGISTER_SECRET_KEY til .env")
+    sub.add_parser(
+        "tjek-ortofoto", help="Tjek at luftfoto-adressen og token fra Dataforsyningen virker"
+    )
     imp = sub.add_parser(
         "import-afgroeder", help="Importér afgrødekoder (standard: SGAV's liste, der følger med)"
     )
@@ -70,6 +124,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "ny-noegle":
         print(security.new_secret_key())
         return 0
+    if args.cmd == "tjek-ortofoto":
+        return check_orthophoto()
 
     with Session(get_engine()) as db:
         try:

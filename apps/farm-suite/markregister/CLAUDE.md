@@ -93,6 +93,24 @@ $env:MARKREGISTER_DOCKER_TESTS=1; uv run pytest tests/test_backup.py    # round 
 The Docker volumes have fixed names (`markregister_markregister-*`), the same from the repo root and from this folder.
 Never rename them, and never run `docker compose down -v` on the real stack.
 
+## Map (T1.4)
+
+`/kort`: Leaflet + Leaflet-Geoman, vendored in `src/markregister/web/static/vendor/` (see its README for versions and how
+to update). Map logic is in `static/kort.js` (no inline scripts: the CSP forbids them). Background maps come from
+`Settings.map_layers()`: OpenStreetMap always, Dataforsyningen's orthophoto when `MARKREGISTER_DATAFORSYNINGEN_TOKEN` is set.
+The CSP allows images from the map hosts only. Check the orthophoto URL and token with `uv run markregister tjek-ortofoto`.
+
+Lighter screenshots (no extra Docker stack): a separate demo database in the running server, the app with uvicorn.
+
+```powershell
+docker compose exec markregister-db createdb -U markregister markregister_demo
+$env:MARKREGISTER_DATABASE_URL="postgresql+psycopg://markregister:markregister@127.0.0.1:5433/markregister_demo"
+uv run alembic upgrade head; uv run markregister import-afgroeder
+uv run uvicorn markregister.main:app --host 127.0.0.1 --port 8011     # in another terminal, same env var
+uv run python scripts/screenshot_kort.py                               # refuses any database not named *_demo
+docker compose exec markregister-db dropdb -U markregister --force markregister_demo
+```
+
 ## Definition of done for a task
 
 1. Every acceptance criterion in `tasks.md` is covered by an automated test, or marked as a manual check with the result.

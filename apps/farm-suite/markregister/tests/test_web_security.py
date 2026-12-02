@@ -4,9 +4,11 @@ import json
 
 import pytest
 
-from markregister.config import Settings
-from markregister.web.headers import SECURITY_HEADERS
+from markregister.config import Settings, get_settings
+from markregister.web.headers import security_headers
 from tests.helpers import login
+
+SECURITY_HEADERS = security_headers(get_settings().map_image_hosts())
 
 
 @pytest.mark.parametrize("path", ["/health", "/login", "/static/app.css", "/manifest.webmanifest"])

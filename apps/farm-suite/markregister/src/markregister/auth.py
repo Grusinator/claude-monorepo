@@ -85,11 +85,13 @@ def audit(
     handling: str,
     bruger_id: int | None = None,
     efter: dict | None = None,
+    foer: dict | None = None,
 ) -> None:
     db.add(
         AuditLog(
             handling=handling,
             bruger_id=bruger_id,
+            foer=foer,
             efter=efter,
             ip=client_ip(request),
             user_agent=user_agent(request),

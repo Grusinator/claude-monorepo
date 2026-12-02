@@ -241,3 +241,102 @@ def _natural_key(marknr: str):
 
 def years_with_fields(db: Session) -> list[int]:
     return sorted(set(db.scalars(select(MarkVersion.aar).distinct())), reverse=True)
+
+
+# --- drawing and editing on the map (T1.4) ---
+
+OVERLAP_WARN_FRACTION = 0.01  # warn when a new field overlaps others by more than 1 % of its area
+
+
+class FieldError(ValueError):
+    pass
+
+
+@dataclass
+class Overlap:
+    marknr: str
+    areal_ha: float
+    procent: float
+
+
+class OverlapWarning(Exception):
+    def __init__(self, overlaps: list[Overlap]):
+        super().__init__("overlap")
+        self.overlaps = overlaps
+
+
+def from_wgs84(geojson_geometry: dict):
+    """A GeoJSON geometry from the browser (WGS 84) as a valid MultiPolygon in EPSG:25832."""
+    from pyproj import Transformer
+    from shapely.geometry import shape
+    from shapely.ops import transform
+
+    try:
+        geom = shape(geojson_geometry)
+    except Exception as e:  # malformed GeoJSON
+        raise FieldError("Geometrien kan ikke læses.") from e
+    to_utm = Transformer.from_crs(4326, 25832, always_xy=True).transform
+    geom = delarealer.as_multipolygon(transform(to_utm, geom))
+    if geom.is_empty or geom.area < 1:
+        raise FieldError("Marken skal være en flade (polygon).")
+    return geom
+
+
+def overlaps_with(db: Session, aar: int, geom, exclude_mark_id: int | None = None) -> list[Overlap]:
+    g = func.ST_GeomFromEWKT(ewkt(geom))
+    rows = db.execute(
+        select(Mark.marknr, func.ST_Area(func.ST_Intersection(MarkVersion.geometri, g)))
+        .join(MarkVersion)
+        .where(
+            MarkVersion.aar == aar,
+            Mark.aktiv.is_(True),
+            func.ST_Intersects(MarkVersion.geometri, g),
+            Mark.id != (exclude_mark_id or -1),
+        )
+    ).all()
+    return [
+        Overlap(nr, round(a / 10_000, 2), round(100 * a / geom.area, 1)) for nr, a in rows if a > 0
+    ]
+
+
+def create_field(
+    db: Session, aar: int, marknr: str, navn: str | None, geom, confirm_overlap: bool = False
+) -> MarkVersion:
+    marknr = (marknr or "").strip()
+    if not marknr:
+        raise FieldError("Skriv et marknummer.")
+    if len(marknr) > 20:
+        raise FieldError("Marknummeret må højst være 20 tegn.")
+    farm = default_farm(db)
+    mark = db.scalar(select(Mark).where(Mark.bedrift_id == farm.id, Mark.marknr == marknr))
+    if mark is not None and db.scalar(
+        select(MarkVersion.id).where(MarkVersion.mark_id == mark.id, MarkVersion.aar == aar)
+    ):
+        raise FieldError(f"Mark {marknr} findes allerede i {aar}.")
+    overlap = overlaps_with(db, aar, geom)
+    if not confirm_overlap and sum(o.areal_ha for o in overlap) * 10_000 > (
+        OVERLAP_WARN_FRACTION * geom.area
+    ):
+        raise OverlapWarning(overlap)
+    if mark is None:
+        mark = Mark(
+            bedrift_id=farm.id, marknr=marknr, navn=(navn or "").strip() or None, aktiv=True
+        )
+        db.add(mark)
+        db.flush()
+    return delarealer.new_version(db, mark.id, aar, geom, part_name=marknr)
+
+
+def change_boundary(db: Session, mark_id: int, aar: int, geom) -> tuple[float, list[str]]:
+    """New outer boundary for a field in a year. Returns the old area and warnings."""
+    version = db.scalar(
+        select(MarkVersion).where(MarkVersion.mark_id == mark_id, MarkVersion.aar == aar)
+    )
+    if version is None:
+        raise FieldError(f"Marken findes ikke i {aar}.")
+    old_ha = float(version.areal_ha)
+    try:
+        change = delarealer.set_boundary(db, version, geom)
+    except delarealer.PartitionError as e:
+        raise FieldError(str(e)) from e
+    return old_ha, change.warnings
