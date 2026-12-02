@@ -72,6 +72,21 @@ $env:MARKREGISTER_E2E_URL="https://192.168.32.8"; uv run pytest tests/test_e2e.p
 - Later, with a real domain (T0.6): set `MARKREGISTER_LAN_HOST` to the domain name and replace `tls internal` with
   Let's Encrypt (DNS challenge, needs a DNS provider with an API and a Caddy build with its DNS module).
 
+## Backup and restore (T0.5)
+
+One backup = one folder in `backups/` (git-ignored): database dump, Caddy's data (the local CA the phones trust),
+a copy of `.env` (the secret key that decrypts 2FA secrets) and `manifest.json` (row counts, SHA-256 per file).
+It holds every key to the system: copy it to a safe place (another disk, encrypted cloud), not only this PC.
+
+```powershell
+uv run python scripts/backup.py                         # safe while the app runs; keeps the newest 30
+uv run python scripts/restore.py backups\markregister-YYYYMMDD-HHMMSS   # REPLACES database, CA and .env
+$env:MARKREGISTER_DOCKER_TESTS=1; uv run pytest tests/test_backup.py    # round trip on a throwaway stack
+```
+
+The Docker volumes have fixed names (`markregister_markregister-*`), the same from the repo root and from this folder.
+Never rename them, and never run `docker compose down -v` on the real stack.
+
 ## Definition of done for a task
 
 1. Every acceptance criterion in `tasks.md` is covered by an automated test, or marked as a manual check with the result.

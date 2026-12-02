@@ -99,3 +99,16 @@ blev installeret som Wi-Fi-certifikat. Installeret som CA-certifikat åbner `htt
 | Logget ind via https://192.168.32.8 (mobil) | Uden net (mobil) | Uden net (desktop) |
 |---|---|---|
 | ![](screenshots/t0.8-https-forside-mobil.png) | ![](screenshots/t0.8-offline-mobil.png) | ![](screenshots/t0.8-offline-desktop.png) |
+
+## T0.5 Backup og gendannelse – færdig 2026-12-02
+
+| Acceptkriterium | Dækket af | Resultat |
+|---|---|---|
+| Backup → alle volumener slettet → gendannelse giver de samme rækketal | `tests/test_backup.py::test_backup_wipe_restore_round_trip` (opt-in, eget compose-projekt `mrbackuptest`) | grøn. Rækketal ens, delareal 3b igen 8,00 ha, CA-rodcertifikatet er det samme som før (telefonerne stoler stadig på serveren), `.env` er tilbage, og den gamle er gemt, `/health` ok |
+| Navn med dato og tid | samme test | `markregister-YYYYMMDD-HHMMSS` |
+| Beskadiget backup afvises før ændringer | `test_damaged_backup_is_refused_before_anything_changes`, `test_incomplete_backup_without_manifest_is_refused` | grøn, databasen er uændret |
+| Oprydning | `test_prune_keeps_the_newest_complete_backups` | grøn, afbrudte backups (`.partial`) røres ikke |
+| De rigtige data røres ikke af testen | Testen tjekker, at alle volumener, den sletter, hedder `mrbackuptest-*`. Efter kørslen: 0 `mrbackuptest`-volumener tilbage | ok |
+
+Kørt mod den rigtige stak (kun læsning): `scripts/backup.py` gav `backups/markregister-20261202-172727` med 1 bruger,
+10 gendannelseskoder, 27 audit-rækker, Caddys CA og `.env`. Hele suiten: 69 passed (+ 4 opt-in backup-tests grønne).

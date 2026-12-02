@@ -119,11 +119,20 @@ Uanset valg:
 - [ ] En bruger kan registrere en passkey efter at have logget ind med kodeord + 2FA, og derefter logge ind med passkeyen alene.
 - [ ] En passkey kan fjernes under "Mine sessioner og nøgler".
 
-### T0.5 Backup og restore (S)
-**Løsning:** Script `scripts/backup.ps1` med `pg_dump -Fc` til en datomærket fil og `scripts/restore.ps1`. Dokumentér i CLAUDE.md.
+### T0.5 Backup og restore (S) – færdig 2026-12-02
+**Løsning (som bygget):** `scripts/backup.py` og `scripts/restore.py` (Python, kører på værten med Docker). En backup er én
+datomærket mappe med databasen (`pg_dump -Fc`), Caddys data (den lokale CA, som telefonerne stoler på), en kopi af `.env`
+(den hemmelige nøgle til 2FA) og et manifest med rækketal og SHA-256 for hver fil. Gendannelse tjekker først alle filer,
+erstatter så database, CA og `.env` (den gamle `.env` gemmes) og sammenligner rækketal med manifestet.
+Volumenerne har nu faste navne, så compose fra repo-roden og fra app-mappen bruger de samme data.
 **AC:**
-- [ ] Backup → slet DB-volumen → restore → antal rækker i alle tabeller er det samme som før.
-- [ ] Backupfilens navn indeholder dato og tid (`markregister-YYYYMMDD-HHMM.dump`).
+- [x] Backup → slet alle volumener → gendan → antal rækker i alle tabeller er det samme som før (og CA og `.env` er tilbage).
+- [x] Backupmappens navn indeholder dato og tid (`markregister-YYYYMMDD-HHMMSS`).
+- [x] En beskadiget eller ufuldstændig backup afvises, før noget ændres.
+- [x] Gamle backups ryddes op: de nyeste 30 beholdes (`--keep`).
+- [x] Testen sletter aldrig de rigtige data (eget compose-projekt med egne volumener).
+**Ikke automatiseret:** backuppen kører, når man starter den. Hvis den skal køre hver nat via Windows' Opgavestyring, og kopien
+skal ligge et andet sted end på pc'en, er det et valg for product owner.
 
 ---
 
