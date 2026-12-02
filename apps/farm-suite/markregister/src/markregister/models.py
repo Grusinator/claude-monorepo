@@ -363,3 +363,66 @@ class AktivitetInput(Base):
     input_id: Mapped[int] = mapped_column(ForeignKey("input.id"), index=True)
     maengde: Mapped[float] = mapped_column(Numeric(12, 3))  # in the input's unit, total
     dosis_pr_ha: Mapped[float] = mapped_column(Numeric(12, 3))
+
+
+# --- Property and public field data (B6, B1) ---
+
+
+class FaellesskemaMark(Base):
+    """A field as reported in the single application, copied from SGAV's open data (B6).
+
+    A cache: fetched per CVR and year, kept so the app works without the source.
+    Importing turns these into Mark / MarkVersion / Dyrkningsomraade.
+    """
+
+    __tablename__ = "faellesskema_mark"
+    __table_args__ = (
+        UniqueConstraint("cvr", "aar", "marknr"),
+        CheckConstraint("ST_IsValid(geometri)", name="faellesskema_mark_geometri_gyldig"),
+        Index("ix_faellesskema_mark_geometri", "geometri", postgresql_using="gist"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cvr: Mapped[str] = mapped_column(String(8), index=True)
+    aar: Mapped[int] = mapped_column(Integer)
+    marknr: Mapped[str] = mapped_column(String(20))
+    journalnr: Mapped[str | None] = mapped_column(String(30))
+    # No FK: older years use codes that are not in this year's list.
+    afgkode: Mapped[int | None] = mapped_column(Integer)
+    afgroede: Mapped[str | None] = mapped_column(String(200))
+    imk_areal: Mapped[float | None] = mapped_column(Numeric(10, 2))
+    gb_anmeldt: Mapped[float | None] = mapped_column(Numeric(10, 2))
+    markblok: Mapped[str | None] = mapped_column(String(20))
+    geometri = mapped_column(
+        Geometry("MULTIPOLYGON", srid=SRID, spatial_index=False), nullable=False
+    )
+    areal_ha: Mapped[float] = mapped_column(Numeric(10, 4), Computed(AREA_HA, persisted=True))
+    hentet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Jordstykke(Base):
+    """A cadastral parcel near the farm's fields, copied from Datafordeler (B1).
+
+    valgt = part of the farm's property. Parcels fetched but not chosen are kept as candidates.
+    """
+
+    __tablename__ = "jordstykke"
+    __table_args__ = (
+        UniqueConstraint("bedrift_id", "ejerlavskode", "matrikelnummer"),
+        CheckConstraint("ST_IsValid(geometri)", name="jordstykke_geometri_gyldig"),
+        Index("ix_jordstykke_geometri", "geometri", postgresql_using="gist"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bedrift_id: Mapped[int] = mapped_column(ForeignKey("bedrift.id"), index=True)
+    ejerlavskode: Mapped[int] = mapped_column(Integer)
+    matrikelnummer: Mapped[str] = mapped_column(String(20))
+    bfe_nr: Mapped[int | None] = mapped_column(BigInteger)
+    kommunekode: Mapped[str | None] = mapped_column(String(4))
+    geometri = mapped_column(
+        Geometry("MULTIPOLYGON", srid=SRID, spatial_index=False), nullable=False
+    )
+    areal_ha: Mapped[float] = mapped_column(Numeric(10, 4), Computed(AREA_HA, persisted=True))
+    valgt: Mapped[bool] = mapped_column(Boolean, default=False)
+    kilde: Mapped[str] = mapped_column(String(50), default="datafordeler")
+    hentet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

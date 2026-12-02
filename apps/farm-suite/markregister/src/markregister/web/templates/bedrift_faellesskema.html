@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Marker fra fællesskemaet · Markregister{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Marker fra fællesskemaet</h1>
+  <a class="button secondary" href="/bedrift">Bedrift</a>
+</div>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if not farm.cvr %}
+<p class="mapmsg warn">Skriv bedriftens CVR-nummer på <a href="/bedrift">Bedrift</a> først.</p>
+{% else %}
+<p class="hint">Landbrugsstyrelsen offentliggør de marker, hver bedrift har søgt støtte på, med afgrødekode. Her hentes CVR {{ farm.cvr }}'s marker
+  og gemmes i markregistret, så de kan bruges uden net. Derefter kan de lægges ind som marker, sæsoner og dyrkningsområder.</p>
+
+<form method="post" action="/bedrift/faellesskema/hent" class="panel form">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2>1. Hent fra Landbrugsstyrelsen</h2>
+  <fieldset class="years">
+    <legend>År</legend>
+    {% for y in available %}<label class="check"><input type="checkbox" name="aar" value="{{ y }}" {% if y in default_years %}checked{% endif %}> {{ y }}</label>{% endfor %}
+  </fieldset>
+  <div class="actions"><button type="submit" class="primary">Hent</button></div>
+</form>
+
+{% if cached %}
+<form method="get" action="/bedrift/faellesskema" class="panel form">
+  <h2>2. Se hvad der bliver lagt ind</h2>
+  <table class="table">
+    <thead><tr><th></th><th>År</th><th class="num">Marker</th><th class="num">Areal</th><th>Hentet</th></tr></thead>
+    <tbody>
+    {% for c in cached %}
+      <tr><td><input type="checkbox" name="vis" value="{{ c.aar }}" aria-label="{{ c.aar }}" {% if c.aar in shown or not shown %}checked{% endif %}></td>
+        <td>{{ c.aar }}</td><td class="num">{{ c.antal }}</td><td class="num">{{ ha(c.areal_ha) }} ha</td><td>{{ local_time(c.hentet) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="actions"><button type="submit" class="secondary">Vis</button></div>
+</form>
+{% endif %}
+
+{% if preview %}
+<section class="panel">
+  <h2>3. Læg ind</h2>
+  <p>{{ preview.marker_oprettet }} nye marker, {{ preview.saesoner_oprettet }} mark-sæsoner{% if preview.sprunget_over %}, {{ preview.sprunget_over }} findes allerede og springes over{% endif %}.</p>
+  {% for w in preview.advarsler %}<p class="mapmsg warn">{{ w }}</p>{% endfor %}
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>År</th><th>Mark</th><th>Indberettet som</th><th class="num">Areal</th><th>Afgrøde</th><th>Hvad sker der</th></tr></thead>
+    <tbody>
+    {% for r in preview.rows %}
+      <tr><td>{{ r.aar }}</td><td>{{ r.marknr }}</td><td>{{ r.dele|join(', ') }}</td><td class="num">{{ ha(r.areal_ha) }} ha</td>
+        <td>{{ r.afgroeder|join(', ') }}</td><td>{{ r.status }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <form method="post" action="/bedrift/faellesskema/importer" class="actions">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+    {% for y in shown %}<input type="hidden" name="aar" value="{{ y }}">{% endfor %}
+    <button type="submit" class="primary">Læg {{ shown|join(', ') }} ind</button>
+  </form>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

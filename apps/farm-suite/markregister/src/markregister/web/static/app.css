@@ -136,3 +136,10 @@ textarea { font: inherit; padding: 0.6rem; border: 1px solid var(--border); bord
   grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
 .newinput { margin-top: 1rem; }
 .newinput h2 { margin: 0; font-size: 1.1rem; }
+
+/* Farm pages (B6, B1) */
+.map.small { height: 320px; min-height: 240px; }
+fieldset.years { border: 1px solid var(--border); border-radius: 8px; display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; min-width: 0; }
+.form label.check { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 400; }
+.form label.check input { width: auto; }
+.tablewrap { overflow-x: auto; max-width: 100%; }
