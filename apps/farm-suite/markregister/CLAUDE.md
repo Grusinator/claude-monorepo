@@ -1,0 +1,56 @@
+# markregister
+
+You are working on **markregister**, module 1 of farm-suite: a log of fields, strips (sub-areas),
+crops and field work for a small Danish farm. Repo-wide rules are in the root `CLAUDE.md`;
+`../CLAUDE.md` describes farm-suite. This file covers only this app.
+
+Product spec: `README.md`. Backlog with acceptance criteria: `tasks.md`. Decisions: `decisions/`.
+Proof that features work (tests run + screenshots): `docs/verifikation.md`.
+
+## Stack
+
+- Python 3.12, FastAPI, SQLAlchemy 2 + psycopg 3, PostgreSQL 16 + PostGIS (`postgis/postgis:16-3.5`)
+- Server-rendered pages: Jinja2 (+ htmx and Leaflet when needed). Mobile first.
+- uv for dependencies, pytest + httpx for tests, ruff, Playwright (with the installed Edge/Chrome) for screenshots
+- Settings via `pydantic-settings`, environment variables prefixed `MARKREGISTER_`
+
+## Layout
+
+```
+src/markregister/main.py      FastAPI app and routes
+src/markregister/config.py    settings (env vars)
+src/markregister/db.py        engine and session
+src/markregister/web/         templates and static files
+tests/                        pytest; conftest creates the test DB markregister_test
+scripts/screenshot.py         documentation screenshots to docs/screenshots/
+compose.yaml                  app (host port 8001) + PostGIS (127.0.0.1:5433, local only)
+```
+
+## Commands (run from `apps/farm-suite/markregister`)
+
+```powershell
+docker compose up -d --wait markregister-db     # database for tests and local runs
+uv sync
+uv run pytest                                   # fast tests (needs the database)
+$env:MARKREGISTER_DOCKER_TESTS=1; uv run pytest # also build the image and check it
+uv run ruff check . ; uv run ruff format .
+uv run uvicorn markregister.main:app --reload --port 8001
+docker compose up -d --build --wait             # app + DB in Docker, http://localhost:8001
+uv run python scripts/screenshot.py --url http://127.0.0.1:8001/ --name <task>-<page>
+```
+
+## Definition of done for a task
+
+1. Every acceptance criterion in `tasks.md` is covered by an automated test, or marked as a manual check with the result.
+2. `uv run pytest` and `uv run ruff check .` are green.
+3. Pages the task adds or changes have screenshots (mobile + desktop) in `docs/screenshots/`.
+4. `docs/verifikation.md` has a section for the task: what was tested, the result, and the screenshots.
+5. The task's criteria are ticked in `tasks.md`.
+
+## Gotchas
+
+- Use `127.0.0.1`, not `localhost`, in database URLs on Windows: `localhost` tries IPv6 first and hangs
+  until it times out, because the database only listens on IPv4.
+- In Git Bash, Docker's credential helper is not on PATH: prepend `/c/Program Files/Docker/Docker/resources/bin`.
+- The database password defaults to `markregister` for the test phase. The port is bound to 127.0.0.1 only.
+  Set `MARKREGISTER_DB_PASSWORD` in `.env` before the app is exposed beyond the local network (T0.6).

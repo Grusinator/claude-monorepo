@@ -24,18 +24,18 @@ M3 skal være klar til forårsarbejdet 2027, så hele sæsonen 2027 bliver regis
   men vi låner dets model med "ting med geometri" og "hændelser på dem".
 - `decisions/002-web-pwa.md`: Web-app, der er lavet til mobil først (PWA). Ingen desktop-app.
 **AC:**
-- [ ] Begge notater findes og har sektionerne kontekst, beslutning, konsekvenser og alternativer.
+- [x] Begge notater findes og har sektionerne kontekst, beslutning, konsekvenser og alternativer.
 
 ### T0.2 App-skelet (M)
 **Løsning:** Kopiér `apps/demo-api`. Tilføj `postgis/postgis:16`-service, `compose.yaml`, `.env.example`, Alembic og port 8001.
 Medtag i root `compose.yaml` og app-tabellen.
 **AC:**
-- [ ] `docker compose up --build markregister` starter app og DB uden fejl.
-- [ ] `GET /health` returnerer 200 og `{"status":"ok","db":"ok"}`, når DB kører.
-- [ ] `GET /health` returnerer 503 og `"db":"error"`, når DB er stoppet.
-- [ ] Containeren kører som en non-root bruger (`docker compose exec markregister id -u` ≠ 0).
-- [ ] `.env` er i `.gitignore`. `.env.example` indeholder alle variabler uden hemmeligheder.
-- [ ] `uv run pytest` kører grønt i en ren checkout.
+- [x] `docker compose up --build markregister` starter app og DB uden fejl.
+- [x] `GET /health` returnerer 200 og `{"status":"ok","db":"ok"}`, når DB kører.
+- [x] `GET /health` returnerer 503 og `"db":"error"`, når DB er stoppet.
+- [x] Containeren kører som en non-root bruger (`docker compose exec markregister id -u` ≠ 0).
+- [x] `.env` er i `.gitignore`. `.env.example` indeholder alle variabler uden hemmeligheder.
+- [x] `uv run pytest` kører grønt i en ren checkout.
 
 ### T0.3 Datamodel og migrationer (M)
 **Løsning:** SQLAlchemy-modeller som i README. Alembic-migration 001. Geometri `MULTIPOLYGON, 25832`.
