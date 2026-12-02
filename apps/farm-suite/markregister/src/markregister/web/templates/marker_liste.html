@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Marker {{ aar }} · Markregister{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Marker {{ aar }}</h1>
+  <a class="button primary" href="/marker/import">Importér marker</a>
+</div>
+<form method="get" action="/marker" class="yearpick">
+  <label>År
+    <select name="aar" data-autosubmit>
+      {% for y in years %}<option value="{{ y }}" {% if y == aar %}selected{% endif %}>{{ y }}</option>{% endfor %}
+    </select>
+  </label>
+  <noscript><button type="submit" class="secondary">Vis</button></noscript>
+</form>
+{% if rows %}
+<table class="table">
+  <thead><tr><th>Nr.</th><th>Navn</th><th class="num">Areal (ha)</th><th>Afgrøde</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td>{{ r.marknr }}</td>
+      <td>{{ r.navn or "" }}{% if r.delarealer > 1 %} <span class="badge">{{ r.delarealer }} striber</span>{% endif %}</td>
+      <td class="num">{{ ha(r.areal_ha) }}</td>
+      <td class="muted">–</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><th colspan="2">{{ rows|length }} marker</th><th class="num">{{ ha(total) }}</th><th></th></tr></tfoot>
+</table>
+{% else %}
+<section class="panel">
+  <p>Der er ingen marker for {{ aar }} endnu.</p>
+  <p class="hint">Har I markkortet som fil (fx shapefil fra fællesskemaet), så importér det. Tegning af marker på kortet kommer i T1.4.</p>
+</section>
+{% endif %}
+{% endblock %}

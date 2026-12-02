@@ -124,3 +124,34 @@ Kørt mod den rigtige stak (kun læsning): `scripts/backup.py` gav `backups/mark
 | Kørt på den rigtige database | Containerens opstart efter migration 0003 | `320 afgrødekoder importeret (320 nye, 0 opdateret)`. Backup taget lige før. |
 
 Hele suiten: 80 passed. Der er ingen sider i T1.1, så ingen screenshots.
+
+## T1.2 Import af marker fra fil og T1.6 Markliste – færdig 2026-12-02
+
+Hele suiten: **101 passed** på 19 s. Import- og listetests: `tests/test_marker_import.py` (21 tests). Testfilerne bygges i
+testen (`tests/geofixtures.py`), så der ikke ligger binære filer i repoet.
+
+| Acceptkriterium | Tests | Resultat |
+|---|---|---|
+| Shapefil-zip (25832) → marker med ét delareal hver | `test_shapefile_zip_gives_features_in_utm32`, `test_import_flow_creates_fields_with_one_sub_area_each` | 10 / 6 / 2,5 ha, delareal = mark |
+| GeoJSON i WGS84, areal < 0,1 % afvigelse | `test_geojson_in_wgs84_is_reprojected_with_correct_area` | grøn |
+| Reparation, ikke-flader, manglende nr., dubletter | `test_invalid_polygon_is_repaired_with_a_warning`, `test_line_is_not_a_field`, `test_rows_with_problems_are_shown_and_skipped` | 2 importeret, 4 sprunget over med begrundelse |
+| Ingen stille overskrivning, striber røres ikke | `test_existing_fields_are_skipped_or_overwritten_never_silently`, `test_overwrite_does_not_touch_a_field_split_into_strips` | grøn |
+| Afviste filer | `test_shapefile_without_prj_is_refused`, `test_zip_with_paths_outside_the_folder_is_refused` (3 varianter), `test_zip_without_map_data_or_with_two_datasets_is_refused`, `test_unknown_file_type_and_too_big_file_are_refused`, `test_bad_file_shows_message_on_upload_page` | grøn |
+| Andre brugeres importer | `test_another_user_cannot_see_or_confirm_my_import` | 404, intet gemt |
+| Markliste, sum, naturlig sortering | `test_field_list_shows_fields_and_total`, `test_empty_year_explains_how_to_get_fields` | grøn |
+| GeoJSON-API | `test_field_api_returns_geojson_in_wgs84` | koordinater i Danmark, sum 18,5 ha |
+| Ingen inline-scripts (CSP) | `tests/test_web_security.py::test_templates_have_no_inline_scripts_or_event_handlers` | Fangede undervejs `onchange=""` i skabelonerne, som CSP ville have blokeret |
+
+Screenshots er taget på en separat demo-stak (`tests/compose.demo.yaml`, egne volumener) med `docs/demo/demo-marker.zip`
+(5 opdigtede marker), så den rigtige database ikke fik demodata.
+
+| | Mobil | Desktop |
+|---|---|---|
+| Upload | ![](screenshots/t1.2-upload-mobil.png) | ![](screenshots/t1.2-upload-desktop.png) |
+| Forhåndsvisning | ![](screenshots/t1.2-forhaandsvisning-mobil.png) | ![](screenshots/t1.2-forhaandsvisning-desktop.png) |
+| Resultat | ![](screenshots/t1.2-resultat-mobil.png) | |
+| Markliste | ![](screenshots/t1.6-markliste-mobil.png) | ![](screenshots/t1.6-markliste-desktop.png) |
+
+**Mangler:** et screenshot af den tomme markliste. Det taget kl. 17:44 viste ved en fejl en stak med data og er slettet.
+Nye forsøg fejlede, fordi pc'en var løbet tør for hukommelse (commit 31,1 af 31,6 GB). Den tomme tilstand er dækket af
+`test_empty_year_explains_how_to_get_fields`.

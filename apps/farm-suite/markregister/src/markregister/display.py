@@ -34,3 +34,10 @@ def device_name(user_agent: str | None) -> str:
         if marker in ua:
             return f"{browser} på {os_name}"
     return browser
+
+
+def hectares(value: float | None) -> str:
+    """Danish style with two decimals: 12,35."""
+    if value is None:
+        return "–"
+    return f"{value:,.2f}".replace(",", " ").replace(".", ",").replace(" ", ".")

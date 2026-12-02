@@ -250,7 +250,11 @@ async def require_user(request: Request, db: DbDep) -> Bruger | None:
 def page(request: Request, name: str, ctx: dict, status: int = 200) -> HTMLResponse:
     from markregister import __version__
 
-    helpers = {"local_time": display.local_time, "device_name": display.device_name}
+    helpers = {
+        "local_time": display.local_time,
+        "device_name": display.device_name,
+        "ha": display.hectares,
+    }
     return templates.TemplateResponse(
         request, name, {"version": __version__, **helpers, **ctx}, status_code=status
     )

@@ -1,0 +1,20 @@
+# A separate demo copy of the stack for screenshots: own volumes, app on 127.0.0.1:8011,
+# database on 127.0.0.1:5434, no proxy ports. Never touches the real data.
+#   docker compose -p mrdemo -f compose.yaml -f tests/compose.demo.yaml up -d --build --wait
+services:
+  markregister:
+    ports: !override
+      - "127.0.0.1:8011:8000"
+  markregister-db:
+    ports: !override
+      - "127.0.0.1:5434:5432"
+  markregister-proxy:
+    ports: !reset []
+
+volumes:
+  markregister-db-data:
+    name: mrdemo-db-data
+  markregister-caddy-data:
+    name: mrdemo-caddy-data
+  markregister-caddy-config:
+    name: mrdemo-caddy-config

@@ -88,7 +88,10 @@ def db(migrated_engine):
         conn.close()
 
 
-AUTH_TABLES = "bruger, bruger_session, gendannelseskode, login_fejl, audit_log"
+AUTH_TABLES = (
+    "bruger, bruger_session, gendannelseskode, login_fejl, audit_log, "
+    "mark_import, afgroedevalg, delareal, mark_version, mark, bedrift"
+)
 
 
 @pytest.fixture

@@ -21,6 +21,8 @@ src/markregister/main.py      FastAPI app and routes
 src/markregister/config.py    settings (env vars)
 src/markregister/db.py        engine and session
 src/markregister/web/         templates and static files
+src/markregister/adapters/    file formats and outside systems (geofil.py: field files)
+src/markregister/marker.py    fields: import, listing per year
 tests/                        pytest; conftest creates the test DB markregister_test
 scripts/screenshot.py         documentation screenshots to docs/screenshots/
 compose.yaml                  app (127.0.0.1:8001), PostGIS (127.0.0.1:5433), Caddy (80/443, the only public part)
@@ -39,6 +41,10 @@ uv run uvicorn markregister.main:app --reload --port 8001
 docker compose up -d --build --wait             # app + DB in Docker, http://localhost:8001
 uv run python scripts/screenshot.py --url http://127.0.0.1:8001/ --name <task>-<page>
 uv run python scripts/screenshot_auth.py        # login-flow screenshots (temporary demo user)
+# Screenshots that create data run on a separate DEMO stack (own volumes, app on 127.0.0.1:8011):
+docker compose -p mrdemo -f compose.yaml -f tests/compose.demo.yaml up -d --build --wait
+uv run python scripts/screenshot_marker.py        # field import + list (uses docs/demo/demo-marker.zip)
+docker compose -p mrdemo -f compose.yaml -f tests/compose.demo.yaml down -v   # demo volumes only
 ```
 
 ## Users and login (T0.4)
@@ -101,5 +107,7 @@ Never rename them, and never run `docker compose down -v` on the real stack.
   until it times out, because the database only listens on IPv4.
 - Several files have Windows line endings (CRLF). Text replacements in scripts must handle `\r\n`; the Edit tool is safest.
 - In Git Bash, Docker's credential helper is not on PATH: prepend `/c/Program Files/Docker/Docker/resources/bin`.
+- The PC can run out of memory (commit charge) with Docker, browsers and a demo stack at once: argon2 and numpy then
+  fail with "Memory allocation error". Stop the demo stack when done.
 - The database password defaults to `markregister` for the test phase. The port is bound to 127.0.0.1 only.
   Set `MARKREGISTER_DB_PASSWORD` in `.env` before the app is exposed beyond the local network (T0.6).

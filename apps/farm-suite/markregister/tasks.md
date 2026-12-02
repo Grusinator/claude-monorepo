@@ -149,15 +149,19 @@ den medfølgende liste (eller `--fil`), og containeren kører importen ved hver 
 - [x] Koder, der ikke er i filen, slettes ikke (de kan være i brug).
 **Bemærk:** Efterafgrøder står ikke i listen. De anmeldes separat i fællesskemaet, så T2.1 skal have sin egen liste over efterafgrødetyper.
 
-### T1.2 Import af marker fra fil (M)
-**Løsning:** Upload af GeoJSON, Shapefile (zip) eller GML, som landmanden kan hente fra Internet Markkort/fællesskemaet.
-Brug GeoPandas/Fiona. Reprojicér til 25832. Brugeren vælger, hvilke attributter der er marknr og navn.
+### T1.2 Import af marker fra fil (M) – færdig 2026-12-02
+**Løsning (som bygget):** Adapteren `adapters/geofil.py` (pyogrio + pyproj) læser shapefil i zip, GeoJSON, GML og GeoPackage og
+omregner til EPSG:25832. Uploaden gemmes som en ventende import. På forhåndsvisningen vælges, hvilke felter der er marknummer og
+navn (gættes ud fra kolonnenavne), og man ser areal og status for hver figur, før noget gemmes. Hver ny mark får én markversion
+for året og ét delareal, der dækker hele marken (grundlaget for striber, T1.7).
 **AC:**
-- [ ] En shapefile-zip med 3 polygoner i EPSG:25832 bliver til 3 marker med MarkVersion for det valgte år.
-- [ ] En GeoJSON i WGS84 (EPSG:4326) gemmes i 25832, og arealet afviger < 0,1 % fra referencearealet.
-- [ ] Ugyldige polygoner (selvskærende) bliver repareret med `ST_MakeValid` og markeret med en advarsel. Polygoner, der ikke kan repareres, afvises med en besked, der nævner marknr.
-- [ ] Hvis marknr allerede findes i året, får brugeren valget "overskriv geometri" eller "spring over". Der sker ingen stille overskrivning.
-- [ ] En fil uden en .prj eller CRS afvises med en klar besked.
+- [x] En shapefil-zip med 3 polygoner i EPSG:25832 bliver til 3 marker med MarkVersion for det valgte år (og ét delareal hver).
+- [x] En GeoJSON i WGS84 (EPSG:4326) gemmes i 25832, og arealet afviger < 0,1 % fra referencearealet.
+- [x] Ugyldige polygoner (selvskærende) repareres (`make_valid`) og markeres med en advarsel. Figurer, der ikke er flader, eller som mangler marknummer, og dubletter af marknumre vises og springes over med en begrundelse.
+- [x] Hvis marknr allerede findes i året, vælger brugeren "spring over" (standard) eller "erstat grænsen". Der sker ingen stille overskrivning. En mark, der er delt i striber, overskrives aldrig fra en fil.
+- [x] En shapefil uden .prj afvises med en klar besked. (GeoJSON uden CRS er WGS84 ifølge standarden.)
+- [x] Zip-filer med stier uden for mappen, uden kortdata eller med flere datasæt afvises. Højst 20 MB.
+- [x] En anden bruger kan hverken se eller bekræfte min import.
 
 ### T1.3 Hent marker fra offentlig WFS (M, kan udskydes)
 **Løsning:** Hent markpolygoner fra SGAV's/Dataforsyningens offentlige markkort via WFS, filtreret på en bounding box eller markblok.
@@ -182,11 +186,12 @@ Undersøg først, hvilket dataset og hvilke attributter (CVR?) der er offentligt
 - [ ] En gentagen kørsel ændrer intet (idempotent).
 - [ ] Ændringer i en geometri i 2028 påvirker ikke 2027.
 
-### T1.6 Markliste (S)
+### T1.6 Markliste (S) – færdig 2026-12-02
 **AC:**
-- [ ] `/marker?aar=2027` viser marknr, navn, areal (2 decimaler), afgrøde og sum af areal nederst.
-- [ ] Summen af areal er lig `SUM(areal_ha)` for året i DB.
-- [ ] `GET /api/marker?aar=2027` returnerer de samme data som GeoJSON FeatureCollection.
+- [x] `/marker?aar=2027` viser marknr, navn, areal (2 decimaler, dansk format) og sum af areal nederst, sorteret naturligt (1, 2, 10).
+- [x] Summen af areal er lig `SUM(areal_ha)` for året i DB.
+- [x] `GET /api/marker?aar=2027` returnerer de samme data som GeoJSON FeatureCollection (WGS84).
+- [ ] Kolonnen "Afgrøde" viser "–", indtil afgrødevalg findes (T2.1).
 
 ---
 

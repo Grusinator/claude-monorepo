@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Import færdig · Markregister{% endblock %}
+{% block content %}
+<section class="panel narrow">
+  <h1>Import færdig</h1>
+  <p class="hint">{{ filnavn }} → {{ aar }}</p>
+  <ul class="summary">
+    <li><strong>{{ summary.created|length }}</strong> nye marker</li>
+    <li><strong>{{ summary.updated|length }}</strong> opdateret</li>
+    <li><strong>{{ summary.skipped|length }}</strong> sprunget over</li>
+  </ul>
+  {% if summary.skipped %}
+  <details open><summary>Sprunget over</summary>
+    <ul>{% for s in summary.skipped %}<li>{{ s }}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  <a class="button primary" href="/marker?aar={{ aar }}">Se marker {{ aar }}</a>
+</section>
+{% endblock %}

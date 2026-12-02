@@ -67,3 +67,15 @@ def test_pages_link_manifest_and_register_service_worker(client):
     html = client.get("/login").text
     assert 'rel="manifest"' in html and "app.js" in html
     assert "serviceWorker.register" in client.get("/static/app.js").text
+
+
+def test_templates_have_no_inline_scripts_or_event_handlers():
+    """The CSP blocks inline JavaScript, so it would silently not work. Use app.js instead."""
+    import re
+    from pathlib import Path
+
+    templates = Path(__file__).resolve().parents[1] / "src" / "markregister" / "web" / "templates"
+    for t in templates.glob("*.html"):
+        html = t.read_text(encoding="utf-8")
+        assert not re.search(r"\son[a-z]+\s*=", html), f"inline event handler in {t.name}"
+        assert not re.search(r"<script(?![^>]*\bsrc=)", html), f"inline <script> in {t.name}"

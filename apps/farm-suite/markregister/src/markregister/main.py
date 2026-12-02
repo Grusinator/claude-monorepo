@@ -10,6 +10,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from markregister import __version__, auth
 from markregister.config import get_settings
 from markregister.db import db_is_up, get_engine
+from markregister.web import marker_routes
 from markregister.web.headers import SecurityHeadersMiddleware
 
 WEB = Path(__file__).parent / "web"
@@ -29,6 +30,7 @@ app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=get_settings().host_names())
 app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
 app.include_router(auth.router)
+app.include_router(marker_routes.router)
 
 EngineDep = Annotated[Engine, Depends(get_engine)]
 
