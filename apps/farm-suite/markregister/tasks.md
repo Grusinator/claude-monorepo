@@ -1,5 +1,8 @@
 # Markregister – backlog
 
+> **Under revision:** `produktplan.md` (v0.2) foreslår en ny model (sæson, dyrkningsområder, afgrødesammensætning) og en ny GUI.
+> Når PO har godkendt den, skrives denne backlog om. Færdige opgaver nedenfor gælder stadig.
+
 **Størrelse:** S ≈ ½ dag, M ≈ 1–2 dage, L ≈ 3–5 dage.
 Acceptkriterierne (AC) er skrevet så de kan blive til automatiske tests (pytest + httpx mod en test-DB med PostGIS).
 "Mark A" er en testmark i fixtures på 10,00 ha.
