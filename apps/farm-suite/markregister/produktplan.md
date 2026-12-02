@@ -1,7 +1,6 @@
 # Markregister – produktplan v0.3 (forslag)
 
-*2026-12-02. Erstatter v0.2 efter PO-feedback. Afventer godkendelse. Derefter skrives `tasks.md` om med testbare kriterier
-ud fra featurelisten i afsnit 5, og README's datamodel opdateres.*
+*2026-12-02. Erstatter v0.2 efter PO-feedback. **Godkendt af PO 2026-12-02.** Opgaver med testbare kriterier: `tasks.md`.
 
 ## 1. Afklaret med PO (v0.2 → v0.3)
 
