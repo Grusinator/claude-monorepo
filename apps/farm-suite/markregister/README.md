@@ -34,7 +34,8 @@ direkte indberetning til offentlige systemer.
 | Frontend | Web-app til mobil først, som PWA: server-renderet HTML (Jinja + htmx) + Leaflet-kort | Ingen build-kæde. Kan lægges på hjemmeskærmen og registrere uden net. Ingen desktop-app. |
 | Koordinater | Lagres i EPSG:25832 (UTM32/ETRS89), vises i WGS84 | Dansk standard. Areal i ha beregnes korrekt i UTM. |
 | Port | 8001 | Næste ledige port i repoet |
-| Auth | Én bruger med adgangskode fra `.env` | Nok til MVP på eget LAN/Tailscale |
+| Auth | Personlige brugere (argon2, session-cookie), ingen roller | Flere registrerer, og det skal kunne ses, hvem der gjorde hvad |
+| Adgang | Tailscale fra telefonerne (HTTPS via `tailscale serve`). Senere evt. offentlig via Caddy/Cloudflare Tunnel. | Bruges fra mobildata i marken. Intet åbent mod internettet. |
 | Backup | `pg_dump` til fil, beskrevet i CLAUDE.md | Data er forretningskritiske |
 
 **farmOS** (open source driftsregistrering, GPL, PHP/Drupal, JSON:API) blev fravalgt uden afprøvning.

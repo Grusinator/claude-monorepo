@@ -45,12 +45,28 @@ Medtag i root `compose.yaml` og app-tabellen.
 - [ ] Der kan ikke oprettes to MarkVersion for samme mark og år (unik constraint giver fejl).
 - [ ] Der kan ikke oprettes en Saedskifte med en afgrødekode, der ikke findes (FK-fejl).
 
-### T0.4 Login (S)
-**Løsning:** Én bruger. Kodeordshash i `.env`, session-cookie (httponly, samesite=lax).
+### T0.4 Login med personlige brugere (M)
+**Løsning:** Tabellen `Bruger(id, navn, email, kodeord_hash, aktiv)`. Hashes med argon2. Session-cookie (httponly, secure, samesite=lax)
+med lang levetid (30 dage), så man ikke skal logge ind igen ude i marken. Brugere oprettes med et CLI-kommando. Alle brugere har samme rettigheder (ingen roller i MVP).
+Den indloggede bruger sættes automatisk som `udfoert_af` på aktiviteter og som bruger i auditloggen.
 **AC:**
 - [ ] Alle sider og API-kald undtagen `/health` og `/login` returnerer 401 (API) eller redirect til `/login` (HTML) uden session.
-- [ ] Forkert kodeord giver 401. Efter 5 fejl på 1 minut svarer login 429.
+- [ ] Forkert kodeord giver 401. Efter 5 fejl på 1 minut fra samme bruger eller IP svarer login 429.
 - [ ] Ingen kodeord og hashes i logs (test fanger log-output under login).
+- [ ] En aktivitet, som bruger B opretter, har `udfoert_af = B`, og auditloggen viser B.
+- [ ] En deaktiveret bruger kan ikke logge ind, og en eksisterende session for brugeren afvises ved næste kald.
+- [ ] `markregister opret-bruger` beder om kodeordet interaktivt (det kan ikke gives som argument, så det ikke havner i shell-historikken).
+
+### T0.6 Adgang fra mobildata (S)
+**Løsning:** Start med **Tailscale**: serveren og telefonerne er i samme tailnet, og appen er ikke synlig på internettet.
+HTTPS via `tailscale serve` (krævet for at PWA og service worker virker på telefonen). Beskriv opsætningen pr. telefon i CLAUDE.md.
+Senere, hvis VPN-appen er bøvlet for brugerne: offentlig adgang via Caddy eller Cloudflare Tunnel. Det kræver ingen ændringer i appen,
+fordi T0.4 allerede er bygget til at kunne stå på nettet.
+**AC:**
+- [ ] Fra en telefon på mobildata (wifi slået fra), med Tailscale tændt, kan appen åbnes via `https://<servernavn>.<tailnet>.ts.net`, og man kan logge ind.
+- [ ] Med Tailscale slået fra kan serveren ikke nås fra telefonen (manuel test, noteret i CLAUDE.md).
+- [ ] Appen kan installeres på telefonens hjemmeskærm ("Føj til hjemmeskærm") og åbner uden adressefelt.
+- [ ] Ingen porte er åbnet i routeren (tjekket og noteret).
 
 ### T0.5 Backup og restore (S)
 **Løsning:** Script `scripts/backup.ps1` med `pg_dump -Fc` til en datomærket fil og `scripts/restore.ps1`. Dokumentér i CLAUDE.md.
@@ -176,7 +192,7 @@ Undersøg først, hvilket dataset og hvilke attributter (CVR?) der er offentligt
 - [ ] En planlagt gødningsudbringning tæller ikke med i næringsstofoversigten (T6.3). Når den markeres udført, tæller den med.
 - [ ] Når en planlagt aktivitet markeres udført, kan dato og mængde rettes.
 
-### T4.5 Hurtig registrering i marken (M, efter M3 hvis tiden er knap)
+### T4.5 Registrering uden net (M) – *vigtig, fordi der bruges mobildata i marken*
 **Løsning:** Gør appen til en PWA. Formularen gemmes lokalt (IndexedDB) uden net og sendes, når der igen er forbindelse.
 **AC:**
 - [ ] I offline-tilstand (Playwright `context.setOffline(true)`) kan en aktivitet gemmes, og den vises som "afventer".
@@ -295,10 +311,10 @@ til at opdatere markens geometri.
 | Automatisk sync med tablet/robot | Kræver T9 først | Importen i T9.2 er bygget som en funktion, der kan kaldes fra både upload og sync. |
 
 ## Rækkefølge (forslag)
-T0.1 → T0.2 → T0.3 → T0.4 → T1.1 → T1.2 → T1.6 → T2.1 → T1.4 → T3.1 → T4.1 → T4.2 → T4.3 → T5.1
+T0.1 → T0.2 → T0.3 → T0.4 → T0.6 → T1.1 → T1.2 → T1.6 → T2.1 → T1.4 → T3.1 → T4.1 → T4.2 → T4.3 → T4.5 → T5.1
 → T9.1 → T9.2 → T9.3 → T8.1 → T0.5 → resten efter behov.
 T9.1 kan laves tidligt og parallelt, fordi den kun kræver AgOpenGPS' simulator.
 
-## Åbne spørgsmål til product owner
-1. Hvor mange personer registrerer? (Afgør, om login med flere brugere skal ind i MVP.)
-2. Skal appen kun kunne nås hjemme, eller også i marken via mobildata (Tailscale/VPN eller offentlig adgang)?
+## Afklaret med product owner
+- Flere personer registrerer → personlige logins (T0.4), men ingen roller.
+- Appen bruges fra mobildata mod en central server → Tailscale først (T0.6), og registrering uden net (T4.5) er en del af M3.
