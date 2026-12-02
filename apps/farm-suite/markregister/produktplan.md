@@ -1,4 +1,4 @@
-# Markregister – produktplan v0.3 (forslag)
+# Markregister – produktplan v0.3 (godkendt)
 
 *2026-12-02. Erstatter v0.2 efter PO-feedback. **Godkendt af PO 2026-12-02.** Opgaver med testbare kriterier: `tasks.md`.
 
