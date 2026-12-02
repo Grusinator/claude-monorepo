@@ -151,9 +151,13 @@
     const COLOURS = { egen: "#2f8f4e", paa_ejendom: "#2b6cb0", naerheden: "#9e9e9e" };
     const LABELS = { egen: "jeres CVR", paa_ejendom: "på ejendommen, andet CVR", naerheden: "i nærheden" };
     const style = (p) => ({
-      color: p.lagt_ind ? "#f2c94c" : COLOURS[p.kategori], weight: p.lagt_ind ? 3 : 1.5,
-      fillColor: COLOURS[p.kategori], fillOpacity: p.kategori === "naerheden" ? 0.1 : 0.35,
+      color: p.lagt_ind ? "#f2c94c" : COLOURS[p.kategori], weight: p.lagt_ind ? 4 : 2,
+      fillColor: COLOURS[p.kategori], fillOpacity: p.kategori === "naerheden" ? 0.15 : 0.5,
     });
+    // Field numbers only when zoomed in enough to read them.
+    const labels = () => candEl.classList.toggle("labels-off", map.getZoom() < 15);
+    map.on("zoomend", labels);
+    labels();
     const layer = L.geoJSON(null, {
       style: (f) => style(f.properties),
       onEachFeature: (f, l) => {
@@ -203,6 +207,7 @@
       }
       candEl.dataset.antal = String(data.features.length);
     }
+    candEl.kandidater = layer; // for the screenshot script: find a field by number
     load(true);
   }
 })();

@@ -166,6 +166,18 @@ med matrikelnummer, ejerlav, BFE og geometri i EPSG:25832 (GML). Adapter i `adap
 - [ ] En fil med jordstykker (GeoJSON) kan uploades i stedet. *(mangler)*
 - [x] Nøglen står aldrig i en side, en fejlbesked eller loggen.
 
+### B8 Adresse og marker pr. dyrkningsår fra kandidater (M) – færdig 2026-12-02
+**Løsning:** PO: jord kan være udlejet og indberettet af lejeren. Bedriften får en adresse (DAR via Datafordeleren), som alle kort
+åbner ved. Ejendommen findes ud fra jordstykket på adressen og alle jordstykker med samme BFE; jordstykker lægges til og fjernes ved
+at trykke på kortet. `/bedrift/marker?aar=` viser kandidatmarker: bedriftens CVR ∪ marker på ejendommens matrikler (andet CVR,
+fx udlejet) ∪ marker inden for 1,5 km af adressen. Tryk på en mark lægger den ind i sæsonen med sine delmarker.
+**AC:**
+- [x] Adressen søges som "vej nr by" og gemmes med punkt, slået op på serveren. Kortene åbner ved adressen.
+- [x] "Find ejendommen ud fra adressen" vælger alle jordstykker med samme BFE som jordstykket på adressen.
+- [x] Tryk på kortet lægger et jordstykke til eller fjerner det, gemt med det samme og i auditloggen.
+- [x] Kandidater er markeret som egne, på ejendommen eller i nærheden, og om de allerede er lagt ind i sæsonen.
+- [x] En udlejet mark (andet CVR) kan lægges ind; delmarker følger med; to gange giver "findes allerede".
+
 ### B2 Ejendom (S) – færdig 2026-12-02 (bygget med B1)
 **AC:**
 - [x] `/bedrift/ejendom` viser jordstykkerne på kort og i en liste med beregnet areal og samlet areal (Matriklen2 har intet registreret areal i dette lag). Forvalgt: jordstykker, som en mark dækker mindst 0,1 ha og 20 % af.

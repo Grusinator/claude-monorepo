@@ -345,3 +345,29 @@ journalnumre udskiftet, koordinater flyttet 130 km mod syd (`tests/fixtures/`). 
 ![Ejendom og matrikler, pc](screenshots/b1-ejendom-desktop.png)
 
 I demoen ligger markerne 130 km forkert i forhold til luftfotoet, fordi testdata er flyttet.
+
+---
+
+## Adresse, ejendom ud fra BFE, tryk på matrikler, marker pr. dyrkningsår (2026-12-02)
+
+Bygget efter PO: jord kan være udlejet og indberettet af lejeren, så egne marker findes ikke kun via eget CVR.
+Kandidatmarker for et år = marker under bedriftens CVR ∪ marker på ejendommens matrikler ∪ marker omkring adressen.
+Ejendommen findes ud fra jordstykket på adressen og alle jordstykker med samme BFE-nummer.
+
+Testene bruger `tests/fakes.py`: falske SGAV/Datafordeler/DAR, der anvender appens filtre (CVR, bbox, BFE, matr.nr., adresse) på
+de optagede svar. Mark 15-0 og 15-1 er "udlejet" (andet CVR).
+
+| Hvad | Test | Resultat |
+|---|---|---|
+| Adressesøgning: "markvej 7 haderslev" søger "Markvej 7," og filtrerer på bynavn; id'er valideres | `test_address_search_*`, `test_address_by_id_refuses_anything_but_an_id` | grøn |
+| Adressen gemmes med punkt (slås op igen på serveren); kortene åbner ved adressen, senere ved markerne | `test_address_is_saved_with_its_point`, `test_maps_open_at_the_address_until_there_are_fields`, `test_address_is_searched_saved_and_maps_open_there` | grøn |
+| Hele ejendommen ud fra adressen (samme BFE) | `test_the_whole_property_is_found_from_the_parcel_at_the_address`, `test_property_from_address_and_tapping_parcels` | grøn |
+| Tryk på kortet: jordstykket lægges til, tryk igen fjerner det (uden ny forespørgsel); CSRF kræves | `test_tapping_a_parcel_*`, `test_tap_needs_the_csrf_token` | grøn |
+| Kandidater: egne (CVR), på ejendommen (andet CVR) og i nærheden; søgningen holder sig inden for 1,5 km af adressen; at se gemmer ingen marker | `test_candidates_are_*`, `test_candidate_search_stays_near_the_farm` | grøn |
+| En udlejet mark (15-0) lægges ind med sin delmark (15-1) som mark 15; anden gang: "findes allerede" | `test_a_let_out_field_is_added_with_its_sub_fields`, `test_season_fields_page_shows_candidates_and_adds_a_let_out_field` | grøn |
+| Edge: tryk på 15-0, "Læg ind", ingen vandret scroll (390 px og pc) | `scripts/screenshot_bedrift.py` med `scripts/demo_server.py` | ok |
+
+![Marker pr. dyrkningsår, pc](screenshots/b6-marker-pr-aar-desktop.png)
+![Tryk på en udlejet mark, mobil](screenshots/b6-marker-pr-aar-popup-mobil.png)
+![Lagt ind, mobil](screenshots/b6-marker-pr-aar-lagt-ind-mobil.png)
+![Ejendom fundet ud fra adressen, pc](screenshots/b1-ejendom-fra-adresse-desktop.png)

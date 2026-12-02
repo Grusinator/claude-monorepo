@@ -146,3 +146,4 @@ fieldset.years { border: 1px solid var(--border); border-radius: 8px; display: f
 details > summary { cursor: pointer; color: var(--green); font-weight: 600; margin: 0.75rem 0; }
 .choices { display: grid; gap: 0.4rem; }
 .choices label.check { font-weight: 400; }
+.labels-off .marklabel { display: none; }
