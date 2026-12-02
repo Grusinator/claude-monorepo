@@ -45,6 +45,7 @@ services/
 |-----|------|-------|-----------|
 | demo-api | `apps/demo-api` | Python 3.12, FastAPI, uv | http://localhost:8000 |
 | home-assistant | `services/home-assistant` | Official image (home automation) | http://localhost:8123 |
+| farm-suite | `apps/farm-suite` | Research phase, no code yet | – |
 
 Update this table whenever an app is added, removed or moved to a new port.
 Ports 8000-8099 are for our own apps; services keep their usual port (8123 for Home Assistant).
