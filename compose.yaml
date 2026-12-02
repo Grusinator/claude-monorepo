@@ -1,0 +1,7 @@
+# Root Compose file: pulls in every app's and service's own compose.yaml.
+# Run `docker compose up --build` from the repo root to start everything.
+name: claude-monorepo
+
+include:
+  - apps/demo-api/compose.yaml
+  - services/home-assistant/compose.yaml
