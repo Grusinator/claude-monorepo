@@ -99,7 +99,9 @@ class MarkVersion(Base):
 
     mark: Mapped[Mark] = relationship(back_populates="versioner")
     omraader: Mapped[list["Dyrkningsomraade"]] = relationship(
-        back_populates="mark_version", order_by="Dyrkningsomraade.sortering"
+        back_populates="mark_version",
+        order_by="Dyrkningsomraade.sortering",
+        foreign_keys="Dyrkningsomraade.mark_version_id",
     )
 
 
@@ -114,11 +116,18 @@ class Dyrkningsomraade(Base):
     __table_args__ = (
         UniqueConstraint("mark_version_id", "navn"),
         CheckConstraint("ST_IsValid(geometri)", name="dyrkningsomraade_geometri_gyldig"),
+        CheckConstraint(
+            "(mark_version_id IS NULL) = (nedlagt IS NOT NULL)", name="dyrkningsomraade_nedlagt"
+        ),
         Index("ix_dyrkningsomraade_geometri", "geometri", postgresql_using="gist"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    mark_version_id: Mapped[int] = mapped_column(ForeignKey("mark_version.id", ondelete="CASCADE"))
+    # Empty when the area has been split or joined away (nedlagt): it then belongs to no field
+    # version, so no listing finds it, but field work registered on it still points to it.
+    mark_version_id: Mapped[int | None] = mapped_column(
+        ForeignKey("mark_version.id", ondelete="CASCADE")
+    )
     navn: Mapped[str] = mapped_column(String(50))
     geometri = mapped_column(
         Geometry("MULTIPOLYGON", srid=SRID, spatial_index=False), nullable=False
@@ -126,8 +135,17 @@ class Dyrkningsomraade(Base):
     areal_ha: Mapped[float] = mapped_column(Numeric(10, 4), Computed(AREA_HA, persisted=True))
     sortering: Mapped[int] = mapped_column(Integer, default=0)
     dyrket: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    nedlagt: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    nedlagt_version_id: Mapped[int | None] = mapped_column(
+        ForeignKey("mark_version.id", ondelete="CASCADE"), index=True
+    )
+    forgaenger_id: Mapped[int | None] = mapped_column(
+        ForeignKey("dyrkningsomraade.id", ondelete="SET NULL"), index=True
+    )
 
-    mark_version: Mapped[MarkVersion] = relationship(back_populates="omraader")
+    mark_version: Mapped[MarkVersion] = relationship(
+        back_populates="omraader", foreign_keys=[mark_version_id]
+    )
 
 
 class Afgroede(Base):
@@ -278,6 +296,8 @@ ACTIVITY_TYPES = (
     "andet",
 )
 ACTIVITY_STATUS = ("planlagt", "udfoert")
+FLADE_KILDER = ("omraader", "tegnet", "spor")
+HARVEST_METHODS = ("skoen", "laes", "vejet")
 
 
 def _in(column: str, values: tuple[str, ...]) -> str:
@@ -307,13 +327,15 @@ class Input(Base):
 
 
 class Aktivitet(Base):
-    """A piece of field work on one field (one or more of its strips)."""
+    """A pass in the field (kørsel) on one field: when, where (its own surface), status, who.
+
+    What is specific to the kind of work is in a detail table (AktivitetJordbearbejdning …)."""
 
     __tablename__ = "aktivitet"
     __table_args__ = (
         CheckConstraint(_in("type", ACTIVITY_TYPES), name="aktivitet_type_kendt"),
         CheckConstraint(_in("status", ACTIVITY_STATUS), name="aktivitet_status_kendt"),
-        CheckConstraint("dybde_cm IS NULL OR dybde_cm BETWEEN 0 AND 100", name="aktivitet_dybde"),
+        CheckConstraint(_in("flade_kilde", FLADE_KILDER), name="aktivitet_flade_kilde_kendt"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -324,16 +346,13 @@ class Aktivitet(Base):
     dato: Mapped[date] = mapped_column(Date)
     maskine: Mapped[str | None] = mapped_column(String(100))
     note: Mapped[str | None] = mapped_column(Text)
-    # Tillage (T4.6)
-    redskab: Mapped[str | None] = mapped_column(String(100))
-    dybde_cm: Mapped[int | None] = mapped_column(Integer)
-    vender_jord: Mapped[bool | None] = mapped_column(Boolean)
-    # Sowing (T4.6)
-    sort: Mapped[str | None] = mapped_column(String(100))
-    udsaed_maengde: Mapped[float | None] = mapped_column(Numeric(10, 2))
-    udsaed_enhed: Mapped[str | None] = mapped_column(String(20))
-    parti: Mapped[str | None] = mapped_column(String(100))
-    raekkeafstand_cm: Mapped[int | None] = mapped_column(Integer)
+    # The surface worked: a copy of the chosen areas, a drawn part of them, or (later) a GPS
+    # track. The link to areas (AktivitetOmraade) is derived from it when registered.
+    geometri = mapped_column(
+        Geometry("MULTIPOLYGON", srid=SRID, spatial_index=False), nullable=False
+    )
+    flade_kilde: Mapped[str] = mapped_column(String(20), default="omraader")
+    # What is specific to each kind of work lives in its own table (below), joined 1:1.
     # Who, when, and soft delete (soft delete is for planned work only)
     udfoert_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
     registreret_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
@@ -440,3 +459,80 @@ class Jordstykke(Base):
     valgt: Mapped[bool] = mapped_column(Boolean, default=False)
     kilde: Mapped[str] = mapped_column(String(50), default="datafordeler")
     hentet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# --- details per kind of field work (1:1 with aktivitet) ---
+
+
+class AktivitetJordbearbejdning(Base):
+    __tablename__ = "aktivitet_jordbearbejdning"
+    __table_args__ = (
+        CheckConstraint(
+            "dybde_cm IS NULL OR dybde_cm BETWEEN 0 AND 100", name="jordbearbejdning_dybde"
+        ),
+    )
+
+    aktivitet_id: Mapped[int] = mapped_column(
+        ForeignKey("aktivitet.id", ondelete="CASCADE"), primary_key=True
+    )
+    redskab: Mapped[str] = mapped_column(String(100))
+    dybde_cm: Mapped[int | None] = mapped_column(Integer)
+    vender_jord: Mapped[bool | None] = mapped_column(Boolean)
+
+
+class AktivitetSaaning(Base):
+    __tablename__ = "aktivitet_saaning"
+
+    aktivitet_id: Mapped[int] = mapped_column(
+        ForeignKey("aktivitet.id", ondelete="CASCADE"), primary_key=True
+    )
+    afgroede_kode: Mapped[int | None] = mapped_column(ForeignKey("afgroede.kode"))
+    sort: Mapped[str | None] = mapped_column(String(100))
+    udsaed_maengde: Mapped[float | None] = mapped_column(Numeric(10, 2))
+    udsaed_enhed: Mapped[str | None] = mapped_column(String(20))
+    parti: Mapped[str | None] = mapped_column(String(100))
+    raekkeafstand_cm: Mapped[int | None] = mapped_column(Integer)
+
+
+class AktivitetGoedning(Base):
+    """Nutrients per ha, worked out from the inputs when registered (kept as they were then)."""
+
+    __tablename__ = "aktivitet_goedning"
+
+    aktivitet_id: Mapped[int] = mapped_column(
+        ForeignKey("aktivitet.id", ondelete="CASCADE"), primary_key=True
+    )
+    n_kg_ha: Mapped[float] = mapped_column(Numeric(8, 2), default=0)
+    p_kg_ha: Mapped[float] = mapped_column(Numeric(8, 2), default=0)
+    k_kg_ha: Mapped[float] = mapped_column(Numeric(8, 2), default=0)
+
+
+class AktivitetSproejtning(Base):
+    __tablename__ = "aktivitet_sproejtning"
+
+    aktivitet_id: Mapped[int] = mapped_column(
+        ForeignKey("aktivitet.id", ondelete="CASCADE"), primary_key=True
+    )
+    formaal: Mapped[str | None] = mapped_column(String(200))  # weeds, pest or disease
+    vand_l_ha: Mapped[float | None] = mapped_column(Numeric(8, 1))
+
+
+class AktivitetHoest(Base):
+    __tablename__ = "aktivitet_hoest"
+    __table_args__ = (CheckConstraint(_in("metode", HARVEST_METHODS), name="hoest_metode_kendt"),)
+
+    aktivitet_id: Mapped[int] = mapped_column(
+        ForeignKey("aktivitet.id", ondelete="CASCADE"), primary_key=True
+    )
+    maengde_t: Mapped[float | None] = mapped_column(Numeric(10, 2))
+    vand_pct: Mapped[float | None] = mapped_column(Numeric(4, 1))
+    metode: Mapped[str] = mapped_column(String(10), default="skoen")
+
+
+DETAIL_MODELS = {
+    "jordbearbejdning": AktivitetJordbearbejdning,
+    "saaning": AktivitetSaaning,
+    "goedskning": AktivitetGoedning,
+    "sproejtning": AktivitetSproejtning,
+    "hoest": AktivitetHoest,
+}

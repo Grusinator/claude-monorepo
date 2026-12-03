@@ -143,6 +143,7 @@ def log_list(request: Request, db: DbDep, saeson: int | None = None):
             "rows": rows,
             "strips": strips,
             "used": used,
+            "details": {r[0].id: aktiviteter.detail_dict(db, r[0]) for r in rows},
             "labels": aktiviteter.TYPE_LABELS,
         },
     )

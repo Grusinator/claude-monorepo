@@ -11,11 +11,9 @@ from shapely.ops import unary_union
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from markregister import afgroeder, markaar, omraader
+from markregister import afgroeder, aktiviteter, markaar, omraader
 from markregister.adapters import sgav
 from markregister.models import (
-    Aktivitet,
-    AktivitetOmraade,
     AuditLog,
     Dyrkningsomraade,
     FaellesskemaMark,
@@ -176,13 +174,13 @@ def test_a_field_with_field_work_is_not_removed(crops):
     markaar.save(db, 2027, ids(geo, "2-0"), [], fakes.sgav())
     area = db.scalar(select(Dyrkningsomraade))
     mark = db.scalar(select(Mark))
-    work = Aktivitet(
-        saeson=2027, mark_id=mark.id, type="jordbearbejdning", dato=date(2027, 4, 1), redskab="plov"
+    aktiviteter.save(
+        db,
+        aktiviteter.ActivityForm(
+            "jordbearbejdning", mark.id, 2027, date(2026, 11, 1), [area.id], redskab="Plov"
+        ),
+        None,
     )
-    db.add(work)
-    db.flush()
-    db.add(AktivitetOmraade(aktivitet_id=work.id, omraade_id=area.id, areal_ha=1))
-    db.flush()
     result = markaar.save(db, 2027, [], ids(geo, "2-0"), fakes.sgav())
     assert result.fjernet == [] and "markarbejde" in result.fejl[0]
     assert db.scalar(select(func.count()).select_from(MarkVersion)) == 1

@@ -6,7 +6,7 @@ Areas that only have a crop can be: the pieces keep the crop.
 """
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -61,15 +61,72 @@ def _areas(db: Session, saeson: int, ids: list[int]) -> list[Dyrkningsomraade]:
     return sorted(rows, key=lambda a: ids.index(a.id))
 
 
-def _has_work(db: Session, area_ids: list[int]) -> bool:
-    return bool(
-        db.scalar(
-            select(AktivitetOmraade.aktivitet_id)
-            .join(Aktivitet, Aktivitet.id == AktivitetOmraade.aktivitet_id)
-            .where(AktivitetOmraade.omraade_id.in_(area_ids), Aktivitet.slettet.is_(None))
-            .limit(1)
+def _sown(db: Session, area_ids: list[int]) -> str | None:
+    """The name of an area that has a done sowing: its layout is then fixed for the season."""
+    return db.scalar(
+        select(Dyrkningsomraade.navn)
+        .join(AktivitetOmraade, AktivitetOmraade.omraade_id == Dyrkningsomraade.id)
+        .join(Aktivitet, Aktivitet.id == AktivitetOmraade.aktivitet_id)
+        .where(
+            AktivitetOmraade.omraade_id.in_(area_ids),
+            Aktivitet.type == "saaning",
+            Aktivitet.status == "udfoert",
+            Aktivitet.erstattet.is_(None),
+            Aktivitet.annulleret.is_(None),
+        )
+        .limit(1)
+    )
+
+
+LOCKED = (
+    "{} er sået, så opdelingen ligger fast for sæsonen. "
+    'Arbejde på en del af området registreres med "Kun en del".'
+)
+
+
+def _retire(db: Session, old: list[Dyrkningsomraade], new: list[Dyrkningsomraade]) -> None:
+    """Replace areas: planned work moves to the new areas (by its surface), done work keeps
+    pointing to the old ones, which are retired (nedlagt) instead of deleted."""
+    from datetime import datetime
+
+    old_ids = [a.id for a in old]
+    links = db.scalars(
+        select(AktivitetOmraade).where(AktivitetOmraade.omraade_id.in_(old_ids))
+    ).all()
+    planned = {
+        link.aktivitet_id
+        for link in links
+        if db.get(Aktivitet, link.aktivitet_id).status == "planlagt"
+    }
+    for link in links:
+        if link.aktivitet_id in planned:
+            db.delete(link)
+    db.flush()
+    shapes = {n.id: omraader.to_shape(n.geometri) for n in new}
+    for aid in planned:
+        surface = omraader.to_shape(db.get(Aktivitet, aid).geometri)
+        for nid, shape in shapes.items():
+            overlap = shape.intersection(surface).area
+            if overlap >= aktiviteter.MIN_OVERLAP_M2:
+                existing = db.get(AktivitetOmraade, (aid, nid))
+                ha = Decimal(str(round(overlap / 10_000, 4)))
+                if existing:
+                    existing.areal_ha = Decimal(str(existing.areal_ha)) + ha
+                else:
+                    db.add(AktivitetOmraade(aktivitet_id=aid, omraade_id=nid, areal_ha=ha))
+    db.flush()
+    still_linked = set(
+        db.scalars(
+            select(AktivitetOmraade.omraade_id).where(AktivitetOmraade.omraade_id.in_(old_ids))
         )
     )
+    for a in old:
+        if a.id in still_linked:
+            a.nedlagt_version_id, a.mark_version_id = a.mark_version_id, None
+            a.nedlagt = datetime.now().astimezone()
+        else:
+            db.execute(delete(Dyrkningsomraade).where(Dyrkningsomraade.id == a.id))
+    db.flush()
 
 
 def _label(db: Session, area: Dyrkningsomraade) -> str:
@@ -103,12 +160,15 @@ class PlannedWork:
     input_id: int | None = None
     dosis_pr_ha: Decimal | None = None
     note: str | None = None
+    detaljer: dict = field(default_factory=dict)  # per kind of work (aktiviteter.DETAIL_FIELDS)
+    flade: object | None = None  # EPSG:25832: only this part of the chosen areas
+    status: str = "planlagt"  # or "udfoert": registered as done straight away
 
 
 def plan_work(
     db: Session, saeson: int, area_ids: list[int], work: PlannedWork, bruger_id: int | None
 ) -> list[Aktivitet]:
-    """One planned activity per field, covering the chosen areas of that field."""
+    """One pass per field, covering the chosen areas of that field (or a drawn part of them)."""
     if work.type not in PLAN_TYPES:
         raise PlanError("Vælg hvilket arbejde der skal planlægges.")
     allowed = NEEDS_INPUT.get(work.type)
@@ -124,14 +184,30 @@ def plan_work(
         inputs = [aktiviteter.InputLine(item.id, dosis_pr_ha=work.dosis_pr_ha)]
     elif allowed:
         raise PlanError(f"Vælg hvad der skal bruges til {PLAN_TYPES[work.type].lower()}.")
-    by_mark: dict[int, list[int]] = defaultdict(list)
+    if work.status not in ("planlagt", "udfoert"):
+        raise PlanError("Vælg planlagt eller udført.")
+    if work.status == "udfoert" and work.dato > date.today():
+        raise PlanError("Udført arbejde kan ikke have en dato i fremtiden.")
+    by_mark: dict[int, list[Dyrkningsomraade]] = defaultdict(list)
     for area in _areas(db, saeson, area_ids):
         mark_id = db.scalar(
             select(MarkVersion.mark_id).where(MarkVersion.id == area.mark_version_id)
         )
-        by_mark[mark_id].append(area.id)
+        by_mark[mark_id].append(area)
+    if work.flade is not None:  # only fields the drawn part touches
+        by_mark = {
+            m: areas
+            for m, areas in by_mark.items()
+            if unary_union([omraader.to_shape(a.geometri) for a in areas])
+            .intersection(work.flade)
+            .area
+            >= aktiviteter.MIN_OVERLAP_M2
+        }
+        if not by_mark:
+            raise PlanError("Det tegnede stykke ligger ikke i de valgte områder.")
     created = []
-    for mark_id, ids in by_mark.items():
+    for mark_id, areas in by_mark.items():
+        ids = [a.id for a in areas]
         try:
             saved = aktiviteter.save(
                 db,
@@ -145,7 +221,9 @@ def plan_work(
                     dybde_cm=work.dybde_cm,
                     note=work.note,
                     inputs=inputs,
-                    status="planlagt",
+                    detaljer=work.detaljer,
+                    flade=work.flade,
+                    status=work.status,
                 ),
                 bruger_id,
             )
@@ -167,6 +245,8 @@ class PlanRow:
     redskab: str | None = None
     dybde_cm: int | None = None
     note: str | None = None
+    felter: dict | None = None  # the details of the kind of work, by field name
+    del_af_omraade: bool = False
     doser: list[dict] | None = None  # [{"input_id", "navn", "enhed", "dosis"}]
     rettet: bool = False
     versioner: int = 1
@@ -182,8 +262,17 @@ def _row(db: Session, a: Aktivitet) -> PlanRow:
         .order_by(Dyrkningsomraade.navn)
     ).all()
     details, doses = [], []
-    if a.redskab:
-        details.append(a.redskab + (f", {a.dybde_cm} cm" if a.dybde_cm is not None else ""))
+    d = aktiviteter.detail_dict(db, a)
+    if d.get("redskab"):
+        details.append(
+            d["redskab"] + (f", {d['dybde_cm']} cm" if d.get("dybde_cm") is not None else "")
+        )
+    if d.get("sort"):
+        details.append(f"sort {d['sort']}")
+    if d.get("formaal"):
+        details.append(d["formaal"])
+    if d.get("maengde_t"):
+        details.append(f"{d['maengde_t']:g} t")
     for input_id, name, dose, unit in db.execute(
         select(Input.id, Input.navn, AktivitetInput.dosis_pr_ha, Input.enhed)
         .join(AktivitetInput, AktivitetInput.input_id == Input.id)
@@ -191,6 +280,8 @@ def _row(db: Session, a: Aktivitet) -> PlanRow:
     ):
         details.append(f"{name} {float(dose):g} {unit}/ha")
         doses.append({"input_id": input_id, "navn": name, "enhed": unit, "dosis": float(dose)})
+    if a.flade_kilde != "omraader":
+        details.append("kun en del")
     if a.note:
         details.append(a.note)
     return PlanRow(
@@ -201,8 +292,10 @@ def _row(db: Session, a: Aktivitet) -> PlanRow:
         omraader=f"Mark {mark.marknr}: " + ", ".join(n for n, _ in areas),
         areal_ha=float(sum(Decimal(str(h)) for _, h in areas)),
         detaljer=" · ".join(details),
-        redskab=a.redskab,
-        dybde_cm=a.dybde_cm,
+        redskab=d.get("redskab"),
+        dybde_cm=d.get("dybde_cm"),
+        felter=d,
+        del_af_omraade=a.flade_kilde != "omraader",
         note=a.note,
         doser=doses,
         rettet=a.erstatter_id is not None,
@@ -270,33 +363,34 @@ def preview_split(db: Session, saeson: int, area_id: int, lines: list) -> list[t
 
 
 def split_area(db: Session, saeson: int, area_id: int, lines: list) -> list[Dyrkningsomraade]:
-    """Split one cultivation area with drawn lines. The pieces keep its crop."""
+    """Split one cultivation area with drawn lines (until it is sown). The pieces keep its crop."""
     named = preview_split(db, saeson, area_id, lines)
     area = db.get(Dyrkningsomraade, area_id)
-    if _has_work(db, [area.id]):
-        raise PlanError(f"{area.navn} har markarbejde (planlagt eller udført) og kan ikke deles.")
+    if _sown(db, [area.id]):
+        raise PlanError(LOCKED.format(area.navn))
     version_id, order, crop = area.mark_version_id, area.sortering, _crop_of(db, area.id)
     taken = {
         n
         for n in db.scalars(
             select(Dyrkningsomraade.navn).where(Dyrkningsomraade.mark_version_id == version_id)
         )
-    } - {area.navn}
-    db.execute(delete(Dyrkningsomraade).where(Dyrkningsomraade.id == area.id))
-    db.flush()
+    }
     created = []
     for i, (name, geom) in enumerate(named):
         while name in taken:
             name += "'"
+        taken.add(name)
         piece = Dyrkningsomraade(
             mark_version_id=version_id,
             navn=name[:50],
             geometri=omraader.ewkt(geom),
             sortering=order * 100 + i,
+            forgaenger_id=area.id,
         )
         db.add(piece)
         created.append(piece)
     db.flush()
+    _retire(db, [area], created)
     if crop:
         for piece in created:
             striber.set_crop(db, piece, crop)
@@ -304,29 +398,42 @@ def split_area(db: Session, saeson: int, area_id: int, lines: list) -> list[Dyrk
 
 
 def merge_areas(db: Session, saeson: int, area_ids: list[int]) -> Dyrkningsomraade:
-    """Join neighbouring areas of one field into one area, with the crop of the largest."""
+    """Join neighbouring areas of one field into one area (until sown), with the crop of the
+    largest."""
     areas = _areas(db, saeson, area_ids)
     if len(areas) < 2:
         raise PlanError("Vælg mindst to områder.")
     if len({a.mark_version_id for a in areas}) > 1:
         raise PlanError('Områderne ligger i forskellige marker. Brug "Saml til én mark".')
-    if _has_work(db, [a.id for a in areas]):
-        raise PlanError(
-            "Et af områderne har markarbejde (planlagt eller udført) og kan ikke samles."
-        )
+    sown = _sown(db, [a.id for a in areas])
+    if sown:
+        raise PlanError(LOCKED.format(sown))
     merged = unary_union([omraader.to_shape(a.geometri) for a in areas])
     if not isinstance(merged, Polygon) and len(omraader.as_multipolygon(merged).geoms) > 1:
         raise PlanError("Områderne grænser ikke op til hinanden.")
-    keep = max(areas, key=lambda a: float(a.areal_ha))
-    db.execute(
-        delete(Dyrkningsomraade).where(
-            Dyrkningsomraade.id.in_([a.id for a in areas if a.id != keep.id])
-        )
-    )
-    keep.geometri = omraader.ewkt(merged)
+    largest = max(areas, key=lambda a: float(a.areal_ha))
+    crop = _crop_of(db, largest.id)
+    version_id, name, order = largest.mark_version_id, largest.navn, largest.sortering
+    largest.navn = f"{name}~"  # free the name for the joined area
     db.flush()
-    db.refresh(keep)
-    return keep
+    joined = Dyrkningsomraade(
+        mark_version_id=version_id,
+        navn=name,
+        geometri=omraader.ewkt(merged),
+        sortering=order,
+        forgaenger_id=largest.id,
+    )
+    db.add(joined)
+    db.flush()
+    _retire(db, areas, [joined])
+    for a in areas:  # a retired area keeps its own name in history
+        if a.navn == f"{name}~":
+            a.navn = name
+    db.flush()
+    if crop:
+        striber.set_crop(db, joined, crop)
+    db.refresh(joined)
+    return joined
 
 
 def merge_fields(db: Session, saeson: int, area_ids: list[int]) -> Mark:

@@ -7,7 +7,7 @@ from shapely.geometry import LineString
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from markregister import afgroeder, marker, omraader
+from markregister import afgroeder, aktiviteter, marker, omraader
 from markregister.models import Afgroedevalg, Aktivitet, AuditLog, Dyrkningsomraade, Input
 from tests.geofixtures import X0, Y0, rect
 from tests.helpers import csrf_from, login
@@ -98,7 +98,13 @@ def test_registering_tillage_on_one_strip(web, farm, app_db, user):
     assert r.status_code == 200 and "Gemt" in r.text and "6,00 ha" in r.text
     with Session(app_db) as db:
         a = db.scalar(select(Aktivitet))
-        assert (a.redskab, a.dybde_cm, a.vender_jord, a.udfoert_af) == ("Plov", 22, True, user.id)
+        d = aktiviteter.detail_dict(db, a)
+        assert (d["redskab"], d["dybde_cm"], d["vender_jord"], a.udfoert_af) == (
+            "Plov",
+            22,
+            True,
+            user.id,
+        )
         audit = db.scalar(select(AuditLog).where(AuditLog.handling == "aktivitet_oprettet"))
         assert audit.efter["areal_ha"] == 6.0
     log = web.get("/log?saeson=2027").text

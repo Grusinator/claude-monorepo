@@ -52,7 +52,7 @@ def seed() -> None:
             return list(
                 db.scalars(
                     select(Dyrkningsomraade.id)
-                    .join(MarkVersion)
+                    .join(MarkVersion, MarkVersion.id == Dyrkningsomraade.mark_version_id)
                     .where(MarkVersion.saeson == S, Dyrkningsomraade.navn.in_(names))
                 )
             )

@@ -18,8 +18,10 @@
     </div>
     {% set navne = strips[a.id]|map(attribute=0)|list %}
     <div>Mark {{ marknr }}{% if navne|length > 1 or navne[0] != marknr %}: {{ navne|join(", ") }}{% endif %} · {{ ha(strips[a.id]|sum(attribute=1)) }} ha</div>
-    {% if a.redskab %}<div class="muted">{{ a.redskab }}{% if a.dybde_cm is not none %}, {{ a.dybde_cm }} cm{% endif %}{% if a.vender_jord %}, vender jorden{% endif %}</div>{% endif %}
-    {% if a.sort %}<div class="muted">Sort {{ a.sort }}{% if a.udsaed_maengde %}, {{ tal(a.udsaed_maengde) }} {{ a.udsaed_enhed }}{% endif %}{% if a.raekkeafstand_cm %}, {{ a.raekkeafstand_cm }} cm rækker{% endif %}</div>{% endif %}
+    {% set d = details[a.id] %}
+    {% if d.redskab %}<div class="muted">{{ d.redskab }}{% if d.dybde_cm is not none %}, {{ d.dybde_cm }} cm{% endif %}{% if d.vender_jord %}, vender jorden{% endif %}</div>{% endif %}
+    {% if d.sort %}<div class="muted">Sort {{ d.sort }}{% if d.udsaed_maengde %}, {{ tal(d.udsaed_maengde) }} {{ d.udsaed_enhed }}{% endif %}{% if d.raekkeafstand_cm %}, {{ d.raekkeafstand_cm }} cm rækker{% endif %}</div>{% endif %}
+    {% if d.n_kg_ha %}<div class="muted">{{ tal(d.n_kg_ha) }} kg N/ha{% if d.p_kg_ha %} · {{ tal(d.p_kg_ha) }} kg P{% endif %}{% if d.k_kg_ha %} · {{ tal(d.k_kg_ha) }} kg K{% endif %}</div>{% endif %}
     {% for navn, dose, total, unit in used.get(a.id, []) %}
     <div class="muted">{{ navn }}: {{ tal(dose) }} {{ unit }}/ha · i alt {{ tal(total, 1) }} {{ unit }}</div>
     {% endfor %}

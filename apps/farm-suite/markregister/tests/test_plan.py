@@ -7,7 +7,7 @@ import pytest
 from shapely.geometry import LineString
 from sqlalchemy import func, select
 
-from markregister import afgroeder, inputs, marker, omraader, plan, striber
+from markregister import afgroeder, aktiviteter, inputs, marker, omraader, plan, striber
 from markregister.models import (
     Afgroedevalg,
     Aktivitet,
@@ -39,7 +39,7 @@ def farm(db):
 def area(db, name) -> Dyrkningsomraade:
     return db.scalar(
         select(Dyrkningsomraade)
-        .join(MarkVersion)
+        .join(MarkVersion, MarkVersion.id == Dyrkningsomraade.mark_version_id)
         .where(MarkVersion.saeson == S, Dyrkningsomraade.navn == name)
     )
 
@@ -65,7 +65,7 @@ def test_planned_tillage_on_areas_in_two_fields_gives_one_task_per_field(farm):
         db, S, [area(db, "3a").id, area(db, "3b").id, area(db, "4").id], work, None
     )
     assert len(created) == 2 and all(a.status == "planlagt" for a in created)
-    assert created[0].vender_jord is True  # a plough turns the soil
+    assert aktiviteter.detail_dict(db, created[0])["vender_jord"] is True  # a plough turns the soil
     rows = plan.planned(db, S)
     assert [r.omraader for r in rows] == ["Mark 3: 3a, 3b", "Mark 4: 4"]
     assert abs(rows[0].areal_ha - 9.6) < 0.01 and rows[0].detaljer == "Plov, 20 cm"
@@ -161,17 +161,58 @@ def test_splitting_an_area_keeps_its_crop_and_the_other_areas(farm):
     )
 
 
-def test_an_area_with_planned_work_is_not_split(farm):
+def test_planned_work_follows_a_split_and_done_work_keeps_the_old_area(farm):
     db = farm
     a = area(db, "3a")
-    plan.plan_work(db, S, [a.id], plan.PlannedWork("hoest", date(2027, 8, 1)), None)
+    (planned,) = plan.plan_work(db, S, [a.id], plan.PlannedWork("hoest", date(2027, 8, 1)), None)
+    (done,) = plan.plan_work(
+        db,
+        S,
+        [a.id],
+        plan.PlannedWork("jordbearbejdning", date(2026, 11, 1), redskab="Plov", status="udfoert"),
+        None,
+    )
     line = LineString([(X0 - 1, Y0 + 300), (X0 + 81, Y0 + 300)])
-    with pytest.raises(plan.PlanError, match="markarbejde"):
-        plan.split_area(db, S, a.id, [line])
+    pieces = plan.split_area(db, S, a.id, [line])
+    links = lambda act: sorted(  # noqa: E731
+        db.scalars(
+            select(Dyrkningsomraade.navn)
+            .join(AktivitetOmraade, AktivitetOmraade.omraade_id == Dyrkningsomraade.id)
+            .where(AktivitetOmraade.aktivitet_id == act.id)
+        )
+    )
+    assert links(planned) == ["3aa", "3ab"]  # the plan moved to the pieces
+    assert links(done) == ["3a"]  # done work still points to the old area ...
+    old = db.get(Dyrkningsomraade, a.id)
+    assert old.mark_version_id is None and old.nedlagt is not None  # ... which is retired
+    assert all(p.forgaenger_id == a.id for p in pieces)
+    assert "3a" not in [
+        p.navn for p in omraader.parts_of(db, db.get(MarkVersion, old.nedlagt_version_id))
+    ]
     with pytest.raises(plan.PlanError, match="krydser ikke"):
         plan.split_area(
             db, S, area(db, "3b").id, [LineString([(X0 + 90, Y0 + 10), (X0 + 100, Y0 + 20)])]
         )
+
+
+def test_a_sown_area_is_locked(farm):
+    db = farm
+    a = area(db, "3b")
+    plan.plan_work(
+        db,
+        S,
+        [a.id],
+        plan.PlannedWork(
+            "saaning", date(2026, 9, 20), status="udfoert", detaljer={"afgroede_kode": 11}
+        ),
+        None,
+    )
+    line = LineString([(X0 + 79, Y0 + 300), (X0 + 161, Y0 + 300)])
+    with pytest.raises(plan.PlanError, match="er sået"):
+        plan.split_area(db, S, a.id, [line])
+    with pytest.raises(plan.PlanError, match="er sået"):
+        plan.merge_areas(db, S, [area(db, "3a").id, a.id])
+    assert crop_of(db, a) == 11  # the sowing set the crop
 
 
 def test_merging_neighbouring_areas_keeps_the_crop_of_the_largest(farm):
@@ -197,7 +238,9 @@ def test_joining_fields_keeps_every_area_and_moves_field_work(farm):
     assert joined.marknr == "4"  # the field of the largest chosen area (4: 6 ha, 3a: 4.8 ha)
     names = sorted(
         db.scalars(
-            select(Dyrkningsomraade.navn).join(MarkVersion).where(MarkVersion.mark_id == joined.id)
+            select(Dyrkningsomraade.navn)
+            .join(MarkVersion, MarkVersion.id == Dyrkningsomraade.mark_version_id)
+            .where(MarkVersion.mark_id == joined.id)
         )
     )
     assert names == ["3a", "3b", "3c", "4"]

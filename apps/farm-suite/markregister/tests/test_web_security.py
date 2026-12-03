@@ -81,3 +81,9 @@ def test_templates_have_no_inline_scripts_or_event_handlers():
         html = t.read_text(encoding="utf-8")
         assert not re.search(r"\son[a-z]+\s*=", html), f"inline event handler in {t.name}"
         assert not re.search(r"<script(?![^>]*\bsrc=)", html), f"inline <script> in {t.name}"
+
+
+def test_scripts_and_styles_are_revalidated_every_time(client):
+    for path in ("/static/app.css", "/static/app.js", "/sw.js"):
+        r = client.get(path)
+        assert r.status_code == 200 and r.headers["cache-control"] == "no-cache", path

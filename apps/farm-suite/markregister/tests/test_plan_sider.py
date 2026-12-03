@@ -34,7 +34,7 @@ def ids(app_db, *names):
         return [
             db.scalar(
                 select(Dyrkningsomraade.id)
-                .join(MarkVersion)
+                .join(MarkVersion, MarkVersion.id == Dyrkningsomraade.mark_version_id)
                 .where(MarkVersion.saeson == S, Dyrkningsomraade.navn == n)
             )
             for n in names

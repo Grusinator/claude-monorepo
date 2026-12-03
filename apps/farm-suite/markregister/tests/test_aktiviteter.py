@@ -224,11 +224,12 @@ def test_tillage_needs_a_tool_and_ploughing_turns_the_soil(db, field):
         form(mark_id, parts, type="jordbearbejdning", redskab="Tallerkenharve", dybde_cm=8),
         None,
     ).aktivitet
-    assert plough.vender_jord is True and harrow.vender_jord is False
+    d = aktiviteter.detail_dict
+    assert d(db, plough)["vender_jord"] is True and d(db, harrow)["vender_jord"] is False
     explicit = aktiviteter.save(
         db, form(mark_id, parts, type="jordbearbejdning", redskab="Plov", vender_jord=False), None
     ).aktivitet
-    assert explicit.vender_jord is False
+    assert d(db, explicit)["vender_jord"] is False
 
 
 def test_depth_outside_0_to_100_cm_is_refused(db, field):
@@ -264,7 +265,14 @@ def test_sowing_stores_seed_details_and_sets_the_crop_on_the_strips(db, field):
         ),
         None,
     ).aktivitet
-    assert (a.sort, float(a.udsaed_maengde), a.udsaed_enhed, a.parti, a.raekkeafstand_cm) == (
+    d = aktiviteter.detail_dict(db, a)
+    assert (
+        d["sort"],
+        d["udsaed_maengde"],
+        d["udsaed_enhed"],
+        d["parti"],
+        d["raekkeafstand_cm"],
+    ) == (
         "Fuego",
         220.0,
         "kg/ha",

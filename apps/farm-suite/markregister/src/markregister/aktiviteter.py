@@ -1,4 +1,12 @@
-"""Field work (T4.1, T4.6): what was done, where (which strips), when, and with what.
+"""Field work: passes (kørsler) — what was done, where, when, and with what.
+
+A pass has its own surface (geometri): a copy of the chosen cultivation areas, a drawn part of
+them, or later a GPS track. Its link to the areas (AktivitetOmraade, with hectares) is worked out
+from that surface when it is registered. What is specific to the kind of work (tool and depth,
+seed, nutrients, spray, harvest) is in its own detail table.
+
+Planned work is an intention and is simply changed. Done work is never overwritten: corrections
+are new versions, and the database enforces it.
 
 The rules live here, not in the web layer, so they can be tested directly and reused by the
 offline sync (T4.5) and other modules.
@@ -8,12 +16,18 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
+from shapely.geometry.base import BaseGeometry
+from shapely.ops import unary_union
+from shapely.validation import make_valid
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from markregister import striber
+from markregister import omraader, striber
 from markregister.models import (
     ACTIVITY_TYPES,
+    DETAIL_MODELS,
+    HARVEST_METHODS,
+    Afgroede,
     Afgroedevalg,
     Aktivitet,
     AktivitetInput,
@@ -51,6 +65,9 @@ TILLAGE_TOOLS = (
 )
 SEED_UNITS = ("kg/ha", "frø/m²")
 AREA_TOLERANCE_HA = Decimal("0.005")
+# A drawn surface counts on an area only where it covers more than this (slivers at edges).
+MIN_OVERLAP_M2 = 10
+TO_KG = {"kg": Decimal(1), "t": Decimal(1000)}  # nutrients only for inputs weighed in kg or t
 
 
 class ActivityError(ValueError):
@@ -71,9 +88,16 @@ class ActivityForm:
     saeson: int
     dato: date
     omraader: list[int]
-    areal_ha: Decimal | None = None  # None: the whole of the chosen strips
+    areal_ha: Decimal | None = None  # None: the surface's own area (legacy: part of the areas)
+    flade: BaseGeometry | None = None  # EPSG:25832; None: the whole of the chosen areas
+    flade_kilde: str | None = None
     maskine: str | None = None
     note: str | None = None
+    detaljer: dict = field(default_factory=dict)  # per kind of work, see DETAIL_FIELDS
+    inputs: list[InputLine] = field(default_factory=list)
+    status: str = "udfoert"
+    klient_uuid: str | None = None
+    # kept for the old form (/log/ny): they go into detaljer
     redskab: str | None = None
     dybde_cm: int | None = None
     vender_jord: bool | None = None
@@ -83,9 +107,20 @@ class ActivityForm:
     udsaed_enhed: str | None = None
     parti: str | None = None
     raekkeafstand_cm: int | None = None
-    inputs: list[InputLine] = field(default_factory=list)
-    status: str = "udfoert"
-    klient_uuid: str | None = None
+
+    def all_details(self) -> dict:
+        old = {
+            "redskab": self.redskab,
+            "dybde_cm": self.dybde_cm,
+            "vender_jord": self.vender_jord,
+            "afgroede_kode": self.afgroede_kode,
+            "sort": self.sort,
+            "udsaed_maengde": self.udsaed_maengde,
+            "udsaed_enhed": self.udsaed_enhed,
+            "parti": self.parti,
+            "raekkeafstand_cm": self.raekkeafstand_cm,
+        }
+        return {**{k: v for k, v in old.items() if v is not None}, **self.detaljer}
 
 
 @dataclass
@@ -93,6 +128,22 @@ class Saved:
     aktivitet: Aktivitet
     areal_ha: Decimal
     advarsler: list[str]
+
+
+# Fields a user gives per kind of work (nutrients are worked out, not given).
+DETAIL_FIELDS = {
+    "jordbearbejdning": ("redskab", "dybde_cm", "vender_jord"),
+    "saaning": (
+        "afgroede_kode",
+        "sort",
+        "udsaed_maengde",
+        "udsaed_enhed",
+        "parti",
+        "raekkeafstand_cm",
+    ),
+    "sproejtning": ("formaal", "vand_l_ha"),
+    "hoest": ("maengde_t", "vand_pct", "metode"),
+}
 
 
 def number(value: str | None, label: str, *, integer: bool = False) -> Decimal | int | None:
@@ -130,8 +181,119 @@ def _q(d: Decimal, places: str = "0.001") -> Decimal:
     return d.quantize(Decimal(places), rounding=ROUND_HALF_UP)
 
 
+def _surface(areas: list[Dyrkningsomraade], flade: BaseGeometry | None):
+    """The worked surface (within the chosen areas) and the hectares on each area."""
+    shapes = {a.id: omraader.to_shape(a.geometri) for a in areas}
+    whole = unary_union(list(shapes.values()))
+    if flade is None:
+        return omraader.as_multipolygon(whole), {a.id: Decimal(str(a.areal_ha)) for a in areas}
+    part = make_valid(flade).intersection(whole)
+    if part.is_empty or part.area < MIN_OVERLAP_M2:
+        raise ActivityError("Det tegnede stykke ligger ikke i de valgte områder.")
+    per_area = {}
+    for aid, shape in shapes.items():
+        overlap = shape.intersection(part).area
+        if overlap >= MIN_OVERLAP_M2:
+            per_area[aid] = _q(Decimal(str(overlap)) / 10_000, "0.0001")
+    return omraader.as_multipolygon(part), per_area
+
+
+def nutrients(
+    db: Session, lines: list[tuple[Input, Decimal, Decimal]]
+) -> tuple[Decimal, Decimal, Decimal]:
+    """kg N, P and K per ha from input lines (input, dose per ha in its unit, total)."""
+    n = p = k = Decimal(0)
+    for item, dose, _ in lines:
+        factor = TO_KG.get(item.enhed)
+        if factor is None:
+            continue
+        kg = dose * factor / 100
+        n += kg * Decimal(str(item.n_pct or 0))
+        p += kg * Decimal(str(item.p_pct or 0))
+        k += kg * Decimal(str(item.k_pct or 0))
+    return _q(n, "0.01"), _q(p, "0.01"), _q(k, "0.01")
+
+
+def _details(db: Session, type_: str, values: dict) -> dict:
+    """Check and normalise the details of one kind of work."""
+    v = {k: values.get(k) for k in DETAIL_FIELDS.get(type_, ())}
+    if type_ == "jordbearbejdning":
+        v["redskab"] = text(v["redskab"], 100, "Redskab")
+        if not v["redskab"]:
+            raise ActivityError("Vælg hvilket redskab der bruges.")
+        if v["dybde_cm"] is not None and not 0 <= int(v["dybde_cm"]) <= 100:
+            raise ActivityError("Dybden skal være mellem 0 og 100 cm.")
+        if v["vender_jord"] is None:
+            v["vender_jord"] = default_turns_soil(v["redskab"])
+    elif type_ == "saaning":
+        if v["afgroede_kode"] is not None and db.get(Afgroede, int(v["afgroede_kode"])) is None:
+            raise ActivityError("Vælg en afgrøde fra listen.")
+        if v["udsaed_enhed"] and v["udsaed_enhed"] not in SEED_UNITS:
+            raise ActivityError("Vælg kg/ha eller frø/m² for udsæden.")
+        if v["raekkeafstand_cm"] is not None and not 5 <= int(v["raekkeafstand_cm"]) <= 300:
+            raise ActivityError("Rækkeafstand skal være mellem 5 og 300 cm.")
+        v["sort"] = text(v["sort"], 100, "Sort")
+        v["parti"] = text(v["parti"], 100, "Parti")
+    elif type_ == "sproejtning":
+        v["formaal"] = text(v["formaal"], 200, "Formål")
+    elif type_ == "hoest":
+        v["metode"] = v["metode"] or "skoen"
+        if v["metode"] not in HARVEST_METHODS:
+            raise ActivityError("Vælg om mængden er skønnet, talt i læs eller vejet.")
+        if v["vand_pct"] is not None and not 0 <= Decimal(str(v["vand_pct"])) < 100:
+            raise ActivityError("Vand % skal være mellem 0 og 100.")
+    return v
+
+
+def _write_details(db: Session, a: Aktivitet, values: dict, lines) -> None:
+    model = DETAIL_MODELS.get(a.type)
+    if model is None:
+        return
+    row = db.get(model, a.id) or model(aktivitet_id=a.id)
+    if a.type == "goedskning":
+        row.n_kg_ha, row.p_kg_ha, row.k_kg_ha = nutrients(db, lines)
+    else:
+        for k, val in values.items():
+            setattr(row, k, val)
+    db.add(row)
+
+
+def detail_dict(db: Session, a: Aktivitet) -> dict:
+    model = DETAIL_MODELS.get(a.type)
+    row = db.get(model, a.id) if model else None
+    if row is None:
+        return {}
+    out = {}
+    for c in model.__table__.columns:
+        if c.key == "aktivitet_id":
+            continue
+        val = getattr(row, c.key)
+        out[c.key] = float(val) if isinstance(val, Decimal) else val
+    return out
+
+
+def _lines(
+    db: Session, inputs: list[InputLine], area: Decimal
+) -> list[tuple[Input, Decimal, Decimal]]:
+    """Input lines: dose per ha or total; the other is worked out from the area."""
+    lines = []
+    for n, line in enumerate(inputs, start=1):
+        item = db.get(Input, line.input_id)
+        if item is None:
+            raise ActivityError(f"Input {n} findes ikke.")
+        if line.dosis_pr_ha is None and line.maengde is None:
+            raise ActivityError(f"Angiv dosis pr. ha eller samlet mængde for {item.navn}.")
+        if line.dosis_pr_ha is not None and line.maengde is not None:
+            if abs(line.dosis_pr_ha * area - line.maengde) > Decimal("0.01") * max(line.maengde, 1):
+                raise ActivityError(f"Dosis og samlet mængde for {item.navn} passer ikke sammen.")
+        dose = line.dosis_pr_ha if line.dosis_pr_ha is not None else line.maengde / area
+        total = line.maengde if line.maengde is not None else line.dosis_pr_ha * area
+        lines.append((item, _q(dose), _q(total)))
+    return lines
+
+
 def save(db: Session, form: ActivityForm, bruger_id: int | None) -> Saved:
-    """Validate and store one activity. Raises ActivityError with a message for the user."""
+    """Validate and store one pass. Raises ActivityError with a message for the user."""
     warnings: list[str] = []
     if form.type not in ACTIVITY_TYPES:
         raise ActivityError("Vælg hvilket arbejde det er.")
@@ -154,43 +316,25 @@ def save(db: Session, form: ActivityForm, bruger_id: int | None) -> Saved:
     chosen = [p for p in parts if p.id in set(form.omraader)]
     if not chosen or len(chosen) != len(set(form.omraader)):
         raise ActivityError("Vælg mindst ét område i marken.")
-    chosen_ha = sum(Decimal(str(p.areal_ha)) for p in chosen)
-    area = form.areal_ha if form.areal_ha is not None else chosen_ha
-    if area <= 0:
-        raise ActivityError("Arealet skal være større end 0.")
-    if area > chosen_ha + AREA_TOLERANCE_HA:
-        raise ActivityError(
-            f"Arealet ({area:.2f} ha) er større end de valgte områder ({chosen_ha:.2f} ha)."
-        )
-    if form.dato > date.today():
+    surface, per_area = _surface(chosen, form.flade)
+    worked_ha = sum(per_area.values())
+    if form.flade is None and form.areal_ha is not None:  # the old form: a part, but not where
+        if form.areal_ha <= 0:
+            raise ActivityError("Arealet skal være større end 0.")
+        if form.areal_ha > worked_ha + AREA_TOLERANCE_HA:
+            raise ActivityError(
+                f"Arealet ({form.areal_ha:.2f} ha) er større end de valgte områder "
+                f"({worked_ha:.2f} ha)."
+            )
+        per_area = {k: _q(v / worked_ha * form.areal_ha, "0.0001") for k, v in per_area.items()}
+        worked_ha = form.areal_ha
+    if form.dato > date.today() and form.status == "udfoert":
         warnings.append("Datoen ligger i fremtiden. Er det en planlagt aktivitet?")
     if form.dato.year not in (form.saeson, form.saeson - 1):
         warnings.append(f"Datoen ligger ikke i {form.saeson} eller året før.")
 
-    # Type rules (T4.6)
-    if form.type == "jordbearbejdning" and not form.redskab:
-        raise ActivityError("Vælg hvilket redskab der blev brugt.")
-    if form.dybde_cm is not None and not 0 <= form.dybde_cm <= 100:
-        raise ActivityError("Dybden skal være mellem 0 og 100 cm.")
-    if form.udsaed_enhed and form.udsaed_enhed not in SEED_UNITS:
-        raise ActivityError("Vælg kg/ha eller frø/m² for udsæden.")
-    if form.raekkeafstand_cm is not None and not 5 <= form.raekkeafstand_cm <= 300:
-        raise ActivityError("Rækkeafstand skal være mellem 5 og 300 cm.")
-
-    # Input lines: dose per ha or total, the other is computed from the treated area.
-    lines: list[tuple[Input, Decimal, Decimal]] = []
-    for n, line in enumerate(form.inputs, start=1):
-        item = db.get(Input, line.input_id)
-        if item is None:
-            raise ActivityError(f"Input {n} findes ikke.")
-        if line.dosis_pr_ha is None and line.maengde is None:
-            raise ActivityError(f"Angiv dosis pr. ha eller samlet mængde for {item.navn}.")
-        if line.dosis_pr_ha is not None and line.maengde is not None:
-            if abs(line.dosis_pr_ha * area - line.maengde) > Decimal("0.01") * max(line.maengde, 1):
-                raise ActivityError(f"Dosis og samlet mængde for {item.navn} passer ikke sammen.")
-        dose = line.dosis_pr_ha if line.dosis_pr_ha is not None else line.maengde / area
-        total = line.maengde if line.maengde is not None else line.dosis_pr_ha * area
-        lines.append((item, _q(dose), _q(total)))
+    details = _details(db, form.type, form.all_details())
+    lines = _lines(db, form.inputs, worked_ha)
     if form.type == "sproejtning" and not any(i.type == "middel" for i, _, _ in lines):
         raise ActivityError("En sprøjtning skal have mindst ét plantebeskyttelsesmiddel.")
 
@@ -202,56 +346,43 @@ def save(db: Session, form: ActivityForm, bruger_id: int | None) -> Saved:
         dato=form.dato,
         maskine=form.maskine,
         note=form.note,
-        redskab=form.redskab,
-        dybde_cm=form.dybde_cm,
-        vender_jord=form.vender_jord
-        if form.vender_jord is not None
-        else default_turns_soil(form.redskab)
-        if form.type == "jordbearbejdning"
-        else None,
-        sort=form.sort,
-        udsaed_maengde=form.udsaed_maengde,
-        udsaed_enhed=form.udsaed_enhed,
-        parti=form.parti,
-        raekkeafstand_cm=form.raekkeafstand_cm,
+        geometri=omraader.ewkt(surface),
+        flade_kilde=form.flade_kilde or ("tegnet" if form.flade is not None else "omraader"),
         udfoert_af=bruger_id,
         registreret_af=bruger_id,
         klient_uuid=form.klient_uuid,
     )
     db.add(activity)
     db.flush()
-    # Spread a smaller treated area proportionally over the chosen strips.
-    for p in chosen:
-        share = Decimal(str(p.areal_ha)) / chosen_ha * area
-        db.add(
-            AktivitetOmraade(
-                aktivitet_id=activity.id, omraade_id=p.id, areal_ha=_q(share, "0.0001")
-            )
-        )
+    for aid, ha in per_area.items():
+        db.add(AktivitetOmraade(aktivitet_id=activity.id, omraade_id=aid, areal_ha=ha))
     for item, dose, total in lines:
         db.add(
             AktivitetInput(
                 aktivitet_id=activity.id, input_id=item.id, maengde=total, dosis_pr_ha=dose
             )
         )
+    _write_details(db, activity, details, lines)
 
-    # Sowing sets the crop of the strips for the year (no need to register it twice).
+    # Sowing sets the crop of the areas it covers (no need to register it twice).
     # Only the fields the sowing gives are overwritten; e.g. a catch crop already set stays.
-    if form.type == "saaning" and form.afgroede_kode:
+    if form.type == "saaning" and details.get("afgroede_kode"):
         for p in chosen:
+            if p.id not in per_area:
+                continue
             old = db.scalar(select(Afgroedevalg).where(Afgroedevalg.omraade_id == p.id))
             crop = striber.CropInput(
-                form.afgroede_kode,
-                form.sort or (old.sort if old else None),
+                int(details["afgroede_kode"]),
+                details.get("sort") or (old.sort if old else None),
                 old.efterafgroede if old else None,
-                form.raekkeafstand_cm or (old.raekkeafstand_cm if old else None),
+                details.get("raekkeafstand_cm") or (old.raekkeafstand_cm if old else None),
             )
             try:
                 striber.set_crop(db, p, crop)
             except striber.StripError as e:
                 raise ActivityError(str(e)) from e
     db.flush()
-    return Saved(activity, _q(area, "0.01"), warnings)
+    return Saved(activity, _q(worked_ha, "0.01"), warnings)
 
 
 # --- planned work: edit and carry out; done work: correct and cancel (never overwritten) ---
@@ -259,13 +390,22 @@ def save(db: Session, form: ActivityForm, bruger_id: int | None) -> Saved:
 
 @dataclass
 class Revision:
-    """What a user may change on a piece of work (the areas stay; replan to change them)."""
+    """What a user may change on a pass: date, note, doses, details, and the worked surface
+    (within the same areas; replan to move it to other areas)."""
 
     dato: date
-    redskab: str | None = None
-    dybde_cm: int | None = None
     note: str | None = None
     doser: dict[int, Decimal] = field(default_factory=dict)  # input_id -> dose per ha
+    detaljer: dict = field(default_factory=dict)
+    flade: BaseGeometry | None = None  # None: keep the surface
+    hele: bool = False  # True: back to the whole of its areas
+    # kept for callers that give tool and depth directly
+    redskab: str | None = None
+    dybde_cm: int | None = None
+
+    def all_details(self) -> dict:
+        old = {"redskab": self.redskab, "dybde_cm": self.dybde_cm}
+        return {**{k: v for k, v in old.items() if v is not None}, **self.detaljer}
 
 
 def _snapshot(db: Session, a: Aktivitet) -> dict:
@@ -276,9 +416,10 @@ def _snapshot(db: Session, a: Aktivitet) -> dict:
     ).all()
     return {
         "dato": a.dato.isoformat(),
-        "redskab": a.redskab,
-        "dybde_cm": a.dybde_cm,
         "note": a.note,
+        "areal_ha": str(_area_ha(db, a.id)),
+        "flade": a.flade_kilde,
+        "detaljer": {k: v for k, v in detail_dict(db, a).items() if v is not None},
         "doser": {str(i): str(d) for i, d in lines},
     }
 
@@ -292,16 +433,6 @@ def _area_ha(db: Session, activity_id: int) -> Decimal:
     return Decimal(str(total or 0))
 
 
-def _check(rev: Revision, type_: str) -> None:
-    if type_ == "jordbearbejdning" and not rev.redskab:
-        raise ActivityError("Vælg hvilket redskab der bruges.")
-    if rev.dybde_cm is not None and not 0 <= rev.dybde_cm <= 100:
-        raise ActivityError("Dybden skal være mellem 0 og 100 cm.")
-    for dose in rev.doser.values():
-        if dose is None or dose <= 0:
-            raise ActivityError("En dosis skal være større end 0.")
-
-
 def _get(db: Session, activity_id: int) -> Aktivitet:
     a = db.get(Aktivitet, activity_id)
     if a is None or a.slettet is not None:
@@ -309,21 +440,75 @@ def _get(db: Session, activity_id: int) -> Aktivitet:
     return a
 
 
+def _areas_of(db: Session, activity_id: int) -> list[Dyrkningsomraade]:
+    return list(
+        db.scalars(
+            select(Dyrkningsomraade)
+            .join(AktivitetOmraade, AktivitetOmraade.omraade_id == Dyrkningsomraade.id)
+            .where(AktivitetOmraade.aktivitet_id == activity_id)
+        )
+    )
+
+
+def _plain(d: dict) -> dict:
+    """Values comparable across Decimal, float, int and str (form input)."""
+    out = {}
+    for k, v in d.items():
+        if isinstance(v, bool) or v is None:
+            out[k] = v
+        else:
+            try:
+                out[k] = float(v)
+            except (TypeError, ValueError):
+                out[k] = v
+    return out
+
+
+def _merged_details(db: Session, a: Aktivitet, rev: Revision) -> dict:
+    current = detail_dict(db, a)
+    return _details(db, a.type, {**current, **rev.all_details()})
+
+
+def _new_surface(db: Session, a: Aktivitet, rev: Revision):
+    """(surface, hectares per area, kilde) after a revision, or None to keep the current."""
+    if rev.flade is None and not rev.hele:
+        return None
+    areas = _areas_of(db, a.id)
+    surface, per_area = _surface(areas, None if rev.hele else rev.flade)
+    return surface, per_area, "omraader" if rev.hele else "tegnet"
+
+
 def edit_planned(db: Session, activity_id: int, rev: Revision) -> tuple[dict, dict]:
     """Planned work is an intention: it is simply changed (the audit log keeps who and what)."""
     a = _get(db, activity_id)
     if a.status != "planlagt":
         raise ActivityError('Udført arbejde rettes med "Ret", som laver en ny version.')
-    _check(rev, a.type)
     before = _snapshot(db, a)
+    details = _merged_details(db, a, rev)
+    for dose in rev.doser.values():
+        if dose is None or dose <= 0:
+            raise ActivityError("En dosis skal være større end 0.")
+    new = _new_surface(db, a, rev)
+    if new is not None:
+        surface, per_area, kilde = new
+        for row in db.scalars(
+            select(AktivitetOmraade).where(AktivitetOmraade.aktivitet_id == a.id)
+        ):
+            if row.omraade_id in per_area:
+                row.areal_ha = per_area[row.omraade_id]
+            else:
+                db.delete(row)
+        a.geometri, a.flade_kilde = omraader.ewkt(surface), kilde
+        db.flush()
     area = _area_ha(db, a.id)
+    lines = []
     for line in db.scalars(select(AktivitetInput).where(AktivitetInput.aktivitet_id == a.id)):
         if line.input_id in rev.doser:
             line.dosis_pr_ha = _q(rev.doser[line.input_id])
-            line.maengde = _q(rev.doser[line.input_id] * area)
-    a.dato, a.redskab, a.dybde_cm, a.note = rev.dato, rev.redskab, rev.dybde_cm, rev.note
-    if a.type == "jordbearbejdning":
-        a.vender_jord = default_turns_soil(rev.redskab)
+        line.maengde = _q(Decimal(str(line.dosis_pr_ha)) * area)
+        lines.append((db.get(Input, line.input_id), Decimal(str(line.dosis_pr_ha)), line.maengde))
+    a.dato, a.note = rev.dato, rev.note
+    _write_details(db, a, details, lines)
     db.flush()
     return before, _snapshot(db, a)
 
@@ -335,7 +520,7 @@ def carry_out(db: Session, activity_id: int, rev: Revision, bruger_id: int | Non
         raise ActivityError("Opgaven er allerede udført.")
     if rev.dato > date.today():
         raise ActivityError("Udført arbejde kan ikke have en dato i fremtiden.")
-    edit_planned(db, activity_id, rev)  # dates and doses first, while it is still planned
+    edit_planned(db, activity_id, rev)  # dates, surface and doses first, while still planned
     a.status = "udfoert"
     a.udfoert_af = bruger_id
     a.registreret_af = bruger_id
@@ -361,57 +546,67 @@ def correct(
     from datetime import datetime
 
     old = _current(db, activity_id)
-    _check(rev, old.type)
     if rev.dato > date.today():
         raise ActivityError("Udført arbejde kan ikke have en dato i fremtiden.")
-    before = _snapshot(db, old)
-    doses = {i: _q(Decimal(d)) for i, d in before["doser"].items()}
-    after = {
-        "dato": rev.dato.isoformat(),
-        "redskab": rev.redskab,
-        "dybde_cm": rev.dybde_cm,
-        "note": rev.note,
-        "doser": {i: _q(rev.doser.get(int(i), d)) for i, d in doses.items()},
+    for dose in rev.doser.values():
+        if dose is None or dose <= 0:
+            raise ActivityError("En dosis skal være større end 0.")
+    details = _merged_details(db, old, rev)
+    new_surface = _new_surface(db, old, rev)
+    old_links = {
+        r.omraade_id: Decimal(str(r.areal_ha))
+        for r in db.scalars(select(AktivitetOmraade).where(AktivitetOmraade.aktivitet_id == old.id))
     }
-    if after == {**before, "doser": doses}:
+    surface, per_area, kilde = new_surface or (None, old_links, old.flade_kilde)
+    area = sum(per_area.values())
+    old_lines = list(
+        db.scalars(select(AktivitetInput).where(AktivitetInput.aktivitet_id == old.id))
+    )
+    lines = [
+        (
+            db.get(Input, ln.input_id),
+            _q(rev.doser.get(ln.input_id, Decimal(str(ln.dosis_pr_ha)))),
+            None,
+        )
+        for ln in old_lines
+    ]
+    lines = [(i, d, _q(d * area)) for i, d, _ in lines]
+    changed = (
+        rev.dato != old.dato
+        or rev.note != old.note
+        or new_surface is not None
+        or any(
+            d != _q(Decimal(str(ln.dosis_pr_ha)))
+            for (_, d, _), ln in zip(lines, old_lines, strict=True)
+        )
+        or _plain(details) != _plain({k: detail_dict(db, old).get(k) for k in details})
+    )
+    if not changed:
         raise ActivityError("Intet er ændret.")
-    copy = {
-        c.key: getattr(old, c.key)
-        for c in Aktivitet.__table__.columns
-        if c.key not in ("id", "oprettet", "aendret", "klient_uuid", "erstattet")
-    }
     new = Aktivitet(
-        **{
-            **copy,
-            "dato": rev.dato,
-            "redskab": rev.redskab,
-            "dybde_cm": rev.dybde_cm,
-            "note": rev.note,
-            "vender_jord": default_turns_soil(rev.redskab)
-            if old.type == "jordbearbejdning"
-            else old.vender_jord,
-            "erstatter_id": old.id,
-            "rettelse_grund": text(grund, 500, "Begrundelsen"),
-            "registreret_af": bruger_id,
-        }
+        saeson=old.saeson,
+        mark_id=old.mark_id,
+        type=old.type,
+        status="udfoert",
+        dato=rev.dato,
+        maskine=old.maskine,
+        note=rev.note,
+        geometri=omraader.ewkt(surface) if surface is not None else old.geometri,
+        flade_kilde=kilde,
+        udfoert_af=old.udfoert_af,
+        registreret_af=bruger_id,
+        erstatter_id=old.id,
+        rettelse_grund=text(grund, 500, "Begrundelsen"),
     )
     db.add(new)
     db.flush()
-    area = _area_ha(db, old.id)
-    for row in db.scalars(select(AktivitetOmraade).where(AktivitetOmraade.aktivitet_id == old.id)):
+    for aid, ha in per_area.items():
+        db.add(AktivitetOmraade(aktivitet_id=new.id, omraade_id=aid, areal_ha=ha))
+    for item, dose, total in lines:
         db.add(
-            AktivitetOmraade(aktivitet_id=new.id, omraade_id=row.omraade_id, areal_ha=row.areal_ha)
+            AktivitetInput(aktivitet_id=new.id, input_id=item.id, dosis_pr_ha=dose, maengde=total)
         )
-    for line in db.scalars(select(AktivitetInput).where(AktivitetInput.aktivitet_id == old.id)):
-        dose = rev.doser.get(line.input_id, Decimal(str(line.dosis_pr_ha)))
-        db.add(
-            AktivitetInput(
-                aktivitet_id=new.id,
-                input_id=line.input_id,
-                dosis_pr_ha=_q(dose),
-                maengde=_q(dose * area),
-            )
-        )
+    _write_details(db, new, details, lines)
     old.erstattet = datetime.now().astimezone()
     db.flush()
     return new

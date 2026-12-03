@@ -49,4 +49,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         for name, value in self.headers.items():
             response.headers.setdefault(name, value)
+        # Scripts and styles change with every update: the browser must ask each time
+        # (a cheap 304 when unchanged), or phones keep running an old layout.
+        path = request.url.path
+        if path.startswith("/static/") or path in ("/sw.js", "/manifest.webmanifest"):
+            response.headers["Cache-Control"] = "no-cache"
         return response
