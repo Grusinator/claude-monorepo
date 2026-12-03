@@ -31,7 +31,7 @@
 
   // Reload with the same map view and a message (the plan list is rendered by the server).
   function reload(text) {
-    sessionStorage.setItem(KEEP, JSON.stringify({ center: map.getCenter(), zoom: map.getZoom(), text }));
+    sessionStorage.setItem(KEEP, JSON.stringify({ text })); // the map view is kept by mrKortvisning
     location.reload();
   }
 
@@ -41,10 +41,13 @@
   const map = L.map(el);
   const kept = JSON.parse(sessionStorage.getItem(KEEP) || "null");
   sessionStorage.removeItem(KEEP);
-  if (kept) { map.setView(kept.center, kept.zoom); if (kept.text) say(kept.text); }
+  if (kept && kept.text) say(kept.text);
+  const restored = window.mrKortvisning.restore(map);
+  if (restored) { /* the view from the last map or year */ }
   else if (view && view.bounds) map.fitBounds(view.bounds, { padding: [20, 20] });
   else if (view && view.center) map.setView(view.center, view.zoom);
   else map.setView([56.0, 10.5], 7);
+  window.mrKortvisning.remember(map);
   const bases = {};
   layersCfg.forEach((l, i) => {
     const t = L.tileLayer(l.url, { maxZoom: l.maxZoom, attribution: l.attribution, referrerPolicy: "strict-origin-when-cross-origin" });
@@ -79,7 +82,7 @@
 
   fetch(`/api/omraader?saeson=${aar}`).then((r) => r.json()).then((fc) => {
     layer.addData(fc);
-    if (!kept && layer.getLayers().length) map.fitBounds(layer.getBounds(), { padding: [20, 20] });
+    if (!restored && layer.getLayers().length) map.fitBounds(layer.getBounds(), { padding: [20, 20] });
     el.dataset.antal = String(areas.size);
     refresh();
   });

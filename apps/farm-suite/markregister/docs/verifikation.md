@@ -463,3 +463,7 @@ og auditloggen kan kun skrives til. Eneste undtagelse: en slettet bruger fjernes
 
 ![Ret udført arbejde, mobil](screenshots/plan-rettelse-mobil.png)
 ![Planlagt og udført arbejde, mobil](screenshots/plan-historik-mobil.png)
+
+### Kortudsnittet følger med (2026-12-03)
+
+PO: "når jeg skifter år så følger viewet ikke med". Kortene (oversigt, plan, markår, kort) husker nu udsnittet i fanen (`window.mrKortvisning` i `app.js`) og zoomer kun til markerne første gang. Tjekket i Edge med `scripts/check_kortvisning.py`: plan 2027 (zoom 17 på mark 15) → plan 2026 → oversigt 2026, samme midtpunkt og zoom. Samtidig: service workeren henter `app.css` fra nettet først (før: den gemte kopi først, så telefoner kunne køre med gammelt layout); cachen hedder nu `markregister-v2`.

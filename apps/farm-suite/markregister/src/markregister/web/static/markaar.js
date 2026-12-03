@@ -17,9 +17,12 @@
     const layers = JSON.parse(el.dataset.layers);
     const view = JSON.parse(el.dataset.view || "null");
     const map = L.map(el);
-    if (view && view.bounds) map.fitBounds(view.bounds, { padding: [20, 20] });
+    map.restored = window.mrKortvisning.restore(map);
+    if (map.restored) { /* the view from the last map or year */ }
+    else if (view && view.bounds) map.fitBounds(view.bounds, { padding: [20, 20] });
     else if (view && view.center) map.setView(view.center, view.zoom);
     else map.setView([56.0, 10.5], 7);
+    window.mrKortvisning.remember(map);
     const bases = {};
     layers.forEach((l, i) => {
       const t = L.tileLayer(l.url, { maxZoom: l.maxZoom, attribution: l.attribution, referrerPolicy: "strict-origin-when-cross-origin" });
@@ -56,8 +59,9 @@
           });
         },
       }).addTo(map);
-      if (layer.getLayers().length) map.fitBounds(layer.getBounds(), { padding: [20, 20] });
+      if (!map.restored && layer.getLayers().length) map.fitBounds(layer.getBounds(), { padding: [20, 20] });
       overEl.dataset.antal = String(layer.getLayers().length);
+      overEl.kort = map; // for the check script
     });
   }
 

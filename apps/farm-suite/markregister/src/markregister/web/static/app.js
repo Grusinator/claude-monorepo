@@ -18,3 +18,22 @@ document.addEventListener("change", (event) => {
 document.querySelectorAll("[data-colour]").forEach((el) => {
   el.style.background = el.dataset.colour;
 });
+
+// The map view follows you: switching year or page keeps where you were looking (this tab only).
+window.mrKortvisning = {
+  key: "markregister-kortvisning",
+  // Set the saved view on a new map. Returns true if there was one (then do not zoom to fit).
+  restore(map) {
+    try {
+      const v = JSON.parse(sessionStorage.getItem(this.key) || "null");
+      if (v && v.center && v.zoom) { map.setView(v.center, v.zoom); return true; }
+    } catch (e) { /* nothing saved */ }
+    return false;
+  },
+  // Save the view whenever the map stops moving.
+  remember(map) {
+    map.on("moveend", () => {
+      sessionStorage.setItem(this.key, JSON.stringify({ center: map.getCenter(), zoom: map.getZoom() }));
+    });
+  },
+};
