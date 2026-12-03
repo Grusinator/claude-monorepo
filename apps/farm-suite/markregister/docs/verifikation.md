@@ -371,3 +371,27 @@ de optagede svar. Mark 15-0 og 15-1 er "udlejet" (andet CVR).
 ![Tryk på en udlejet mark, mobil](screenshots/b6-marker-pr-aar-popup-mobil.png)
 ![Lagt ind, mobil](screenshots/b6-marker-pr-aar-lagt-ind-mobil.png)
 ![Ejendom fundet ud fra adressen, pc](screenshots/b1-ejendom-fra-adresse-desktop.png)
+
+---
+
+## Bedrift: oversigt og markår (2026-12-03)
+
+PO: for rodet. `/bedrift` er nu et oversigtskort over markåret (dropdown) med to knapper: **Opret nyt markår** og **Rediger markår**.
+Alt andet (CVR, adresse, matrikler, masseimport) er skjult for nu; siderne findes stadig under `/bedrift/oplysninger`,
+`/bedrift/ejendom`, `/bedrift/faellesskema` og `/bedrift/marker`, men linkes ikke.
+Markår-editoren (`/bedrift/markaar/<år>`): vælg hvilket års indberettede marker der søges i, tryk marker til og fra på kortet
+(valgte bliver grønne), filter "Vælg alle fra CVR", "Fravælg alle", **Gem**. Delmarker følger hinanden.
+
+| Hvad | Test | Resultat |
+|---|---|---|
+| Kandidater i kortets udsnit, med gruppe (15-0 og 15-1 hører sammen) og om de allerede er valgt; udsnittet skal være zoomet ind | `test_candidates_in_the_view_*`, `test_the_view_must_be_zoomed_in` | grøn |
+| Vælg alle fra et CVR; ugyldigt CVR afvises | `test_select_all_from_a_cvr` | grøn |
+| Gem lægger marker med delmarker ind i markåret (fx 2027 ud fra 2026's grænser); gem igen lægger intet ind | `test_saving_adds_*`, `test_saving_twice_adds_nothing` | grøn |
+| Fravalg fjerner marken fra markåret; en mark uden andre år slettes; ældre år bevares; mark med markarbejde fjernes ikke | `test_deselecting_*`, `test_older_seasons_*`, `test_a_field_with_field_work_is_not_removed` | grøn |
+| Sider: tom oversigt, opret nyt markår → editor → API → oversigt med kort; fejl; CSRF | `test_overview_*`, `test_create_a_field_year_*`, `test_editor_api_errors`, `test_saving_needs_the_csrf_token` | grøn |
+| Edge (390 px og pc): vælg alle fra CVR (10), tryk den udlejede 15-0 til (12), gem, oversigt | `scripts/screenshot_markaar.py` med `scripts/demo_server.py` | ok |
+
+![Oversigt, pc](screenshots/markaar-oversigt-desktop.png)
+![Opret nyt markår, mobil](screenshots/markaar-ny-mobil.png)
+![Editor, mobil](screenshots/markaar-editor-mobil.png)
+![Valgte marker, pc](screenshots/markaar-editor-valgt-desktop.png)

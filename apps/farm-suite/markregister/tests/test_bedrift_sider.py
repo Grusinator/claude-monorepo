@@ -38,15 +38,15 @@ def audit(app_db, handling):
 
 
 def test_farm_name_and_cvr_are_saved_and_audited(web, app_db):
-    page = web.get("/bedrift")
+    page = web.get("/bedrift/oplysninger")
     assert page.status_code == 200 and 'id="cvrkort"' in page.text
-    r = post(web, "/bedrift", "/bedrift", navn="Gården", cvr="1234 5678")
+    r = post(web, "/bedrift/oplysninger", "/bedrift/oplysninger", navn="Gården", cvr="1234 5678")
     assert r.status_code == 303
     with Session(app_db) as db:
         farm = db.scalar(select(Bedrift))
         assert (farm.navn, farm.cvr) == ("Gården", CVR)
     assert audit(app_db, "bedrift_aendret")[0].efter == {"navn": "Gården", "cvr": CVR}
-    bad = post(web, "/bedrift", "/bedrift", navn="Gården", cvr="123")
+    bad = post(web, "/bedrift/oplysninger", "/bedrift/oplysninger", navn="Gården", cvr="123")
     assert bad.status_code == 422 and "8 cifre" in bad.text
 
 
@@ -65,7 +65,7 @@ def test_reported_fields_page_needs_a_cvr(web):
 
 
 def test_fetch_preview_and_import_reported_fields(web, app_db):
-    post(web, "/bedrift", "/bedrift", navn="Gården", cvr=CVR)
+    post(web, "/bedrift/oplysninger", "/bedrift/oplysninger", navn="Gården", cvr=CVR)
     r = post(
         web, "/bedrift/faellesskema/hent", "/bedrift/faellesskema", aar=["2026", "2025", "2019"]
     )
@@ -93,7 +93,7 @@ def test_fetch_preview_and_import_reported_fields(web, app_db):
 
 
 def test_property_parcels_fetch_select_and_add(web, app_db):
-    post(web, "/bedrift", "/bedrift", navn="Gården", cvr=CVR)
+    post(web, "/bedrift/oplysninger", "/bedrift/oplysninger", navn="Gården", cvr=CVR)
     post(web, "/bedrift/faellesskema/hent", "/bedrift/faellesskema", aar=["2026"])
     post(web, "/bedrift/faellesskema/importer", "/bedrift/faellesskema?vis=2026", aar=["2026"])
     empty = web.get("/bedrift/ejendom")
@@ -120,7 +120,7 @@ def test_property_parcels_fetch_select_and_add(web, app_db):
         matrikelnummer="14c",
     )
     assert added.status_code == 303 and "14c" in web.get(added.headers["location"]).text
-    farm_page = web.get("/bedrift")
+    farm_page = web.get("/bedrift/oplysninger")
     assert "jordstykker" in farm_page.text and "Hentet: 2026" in farm_page.text
 
 
@@ -130,5 +130,12 @@ def test_property_without_fields_says_what_to_do(web):
 
 
 def test_farm_pages_need_login(client):
-    for path in ("/bedrift", "/bedrift/faellesskema", "/bedrift/ejendom", "/api/jordstykker"):
+    for path in (
+        "/bedrift",
+        "/bedrift/oplysninger",
+        "/bedrift/markaar/2026",
+        "/bedrift/faellesskema",
+        "/bedrift/ejendom",
+        "/api/jordstykker",
+    ):
         assert client.get(path).status_code in (302, 303, 401), path

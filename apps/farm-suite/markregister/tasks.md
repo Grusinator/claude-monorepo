@@ -166,6 +166,18 @@ med matrikelnummer, ejerlav, BFE og geometri i EPSG:25832 (GML). Adapter i `adap
 - [ ] En fil med jordstykker (GeoJSON) kan uploades i stedet. *(mangler)*
 - [x] Nøglen står aldrig i en side, en fejlbesked eller loggen.
 
+### B9 Bedrift: oversigt og markår-editor (M) – færdig 2026-12-03
+**Løsning:** PO: for rodet; ét skridt ad gangen. `/bedrift` viser kun et oversigtskort over markåret (dropdown) og knapperne
+"Opret nyt markår" og "Rediger markår". Editoren (`/bedrift/markaar/<år>`) viser de indberettede marker fra et valgt år i kortets
+udsnit; tryk vælger/fravælger (grøn = valgt), "Vælg alle fra CVR", "Fravælg alle", Gem. Øvrige bedriftssider er skjult (B6, B1, B8
+findes stadig, men linkes ikke).
+**AC:**
+- [x] Oversigten viser markårets marker farvet efter afgrøde, med årsvælger; uden marker kun "Opret nyt markår".
+- [x] Opret nyt markår: vælg år og hvilket års indberetninger der søges i → editoren.
+- [x] Tryk på en mark vælger den med sine delmarker; valgte skifter farve; antal og ha vises; Gem er kun aktiv ved ændringer.
+- [x] "Vælg alle fra CVR" vælger alle markerne under et CVR i kildeåret.
+- [x] Gem lægger nye marker ind og fjerner fravalgte fra markåret (ikke marker med markarbejde); auditlog.
+
 ### B8 Adresse og marker pr. dyrkningsår fra kandidater (M) – færdig 2026-12-02
 **Løsning:** PO: jord kan være udlejet og indberettet af lejeren. Bedriften får en adresse (DAR via Datafordeleren), som alle kort
 åbner ved. Ejendommen findes ud fra jordstykket på adressen og alle jordstykker med samme BFE; jordstykker lægges til og fjernes ved

@@ -7,7 +7,7 @@
 </div>
 {% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
 {% if not farm.cvr %}
-<p class="mapmsg warn">Skriv bedriftens CVR-nummer på <a href="/bedrift">Bedrift</a> først.</p>
+<p class="mapmsg warn">Skriv bedriftens CVR-nummer på <a href="/bedrift/oplysninger">Bedriftsoplysninger</a> først.</p>
 {% else %}
 <p class="hint">Landbrugsstyrelsen offentliggør de marker, hver bedrift har søgt støtte på, med afgrødekode. Her hentes CVR {{ farm.cvr }}'s marker
   og gemmes i markregistret, så de kan bruges uden net. Derefter kan de lægges ind som marker, sæsoner og dyrkningsområder.</p>

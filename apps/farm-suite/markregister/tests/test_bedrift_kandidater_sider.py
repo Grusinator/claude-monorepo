@@ -29,8 +29,10 @@ def web(client, user, app_db, monkeypatch):
         afgroeder.import_file(db, None)
         db.commit()
     login(client, user)
-    token = csrf_from(client.get("/bedrift"))
-    client.post("/bedrift", data={"csrf_token": token, "navn": "Gården", "cvr": fakes.OWN})
+    token = csrf_from(client.get("/bedrift/oplysninger"))
+    client.post(
+        "/bedrift/oplysninger", data={"csrf_token": token, "navn": "Gården", "cvr": fakes.OWN}
+    )
     client.headers.update({"x-csrf-token": token})
     client.xy = xy
     return client

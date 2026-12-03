@@ -21,7 +21,7 @@ def _farm_page(request, db, error=None, status=200, message=None):
     chosen = [p for p in ejendom.parcels(db) if p.valgt]
     return auth.page(
         request,
-        "bedrift.html",
+        "bedrift_oplysninger.html",
         {
             "farm": farm,
             "years": ejendom.cached_years(db, farm.cvr) if farm.cvr else [],
@@ -36,12 +36,12 @@ def _farm_page(request, db, error=None, status=200, message=None):
     )
 
 
-@router.get("/bedrift", response_class=HTMLResponse)
+@router.get("/bedrift/oplysninger", response_class=HTMLResponse)
 def farm_page(request: Request, db: DbDep, besked: str | None = None):
     return _farm_page(request, db, message=besked)
 
 
-@router.post("/bedrift", response_class=HTMLResponse)
+@router.post("/bedrift/oplysninger", response_class=HTMLResponse)
 def farm_save(
     request: Request,
     db: DbDep,
@@ -55,7 +55,7 @@ def farm_save(
         return _farm_page(request, db, str(e), 422)
     auth.audit(db, request, "bedrift_aendret", request.state.user.id, after, before)
     db.commit()
-    return RedirectResponse("/bedrift?besked=Gemt.", status_code=303)
+    return RedirectResponse("/bedrift/oplysninger?besked=Gemt.", status_code=303)
 
 
 @router.get("/api/cvr-opslag")
@@ -114,7 +114,7 @@ def reported_fetch(request: Request, db: DbDep, aar: Annotated[list[str] | None,
     years = _years_from(aar or [])
     if not farm.cvr:
         return RedirectResponse(
-            "/bedrift?besked=Skriv bedriftens CVR-nummer først.", status_code=303
+            "/bedrift/oplysninger?besked=Skriv bedriftens CVR-nummer først.", status_code=303
         )
     if not years:
         return RedirectResponse("/bedrift/faellesskema?besked=Vælg mindst ét år.", status_code=303)
@@ -278,7 +278,7 @@ def address_save(request: Request, db: DbDep, adresse_id: Annotated[str, Form()]
     auth.audit(db, request, "bedrift_aendret", request.state.user.id, after, before)
     db.commit()
     return RedirectResponse(
-        f"/bedrift?besked=Adressen er gemt: {after['adresse']}.", status_code=303
+        f"/bedrift/oplysninger?besked=Adressen er gemt: {after['adresse']}.", status_code=303
     )
 
 

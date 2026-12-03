@@ -1,0 +1,154 @@
+"""The farm's overview (fields per season on a map) and the field-year editor (markår)."""
+
+import json
+from typing import Annotated
+
+from fastapi import APIRouter, Body, Depends, Query, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from sqlalchemy.orm import Session
+
+from markregister import auth, display, ejendom, markaar, marker
+from markregister.adapters import datafordeler
+from markregister.config import get_settings
+from markregister.db import get_session
+
+router = APIRouter()
+DbDep = Annotated[Session, Depends(get_session)]
+
+
+def _map_ctx(db: Session) -> dict:
+    return {
+        "layers": json.dumps(get_settings().map_layers()),
+        "view": json.dumps(ejendom.map_view(db)),
+        "colours": json.dumps({g: c for g, (_, c) in display.CROP_GROUPS.items()}),
+    }
+
+
+@router.get("/bedrift", response_class=HTMLResponse)
+def overview(request: Request, db: DbDep, aar: int | None = None, besked: str | None = None):
+    years = markaar.seasons(db)
+    year = aar if aar in years else (years[0] if years else None)
+    rows = marker.fields_for_year(db, year) if year else []
+    return auth.page(
+        request,
+        "bedrift.html",
+        {
+            "aar": year,
+            "years": years,
+            "antal": len(rows),
+            "areal": sum(r.areal_ha for r in rows),
+            "message": besked,
+            **_map_ctx(db),
+        },
+    )
+
+
+@router.get("/bedrift/markaar/ny", response_class=HTMLResponse)
+def new_year(request: Request, db: DbDep):
+    choices = markaar.new_year_choices(db)
+    return auth.page(
+        request,
+        "markaar_ny.html",
+        {"choices": choices, "sources": markaar.source_years()},
+    )
+
+
+@router.get("/bedrift/markaar/ny/start")
+def new_year_start(aar: int, kilde: int | None = None):
+    target = f"/bedrift/markaar/{aar}" + (f"?kilde={kilde}" if kilde else "")
+    return RedirectResponse(target, status_code=303)
+
+
+@router.get("/bedrift/markaar/{aar}", response_class=HTMLResponse)
+def editor(request: Request, db: DbDep, aar: int, kilde: int | None = None):
+    sources = markaar.source_years()
+    if not sources[-1] <= aar <= sources[0] + 1:  # back to 2008, and next year
+        return RedirectResponse("/bedrift", status_code=303)
+    source = kilde if kilde in sources else markaar.default_source(aar)
+    farm = marker.default_farm(db)
+    return auth.page(
+        request,
+        "markaar.html",
+        {
+            "aar": aar,
+            "kilde": source,
+            "sources": sources,
+            "exists": aar in markaar.seasons(db),
+            "cvr": farm.cvr or "",
+            **_map_ctx(db),
+        },
+    )
+
+
+@router.get("/api/markaar/{aar}/kandidater")
+def candidates(
+    db: DbDep,
+    aar: int,
+    kilde: int,
+    bbox: Annotated[str | None, Query(max_length=100)] = None,
+    cvr: Annotated[str | None, Query(max_length=12)] = None,
+):
+    if kilde not in markaar.source_years():
+        return JSONResponse({"detail": "Ukendt år."}, status_code=422)
+    try:
+        if cvr:
+            geo = markaar.candidates_for_cvr(db, aar, kilde, cvr)
+        else:
+            try:
+                w, s, e, n = (float(v) for v in (bbox or "").split(","))
+            except ValueError:
+                return JSONResponse({"detail": "Angiv bbox=vest,syd,øst,nord."}, status_code=422)
+            geo = markaar.candidates_in_box(db, aar, kilde, (w, s, e, n))
+    except markaar.FieldYearError as e:
+        db.rollback()
+        return JSONResponse({"detail": str(e)}, status_code=422)
+    db.commit()  # the cache of reported fields
+    return geo
+
+
+@router.post("/api/markaar/{aar}/gem")
+def save(request: Request, db: DbDep, aar: int, body: Annotated[dict, Body()]):
+    try:
+        add = [int(i) for i in body.get("tilfoej", [])]
+        remove = [int(i) for i in body.get("fjern", [])]
+    except (TypeError, ValueError):
+        return JSONResponse({"detail": "Ugyldigt valg."}, status_code=422)
+    result = markaar.save(db, aar, add, remove)
+    if result.tilfoejet or result.fjernet:
+        auth.audit(
+            db,
+            request,
+            "markaar_gemt",
+            request.state.user.id,
+            {"aar": aar, "tilfoejet": result.tilfoejet, "fjernet": result.fjernet},
+        )
+    db.commit()
+    return {
+        "tilfoejet": result.tilfoejet,
+        "fjernet": result.fjernet,
+        "fejl": result.fejl,
+        "advarsler": result.advarsler,
+    }
+
+
+@router.get("/api/adresser/{address_id}")
+def address_point(address_id: str):
+    """Where an address is (WGS84), to move the map there. Nothing is saved."""
+    key = get_settings().datafordeler_api_key
+    if not key:
+        return JSONResponse(
+            {"detail": "Der er ingen API-nøgle til Datafordeleren."}, status_code=502
+        )
+    try:
+        found = datafordeler.address_by_id(address_id, key)
+    except ValueError as e:
+        return JSONResponse({"detail": str(e)}, status_code=422)
+    except datafordeler.DatafordelerError:
+        return JSONResponse({"detail": "Adressen kunne ikke hentes."}, status_code=502)
+    if found is None:
+        return JSONResponse({"detail": "Adressen findes ikke."}, status_code=404)
+    a, (x, y) = found
+    from pyproj import Transformer
+
+    lon, lat = Transformer.from_crs(25832, 4326, always_xy=True).transform(x, y)
+    return {"betegnelse": a.betegnelse, "lat": lat, "lon": lon}

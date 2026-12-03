@@ -1,0 +1,190 @@
+// The farm's overview map (fields of a season) and the field-year editor: tap reported fields to
+// select or deselect them, select all from a CVR, save. No inline scripts (CSP).
+(() => {
+  "use strict";
+  if (!window.L) return;
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+  const fmt = (n) => Number(n).toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function say(el, text, kind = "") {
+    el.hidden = false;
+    el.className = "mapmsg " + kind;
+    el.replaceChildren(document.createTextNode(text));
+  }
+
+  // A map that opens at the farm (its fields and parcels, else its address), or all of Denmark.
+  function baseMap(el) {
+    const layers = JSON.parse(el.dataset.layers);
+    const view = JSON.parse(el.dataset.view || "null");
+    const map = L.map(el);
+    if (view && view.bounds) map.fitBounds(view.bounds, { padding: [20, 20] });
+    else if (view && view.center) map.setView(view.center, view.zoom);
+    else map.setView([56.0, 10.5], 7);
+    const bases = {};
+    layers.forEach((l, i) => {
+      const t = L.tileLayer(l.url, { maxZoom: l.maxZoom, attribution: l.attribution, referrerPolicy: "strict-origin-when-cross-origin" });
+      bases[l.navn] = t;
+      if (i === 0) t.addTo(map);
+    });
+    if (layers.length > 1) L.control.layers(bases, null, { collapsed: true }).addTo(map);
+    // Field numbers only when zoomed in enough to read them.
+    const labels = () => el.classList.toggle("labels-off", map.getZoom() < 15);
+    map.on("zoomend", labels);
+    labels();
+    return map;
+  }
+
+  // --- overview: the season's fields, coloured by crop ---
+  const overEl = document.getElementById("oversigtskort");
+  if (overEl) {
+    const map = baseMap(overEl);
+    const colours = JSON.parse(overEl.dataset.colours);
+    fetch(`/api/omraader?saeson=${overEl.dataset.aar}`).then((r) => r.json()).then((fc) => {
+      const layer = L.geoJSON(fc, {
+        style: (f) => {
+          const c = colours[f.properties.gruppe] || "#f2c94c";
+          return { color: "#ffffff", weight: 1.5, fillColor: c, fillOpacity: 0.6 };
+        },
+        onEachFeature: (f, l) => {
+          const p = f.properties;
+          l.bindTooltip(p.antal_i_mark > 1 ? p.navn : String(p.marknr), { permanent: true, direction: "center", className: "marklabel" });
+          l.bindPopup(`<strong></strong><br><span></span>`);
+          l.on("popupopen", (e) => {
+            const el = e.popup.getElement();
+            el.querySelector("strong").textContent = `Mark ${p.marknr}${p.antal_i_mark > 1 ? " · " + p.navn : ""} · ${fmt(p.areal_ha)} ha`;
+            el.querySelector("span").textContent = p.afgroede || "ingen afgrøde";
+          });
+        },
+      }).addTo(map);
+      if (layer.getLayers().length) map.fitBounds(layer.getBounds(), { padding: [20, 20] });
+      overEl.dataset.antal = String(layer.getLayers().length);
+    });
+  }
+
+  // --- field-year editor ---
+  const edEl = document.getElementById("markaarkort");
+  if (!edEl) return;
+  const aar = edEl.dataset.aar;
+  const kilde = edEl.dataset.kilde;
+  const map = baseMap(edEl);
+  const info = document.getElementById("valgtinfo");
+  const saveBtn = document.getElementById("gemmarkaar");
+  const msg = document.getElementById("markaarbesked");
+  const loaded = new Map(); // id -> { layer, p }
+  let selected = new Set();
+  let initial = new Set();
+
+  const style = (on) => on
+    ? { color: "#ffffff", weight: 2, fillColor: "#2f8f4e", fillOpacity: 0.55 }
+    : { color: "#ffffff", weight: 1.5, fillColor: "#ffffff", fillOpacity: 0.06 };
+  const layer = L.geoJSON(null).addTo(map);
+
+  function refresh() {
+    loaded.forEach(({ layer: l }, id) => l.setStyle(style(selected.has(id))));
+    const chosen = [...selected].map((id) => loaded.get(id)?.p).filter(Boolean);
+    const ha = chosen.reduce((s, p) => s + p.areal_ha, 0);
+    const added = [...selected].filter((id) => !initial.has(id)).length;
+    const removed = [...initial].filter((id) => !selected.has(id)).length;
+    info.textContent = `${chosen.length} marker valgt · ${fmt(ha)} ha` + (added || removed ? ` (+${added} / −${removed} ikke gemt)` : "");
+    saveBtn.disabled = !(added || removed);
+    edEl.dataset.valgt = String(chosen.length);
+  }
+
+  function add(fc, selectAll = false) {
+    fc.features.forEach((f) => {
+      const p = f.properties;
+      if (!loaded.has(p.id)) {
+        const l = L.geoJSON(f, { style: () => style(false) }).getLayers()[0];
+        l.bindTooltip(String(p.marknr), { permanent: true, direction: "center", className: "marklabel" });
+        l.on("click", () => toggle(p));
+        layer.addLayer(l);
+        loaded.set(p.id, { layer: l, p });
+        if (p.valgt) { selected.add(p.id); initial.add(p.id); }
+      }
+      if (selectAll) selected.add(p.id);
+    });
+    refresh();
+  }
+
+  function toggle(p) {
+    const on = !selected.has(p.id);
+    loaded.forEach(({ p: q }, id) => {
+      if (q.gruppe === p.gruppe) (on ? selected.add(id) : selected.delete(id));
+    });
+    refresh();
+  }
+
+  async function loadView() {
+    if (map.getZoom() < 13) { info.textContent = "Zoom ind for at se markerne."; return; }
+    const b = map.getBounds();
+    const bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map((v) => v.toFixed(6)).join(",");
+    const r = await fetch(`/api/markaar/${aar}/kandidater?kilde=${kilde}&bbox=${bbox}`);
+    const data = await r.json();
+    if (r.status !== 200) { info.textContent = data.detail || "Markerne kunne ikke hentes."; return; }
+    add(data);
+    edEl.dataset.antal = String(loaded.size);
+  }
+  let timer = null;
+  map.on("moveend", () => { clearTimeout(timer); timer = setTimeout(loadView, 300); });
+  loadView();
+
+  document.getElementById("vaelgcvr").addEventListener("click", async () => {
+    const cvr = document.getElementById("filtercvr").value.replace(/\s/g, "");
+    const r = await fetch(`/api/markaar/${aar}/kandidater?kilde=${kilde}&cvr=${encodeURIComponent(cvr)}`);
+    const data = await r.json();
+    if (r.status !== 200) { say(msg, data.detail || "Det lykkedes ikke.", "error"); return; }
+    if (!data.features.length) { say(msg, `Ingen marker under CVR ${cvr} i ${kilde}.`, "warn"); return; }
+    add(data, true);
+    msg.hidden = true;
+    const group = L.featureGroup(data.features.map((f) => loaded.get(f.properties.id).layer));
+    map.fitBounds(group.getBounds(), { padding: [20, 20] });
+  });
+
+  document.getElementById("fravaelgalle").addEventListener("click", () => { selected.clear(); refresh(); });
+
+  saveBtn.addEventListener("click", async () => {
+    saveBtn.disabled = true;
+    const tilfoej = [...selected].filter((id) => !initial.has(id));
+    const fjern = [...initial].filter((id) => !selected.has(id));
+    const r = await fetch(`/api/markaar/${aar}/gem`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-csrf-token": csrf },
+      body: JSON.stringify({ tilfoej, fjern }),
+    });
+    const data = await r.json();
+    if (r.status !== 200) { say(msg, data.detail || "Det lykkedes ikke at gemme.", "error"); refresh(); return; }
+    const parts = [];
+    if (data.tilfoejet.length) parts.push(`Lagt ind: ${data.tilfoejet.join(", ")}.`);
+    if (data.fjernet.length) parts.push(`Fjernet: ${data.fjernet.join(", ")}.`);
+    parts.push(...data.fejl, ...data.advarsler);
+    say(msg, parts.join(" ") || "Intet at gemme.", data.fejl.length ? "warn" : "");
+    // Start over from what is saved now.
+    layer.clearLayers(); loaded.clear(); selected = new Set(); initial = new Set();
+    loadView();
+  });
+
+  // --- go to an address (moves the map; nothing is saved) ---
+  const search = document.getElementById("adressesoeg");
+  const list = document.getElementById("adresseforslag");
+  let atimer = null;
+  search.addEventListener("input", () => {
+    clearTimeout(atimer);
+    atimer = setTimeout(async () => {
+      list.replaceChildren();
+      const q = search.value.trim();
+      if (q.length < 3) return;
+      const r = await fetch(`/api/adresser?q=${encodeURIComponent(q)}`);
+      const data = await r.json();
+      if (r.status !== 200) { list.append(Object.assign(document.createElement("p"), { className: "error", textContent: data.detail })); return; }
+      data.adresser.forEach((a) => {
+        const b = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: a.betegnelse });
+        b.addEventListener("click", async () => {
+          const p = await (await fetch(`/api/adresser/${a.id}`)).json();
+          if (p.lat) { map.setView([p.lat, p.lon], 16); search.value = p.betegnelse; list.replaceChildren(); }
+        });
+        list.append(b);
+      });
+    }, 300);
+  });
+  edEl.kandidater = loaded; // for the screenshot script
+})();

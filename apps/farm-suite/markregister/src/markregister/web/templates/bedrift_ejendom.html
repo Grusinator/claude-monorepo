@@ -26,7 +26,7 @@
     <button type="submit" class="secondary">Hent matrikler omkring markerne</button>
   </form>
 </div>
-{% if not farm_has_address %}<p class="hint">Sæt bedriftens <a href="/bedrift">adresse</a>, så kan hele ejendommen findes ud fra den.</p>{% endif %}
+{% if not farm_has_address %}<p class="hint">Sæt bedriftens <a href="/bedrift/oplysninger">adresse</a>, så kan hele ejendommen findes ud fra den.</p>{% endif %}
 
 <div id="ejendomskort" class="map" data-layers="{{ layers }}" data-saeson="{{ saeson }}" data-view="{{ view }}"></div>
 <div id="ejendomsbesked" class="mapmsg" role="status" hidden></div>

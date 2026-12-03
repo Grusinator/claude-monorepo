@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Markår {{ aar }} · Markregister{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
+{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>{% if exists %}Rediger{% else %}Opret{% endif %} markår {{ aar }}</h1>
+  <a class="button secondary" href="/bedrift{% if exists %}?aar={{ aar }}{% endif %}">Til oversigten</a>
+</div>
+
+<form method="get" action="/bedrift/markaar/{{ aar }}" class="panel form inline searchbar">
+  <label>Find marker fra
+    <select name="kilde" data-autosubmit>
+      {% for y in sources %}<option value="{{ y }}" {% if y == kilde %}selected{% endif %}>{{ y }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="grow">Gå til adresse <input id="adressesoeg" type="search" autocomplete="off" maxlength="100" placeholder="fx Markvej 7 Haderslev"></label>
+</form>
+<div id="adresseforslag" class="choices"></div>
+
+<details class="panel filters">
+  <summary>Filtre</summary>
+  <div class="form inline">
+    <label>CVR <input id="filtercvr" inputmode="numeric" maxlength="9" value="{{ cvr }}" placeholder="8 cifre"></label>
+    <button type="button" class="secondary" id="vaelgcvr">Vælg alle fra CVR</button>
+    <button type="button" class="secondary" id="fravaelgalle">Fravælg alle</button>
+  </div>
+</details>
+
+<div id="markaarkort" class="map" data-layers="{{ layers }}" data-view="{{ view }}" data-aar="{{ aar }}" data-kilde="{{ kilde }}"></div>
+<ul class="legend">
+  <li><span class="swatch" data-colour="#2f8f4e"></span>Valgt</li>
+  <li><span class="swatch" data-colour="#ffffff"></span>Ikke valgt</li>
+</ul>
+
+<div class="savebar">
+  <span id="valgtinfo" role="status">Henter marker …</span>
+  <button type="button" class="primary" id="gemmarkaar" disabled>Gem</button>
+</div>
+<div id="markaarbesked" class="mapmsg" role="status" hidden></div>
+<p class="hint">Tryk på en mark for at vælge den eller fravælge den. Delmarker (fx 3-0 og 3-1) følger med hinanden. Marker indberettet af andre (fx udlejet jord) kan også vælges.</p>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', path='markaar.js') }}" defer></script>
+{% endblock %}

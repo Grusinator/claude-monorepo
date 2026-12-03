@@ -147,3 +147,17 @@ details > summary { cursor: pointer; color: var(--green); font-weight: 600; marg
 .choices { display: grid; gap: 0.4rem; }
 .choices label.check { font-weight: 400; }
 .labels-off .marklabel { display: none; }
+
+/* Farm overview and field-year editor */
+.toolbar { margin: 0.75rem 0 1rem; }
+.searchbar { margin: 0 0 0.5rem; }
+.searchbar .grow { flex: 1 1 14rem; }
+.searchbar .grow input { width: 100%; }
+.filters { margin: 0.5rem 0 1rem; padding: 0.75rem 1rem; }
+.filters summary { margin: 0; }
+.filters[open] summary { margin-bottom: 0.5rem; }
+.filters .form.inline { margin: 0; }
+.choices button.link { text-align: left; padding: 0.35rem 0; }
+.savebar { position: sticky; bottom: 0; z-index: 1000; display: flex; justify-content: space-between; align-items: center;
+  gap: 1rem; margin-top: 0.75rem; padding: 0.75rem 1rem; background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08); }
