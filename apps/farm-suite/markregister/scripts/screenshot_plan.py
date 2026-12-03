@@ -109,56 +109,96 @@ def main() -> None:
             page.goto(f"{URL}/plan?aar={S}")
             page.wait_for_selector("#plankort[data-antal]")
             page.wait_for_timeout(1500)
-            shot("plan")
-            # select two areas and open the fertiliser form
-            page.evaluate(
-                "(() => { const p = document.getElementById('plankort').plan;"
-                " [...p.areas.values()].filter(a => ['15-0','15-1'].includes(a.p.navn))"
-                ".forEach(a => p.toggle(a.p.id)); })()"
-            )
-            page.click("button[data-type=goedskning]")
-            page.fill("#panel-arbejde input[name=dato]", "2027-04-15")
-            page.select_option("#panel-arbejde select[name=input_id]", label="NS 27-4")
-            page.fill("#panel-arbejde input[name=dosis]", "250")
-            page.wait_for_timeout(500)
+            shot("plan", full=False)
+
+            def select(*names, page=page):
+                page.evaluate(
+                    "(names) => { const p = document.getElementById('plankort').plan;"
+                    " [...p.areas.values()].filter(a => names.includes(a.p.navn))"
+                    ".forEach(a => p.toggle(a.p.id)); }",
+                    list(names),
+                )
+
+            # fertiliser on a selection: the menu "Kørsel", then the form with kg N worked out
+            select("15-0", "15-1")
+            page.click(".planbar details.dropdown >> nth=0")
+            page.wait_for_timeout(300)
+            shot("plan-menu", full=False)
+            page.click("[data-koersel=goedskning]")
+            form = "#form-goedskning"
+            page.fill(f"{form} input[name=dato]", "2027-04-15")
+            page.select_option(f"{form} select[name=input_id]", label="NS 27-4")
+            page.fill(f"{form} input[name=dosis]", "250")
+            page.wait_for_timeout(300)
             shot("plan-goedning")
-            # split one area: a drawn line, as Geoman would give it
-            page.click('[data-action="ryd"]')
+            # only a part: a line across the chosen areas, then tap one piece
+            page.check(f"{form} input[name=hvor][value=del]")
+            for _ in range(30):
+                if page.evaluate("!!document.getElementById('plankort').plan.slicer()"):
+                    break
+                page.wait_for_timeout(200)
+            page.wait_for_timeout(800)
             page.evaluate(
                 "(() => { const p = document.getElementById('plankort').plan;"
-                " const a = [...p.areas.values()].find(a => a.p.navn === '16-0');"
-                " p.toggle(a.p.id); })()"
+                " const a = [...p.areas.values()].find(a => a.p.navn === '15-0');"
+                " const b = a.layer.getBounds(); const lat = (b.getNorth() + b.getSouth()) / 2;"
+                " const w = b.getWest() - 0.002, e = b.getEast() + 0.002;"
+                " const line = L.polyline([[lat, w], [lat, e]]); line.addTo(p.map);"
+                " p.map.fire('pm:create', { layer: line, shape: 'Line' }); })()"
             )
-            page.click('button[data-panel="del"]')
+            for _ in range(30):
+                n = page.evaluate(
+                    "(document.getElementById('plankort').plan.slicer() || {pieces: []}).pieces.length"
+                )
+                if n > 1:
+                    break
+                page.wait_for_timeout(200)
+            page.evaluate(
+                "document.getElementById('plankort').plan.slicer().pieces[0].layer.fire('click')"
+            )
+            page.wait_for_timeout(600)
+            shot("plan-kun-en-del", full=False)
+            page.click(f"{form} button[type=submit]")
+            page.wait_for_load_state("load")
+            page.wait_for_selector("#plankort[data-antal]")
+            page.wait_for_timeout(800)
+            assert "kun en del" in page.content()
+            # split an area (until it is sown): the menu "Opdeling"
+            select("16-0")
+            page.click(".planbar details.dropdown >> nth=1")
+            page.click('[data-panel="del"]')
             page.wait_for_timeout(800)
             page.evaluate(
                 "(() => { const p = document.getElementById('plankort').plan;"
                 " const a = [...p.areas.values()].find(a => a.p.navn === '16-0');"
                 " const b = a.layer.getBounds(); const lat = (b.getNorth() + b.getSouth()) / 2;"
                 " const w = b.getWest() - 0.001, e = b.getEast() + 0.001;"
-                " const line = L.polyline([[lat, w], [lat, e]]);"
-                " line.addTo(p.map);"
+                " const line = L.polyline([[lat, w], [lat, e]]); line.addTo(p.map);"
                 " p.map.fire('pm:create', { layer: line, shape: 'Line' }); })()"
             )
             page.wait_for_selector('[data-action="gem-deling"]:not([disabled])')
-            page.wait_for_timeout(800)
+            page.wait_for_timeout(600)
             shot("plan-del")
             if label == "mobil":
-                # carry out the first planned task, then correct it: a new version
+                # carry out a planned task, then correct it: a new version
                 page.goto(f"{URL}/plan?aar={S}")
                 page.click("[data-udfoer] >> nth=0")
-                page.wait_for_selector("#panel-ret:not([hidden])")
+                page.wait_for_selector("form.koersel:not([hidden])")
                 page.wait_for_timeout(300)
-                page.locator("#panel-ret").screenshot(path=str(OUT / "plan-udfoer-mobil.png"))
-                page.click("#panel-ret button[type=submit]")
+                page.locator("form.koersel:not([hidden])").screenshot(
+                    path=str(OUT / "plan-udfoer-mobil.png")
+                )
+                page.click("form.koersel:not([hidden]) button[type=submit]")
                 page.wait_for_load_state("load")
                 page.wait_for_selector("[data-rettelse]")
                 page.click("[data-rettelse] >> nth=0")
-                page.wait_for_selector("#panel-ret:not([hidden])")
-                page.fill("#panel-ret input[name=dybde_cm]", "18")
-                page.fill("#panel-ret input[name=grund]", "Plovede kun 18 cm")
-                page.locator("#panel-ret").screenshot(path=str(OUT / "plan-rettelse-mobil.png"))
-                page.click("#panel-ret button[type=submit]")
+                page.wait_for_selector("form.koersel:not([hidden])")
+                page.fill("form.koersel:not([hidden]) input[name=dybde_cm]", "18")
+                page.fill("form.koersel:not([hidden]) input[name=grund]", "Plovede kun 18 cm")
+                page.locator("form.koersel:not([hidden])").screenshot(
+                    path=str(OUT / "plan-rettelse-mobil.png")
+                )
+                page.click("form.koersel:not([hidden]) button[type=submit]")
                 page.wait_for_load_state("load")
                 page.wait_for_selector(".badge")
                 page.wait_for_timeout(800)

@@ -479,3 +479,38 @@ Alle tests grønne (294). Skærmbilleder: `scripts/screenshot_layout.py` (2560 �
 ![Plan på bred skærm](screenshots/layout-plan-bred.png)
 ![Oversigt med markliste, pc](screenshots/layout-oversigt-pc.png)
 ![Menu på mobil](screenshots/layout-menu-mobil.png)
+
+---
+
+## Kørsler med egen flade, detaljer pr. arbejde, "kun en del", lås efter såning, nye formularer (2026-12-03)
+
+PO: arbejde på en del af et område (fx gødning på halvdelen) uden at dele området; deling kun ved planlægning og udført
+såning; individuelle formularer for gødning, sprøjtning, jordbearbejdning osv.; en kørsel-tabel med detaljetabeller; enklere GUI.
+
+- **Datamodel (migration 0012):** `aktivitet` har sin egen flade (`geometri`) og kilde (`omraader`/`tegnet`/`spor`).
+  Detaljer pr. slags arbejde i egne 1:1-tabeller; gødning gemmer kg N, P og K pr. ha som de var ved registreringen.
+  Eksisterende kørsler fik deres områders flade og detaljer flyttet over. Låsen dækker også detaljetabellerne.
+- **Kun en del:** en midlertidig kopi af de valgte områder deles med en linje; de valgte stykker bliver kørslens flade.
+  Kørslen peger stadig på området med det areal, der blev kørt; dosis × areal giver mængden.
+- **Lås:** et område med udført såning kan ikke deles eller samles. Før det: planlagt arbejde følger med til de nye områder,
+  udført arbejde bliver på det gamle område, som lægges ned (ikke slettes).
+- **GUI:** værktøjslinjen er "Kørsel ▾" (jordbearbejdning, gødning, kalk, sprøjtning, såning, høst, andet), "Afgrøde",
+  "Opdeling ▾". Én formular pr. slags arbejde med planlæg/udført, dato, "Hvor: hele / kun en del". Udfør, Ret og rettelse
+  bruger samme formular. Lister som kort. Statiske filer sendes med `Cache-Control: no-cache`.
+
+| Hvad | Test | Resultat |
+|---|---|---|
+| Gødning på halvdelen: 2,4 af 4,8 ha, 720 kg, 81 kg N og 12 kg K pr. ha, stadig koblet til området | `test_fertiliser_on_half_an_area_gives_half_the_hectares_and_kg_n` | grøn |
+| Et tegnet stykke skal ligge i de valgte områder; et stykke over to marker giver én kørsel pr. mark, det rører | `test_a_drawn_part_must_lie_in_the_chosen_areas`, `test_a_part_across_two_fields_*` | grøn |
+| Udfør på en del; ret tilbage til hele området (ny version) | `test_carrying_out_on_only_part_of_the_planned_area` | grøn |
+| Deling: planlagt arbejde flytter med, udført arbejde bliver på det nedlagte område | `test_planned_work_follows_a_split_and_done_work_keeps_the_old_area` | grøn |
+| Et sået område er låst (del og saml afvises), og såningen satte afgrøden | `test_a_sown_area_is_locked` | grøn |
+| API: midlertidige stykker (`/udsnit`), kørsel på en del registreret som udført, detaljer for jordbearbejdning, såning og høst | `test_slices_*`, `test_details_of_each_kind_are_saved`, `test_one_form_per_kind_of_work` | grøn |
+| Statiske filer revalideres hver gang | `test_scripts_and_styles_are_revalidated_every_time` | grøn |
+| Edge: menu, gødningsformular med kg N, kun en del (1 af 2 stykker, 1,31 ha), del område, udfør og ret (mobil og pc) | `scripts/screenshot_plan.py` | ok |
+
+Fuld suite: 303 passed, 8 skipped. Modeller og migrationer stemmer (`alembic check`).
+
+![Menuen Kørsel](screenshots/plan-menu-desktop.png)
+![Kun en del: gødning på det ene stykke](screenshots/plan-kun-en-del-desktop.png)
+![Plan med lister som kort](screenshots/plan-desktop.png)

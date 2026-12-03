@@ -1,5 +1,9 @@
-// Planning page: tap cultivation areas to select them, then set a crop, plan field work with a date,
-// split one area with a drawn line, or join areas or fields. No inline scripts (CSP).
+// Planning page. Tap cultivation areas on the map to select them, then:
+//  - "Kørsel": one form per kind of work (planned or done), on all of the areas or a drawn part
+//  - "Afgrøde": set the crop
+//  - "Opdeling": split one area with a line, join areas or fields (until the area is sown)
+// The lists below have Udfør / Ret / Slet (planned) and Ret / Annullér (done).
+// No inline scripts (CSP).
 (() => {
   "use strict";
   const el = document.getElementById("plankort");
@@ -10,7 +14,12 @@
   const fmt = (n) => Number(n).toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const $ = (id) => document.getElementById(id);
   const msg = $("planbesked");
-  const KEEP = "plankort-view";
+  const KEEP = "plankort-besked";
+  const DETAIL_FIELDS = ["redskab", "dybde_cm", "vender_jord", "afgroede_kode", "sort", "udsaed_maengde",
+    "udsaed_enhed", "parti", "raekkeafstand_cm", "formaal", "vand_l_ha", "maengde_t", "vand_pct", "metode"];
+  const LABELS = { jordbearbejdning: "Jordbearbejdning", goedskning: "Gødning", kalkning: "Kalk", sproejtning: "Sprøjtning",
+    saaning: "Såning", hoest: "Høst", andet: "Andet arbejde" };
+  const FORM_OF = (type) => $(`form-${type}`) || $("form-andet");
 
   function say(text, kind = "") {
     msg.hidden = false;
@@ -29,9 +38,9 @@
     return { status: r.status, data };
   }
 
-  // Reload with the same map view and a message (the plan list is rendered by the server).
+  // Reload to show the server's lists; the map view is kept by mrKortvisning.
   function reload(text) {
-    sessionStorage.setItem(KEEP, JSON.stringify({ text })); // the map view is kept by mrKortvisning
+    sessionStorage.setItem(KEEP, text);
     location.reload();
   }
 
@@ -39,9 +48,9 @@
   const layersCfg = JSON.parse(el.dataset.layers);
   const view = JSON.parse(el.dataset.view || "null");
   const map = L.map(el);
-  const kept = JSON.parse(sessionStorage.getItem(KEEP) || "null");
+  const kept = sessionStorage.getItem(KEEP);
   sessionStorage.removeItem(KEEP);
-  if (kept && kept.text) say(kept.text);
+  if (kept) say(kept);
   const restored = window.mrKortvisning.restore(map);
   if (restored) { /* the view from the last map or year */ }
   else if (view && view.bounds) map.fitBounds(view.bounds, { padding: [20, 20] });
@@ -70,13 +79,14 @@
       fillColor: colours[p.gruppe] || "#f2c94c", fillOpacity: p.gruppe ? 0.6 : 0.25,
     };
   };
+  let drawing = null; // "del" (split an area) or "udsnit" (a part for a pass): taps on areas do nothing
   const layer = L.geoJSON(null, {
     style: (f) => style({ ...f.properties, id: f.id }),
     onEachFeature: (f, l) => {
       const p = { ...f.properties, id: f.id };
       areas.set(p.id, { layer: l, p });
       l.bindTooltip(p.antal_i_mark > 1 ? p.navn : String(p.marknr), { permanent: true, direction: "center", className: "marklabel" });
-      l.on("click", () => { if (!splitting) toggle(p.id); });
+      l.on("click", () => { if (!drawing) toggle(p.id); });
     },
   }).addTo(map);
 
@@ -91,69 +101,219 @@
     if (selected.has(id)) selected.delete(id); else selected.add(id);
     refresh();
   }
-
-  function chosen() { return [...selected].map((id) => areas.get(id).p); }
+  const chosen = () => [...selected].map((id) => areas.get(id).p);
+  const haOf = (ps) => ps.reduce((s, p) => s + p.areal_ha, 0);
 
   function refresh() {
     areas.forEach(({ layer: l, p }) => l.setStyle(style(p)));
     const c = chosen();
     const fields = new Set(c.map((p) => p.mark_id));
     $("planvalg").textContent = c.length
-      ? `${c.length} ${c.length === 1 ? "område" : "områder"} valgt i ${fields.size} ${fields.size === 1 ? "mark" : "marker"} · ${fmt(c.reduce((s, p) => s + p.areal_ha, 0))} ha`
+      ? `${c.length} ${c.length === 1 ? "område" : "områder"} valgt i ${fields.size} ${fields.size === 1 ? "mark" : "marker"} · ${fmt(haOf(c))} ha`
       : "Tryk på områder på kortet for at vælge dem.";
     document.querySelectorAll(".planbar [data-min], .planbar [data-exactly]").forEach((b) => {
       let ok = c.length >= Number(b.dataset.min || 0);
       if (b.dataset.exactly) ok = c.length === Number(b.dataset.exactly);
       if (b.dataset.action === "saml-omraader") ok = ok && fields.size === 1;
       if (b.dataset.action === "saml-marker") ok = ok && fields.size > 1;
-      b.disabled = !ok;
+      if (b.tagName === "DETAILS") { b.classList.toggle("disabled", !ok); if (!ok) b.open = false; }
+      else b.disabled = !ok;
     });
     el.dataset.valgt = String(c.length);
   }
 
+  // Dropdowns: only one open, closed after a choice, and not openable while disabled.
+  const dropdowns = document.querySelectorAll(".planbar details.dropdown");
+  dropdowns.forEach((d) => d.addEventListener("toggle", () => {
+    if (d.open && d.classList.contains("disabled")) { d.open = false; return; }
+    if (d.open) dropdowns.forEach((o) => { if (o !== d) o.open = false; });
+  }));
+  const closeDropdowns = () => dropdowns.forEach((d) => { d.open = false; });
+
   // --- panels ---
-  const panels = document.querySelectorAll(".planpanel");
   function closePanels() {
     document.querySelectorAll(".planpanel").forEach((p) => { p.hidden = true; });
+    stopSlicer();
     stopSplit();
   }
   document.querySelectorAll('[data-action="luk"]').forEach((b) => b.addEventListener("click", closePanels));
   document.querySelector('[data-action="ryd"]').addEventListener("click", () => { selected.clear(); closePanels(); refresh(); });
 
-  const work = $("panel-arbejde");
-  const typeSel = work.querySelector("select[name=type]");
-  const inputSel = work.querySelector("select[name=input_id]");
-  const NEEDS = { goedskning: ["goedning"], kalkning: ["kalk"], sproejtning: ["middel"] };
-  const TITLES = { jordbearbejdning: "Planlæg jordbearbejdning", goedskning: "Planlæg gødning", sproejtning: "Planlæg sprøjtning", hoest: "Planlæg høst" };
-  function showFor(type, fixed) {
-    work.querySelectorAll("[data-for]").forEach((n) => {
-      const f = n.dataset.for;
-      n.hidden = !((f === "andet" && !fixed) || f === type || (f === "input" && NEEDS[type]));
-    });
-    [...inputSel.options].forEach((o) => {
-      o.hidden = Boolean(o.value) && !(NEEDS[type] || []).includes(o.dataset.type);
-    });
-    if (inputSel.selectedOptions[0]?.hidden) inputSel.value = "";
-    work.querySelector('[data-field="titel"]').textContent = TITLES[type] && fixed ? TITLES[type] : "Planlæg arbejde";
+  // --- a pass: one form per kind of work ---
+  let editing = null; // { form, mode: "ny" | "ret" | "udfoer" | "rettelse", id, areaIds, type }
+  const today = () => new Date().toISOString().slice(0, 10);
+  const field = (form, name) => form.querySelector(`[data-field="${name}"]`);
+
+  function openForm(type, mode, data) {
+    closePanels();
+    closeDropdowns();
+    const form = FORM_OF(type);
+    form.reset();
+    const areaIds = data ? data.omraade_ids : [...selected];
+    editing = { form, mode, id: data && data.id, areaIds, type };
+    const titles = { ny: LABELS[form.dataset.type], ret: `Ret plan: ${data && data.label}`, udfoer: `Udfør: ${data && data.label}`, rettelse: `Ret udført: ${data && data.label}` };
+    field(form, "titel").textContent = titles[mode];
+    field(form, "hvor-tekst").textContent = data ? data.omraader : `${chosen().length} områder · ${fmt(haOf(chosen()))} ha`;
+    field(form, "status").hidden = mode !== "ny";
+    form.querySelector('[data-hvor="behold"]').hidden = mode === "ny";
+    form.querySelector(`input[name=hvor][value="${mode === "ny" ? "hele" : "behold"}"]`).checked = true;
+    field(form, "hele-tekst").textContent = mode === "ny" ? "Hele de valgte områder" : "Hele områderne";
+    field(form, "udsnit").hidden = true;
+    field(form, "grund").hidden = mode !== "rettelse";
+    field(form, "rettelse-tekst").hidden = mode !== "rettelse";
+    field(form, "knap").textContent = { ny: "Gem", ret: "Gem", udfoer: "Gem som udført", rettelse: "Gem rettelse" }[mode];
+    form.elements.dato.value = mode === "udfoer" ? (data.dato > today() ? today() : data.dato) : (data ? data.dato : "");
+    if (form.elements.type && data) form.elements.type.value = data.type;
+    if (data) {
+      form.elements.note.value = data.note || "";
+      for (const [k, v] of Object.entries(data.felter || {})) {
+        const input = form.elements[k];
+        if (!input || v === null || v === undefined) continue;
+        if (input.type === "checkbox") input.checked = Boolean(v); else input.value = String(v);
+      }
+      if (data.doser && data.doser.length && form.elements.input_id) {
+        form.elements.input_id.value = String(data.doser[0].input_id);
+        form.elements.dosis.value = String(data.doser[0].dosis);
+      }
+    }
+    const versions = field(form, "versioner");
+    versions.replaceChildren(...((data && data.versioner.length > 1 && mode !== "ret") ? data.versioner.map((v, i) => Object.assign(document.createElement("li"), {
+      textContent: `${i === 0 ? "Nu" : "Før"}: dato ${v.dato}` + (v.registreret ? `, registreret ${v.registreret.slice(0, 16).replace("T", " ")}` : "") + (v.grund ? ` – ${v.grund}` : ""),
+    })) : []));
+    nutrients(form);
+    form.hidden = false;
+    form.scrollIntoView({ block: "nearest" });
   }
-  typeSel.addEventListener("change", () => showFor(typeSel.value, false));
-  inputSel.addEventListener("change", () => {
-    work.querySelector('[data-field="enhed"]').textContent = inputSel.selectedOptions[0]?.dataset.unit ? `(${inputSel.selectedOptions[0].dataset.unit})` : "";
+
+  document.querySelectorAll("[data-koersel]").forEach((b) => b.addEventListener("click", () => openForm(b.dataset.koersel, "ny")));
+
+  async function openEdit(id, mode) {
+    const r = await fetch(`/api/plan/arbejde/${id}`);
+    const data = await r.json();
+    if (r.status !== 200) { say(data.detail || "Opgaven findes ikke.", "error"); return; }
+    openForm(data.type, mode, data);
+  }
+  for (const [attr, mode] of [["udfoer", "udfoer"], ["ret", "ret"], ["rettelse", "rettelse"]]) {
+    document.querySelectorAll(`[data-${attr}]`).forEach((b) => b.addEventListener("click", () => openEdit(b.dataset[attr], mode)));
+  }
+
+  // Nutrients per ha, shown while typing (the server works them out again when saving).
+  function nutrients(form) {
+    const out = field(form, "naering");
+    if (!out || !form.elements.input_id) return;
+    const opt = form.elements.input_id.selectedOptions[0];
+    const dose = Number(String(form.elements.dosis.value).replace(",", "."));
+    const unit = opt && opt.dataset.unit;
+    field(form, "enhed").textContent = unit ? `(${unit})` : "";
+    const factor = { kg: 1, t: 1000 }[unit];
+    if (!opt || !opt.value || !dose || !factor || form.dataset.type !== "goedskning") { out.textContent = ""; return; }
+    const kg = (pct) => dose * factor * Number(opt.dataset[pct]) / 100;
+    out.textContent = `≈ ${fmt(kg("n"))} kg N, ${fmt(kg("p"))} kg P og ${fmt(kg("k"))} kg K pr. ha`;
+  }
+  document.querySelectorAll("form.koersel").forEach((form) => {
+    form.addEventListener("input", () => nutrients(form));
+    if (form.elements.redskab) {
+      form.elements.redskab.addEventListener("change", () => {
+        form.elements.vender_jord.checked = /plov/i.test(form.elements.redskab.value);
+      });
+    }
+    form.querySelectorAll("input[name=hvor]").forEach((radio) => radio.addEventListener("change", () => {
+      if (form.elements.hvor.value === "del") startSlicer(form); else { stopSlicer(); field(form, "udsnit").hidden = true; }
+    }));
+    form.querySelector('[data-action="ny-linje"]').addEventListener("click", () => map.pm.enableDraw("Line", { snappable: true, snapDistance: 25 }));
+    form.addEventListener("submit", (e) => { e.preventDefault(); submitPass(form); });
   });
 
-  document.querySelectorAll(".planbar [data-panel]").forEach((b) => b.addEventListener("click", () => {
-    closePanels();
-    const panel = $("panel-" + b.dataset.panel);
-    panel.hidden = false;
-    if (b.dataset.panel === "arbejde") {
-      const fixed = Boolean(b.dataset.type);
-      typeSel.value = b.dataset.type || "andet";
-      showFor(typeSel.value, fixed);
+  // --- "Kun en del": a temporary copy of the areas, cut with lines; tap the pieces to use ---
+  let slicer = null; // { form, lines: [], pieces: [{ geometry, areal_ha, layer }], chosen: Set, group }
+  async function startSlicer(form) {
+    stopSlicer();
+    drawing = "udsnit";
+    slicer = { form, lines: [], pieces: [], chosen: new Set(), group: L.layerGroup().addTo(map) };
+    field(form, "udsnit").hidden = false;
+    await loadPieces();
+    if (slicer && slicer.group.getLayers().length) map.fitBounds(L.featureGroup(slicer.group.getLayers()).getBounds(), { padding: [30, 30] });
+    map.pm.enableDraw("Line", { snappable: true, snapDistance: 25 });
+  }
+  function stopSlicer() {
+    if (!slicer) return;
+    map.pm.disableDraw();
+    slicer.group.remove();
+    slicer.lines.forEach((l) => l.remove());
+    slicer = null;
+    drawing = null;
+  }
+  async function loadPieces() {
+    const r = await send(`/api/plan/${aar}/udsnit`, { omraader: editing.areaIds, linjer: slicer.lines.map((l) => l.toGeoJSON().geometry) });
+    if (r.status !== 200) {
+      say(r.data.detail || "Linjen deler ikke området.", "error");
+      if (slicer.lines.length) slicer.lines.pop().remove();
+      return;
     }
-    if (b.dataset.panel === "del") startSplit();
-    panel.scrollIntoView({ block: "nearest" });
-  }));
+    msg.hidden = true;
+    slicer.group.clearLayers();
+    slicer.chosen.clear();
+    slicer.pieces = r.data.stykker.map((s, i) => {
+      const l = L.geoJSON(s.geometry, { style: { color: "#e67e22", weight: 2, dashArray: "6 4", fillColor: "#e67e22", fillOpacity: 0.08 } });
+      l.on("click", () => {
+        if (slicer.chosen.has(i)) slicer.chosen.delete(i); else slicer.chosen.add(i);
+        showPieces();
+      });
+      l.addTo(slicer.group);
+      return { ...s, layer: l };
+    });
+    showPieces();
+  }
+  function showPieces() {
+    slicer.pieces.forEach((s, i) => s.layer.setStyle({ fillOpacity: slicer.chosen.has(i) ? 0.55 : 0.08, weight: slicer.chosen.has(i) ? 3 : 2 }));
+    const ha = [...slicer.chosen].reduce((sum, i) => sum + slicer.pieces[i].areal_ha, 0);
+    field(slicer.form, "udsnit-valgt").textContent = slicer.chosen.size
+      ? `${slicer.chosen.size} af ${slicer.pieces.length} stykker valgt · ${fmt(ha)} ha`
+      : (slicer.pieces.length > 1 ? `Tryk de stykker, der kom med (${slicer.pieces.length} stykker).` : "Tegn en linje hen over området.");
+  }
 
+  // --- save a pass ---
+  async function submitPass(form) {
+    const f = form.elements;
+    const body = { dato: f.dato.value, note: f.note.value, detaljer: {} };
+    for (const name of DETAIL_FIELDS) {
+      const input = f[name];
+      if (!input) continue;
+      body.detaljer[name] = input.type === "checkbox" ? input.checked : input.value;
+    }
+    if (f.input_id) { body.input_id = f.input_id.value; body.dosis = f.dosis.value; }
+    const where = f.hvor.value;
+    if (where === "del") {
+      if (!slicer || !slicer.chosen.size) { say("Tegn en linje og tryk de stykker, der kom med.", "error"); return; }
+      body.dele = [...slicer.chosen].map((i) => slicer.pieces[i].geometry);
+    }
+    let url;
+    if (editing.mode === "ny") {
+      body.omraader = [...selected];
+      body.type = f.type ? f.type.value : form.dataset.type;
+      body.status = f.status.value;
+      url = `/api/plan/${aar}/arbejde`;
+    } else {
+      if (where === "hele") body.hele = true;
+      if (f.input_id && f.input_id.value) body.doser = { [f.input_id.value]: f.dosis.value };
+      body.grund = f.grund.value;
+      url = `/api/plan/arbejde/${editing.id}/${editing.mode === "udfoer" ? "udfoer" : "ret"}`;
+    }
+    const r = await send(url, body);
+    if (r.status !== 200) { say(r.data.detail || "Det lykkedes ikke.", "error"); return; }
+    const done = {
+      ny: body.status === "udfoert" ? "Kørslen er registreret som udført." : "Kørslen er planlagt.",
+      ret: "Planen er rettet.", udfoer: "Arbejdet er registreret som udført.", rettelse: "Rettelsen er gemt som en ny version.",
+    };
+    reload(done[editing.mode]);
+  }
+
+  // --- crop, join, delete, cancel ---
+  document.querySelectorAll('.planbar [data-panel="afgroede"]').forEach((b) => b.addEventListener("click", () => {
+    closePanels();
+    $("panel-afgroede").hidden = false;
+    $("panel-afgroede").scrollIntoView({ block: "nearest" });
+  }));
   $("panel-afgroede").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
@@ -161,52 +321,65 @@
     if (r.status !== 200) { say(r.data.detail || "Det lykkedes ikke.", "error"); return; }
     reload(`Afgrøden er sat på ${r.data.omraader.join(", ")}.`);
   });
-
-  work.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const f = new FormData(work);
-    const body = { omraader: [...selected] };
-    for (const k of ["type", "dato", "redskab", "dybde_cm", "input_id", "dosis", "note"]) body[k] = f.get(k);
-    const r = await send(`/api/plan/${aar}/arbejde`, body);
-    if (r.status !== 200) { say(r.data.detail || "Det lykkedes ikke.", "error"); return; }
-    reload(`${typeSel.selectedOptions[0].textContent} er planlagt (${r.data.antal} ${r.data.antal === 1 ? "mark" : "marker"}).`);
-  });
-
   for (const [action, label] of [["saml-omraader", "samlet til ét område"], ["saml-marker", "samlet til én mark"]]) {
     document.querySelector(`[data-action="${action}"]`).addEventListener("click", async () => {
+      closeDropdowns();
       const r = await send(`/api/plan/${aar}/${action}`, { omraader: [...selected] });
       if (r.status !== 200) { say(r.data.detail || "Det lykkedes ikke.", "error"); return; }
       reload(`Områderne er ${label}` + (r.data.mark ? ` (mark ${r.data.mark}).` : ` (${r.data.omraade}).`));
     });
   }
-
   document.querySelectorAll("[data-slet]").forEach((b) => b.addEventListener("click", async () => {
     const r = await send(`/api/plan/arbejde/${b.dataset.slet}/slet`);
     if (r.status !== 200) { say(r.data.detail || "Det lykkedes ikke.", "error"); return; }
     reload("Den planlagte opgave er slettet.");
   }));
+  const cancelForm = $("panel-annuller");
+  let cancelling = null;
+  document.querySelectorAll("[data-annuller]").forEach((b) => b.addEventListener("click", async () => {
+    const r = await fetch(`/api/plan/arbejde/${b.dataset.annuller}`);
+    const data = await r.json();
+    closePanels();
+    cancelling = b.dataset.annuller;
+    cancelForm.reset();
+    field(cancelForm, "hvad").textContent = `${data.label}, ${data.dato}`;
+    cancelForm.hidden = false;
+    cancelForm.scrollIntoView({ block: "nearest" });
+  }));
+  cancelForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const r = await send(`/api/plan/arbejde/${cancelling}/annuller`, { grund: cancelForm.elements.grund.value });
+    if (r.status !== 200) { say(r.data.detail || "Det lykkedes ikke.", "error"); return; }
+    reload("Registreringen er annulleret.");
+  });
 
-  // --- split one area with a drawn line ---
+  // --- split one area with a drawn line (until it is sown) ---
   let splitting = null; // { id, lines: [], preview }
   const delPanel = $("panel-del");
   const saveSplit = delPanel.querySelector('[data-action="gem-deling"]');
-  function startSplit() {
+  document.querySelectorAll('.planbar [data-panel="del"]').forEach((b) => b.addEventListener("click", () => {
+    closePanels();
+    closeDropdowns();
     const [p] = chosen();
+    drawing = "del";
     splitting = { id: p.id, lines: [], preview: L.layerGroup().addTo(map) };
     delPanel.querySelector('[data-field="navn"]').textContent = p.navn;
     delPanel.querySelector('[data-field="stykker"]').replaceChildren();
     saveSplit.disabled = true;
+    delPanel.hidden = false;
     map.fitBounds(areas.get(p.id).layer.getBounds(), { padding: [30, 30] });
     map.pm.enableDraw("Line", { snappable: true, snapDistance: 25 });
-  }
+  }));
   function stopSplit() {
     if (!splitting) return;
     map.pm.disableDraw();
     splitting.preview.remove();
     splitting.lines.forEach((l) => l.remove());
     splitting = null;
+    if (drawing === "del") drawing = null;
   }
   map.on("pm:create", async (e) => {
+    if (slicer) { slicer.lines.push(e.layer); await loadPieces(); return; }
     if (!splitting) { e.layer.remove(); return; }
     splitting.lines.push(e.layer);
     const r = await send(`/api/plan/${aar}/del`, { omraade: splitting.id, linjer: splitting.lines.map((l) => l.toGeoJSON().geometry) });
@@ -232,67 +405,5 @@
     reload(`Området er delt i ${r.data.omraader.map((o) => o.navn).join(", ")}.`);
   });
 
-  // --- edit planned work, carry it out, correct or cancel done work ---
-  const ret = $("panel-ret");
-  const MODES = {
-    ret: { titel: "Ret plan", knap: "Gem", url: "ret" },
-    udfoer: { titel: "Udfør", knap: "Gem som udført", url: "udfoer" },
-    rettelse: { titel: "Ret udført arbejde", knap: "Gem rettelse", url: "ret" },
-    annuller: { titel: "Annullér", knap: "Annullér registreringen", url: "annuller" },
-  };
-  let editing = null; // { id, mode }
-  const today = () => new Date().toISOString().slice(0, 10);
-
-  async function openEdit(id, mode) {
-    const r = await fetch(`/api/plan/arbejde/${id}`);
-    const a = await r.json();
-    if (r.status !== 200) { say(a.detail || "Opgaven findes ikke.", "error"); return; }
-    closePanels();
-    editing = { id, mode };
-    const m = MODES[mode];
-    ret.querySelector('[data-field="titel"]').textContent = m.titel;
-    ret.querySelector('[data-field="hvad"]').textContent = a.label;
-    ret.querySelector('[data-field="hvor"]').textContent = a.omraader;
-    ret.querySelector('[data-field="knap"]').textContent = m.knap;
-    ret.querySelectorAll("[data-mode]").forEach((n) => { n.hidden = !n.dataset.mode.split(" ").includes(mode); });
-    ret.querySelectorAll("[data-for-type]").forEach((n) => { if (!n.hidden) n.hidden = n.dataset.forType !== a.type; });
-    ret.elements.dato.value = mode === "udfoer" && a.dato > today() ? today() : a.dato;
-    ret.elements.redskab.value = a.redskab || "";
-    ret.elements.dybde_cm.value = a.dybde_cm ?? "";
-    ret.elements.note.value = a.note || "";
-    ret.elements.grund.value = "";
-    ret.elements.grund.required = mode === "annuller";
-    const doses = ret.querySelector('[data-field="doser"]');
-    doses.replaceChildren(...a.doser.map((d) => {
-      const label = document.createElement("label");
-      label.textContent = `${d.navn} (${d.enhed}/ha)`;
-      const input = Object.assign(document.createElement("input"), { name: `dose-${d.input_id}`, value: String(d.dosis), inputMode: "decimal" });
-      input.dataset.inputId = d.input_id;
-      label.append(input);
-      return label;
-    }));
-    const list = ret.querySelector('[data-field="versioner"]');
-    list.replaceChildren(...(a.versioner.length > 1 && mode !== "ret" ? a.versioner.map((v, i) => Object.assign(document.createElement("li"), {
-      textContent: `${i === 0 ? "Nu" : "Før"}: dato ${v.dato}` + (v.registreret ? `, registreret ${v.registreret.slice(0, 16).replace("T", " ")}` : "") + (v.grund ? ` – ${v.grund}` : ""),
-    })) : []));
-    ret.hidden = false;
-    ret.scrollIntoView({ block: "nearest" });
-  }
-
-  for (const [attr, mode] of [["udfoer", "udfoer"], ["ret", "ret"], ["rettelse", "rettelse"], ["annuller", "annuller"]]) {
-    document.querySelectorAll(`[data-${attr}]`).forEach((b) => b.addEventListener("click", () => openEdit(b.dataset[attr], mode)));
-  }
-
-  ret.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const f = ret.elements;
-    const body = { dato: f.dato.value, redskab: f.redskab.value, dybde_cm: f.dybde_cm.value, note: f.note.value, grund: f.grund.value, doser: {} };
-    ret.querySelectorAll("[data-input-id]").forEach((i) => { body.doser[i.dataset.inputId] = i.value; });
-    const r = await send(`/api/plan/arbejde/${editing.id}/${MODES[editing.mode].url}`, body);
-    if (r.status !== 200) { say(r.data.detail || "Det lykkedes ikke.", "error"); return; }
-    const done = { ret: "Planen er rettet.", udfoer: "Arbejdet er registreret som udført.", rettelse: "Rettelsen er gemt som en ny version.", annuller: "Registreringen er annulleret." };
-    reload(done[editing.mode]);
-  });
-
-  el.plan = { areas, toggle, map }; // for the screenshot script
+  el.plan = { areas, toggle, map, slicer: () => slicer }; // for the screenshot script
 })();

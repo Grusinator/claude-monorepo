@@ -178,19 +178,17 @@ tr.annulleret td { color: var(--muted); }
 tr.annulleret td:first-child { text-decoration: line-through; }
 .badge.warn { background: #fbe9e7; color: #8a1c0e !important; }
 
-/* Plan lists as cards on phones: every button stays in view */
-@media (max-width: 640px) {
-  .plantable thead { display: none; }
-  .plantable, .plantable tbody { display: block; }
-  .plantable tr { display: grid; grid-template-columns: auto 1fr auto; gap: 0.1rem 0.75rem;
-    padding: 0.6rem 0.4rem; border-bottom: 1px solid var(--border); }
-  .plantable td { border: none; padding: 0; }
-  .plantable td:nth-child(1) { grid-column: 1; grid-row: 1; }
-  .plantable td:nth-child(2) { grid-column: 2 / 4; grid-row: 1; }
-  .plantable td:nth-child(3) { grid-column: 2; grid-row: 2; }
-  .plantable td:nth-child(4) { grid-column: 3; grid-row: 2; }
-  .plantable td:nth-child(5) { grid-column: 1 / 4; grid-row: 3; white-space: normal; }
-}
+/* Plan lists as cards (they sit in a narrow column): every button stays in view */
+.plantable thead { display: none; }
+.plantable, .plantable tbody { display: block; }
+.plantable tr { display: grid; grid-template-columns: auto 1fr auto; gap: 0.1rem 0.75rem;
+  padding: 0.6rem 0.4rem; border-bottom: 1px solid var(--border); }
+.plantable td { border: none; padding: 0; }
+.plantable td:nth-child(1) { grid-column: 1; grid-row: 1; }
+.plantable td:nth-child(2) { grid-column: 2 / 4; grid-row: 1; }
+.plantable td:nth-child(3) { grid-column: 2; grid-row: 2; }
+.plantable td:nth-child(4) { grid-column: 3; grid-row: 2; }
+.plantable td:nth-child(5) { grid-column: 1 / 4; grid-row: 3; white-space: normal; }
 
 /* Menu: links in the top bar on a computer, a ☰ dropdown on phones */
 .mainnav { display: flex; gap: 0.25rem; flex: 1; margin-left: 1.5rem; }
@@ -230,3 +228,27 @@ tr.annulleret td:first-child { text-decoration: line-through; }
   .split { grid-template-columns: minmax(0, 2fr) minmax(460px, 1fr); }
 }
 .fieldlist .swatch { display: inline-block; vertical-align: -2px; width: 12px; height: 12px; margin-right: 0.35rem; }
+
+/* Planning toolbar: dropdown menus (details) */
+.dropdown { position: relative; }
+.dropdown summary { list-style: none; cursor: pointer; }
+.dropdown summary::-webkit-details-marker { display: none; }
+.dropdown.disabled summary { opacity: 0.45; cursor: default; }
+.dropmenu { position: absolute; left: 0; top: calc(100% + 0.35rem); z-index: 1300; min-width: 210px; display: flex;
+  flex-direction: column; padding: 0.3rem; background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
+.dropmenu button.link { text-align: left; padding: 0.6rem 0.75rem; border-radius: 8px; text-decoration: none; color: inherit; width: 100%; }
+.dropmenu button.link:hover:not(:disabled) { background: #e3efe4; }
+.dropmenu button:disabled { opacity: 0.4; }
+.planbar .actions { overflow: visible; }
+fieldset.choice { border: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; align-items: center; min-width: 0; }
+fieldset.choice legend { font-weight: 600; padding: 0; margin-bottom: 0.35rem; width: 100%; }
+.slicer { border-left: 3px solid #e67e22; padding-left: 0.75rem; }
+
+.dropdown > summary.button { display: inline-flex; align-items: center; min-height: 36px; padding: 0.3rem 0.8rem;
+  border-radius: 8px; font-weight: 600; text-decoration: none; }
+.dropdown > summary.button.primary { background: var(--green); color: #fff; }
+.dropdown > summary.button.secondary { background: #fff; color: var(--green); border: 1px solid var(--green); }
+.planbar .actions { align-items: center; }
+.rowactions { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+.rowactions button.small { margin-top: 0; }

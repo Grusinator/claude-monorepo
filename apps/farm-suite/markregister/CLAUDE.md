@@ -23,10 +23,13 @@ src/markregister/db.py        engine and session
 src/markregister/web/         templates and static files
 src/markregister/adapters/    file formats and outside systems (geofil.py: field files)
 src/markregister/marker.py    fields: import, listing per year
-src/markregister/delarealer.py strips: partition rule, split, merge, boundary changes
-src/markregister/striber.py   strip names and crops
+src/markregister/omraader.py  cultivation areas (dyrkningsområder): partition rule, split, merge, boundary changes
+src/markregister/striber.py   area names and crops
 src/markregister/inputs.py    input catalogue (seed, fertiliser, lime, products)
-src/markregister/aktiviteter.py field work: rules for registering (used by the web layer and later offline sync)
+src/markregister/aktiviteter.py passes (kørsler): own surface, details per kind of work, planned/done, versions
+src/markregister/plan.py      the planning page's rules: crops, passes on areas or a part, split/join (until sown)
+src/markregister/markaar.py   field years: choosing a season's fields from reported fields (SGAV)
+src/markregister/ejendom.py   farm, CVR, address, parcels, reported fields (SGAV, Datafordeler)
 tests/                        pytest; conftest creates the test DB markregister_test
 scripts/screenshot.py         documentation screenshots to docs/screenshots/
 compose.yaml                  app (127.0.0.1:8001), PostGIS (127.0.0.1:5433), Caddy (80/443, the only public part)
@@ -116,6 +119,17 @@ uv run uvicorn markregister.main:app --host 127.0.0.1 --port 8011     # in anoth
 uv run python scripts/screenshot_kort.py                               # refuses any database not named *_demo
 docker compose exec markregister-db dropdb -U markregister --force markregister_demo
 ```
+
+## Field work: passes and their history
+
+- A pass (`aktivitet`) has its own surface (`geometri`, `flade_kilde`): a copy of the chosen areas, a drawn part, or later a
+  GPS track. `aktivitet_omraade` (hectares per area) is worked out from it when registered. Details per kind of work are in
+  1:1 tables (`aktivitet_jordbearbejdning`, `_saaning`, `_goedning` with kg N/P/K per ha, `_sproejtning`, `_hoest`).
+- Planned work is changed freely. Done work is never overwritten: corrections are new versions (`erstatter_id`), cancellations
+  keep the row. Database triggers (migrations 0011, 0012) refuse UPDATE/DELETE of done work, its areas, inputs and details,
+  and of the audit log. Demo scripts therefore need a fresh `markregister_demo` database each run (drop and create).
+- Areas that are split or joined are retired (`mark_version_id` empty, `nedlagt`), not deleted, when work points to them.
+  An area with a done sowing is locked: split and join are refused.
 
 ## Definition of done for a task
 

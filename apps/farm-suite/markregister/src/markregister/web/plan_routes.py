@@ -7,6 +7,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from markregister import (
@@ -22,8 +23,26 @@ from markregister import (
 )
 from markregister.config import get_settings
 from markregister.db import get_session
+from markregister.models import AktivitetOmraade
 
 router = APIRouter()
+# The menu "Kørsel": one form each. "Andet" holds the rest.
+WORK_TYPES = [
+    ("jordbearbejdning", "Jordbearbejdning"),
+    ("goedskning", "Gødning"),
+    ("kalkning", "Kalk"),
+    ("sproejtning", "Sprøjtning"),
+    ("saaning", "Såning"),
+    ("hoest", "Høst"),
+    ("andet", "Andet"),
+]
+OTHER_TYPES = [
+    ("ukrudtsharvning", "Ukrudtsharvning"),
+    ("radrensning", "Radrensning"),
+    ("valsning", "Tromling"),
+    ("slaet", "Slæt"),
+    ("andet", "Andet"),
+]
 DbDep = Annotated[Session, Depends(get_session)]
 
 
@@ -54,6 +73,8 @@ def plan_page(request: Request, db: DbDep, aar: int | None = None):
             "rows": plan.planned(db, year),
             "done": plan.done(db, year),
             "types": plan.PLAN_TYPES,
+            "work_types": WORK_TYPES,
+            "other_types": OTHER_TYPES,
             "needs_input": plan.NEEDS_INPUT,
             "tools": aktiviteter.TILLAGE_TOOLS,
             "inputs": inputs.active(db),
@@ -105,6 +126,60 @@ def set_crop(request: Request, db: DbDep, aar: int, body: Annotated[dict, Body()
     return {"omraader": names}
 
 
+NUMBERS = {
+    "dybde_cm": ("Dybde", True),
+    "udsaed_maengde": ("Udsæd", False),
+    "raekkeafstand_cm": ("Rækkeafstand", True),
+    "vand_l_ha": ("Vandmængde", False),
+    "maengde_t": ("Mængde", False),
+    "vand_pct": ("Vand %", False),
+}
+
+
+def _detaljer(body: dict) -> dict:
+    """Details of the kind of work from a form: numbers parsed, empty values left out."""
+    raw = dict(body.get("detaljer") or {})
+    for key in ("redskab", "dybde_cm"):  # the older flat fields
+        if body.get(key) not in (None, ""):
+            raw.setdefault(key, body[key])
+    out = {}
+    for key, value in raw.items():
+        if key not in {f for fields in aktiviteter.DETAIL_FIELDS.values() for f in fields}:
+            continue
+        if value in (None, ""):
+            continue
+        if key in NUMBERS:
+            label, integer = NUMBERS[key]
+            try:
+                value = aktiviteter.number(str(value), label, integer=integer)
+            except aktiviteter.ActivityError as e:
+                raise plan.PlanError(str(e)) from e
+        elif key == "afgroede_kode":
+            try:
+                value = int(value)
+            except ValueError as e:
+                raise plan.PlanError("Vælg en afgrøde fra listen.") from e
+        elif key == "vender_jord":
+            value = value in (True, "ja", "true", "on", 1, "1")
+        else:
+            value = str(value)
+        out[key] = value
+    return out
+
+
+def _flade(body: dict):
+    """The drawn part ("dele": the chosen pieces as GeoJSON in WGS84), or None for the whole."""
+    pieces = body.get("dele") or []
+    if not pieces:
+        return None
+    from shapely.ops import unary_union
+
+    try:
+        return unary_union([marker.from_wgs84(g) for g in pieces])
+    except (marker.FieldError, ValueError, TypeError, KeyError) as e:
+        raise plan.PlanError("Det tegnede stykke kunne ikke læses.") from e
+
+
 def _work(body: dict) -> plan.PlannedWork:
     try:
         day = date.fromisoformat(str(body.get("dato") or ""))
@@ -116,19 +191,20 @@ def _work(body: dict) -> plan.PlannedWork:
             if body.get("dosis") not in (None, "")
             else None
         )
-        depth = int(body["dybde_cm"]) if body.get("dybde_cm") not in (None, "") else None
         input_id = int(body["input_id"]) if body.get("input_id") not in (None, "") else None
     except (InvalidOperation, ValueError) as e:
         raise plan.PlanError("Dosis og dybde skal være tal.") from e
+    details = _detaljer(body)
     note = " ".join(str(body.get("note") or "").split())[:500] or None
     return plan.PlannedWork(
         type=str(body.get("type") or ""),
         dato=day,
-        redskab=(str(body.get("redskab") or "").strip() or None),
-        dybde_cm=depth,
         input_id=input_id,
         dosis_pr_ha=dose,
         note=note,
+        detaljer=details,
+        flade=_flade(body),
+        status=str(body.get("status") or "planlagt"),
     )
 
 
@@ -148,7 +224,9 @@ def plan_work(request: Request, db: DbDep, aar: int, body: Annotated[dict, Body(
         {
             "saeson": aar,
             "type": work.type,
+            "status": work.status,
             "dato": work.dato.isoformat(),
+            "kun_en_del": work.flade is not None,
             "aktiviteter": [a.id for a in created],
         },
     )
@@ -241,7 +319,7 @@ def merge_fields(request: Request, db: DbDep, aar: int, body: Annotated[dict, Bo
 
 
 def _revision(body: dict) -> aktiviteter.Revision:
-    work = _work({**body, "type": "x"})  # dates, numbers and note parsed the same way
+    work = _work({**body, "type": "x", "status": "planlagt"})  # parsed the same way
     try:
         doses = {
             int(k): Decimal(str(v).replace(",", "."))
@@ -250,9 +328,37 @@ def _revision(body: dict) -> aktiviteter.Revision:
         }
     except (InvalidOperation, ValueError) as e:
         raise plan.PlanError("En dosis skal være et tal.") from e
+    if work.dosis_pr_ha is not None and work.input_id:  # the single-input form
+        doses.setdefault(work.input_id, work.dosis_pr_ha)
     return aktiviteter.Revision(
-        dato=work.dato, redskab=work.redskab, dybde_cm=work.dybde_cm, note=work.note, doser=doses
+        dato=work.dato,
+        note=work.note,
+        doser=doses,
+        detaljer=work.detaljer,
+        flade=work.flade,
+        hele=bool(body.get("hele")),
     )
+
+
+@router.post("/api/plan/{aar}/udsnit")
+def slices(db: DbDep, aar: int, body: Annotated[dict, Body()]):
+    """A temporary copy of the chosen areas, cut by drawn lines: the pieces to choose from.
+    Nothing is saved; the chosen pieces become the pass's surface when it is saved."""
+    from shapely.ops import unary_union
+
+    try:
+        areas = plan._areas(db, aar, _ids(body))
+        lines = [marker.line_from_wgs84(g) for g in body.get("linjer") or []]
+        whole = unary_union([omraader.to_shape(a.geometri) for a in areas])
+        pieces = omraader.split_geometries([whole], lines) if lines else [whole]
+    except (plan.PlanError, omraader.PartitionError, marker.FieldError, ValueError) as e:
+        return _error(str(e) or "Linjen deler ikke områderne.")
+    return {
+        "stykker": [
+            {"geometry": marker.to_wgs84_geojson(p), "areal_ha": round(p.area / 10_000, 2)}
+            for p in sorted(pieces, key=lambda g: (-g.centroid.y, g.centroid.x))
+        ]
+    }
 
 
 @router.get("/api/plan/arbejde/{activity_id}")
@@ -272,6 +378,15 @@ def work_details(db: DbDep, activity_id: int):
         "omraader": row.omraader,
         "redskab": row.redskab,
         "dybde_cm": row.dybde_cm,
+        "felter": row.felter,
+        "del_af_omraade": row.del_af_omraade,
+        "omraade_ids": [
+            i
+            for (i,) in db.execute(
+                select(AktivitetOmraade.omraade_id).where(AktivitetOmraade.aktivitet_id == a.id)
+            )
+        ],
+        "flade": marker.to_wgs84_geojson(omraader.to_shape(a.geometri)),
         "note": row.note,
         "doser": row.doser,
         "versioner": [

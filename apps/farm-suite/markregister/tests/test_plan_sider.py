@@ -205,3 +205,90 @@ def test_edit_carry_out_correct_and_cancel(web, app_db):
     for h in ("plan_rettet", "arbejde_udfoert", "arbejde_rettet", "arbejde_annulleret"):
         assert h in handlings
     assert rettet.foer["aktivitet"] == task and rettet.efter["aktivitet"] == new
+
+
+def test_one_form_per_kind_of_work(web):
+    page = web.get(f"/plan?aar={S}").text
+    for t in (
+        "jordbearbejdning",
+        "goedskning",
+        "kalkning",
+        "sproejtning",
+        "saaning",
+        "hoest",
+        "andet",
+    ):
+        assert f'id="form-{t}"' in page, t
+    assert (
+        'name="vand_l_ha"' in page
+        and 'name="maengde_t"' in page
+        and 'name="udsaed_maengde"' in page
+    )
+
+
+def test_slices_and_a_pass_on_a_part_registered_as_done(web, app_db):
+    from markregister.models import AktivitetGoedning
+
+    (a3a,) = ids(app_db, "3a")  # 120 x 600 m = 7.2 ha
+    whole = web.post(f"/api/plan/{S}/udsnit", json={"omraader": [a3a], "linjer": []}).json()[
+        "stykker"
+    ]
+    assert len(whole) == 1 and whole[0]["areal_ha"] == 7.2
+    line = mapping(to_wgs84(LineString([(X0 - 1, Y0 + 300), (X0 + 121, Y0 + 300)])))
+    cut = web.post(f"/api/plan/{S}/udsnit", json={"omraader": [a3a], "linjer": [line]}).json()[
+        "stykker"
+    ]
+    assert sorted(p["areal_ha"] for p in cut) == [3.6, 3.6]
+    with Session(app_db) as db:
+        ns = db.scalar(select(inputs.Input.id))
+    r = web.post(
+        f"/api/plan/{S}/arbejde",
+        json={
+            "omraader": [a3a],
+            "type": "goedskning",
+            "status": "udfoert",
+            "dato": date.today().isoformat(),
+            "input_id": ns,
+            "dosis": "300",
+            "dele": [cut[0]["geometry"]],
+        },
+    )
+    assert r.status_code == 200, r.text
+    page = web.get(f"/plan?aar={S}").text
+    assert "kun en del" in page and "3,60 ha" in page
+    with Session(app_db) as db:
+        task = db.scalar(select(Aktivitet))
+        assert task.status == "udfoert" and task.flade_kilde == "tegnet"
+        assert float(db.get(AktivitetGoedning, task.id).n_kg_ha) == 81.0
+    details = web.get(f"/api/plan/arbejde/{task.id}").json()
+    assert (
+        details["del_af_omraade"]
+        and details["omraade_ids"] == [a3a]
+        and details["flade"]["type"] == "MultiPolygon"
+    )
+
+
+def test_details_of_each_kind_are_saved(web, app_db):
+    (a4,) = ids(app_db, "4")
+    for body in (
+        {
+            "type": "jordbearbejdning",
+            "detaljer": {"redskab": "Plov", "dybde_cm": "22", "vender_jord": True},
+        },
+        {
+            "type": "saaning",
+            "detaljer": {
+                "afgroede_kode": "1",
+                "sort": "Laureate",
+                "udsaed_maengde": "180",
+                "udsaed_enhed": "kg/ha",
+            },
+        },
+        {"type": "hoest", "detaljer": {"maengde_t": "36,5", "vand_pct": "16", "metode": "skoen"}},
+    ):
+        r = web.post(
+            f"/api/plan/{S}/arbejde", json={"omraader": [a4], "dato": "2027-05-01", **body}
+        )
+        assert r.status_code == 200, (body, r.text)
+    page = web.get(f"/plan?aar={S}").text
+    assert "Plov, 22 cm" in page and "sort Laureate" in page and "36.5 t" in page

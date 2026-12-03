@@ -5,6 +5,50 @@
   <link rel="stylesheet" href="{{ url_for('static', path='vendor/geoman/leaflet-geoman.css') }}">
 {% endblock %}
 {% block mainclass %}wide{% endblock %}
+
+{# Fields every pass has: planned or done, date, where (all of the chosen areas or a drawn part), note #}
+{% macro common_top(type, title) %}
+  <h2 class="wide"><span data-field="titel">{{ title }}</span></h2>
+  <p class="hint wide" data-field="hvor-tekst"></p>
+  <fieldset class="wide choice" data-field="status">
+    <label class="check"><input type="radio" name="status" value="planlagt" checked> Planlæg</label>
+    <label class="check"><input type="radio" name="status" value="udfoert"> Udført</label>
+  </fieldset>
+  <label>Dato <input type="date" name="dato" required></label>
+  <fieldset class="choice" data-field="hvor">
+    <legend>Hvor</legend>
+    <label class="check" data-hvor="behold" hidden><input type="radio" name="hvor" value="behold"> Som nu</label>
+    <label class="check"><input type="radio" name="hvor" value="hele" checked> <span data-field="hele-tekst">Hele de valgte områder</span></label>
+    <label class="check"><input type="radio" name="hvor" value="del"> Kun en del</label>
+  </fieldset>
+  <div class="wide slicer" data-field="udsnit" hidden>
+    <p class="hint">Tegn en linje hen over området på kortet (tryk for hvert knæk, dobbelttryk for at slutte). Tryk derefter de stykker,
+      der kom med. Udsnittet bliver ikke et nyt område; det gemmes kun på kørslen.</p>
+    <p data-field="udsnit-valgt" class="mapmsg">Ingen stykker valgt endnu.</p>
+    <button type="button" class="link" data-action="ny-linje">Tegn en linje mere</button>
+  </div>
+{% endmacro %}
+
+{% macro common_bottom(button) %}
+  <label class="wide">Note <input name="note" maxlength="500"></label>
+  <label class="wide" data-field="grund" hidden>Hvorfor? <span class="muted">(valgfrit)</span> <input name="grund" maxlength="500"></label>
+  <p class="hint wide" data-field="rettelse-tekst" hidden>Udført arbejde overskrives ikke: rettelsen gemmes som en ny version, og den gamle bevares.</p>
+  <ol class="wide small" data-field="versioner"></ol>
+  <div class="actions wide"><button type="submit" class="primary" data-field="knap">{{ button }}</button><button type="button" class="secondary" data-action="luk">Fortryd</button></div>
+{% endmacro %}
+
+{% macro input_fields(kinds, unit_hint) %}
+  <label>Hvad
+    <select name="input_id">
+      <option value="">–</option>
+      {% for i in inputs if i.type in kinds %}<option value="{{ i.id }}" data-unit="{{ i.enhed }}" data-n="{{ i.n_pct or 0 }}" data-p="{{ i.p_pct or 0 }}" data-k="{{ i.k_pct or 0 }}">{{ i.navn }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Dosis pr. ha <span class="muted" data-field="enhed">{{ unit_hint }}</span><input name="dosis" inputmode="decimal" maxlength="10"></label>
+  <p class="hint wide" data-field="naering"></p>
+  <p class="hint wide">Mangler den? Tilføj den under <a href="/inputs">Gødning og frø</a>.</p>
+{% endmacro %}
+
 {% block content %}
 <div class="pagehead">
   <h1>Plan {{ aar }}</h1>
@@ -14,7 +58,6 @@
         {% for y in years %}<option value="{{ y }}" {% if y == aar %}selected{% endif %}>{{ y }}</option>{% endfor %}
       </select>
     </label>
-    <a class="button secondary" href="/bedrift?aar={{ aar }}">Oversigt</a>
   </form>
 </div>
 
@@ -23,26 +66,99 @@
 <div class="savebar planbar">
   <span id="planvalg" role="status">Tryk på områder på kortet for at vælge dem.</span>
   <div class="actions">
+    <details class="dropdown" data-min="1">
+      <summary class="button primary small">Kørsel ▾</summary>
+      <div class="dropmenu">
+        {% for t, label in work_types %}<button type="button" class="link" data-koersel="{{ t }}">{{ label }}</button>{% endfor %}
+      </div>
+    </details>
     <button type="button" class="secondary small" data-panel="afgroede" data-min="1">Afgrøde</button>
-    <button type="button" class="secondary small" data-panel="arbejde" data-type="jordbearbejdning" data-min="1">Jordbearbejdning</button>
-    <button type="button" class="secondary small" data-panel="arbejde" data-type="goedskning" data-min="1">Gødning</button>
-    <button type="button" class="secondary small" data-panel="arbejde" data-type="sproejtning" data-min="1">Sprøjtning</button>
-    <button type="button" class="secondary small" data-panel="arbejde" data-type="hoest" data-min="1">Høst</button>
-    <button type="button" class="secondary small" data-panel="arbejde" data-type="" data-min="1">Andet arbejde</button>
-    <button type="button" class="secondary small" data-panel="del" data-exactly="1">Del område</button>
-    <button type="button" class="secondary small" data-action="saml-omraader" data-min="2">Saml til ét område</button>
-    <button type="button" class="secondary small" data-action="saml-marker" data-min="2">Saml til én mark</button>
+    <details class="dropdown" data-min="1">
+      <summary class="button secondary small">Opdeling ▾</summary>
+      <div class="dropmenu">
+        <button type="button" class="link" data-panel="del" data-exactly="1">Del området</button>
+        <button type="button" class="link" data-action="saml-omraader" data-min="2">Saml til ét område</button>
+        <button type="button" class="link" data-action="saml-marker" data-min="2">Saml til én mark</button>
+      </div>
+    </details>
     <button type="button" class="link" data-action="ryd">Ryd valg</button>
   </div>
 </div>
 <div id="planbesked" class="mapmsg" role="status" hidden></div>
 </div>
-<div class="split-map">
 
+<div class="split-map">
 <div id="plankort" class="map" data-layers="{{ layers }}" data-view="{{ view }}" data-colours="{{ colours }}" data-aar="{{ aar }}"></div>
-<ul class="legend">{% for g, (label, colour) in legend.items() %}<li><span class="swatch" data-colour="{{ colour }}"></span>{{ label }}</li>{% endfor %}<li><span class="swatch" data-colour="#1e5bb8"></span>Valgt</li></ul>
+<ul class="legend">{% for g, (label, colour) in legend.items() %}<li><span class="swatch" data-colour="{{ colour }}"></span>{{ label }}</li>{% endfor %}<li><span class="swatch" data-colour="#1e5bb8"></span>Valgt</li><li><span class="swatch" data-colour="#e67e22"></span>Udsnit</li></ul>
 </div>
+
 <div class="split-side">
+
+<form id="form-jordbearbejdning" class="panel form grid2 planpanel koersel" data-type="jordbearbejdning" hidden>
+  {{ common_top("jordbearbejdning", "Jordbearbejdning") }}
+  <label>Redskab
+    <select name="redskab"><option value="">–</option>{% for t in tools %}<option>{{ t }}</option>{% endfor %}</select>
+  </label>
+  <label>Dybde (cm) <input name="dybde_cm" inputmode="numeric" maxlength="3"></label>
+  <label class="check wide"><input type="checkbox" name="vender_jord"> Vender jorden <span class="muted">(sættes ud fra redskabet)</span></label>
+  {{ common_bottom("Gem") }}
+</form>
+
+<form id="form-goedskning" class="panel form grid2 planpanel koersel" data-type="goedskning" hidden>
+  {{ common_top("goedskning", "Gødning") }}
+  {{ input_fields(["goedning"], "") }}
+  {{ common_bottom("Gem") }}
+</form>
+
+<form id="form-kalkning" class="panel form grid2 planpanel koersel" data-type="kalkning" hidden>
+  {{ common_top("kalkning", "Kalk") }}
+  {{ input_fields(["kalk"], "") }}
+  {{ common_bottom("Gem") }}
+</form>
+
+<form id="form-sproejtning" class="panel form grid2 planpanel koersel" data-type="sproejtning" hidden>
+  {{ common_top("sproejtning", "Sprøjtning") }}
+  {{ input_fields(["middel"], "") }}
+  <label>Vand (l/ha) <input name="vand_l_ha" inputmode="decimal" maxlength="6"></label>
+  <label>Mod <input name="formaal" maxlength="200" placeholder="fx ukrudt, svampe"></label>
+  {{ common_bottom("Gem") }}
+</form>
+
+<form id="form-saaning" class="panel form grid2 planpanel koersel" data-type="saaning" hidden>
+  {{ common_top("saaning", "Såning") }}
+  <label class="wide">Afgrøde
+    <select name="afgroede_kode">
+      <option value="">–</option>
+      {% if used_crops %}<optgroup label="Brugt før">{% for c in used_crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endif %}
+      {% for g, crops in crop_groups.items() %}<optgroup label="{{ group_labels.get(g, g) }}">{% for c in crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endfor %}
+    </select>
+  </label>
+  <label>Sort <input name="sort" maxlength="100"></label>
+  <label>Parti <input name="parti" maxlength="100"></label>
+  <label>Udsæd <input name="udsaed_maengde" inputmode="decimal" maxlength="8"></label>
+  <label>Enhed <select name="udsaed_enhed"><option value="kg/ha">kg/ha</option><option value="frø/m²">frø/m²</option></select></label>
+  <label>Rækkeafstand (cm) <input name="raekkeafstand_cm" inputmode="numeric" maxlength="3"></label>
+  <p class="hint wide">Afgrøden sættes på områderne, når såningen er udført. Derefter ligger opdelingen fast.</p>
+  {{ common_bottom("Gem") }}
+</form>
+
+<form id="form-hoest" class="panel form grid2 planpanel koersel" data-type="hoest" hidden>
+  {{ common_top("hoest", "Høst") }}
+  <label>Mængde i alt (t) <input name="maengde_t" inputmode="decimal" maxlength="8"></label>
+  <label>Vand % <input name="vand_pct" inputmode="decimal" maxlength="5"></label>
+  <label>Målt som
+    <select name="metode"><option value="skoen">Skøn</option><option value="laes">Antal læs</option><option value="vejet">Vejet</option></select>
+  </label>
+  {{ common_bottom("Gem") }}
+</form>
+
+<form id="form-andet" class="panel form grid2 planpanel koersel" data-type="andet" hidden>
+  {{ common_top("andet", "Andet arbejde") }}
+  <label>Arbejde
+    <select name="type">{% for t, label in other_types %}<option value="{{ t }}">{{ label }}</option>{% endfor %}</select>
+  </label>
+  {{ common_bottom("Gem") }}
+</form>
 
 <form id="panel-afgroede" class="panel form grid2 planpanel" hidden>
   <h2 class="wide">Afgrøde for de valgte områder</h2>
@@ -59,34 +175,10 @@
   <div class="actions wide"><button type="submit" class="primary">Gem afgrøde</button><button type="button" class="secondary" data-action="luk">Fortryd</button></div>
 </form>
 
-<form id="panel-arbejde" class="panel form grid2 planpanel" hidden>
-  <h2 class="wide"><span data-field="titel">Planlæg arbejde</span> på de valgte områder</h2>
-  <label data-for="andet">Arbejde
-    <select name="type">
-      {% for t, label in types.items() %}<option value="{{ t }}">{{ label }}</option>{% endfor %}
-    </select>
-  </label>
-  <label>Dato <input type="date" name="dato" required></label>
-  <label data-for="jordbearbejdning">Redskab
-    <select name="redskab"><option value="">–</option>{% for t in tools %}<option>{{ t }}</option>{% endfor %}</select>
-  </label>
-  <label data-for="jordbearbejdning">Dybde (cm) <input name="dybde_cm" inputmode="numeric" maxlength="3"></label>
-  <label data-for="input">Hvad
-    <select name="input_id">
-      <option value="">–</option>
-      {% for i in inputs %}<option value="{{ i.id }}" data-type="{{ i.type }}" data-unit="{{ i.enhed }}">{{ i.navn }}</option>{% endfor %}
-    </select>
-  </label>
-  <label data-for="input">Dosis pr. ha <span class="muted" data-field="enhed"></span><input name="dosis" inputmode="decimal" maxlength="10"></label>
-  <p class="hint wide" data-for="input">Mangler gødningen eller midlet? Tilføj det under <a href="/inputs">Frø, gødning og andet</a>.</p>
-  <label class="wide">Note <input name="note" maxlength="500"></label>
-  <div class="actions wide"><button type="submit" class="primary">Planlæg</button><button type="button" class="secondary" data-action="luk">Fortryd</button></div>
-</form>
-
 <div id="panel-del" class="panel planpanel" hidden>
   <h2>Del <span data-field="navn"></span></h2>
   <p class="hint">Tegn en linje hen over området. Den fanger kanter og hjørner. Tryk for hvert knæk og dobbelttryk for at slutte.
-    Stykkerne beholder områdets afgrøde.</p>
+    Stykkerne beholder områdets afgrøde. Når området er sået, ligger opdelingen fast.</p>
   <ul data-field="stykker"></ul>
   <div class="actions">
     <button type="button" class="primary" data-action="gem-deling" disabled>Gem deling</button>
@@ -94,21 +186,11 @@
   </div>
 </div>
 
-<form id="panel-ret" class="panel form grid2 planpanel" hidden>
-  <h2 class="wide"><span data-field="titel">Ret</span>: <span data-field="hvad"></span></h2>
-  <p class="hint wide" data-field="hvor"></p>
-  <label data-mode="ret udfoer rettelse">Dato <input type="date" name="dato" required></label>
-  <label data-mode="ret udfoer rettelse" data-for-type="jordbearbejdning">Redskab
-    <select name="redskab"><option value="">–</option>{% for t in tools %}<option>{{ t }}</option>{% endfor %}</select>
-  </label>
-  <label data-mode="ret udfoer rettelse" data-for-type="jordbearbejdning">Dybde (cm) <input name="dybde_cm" inputmode="numeric" maxlength="3"></label>
-  <div class="wide form grid2" data-mode="ret udfoer rettelse" data-field="doser"></div>
-  <label class="wide" data-mode="ret udfoer rettelse">Note <input name="note" maxlength="500"></label>
-  <label class="wide" data-mode="rettelse annuller">Hvorfor? <span class="muted" data-mode="rettelse">(valgfrit)</span>
-    <input name="grund" maxlength="500"></label>
-  <p class="hint wide" data-mode="rettelse">Udført arbejde overskrives ikke: rettelsen gemmes som en ny version, og den gamle bevares.</p>
-  <ol class="wide small" data-field="versioner"></ol>
-  <div class="actions wide"><button type="submit" class="primary" data-field="knap">Gem</button><button type="button" class="secondary" data-action="luk">Fortryd</button></div>
+<form id="panel-annuller" class="panel form planpanel" hidden>
+  <h2>Annullér: <span data-field="hvad"></span></h2>
+  <p class="hint">Registreringen bliver stående, overstreget og med din begrundelse.</p>
+  <label>Hvorfor? <input name="grund" maxlength="500" required></label>
+  <div class="actions"><button type="submit" class="primary">Annullér registreringen</button><button type="button" class="secondary" data-action="luk">Fortryd</button></div>
 </form>
 
 <section class="panel">
@@ -125,14 +207,14 @@
         <td class="rowactions">
           <button type="button" class="primary small" data-udfoer="{{ r.id }}">Udfør</button>
           <button type="button" class="secondary small" data-ret="{{ r.id }}">Ret</button>
-          <button type="button" class="secondary small" data-slet="{{ r.id }}">Slet</button>
+          <button type="button" class="link" data-slet="{{ r.id }}">Slet</button>
         </td></tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
   {% else %}
-  <p class="hint">Intet planlagt endnu. Vælg områder på kortet og tryk fx "Jordbearbejdning".</p>
+  <p class="hint">Intet planlagt endnu. Vælg områder på kortet og tryk "Kørsel".</p>
   {% endif %}
 </section>
 
@@ -152,14 +234,14 @@
         <td class="small">{{ r.omraader }}</td><td class="num">{{ ha(r.areal_ha) }} ha</td>
         <td class="rowactions">{% if not r.annulleret %}
           <button type="button" class="secondary small" data-rettelse="{{ r.id }}">Ret</button>
-          <button type="button" class="secondary small" data-annuller="{{ r.id }}">Annullér</button>{% endif %}
+          <button type="button" class="link" data-annuller="{{ r.id }}">Annullér</button>{% endif %}
         </td></tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
   {% else %}
-  <p class="hint">Intet udført endnu. Tryk "Udfør" på en planlagt opgave, når den er lavet.</p>
+  <p class="hint">Intet udført endnu. Tryk "Udfør" på en planlagt opgave, eller registrér en kørsel som udført.</p>
   {% endif %}
 </section>
 </div>

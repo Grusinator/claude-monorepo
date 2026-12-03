@@ -166,6 +166,16 @@ med matrikelnummer, ejerlav, BFE og geometri i EPSG:25832 (GML). Adapter i `adap
 - [ ] En fil med jordstykker (GeoJSON) kan uploades i stedet. *(mangler)*
 - [x] Nøglen står aldrig i en side, en fejlbesked eller loggen.
 
+### D1b Kørsler med egen flade, detaljer pr. arbejde, kun en del, lås efter såning (L) – færdig 2026-12-03
+**Løsning:** Se `docs/verifikation.md` og CLAUDE.md ("Field work"). Erstatter D1 (kørselsformularer pr. slags arbejde).
+**AC:**
+- [x] En kørsel har sin egen flade; koblingen til områder (ha pr. område) regnes ud fra den.
+- [x] Detaljer pr. slags arbejde i egne tabeller; gødning gemmer kg N/P/K pr. ha.
+- [x] "Kun en del": midlertidig deling af de valgte områder; de valgte stykker bliver kørslens flade, og mængder regnes af det areal.
+- [x] Et område med udført såning kan ikke deles eller samles; før da flytter planlagt arbejde med, og udført arbejde bliver på det nedlagte område.
+- [x] Én formular pr. slags arbejde (jordbearbejdning, gødning, kalk, sprøjtning, såning, høst, andet) med planlæg/udført og "hvor".
+- [x] Værktøjslinjen er "Kørsel ▾", "Afgrøde", "Opdeling ▾".
+
 ### D3b Plan rettes, udført arbejde versioneres (M) – færdig 2026-12-03
 **Løsning:** PO-beslutning: planen rettes frit (audit med før/efter). Udfør gør en planlagt opgave til udført (samme række).
 Udført arbejde overskrives aldrig: Ret laver en ny version (`erstatter_id`), Annullér beholder rækken med begrundelse.
