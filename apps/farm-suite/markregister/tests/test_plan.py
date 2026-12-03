@@ -1,0 +1,209 @@
+"""Planning a season: crops, planned field work with dates, splitting and joining."""
+
+from datetime import date
+from decimal import Decimal
+
+import pytest
+from shapely.geometry import LineString
+from sqlalchemy import func, select
+
+from markregister import afgroeder, inputs, marker, omraader, plan, striber
+from markregister.models import (
+    Afgroedevalg,
+    Aktivitet,
+    AktivitetOmraade,
+    Dyrkningsomraade,
+    Mark,
+    MarkVersion,
+)
+from tests.geofixtures import X0, Y0, rect
+
+S = 2027
+
+
+def vline(x):
+    return LineString([(X0 + x, Y0 - 1), (X0 + x, Y0 + 601)])
+
+
+@pytest.fixture
+def farm(db):
+    """Field 3 (240 x 600 m) split into 3a, 3b, 3c; field 4 (100 x 600 m) next to it."""
+    afgroeder.import_file(db, None)
+    v3 = marker.create_field(db, S, "3", "Mosen", rect(0, 0, 240, 600), confirm_overlap=True)
+    omraader.split_field(db, v3, "3", [vline(80), vline(160)])
+    marker.create_field(db, S, "4", "Engen", rect(240, 0, 100, 600), confirm_overlap=True)
+    db.flush()
+    return db
+
+
+def area(db, name) -> Dyrkningsomraade:
+    return db.scalar(
+        select(Dyrkningsomraade)
+        .join(MarkVersion)
+        .where(MarkVersion.saeson == S, Dyrkningsomraade.navn == name)
+    )
+
+
+def crop_of(db, a) -> int | None:
+    return db.scalar(select(Afgroedevalg.hovedafgroede_kode).where(Afgroedevalg.omraade_id == a.id))
+
+
+def test_crop_for_several_areas_in_several_fields(farm):
+    db = farm
+    names = plan.set_crop(db, S, [area(db, "3a").id, area(db, "4").id], striber.CropInput(1))
+    assert names == ["3a", "4"]
+    assert crop_of(db, area(db, "3a")) == 1 and crop_of(db, area(db, "4")) == 1
+    assert crop_of(db, area(db, "3b")) is None
+    with pytest.raises(plan.PlanError, match="Vælg mindst ét område"):
+        plan.set_crop(db, S, [], striber.CropInput(1))
+
+
+def test_planned_tillage_on_areas_in_two_fields_gives_one_task_per_field(farm):
+    db = farm
+    work = plan.PlannedWork("jordbearbejdning", date(2027, 3, 20), redskab="Plov", dybde_cm=20)
+    created = plan.plan_work(
+        db, S, [area(db, "3a").id, area(db, "3b").id, area(db, "4").id], work, None
+    )
+    assert len(created) == 2 and all(a.status == "planlagt" for a in created)
+    assert created[0].vender_jord is True  # a plough turns the soil
+    rows = plan.planned(db, S)
+    assert [r.omraader for r in rows] == ["Mark 3: 3a, 3b", "Mark 4: 4"]
+    assert abs(rows[0].areal_ha - 9.6) < 0.01 and rows[0].detaljer == "Plov, 20 cm"
+    with pytest.raises(plan.PlanError, match="redskab"):
+        plan.plan_work(
+            db, S, [area(db, "3c").id], plan.PlannedWork("jordbearbejdning", date(2027, 3, 1)), None
+        )
+
+
+def test_fertiliser_and_spraying_need_the_right_input(farm):
+    db = farm
+    ns = inputs.create(db, inputs.parse_form("goedning", "NS 27-4", "kg", "", "27", "", ""))
+    middel = inputs.create(db, inputs.parse_form("middel", "Roundup", "l", "123-45", "", "", ""))
+    a3 = [area(db, "3a").id]
+    plan.plan_work(
+        db,
+        S,
+        a3,
+        plan.PlannedWork("goedskning", date(2027, 4, 1), input_id=ns.id, dosis_pr_ha=Decimal(300)),
+        None,
+    )
+    assert plan.planned(db, S)[0].detaljer == "NS 27-4 300 kg/ha"
+    with pytest.raises(plan.PlanError, match="Vælg hvad"):
+        plan.plan_work(db, S, a3, plan.PlannedWork("goedskning", date(2027, 4, 1)), None)
+    with pytest.raises(plan.PlanError, match="kan ikke bruges"):
+        plan.plan_work(
+            db,
+            S,
+            a3,
+            plan.PlannedWork(
+                "sproejtning", date(2027, 5, 1), input_id=ns.id, dosis_pr_ha=Decimal(1)
+            ),
+            None,
+        )
+    with pytest.raises(plan.PlanError, match="dosis"):
+        plan.plan_work(
+            db, S, a3, plan.PlannedWork("sproejtning", date(2027, 5, 1), input_id=middel.id), None
+        )
+    plan.plan_work(
+        db,
+        S,
+        a3,
+        plan.PlannedWork(
+            "sproejtning", date(2027, 5, 1), input_id=middel.id, dosis_pr_ha=Decimal("1.5")
+        ),
+        None,
+    )
+    assert plan.planned(db, S)[1].detaljer == "Roundup 1.5 l/ha"
+
+
+def test_harvest_is_planned_with_a_date_and_tasks_are_listed_by_date(farm):
+    db = farm
+    a = [area(db, "4").id]
+    plan.plan_work(db, S, a, plan.PlannedWork("hoest", date(2027, 8, 10), note="mejetærsker"), None)
+    plan.plan_work(
+        db, S, a, plan.PlannedWork("jordbearbejdning", date(2027, 3, 1), redskab="Grubber"), None
+    )
+    rows = plan.planned(db, S)
+    assert [r.label for r in rows] == ["Jordbearbejdning", "Høst"]
+    assert rows[1].detaljer == "mejetærsker"
+
+
+def test_a_planned_task_can_be_deleted_but_not_done_work(farm):
+    db = farm
+    (task,) = plan.plan_work(
+        db, S, [area(db, "4").id], plan.PlannedWork("hoest", date(2027, 8, 10)), None
+    )
+    plan.delete_planned(db, task.id)
+    assert plan.planned(db, S) == [] and db.get(Aktivitet, task.id).slettet is not None
+    task.status = "udfoert"
+    task.slettet = None
+    db.flush()
+    with pytest.raises(plan.PlanError, match="Kun planlagte"):
+        plan.delete_planned(db, task.id)
+
+
+def test_splitting_an_area_keeps_its_crop_and_the_other_areas(farm):
+    db = farm
+    a = area(db, "3a")
+    striber.set_crop(db, a, striber.CropInput(1, "Laureate"))
+    line = LineString([(X0 - 1, Y0 + 300), (X0 + 81, Y0 + 300)])
+    pieces = plan.split_area(db, S, a.id, [line])
+    assert sorted(p.navn for p in pieces) == ["3aa", "3ab"]
+    assert all(crop_of(db, p) == 1 for p in pieces)
+    v = db.scalar(select(MarkVersion).join(Mark).where(Mark.marknr == "3"))
+    names = sorted(
+        db.scalars(select(Dyrkningsomraade.navn).where(Dyrkningsomraade.mark_version_id == v.id))
+    )
+    assert names == ["3aa", "3ab", "3b", "3c"]
+    omraader.check_partition(
+        omraader.to_shape(v.geometri),
+        [omraader.to_shape(p.geometri) for p in omraader.parts_of(db, v)],
+    )
+
+
+def test_an_area_with_planned_work_is_not_split(farm):
+    db = farm
+    a = area(db, "3a")
+    plan.plan_work(db, S, [a.id], plan.PlannedWork("hoest", date(2027, 8, 1)), None)
+    line = LineString([(X0 - 1, Y0 + 300), (X0 + 81, Y0 + 300)])
+    with pytest.raises(plan.PlanError, match="markarbejde"):
+        plan.split_area(db, S, a.id, [line])
+    with pytest.raises(plan.PlanError, match="krydser ikke"):
+        plan.split_area(
+            db, S, area(db, "3b").id, [LineString([(X0 + 90, Y0 + 10), (X0 + 100, Y0 + 20)])]
+        )
+
+
+def test_merging_neighbouring_areas_keeps_the_crop_of_the_largest(farm):
+    db = farm
+    with pytest.raises(plan.PlanError, match="grænser ikke"):
+        plan.merge_areas(db, S, [area(db, "3a").id, area(db, "3c").id])  # 3b lies between them
+    with pytest.raises(plan.PlanError, match="forskellige marker"):
+        plan.merge_areas(db, S, [area(db, "3c").id, area(db, "4").id])
+    striber.set_crop(db, area(db, "3b"), striber.CropInput(1))
+    striber.set_crop(db, area(db, "3c"), striber.CropInput(11))
+    kept = plan.merge_areas(db, S, [area(db, "3b").id, area(db, "3c").id])
+    assert abs(float(kept.areal_ha) - 9.6) < 0.01 and crop_of(db, kept) in (1, 11)
+    assert db.scalar(select(func.count()).select_from(Dyrkningsomraade)) == 3  # 3a, merged, 4
+
+
+def test_joining_fields_keeps_every_area_and_moves_field_work(farm):
+    db = farm
+    striber.set_crop(db, area(db, "4"), striber.CropInput(1))
+    (task,) = plan.plan_work(
+        db, S, [area(db, "4").id], plan.PlannedWork("hoest", date(2027, 8, 1)), None
+    )
+    joined = plan.merge_fields(db, S, [area(db, "3a").id, area(db, "4").id])
+    assert joined.marknr == "4"  # the field of the largest chosen area (4: 6 ha, 3a: 4.8 ha)
+    names = sorted(
+        db.scalars(
+            select(Dyrkningsomraade.navn).join(MarkVersion).where(MarkVersion.mark_id == joined.id)
+        )
+    )
+    assert names == ["3a", "3b", "3c", "4"]
+    v = db.scalar(select(MarkVersion).where(MarkVersion.mark_id == joined.id))
+    assert abs(float(v.areal_ha) - 20.4) < 0.01
+    assert db.get(Aktivitet, task.id).mark_id == joined.id
+    assert db.scalar(select(func.count()).select_from(Mark)) == 1
+    assert crop_of(db, area(db, "4")) == 1
+    assert db.scalar(select(func.count()).select_from(AktivitetOmraade)) == 1

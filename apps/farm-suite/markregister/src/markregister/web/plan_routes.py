@@ -1,0 +1,236 @@
+"""The planning page: crops, planned field work with dates, splitting and joining, on the map."""
+
+import json
+from datetime import date
+from decimal import Decimal, InvalidOperation
+from typing import Annotated
+
+from fastapi import APIRouter, Body, Depends, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from sqlalchemy.orm import Session
+
+from markregister import (
+    aktiviteter,
+    auth,
+    display,
+    ejendom,
+    inputs,
+    marker,
+    omraader,
+    plan,
+    striber,
+)
+from markregister.config import get_settings
+from markregister.db import get_session
+
+router = APIRouter()
+DbDep = Annotated[Session, Depends(get_session)]
+
+
+def _error(message: str, status: int = 422) -> JSONResponse:
+    return JSONResponse({"detail": message}, status_code=status)
+
+
+def _ids(body: dict, key: str = "omraader") -> list[int]:
+    try:
+        return [int(i) for i in body.get(key) or []]
+    except (TypeError, ValueError) as e:
+        raise plan.PlanError("Ugyldigt valg af områder.") from e
+
+
+@router.get("/plan", response_class=HTMLResponse)
+def plan_page(request: Request, db: DbDep, aar: int | None = None):
+    years = marker.years_with_fields(db)
+    if not years:
+        return RedirectResponse("/bedrift", status_code=303)
+    year = aar if aar in years else years[0]
+    used, groups = striber.crops_for_picker(db)
+    return auth.page(
+        request,
+        "plan.html",
+        {
+            "aar": year,
+            "years": years,
+            "rows": plan.planned(db, year),
+            "types": plan.PLAN_TYPES,
+            "needs_input": plan.NEEDS_INPUT,
+            "tools": aktiviteter.TILLAGE_TOOLS,
+            "inputs": inputs.active(db),
+            "used_crops": used,
+            "crop_groups": groups,
+            "group_labels": {g: label for g, (label, _) in display.CROP_GROUPS.items()},
+            "catch_crops": striber.CATCH_CROP_SUGGESTIONS,
+            "layers": json.dumps(get_settings().map_layers()),
+            "view": json.dumps(ejendom.map_view(db)),
+            "colours": json.dumps({g: c for g, (_, c) in display.CROP_GROUPS.items()}),
+            "legend": {
+                g: v
+                for g, v in display.CROP_GROUPS.items()
+                if g
+                in (
+                    "korn",
+                    "baelgsaed",
+                    "olie",
+                    "graes",
+                    "groentsager",
+                    "kartofler",
+                    "roer",
+                    "brak",
+                    "andet",
+                )
+            },
+        },
+    )
+
+
+@router.post("/api/plan/{aar}/afgroede")
+def set_crop(request: Request, db: DbDep, aar: int, body: Annotated[dict, Body()]):
+    try:
+        crop = striber.parse_crop_form(
+            str(body.get("kode") or ""), body.get("sort") or "", body.get("efterafgroede") or "", ""
+        )
+        names = plan.set_crop(db, aar, _ids(body), crop)
+    except (plan.PlanError, striber.StripError) as e:
+        db.rollback()
+        return _error(str(e))
+    auth.audit(
+        db,
+        request,
+        "plan_afgroede",
+        request.state.user.id,
+        {"saeson": aar, "omraader": names, "kode": crop.kode, "sort": crop.sort},
+    )
+    db.commit()
+    return {"omraader": names}
+
+
+def _work(body: dict) -> plan.PlannedWork:
+    try:
+        day = date.fromisoformat(str(body.get("dato") or ""))
+    except ValueError as e:
+        raise plan.PlanError("Vælg en dato.") from e
+    try:
+        dose = (
+            Decimal(str(body["dosis"]).replace(",", "."))
+            if body.get("dosis") not in (None, "")
+            else None
+        )
+        depth = int(body["dybde_cm"]) if body.get("dybde_cm") not in (None, "") else None
+        input_id = int(body["input_id"]) if body.get("input_id") not in (None, "") else None
+    except (InvalidOperation, ValueError) as e:
+        raise plan.PlanError("Dosis og dybde skal være tal.") from e
+    note = " ".join(str(body.get("note") or "").split())[:500] or None
+    return plan.PlannedWork(
+        type=str(body.get("type") or ""),
+        dato=day,
+        redskab=(str(body.get("redskab") or "").strip() or None),
+        dybde_cm=depth,
+        input_id=input_id,
+        dosis_pr_ha=dose,
+        note=note,
+    )
+
+
+@router.post("/api/plan/{aar}/arbejde")
+def plan_work(request: Request, db: DbDep, aar: int, body: Annotated[dict, Body()]):
+    try:
+        work = _work(body)
+        created = plan.plan_work(db, aar, _ids(body), work, request.state.user.id)
+    except plan.PlanError as e:
+        db.rollback()
+        return _error(str(e))
+    auth.audit(
+        db,
+        request,
+        "plan_arbejde",
+        request.state.user.id,
+        {
+            "saeson": aar,
+            "type": work.type,
+            "dato": work.dato.isoformat(),
+            "aktiviteter": [a.id for a in created],
+        },
+    )
+    db.commit()
+    return {"antal": len(created)}
+
+
+@router.post("/api/plan/arbejde/{activity_id}/slet")
+def delete_work(request: Request, db: DbDep, activity_id: int):
+    try:
+        a = plan.delete_planned(db, activity_id)
+    except plan.PlanError as e:
+        db.rollback()
+        return _error(str(e))
+    auth.audit(
+        db, request, "plan_slettet", request.state.user.id, {"aktivitet": a.id, "type": a.type}
+    )
+    db.commit()
+    return {"slettet": a.id}
+
+
+@router.post("/api/plan/{aar}/del")
+def split(request: Request, db: DbDep, aar: int, body: Annotated[dict, Body()]):
+    try:
+        area_id = int(body.get("omraade"))
+        lines = [marker.line_from_wgs84(g) for g in body.get("linjer") or []]
+        if body.get("gem"):
+            created = plan.split_area(db, aar, area_id, lines)
+            named = [(p.navn, omraader.to_shape(p.geometri)) for p in created]
+        else:
+            named = plan.preview_split(db, aar, area_id, lines)
+    except (TypeError, ValueError) as e:  # PlanError and FieldError are ValueErrors
+        db.rollback()
+        return _error(str(e) or "Ugyldig deling.")
+    if body.get("gem"):
+        auth.audit(
+            db,
+            request,
+            "plan_delt",
+            request.state.user.id,
+            {"saeson": aar, "omraade": area_id, "nye": [n for n, _ in named]},
+        )
+        db.commit()
+    return {
+        "gemt": bool(body.get("gem")),
+        "omraader": [
+            {
+                "navn": n,
+                "areal_ha": round(g.area / 10_000, 2),
+                "geometry": marker.to_wgs84_geojson(g),
+            }
+            for n, g in named
+        ],
+    }
+
+
+@router.post("/api/plan/{aar}/saml-omraader")
+def merge_areas(request: Request, db: DbDep, aar: int, body: Annotated[dict, Body()]):
+    try:
+        kept = plan.merge_areas(db, aar, _ids(body))
+    except plan.PlanError as e:
+        db.rollback()
+        return _error(str(e))
+    auth.audit(
+        db, request, "plan_samlet", request.state.user.id, {"saeson": aar, "omraade": kept.navn}
+    )
+    db.commit()
+    return {"omraade": kept.navn}
+
+
+@router.post("/api/plan/{aar}/saml-marker")
+def merge_fields(request: Request, db: DbDep, aar: int, body: Annotated[dict, Body()]):
+    try:
+        mark = plan.merge_fields(db, aar, _ids(body))
+    except plan.PlanError as e:
+        db.rollback()
+        return _error(str(e))
+    auth.audit(
+        db,
+        request,
+        "plan_marker_samlet",
+        request.state.user.id,
+        {"saeson": aar, "mark": mark.marknr},
+    )
+    db.commit()
+    return {"mark": mark.marknr}

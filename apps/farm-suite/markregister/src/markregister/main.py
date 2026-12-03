@@ -10,7 +10,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from markregister import __version__, auth
 from markregister.config import get_settings
 from markregister.db import db_is_up, get_engine
-from markregister.web import bedrift_routes, log_routes, markaar_routes, marker_routes
+from markregister.web import bedrift_routes, log_routes, markaar_routes, marker_routes, plan_routes
 from markregister.web.headers import SecurityHeadersMiddleware
 
 WEB = Path(__file__).parent / "web"
@@ -33,6 +33,7 @@ app.include_router(auth.router)
 app.include_router(marker_routes.router)
 app.include_router(log_routes.router)
 app.include_router(markaar_routes.router)
+app.include_router(plan_routes.router)
 app.include_router(bedrift_routes.router)
 
 EngineDep = Annotated[Engine, Depends(get_engine)]

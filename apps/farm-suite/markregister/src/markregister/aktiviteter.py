@@ -34,6 +34,7 @@ TYPE_LABELS = {
     "valsning": "Tromling/valsning",
     "sproejtning": "Sprøjtning",
     "slaet": "Slæt",
+    "hoest": "Høst",
     "andet": "Andet",
 }
 TILLAGE_TOOLS = (

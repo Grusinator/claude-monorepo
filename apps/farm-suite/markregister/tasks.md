@@ -166,6 +166,18 @@ med matrikelnummer, ejerlav, BFE og geometri i EPSG:25832 (GML). Adapter i `adap
 - [ ] En fil med jordstykker (GeoJSON) kan uploades i stedet. *(mangler)*
 - [x] Nøglen står aldrig i en side, en fejlbesked eller loggen.
 
+### P9 Planlægningsside på kortet (L) – færdig 2026-12-03
+**Løsning:** PO: vælg afgrøder, tilføj gødning, sprøjtning, jordbearbejdning og høst med datoer, med klik på markerne og deling og
+samling af områder. `/plan?aar=`: tryk områder til på kortet; værktøjslinjen åbner én formular ad gangen; planlagt arbejde
+gemmes som planlagte aktiviteter (én pr. mark) og vises i en liste efter dato. Erstatter P4/P5 i første omgang (P6–P8 venter).
+**AC:**
+- [x] Afgrøde (med sort og efterafgrøde) sættes på alle valgte områder, også i flere marker.
+- [x] Jordbearbejdning (redskab, dybde), gødning (input fra kataloget, dosis), sprøjtning (middel, dosis), høst og andet arbejde planlægges med dato.
+- [x] Planlagt arbejde vises efter dato med område, areal og detaljer og kan slettes.
+- [x] Del område med en tegnet linje (snap); stykkerne beholder afgrøden; resten af marken røres ikke.
+- [x] Saml naboområder i samme mark til ét område; saml flere marker til én mark (områder, afgrøder og arbejde følger med).
+- [x] Områder med markarbejde deles og samles ikke; fejl forklares.
+
 ### B9 Bedrift: oversigt og markår-editor (M) – færdig 2026-12-03
 **Løsning:** PO: for rodet; ét skridt ad gangen. `/bedrift` viser kun et oversigtskort over markåret (dropdown) og knapperne
 "Opret nyt markår" og "Rediger markår". Editoren (`/bedrift/markaar/<år>`) viser de indberettede marker fra et valgt år i kortets

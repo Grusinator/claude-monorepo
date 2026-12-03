@@ -412,3 +412,29 @@ stribe; det, der ikke gemmes, står i beskeden ("Ikke lagt ind: …"). Gem-linje
 | Fravalg af én stribe beholder resten af marken (mindre areal) | `test_deselecting_one_strip_keeps_the_rest_of_the_field` | grøn |
 
 ![Gem over kortet, pc](screenshots/markaar-editor-valgt-desktop.png)
+
+---
+
+## Plan: afgrøder, planlagt markarbejde, del og saml (2026-12-03)
+
+`/plan?aar=` (også "Planlæg <år>" på bedriftens oversigt og "Plan" på forsiden). Tryk områder til på kortet (blå kant = valgt),
+og brug værktøjslinjen: **Afgrøde**, **Jordbearbejdning**, **Gødning**, **Sprøjtning**, **Høst**, **Andet arbejde** (med dato),
+**Del område** (tegn en linje med snap), **Saml til ét område** (naboområder i samme mark), **Saml til én mark** (flere marker,
+alle områder beholdes). Planlagt arbejde står i en liste efter dato og kan slettes. Områder med markarbejde (planlagt eller udført)
+deles og samles ikke; områder, der kun har en afgrøde, kan, og stykkerne beholder afgrøden. Ny arbejdstype: høst (migration 0010).
+
+| Hvad | Test | Resultat |
+|---|---|---|
+| Afgrøde på flere områder i flere marker | `test_crop_for_several_areas_in_several_fields` | grøn |
+| Planlagt jordbearbejdning: én opgave pr. mark; plov vender jorden; redskab kræves | `test_planned_tillage_*` | grøn |
+| Gødning og sprøjtning kræver det rigtige input og en dosis | `test_fertiliser_and_spraying_need_the_right_input` | grøn |
+| Høst med dato; listen er sorteret efter dato | `test_harvest_is_planned_*` | grøn |
+| Planlagte opgaver kan slettes (blødt), udført arbejde ikke | `test_a_planned_task_can_be_deleted_but_not_done_work` | grøn |
+| Del: kun det valgte område, stykkerne beholder afgrøden, opdelingen dækker stadig marken | `test_splitting_an_area_keeps_*`, `test_an_area_with_planned_work_is_not_split` | grøn |
+| Saml områder (kun naboer i samme mark) og saml marker (områder, afgrøder og arbejde følger med) | `test_merging_*`, `test_joining_fields_*` | grøn |
+| Siden og API'et: værktøjer, afgrøde, gødning, høst, liste, slet, fejlbeskeder, del → saml, CSRF, auditlog | `tests/test_plan_sider.py` (6 tests) | grøn |
+| Edge (390 px og pc): gødningsformular med kun de relevante felter, del med forhåndsvisning af stykkerne | `scripts/screenshot_plan.py` med `scripts/demo_server.py` | ok |
+
+![Plan med gødningsformular, mobil](screenshots/plan-goedning-mobil.png)
+![Del et område, pc](screenshots/plan-del-desktop.png)
+![Plan, pc](screenshots/plan-desktop.png)

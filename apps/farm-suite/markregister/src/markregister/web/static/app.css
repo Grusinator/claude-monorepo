@@ -161,3 +161,14 @@ details > summary { cursor: pointer; color: var(--green); font-weight: 600; marg
 .savebar { position: sticky; top: 0; z-index: 1000; display: flex; justify-content: space-between; align-items: center;
   gap: 1rem; margin: 0 0 0.75rem; padding: 0.75rem 1rem; background: var(--card); border: 1px solid var(--border);
   border-radius: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }
+
+/* Planning page */
+.planbar { flex-direction: column; align-items: stretch; gap: 0.4rem; padding: 0.5rem 0.75rem; }
+.planbar .actions { gap: 0.4rem; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.2rem; }
+.planbar .actions button { flex: 0 0 auto; white-space: nowrap; }
+.planbar button.small { margin-top: 0; }
+.planbar button:disabled { opacity: 0.45; }
+.planpanel { margin: 0.75rem 0; }
+
+/* hidden must win over display rules such as .form { display: grid } */
+[hidden] { display: none !important; }

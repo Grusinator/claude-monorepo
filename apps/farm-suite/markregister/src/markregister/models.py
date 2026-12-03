@@ -274,6 +274,7 @@ ACTIVITY_TYPES = (
     "valsning",
     "sproejtning",
     "slaet",
+    "hoest",
     "andet",
 )
 ACTIVITY_STATUS = ("planlagt", "udfoert")
