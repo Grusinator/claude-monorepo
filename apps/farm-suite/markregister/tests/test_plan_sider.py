@@ -143,3 +143,65 @@ def test_plan_api_needs_the_csrf_token(web, app_db):
     del web.headers["x-csrf-token"]
     (a4,) = ids(app_db, "4")
     assert web.post(f"/api/plan/{S}/arbejde", json={"omraader": [a4]}).status_code == 403
+
+
+def test_edit_carry_out_correct_and_cancel(web, app_db):
+    (a4,) = ids(app_db, "4")
+    with Session(app_db) as db:
+        ns = db.scalar(select(inputs.Input.id))
+    web.post(
+        f"/api/plan/{S}/arbejde",
+        json={
+            "omraader": [a4],
+            "type": "goedskning",
+            "dato": "2027-04-01",
+            "input_id": ns,
+            "dosis": "300",
+        },
+    )
+    with Session(app_db) as db:
+        task = db.scalar(select(Aktivitet.id))
+    page = web.get(f"/plan?aar={S}")
+    assert f'data-udfoer="{task}"' in page.text and f'data-ret="{task}"' in page.text
+    details = web.get(f"/api/plan/arbejde/{task}").json()
+    assert details["status"] == "planlagt" and details["doser"][0]["dosis"] == 300.0
+
+    r = web.post(
+        f"/api/plan/arbejde/{task}/ret", json={"dato": "2027-04-05", "doser": {str(ns): "250"}}
+    )
+    assert r.status_code == 200 and r.json() == {"id": task, "ny_version": False}
+
+    future = web.post(f"/api/plan/arbejde/{task}/udfoer", json={"dato": "2099-01-01"})
+    assert future.status_code == 422 and "fremtiden" in future.json()["detail"]
+    today = date.today().isoformat()
+    r = web.post(
+        f"/api/plan/arbejde/{task}/udfoer", json={"dato": today, "doser": {str(ns): "260"}}
+    )
+    assert r.status_code == 200
+    page = web.get(f"/plan?aar={S}")
+    assert "Intet planlagt endnu" in page.text and f'data-rettelse="{task}"' in page.text
+
+    r = web.post(
+        f"/api/plan/arbejde/{task}/ret",
+        json={"dato": today, "doser": {str(ns): "240"}, "grund": "vejet"},
+    )
+    assert r.status_code == 200 and r.json()["ny_version"]
+    new = r.json()["id"]
+    assert "rettet · 2 versioner" in web.get(f"/plan?aar={S}").text
+    assert len(web.get(f"/api/plan/arbejde/{new}").json()["versioner"]) == 2
+    old = web.post(f"/api/plan/arbejde/{task}/ret", json={"dato": today, "doser": {str(ns): "1"}})
+    assert old.status_code == 422 and "nyere version" in old.json()["detail"]
+
+    assert web.post(f"/api/plan/arbejde/{new}/annuller", json={"grund": ""}).status_code == 422
+    assert (
+        web.post(f"/api/plan/arbejde/{new}/annuller", json={"grund": "forkert mark"}).status_code
+        == 200
+    )
+    page = web.get(f"/plan?aar={S}")
+    assert "annulleret" in page.text and "Annulleret: forkert mark" in page.text
+    with Session(app_db) as db:
+        handlings = list(db.scalars(select(AuditLog.handling).order_by(AuditLog.id)))
+        rettet = db.scalar(select(AuditLog).where(AuditLog.handling == "arbejde_rettet"))
+    for h in ("plan_rettet", "arbejde_udfoert", "arbejde_rettet", "arbejde_annulleret"):
+        assert h in handlings
+    assert rettet.foer["aktivitet"] == task and rettet.efter["aktivitet"] == new

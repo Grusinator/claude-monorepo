@@ -52,6 +52,7 @@ def plan_page(request: Request, db: DbDep, aar: int | None = None):
             "aar": year,
             "years": years,
             "rows": plan.planned(db, year),
+            "done": plan.done(db, year),
             "types": plan.PLAN_TYPES,
             "needs_input": plan.NEEDS_INPUT,
             "tools": aktiviteter.TILLAGE_TOOLS,
@@ -234,3 +235,130 @@ def merge_fields(request: Request, db: DbDep, aar: int, body: Annotated[dict, Bo
     )
     db.commit()
     return {"mark": mark.marknr}
+
+
+# --- planned work: edit and carry out; done work: correct (new version) and cancel ---
+
+
+def _revision(body: dict) -> aktiviteter.Revision:
+    work = _work({**body, "type": "x"})  # dates, numbers and note parsed the same way
+    try:
+        doses = {
+            int(k): Decimal(str(v).replace(",", "."))
+            for k, v in (body.get("doser") or {}).items()
+            if v not in (None, "")
+        }
+    except (InvalidOperation, ValueError) as e:
+        raise plan.PlanError("En dosis skal være et tal.") from e
+    return aktiviteter.Revision(
+        dato=work.dato, redskab=work.redskab, dybde_cm=work.dybde_cm, note=work.note, doser=doses
+    )
+
+
+@router.get("/api/plan/arbejde/{activity_id}")
+def work_details(db: DbDep, activity_id: int):
+    from markregister.models import Aktivitet
+
+    a = db.get(Aktivitet, activity_id)
+    if a is None or a.slettet is not None:
+        return _error("Opgaven findes ikke.", 404)
+    row = plan._row(db, a)
+    return {
+        "id": row.id,
+        "status": a.status,
+        "type": row.type,
+        "label": row.label,
+        "dato": row.dato.isoformat(),
+        "omraader": row.omraader,
+        "redskab": row.redskab,
+        "dybde_cm": row.dybde_cm,
+        "note": row.note,
+        "doser": row.doser,
+        "versioner": [
+            {
+                "id": v.id,
+                "registreret": v.oprettet.isoformat() if v.oprettet else None,
+                "dato": v.dato.isoformat(),
+                "grund": v.rettelse_grund,
+            }
+            for v in aktiviteter.versions(db, a.id)
+        ],
+    }
+
+
+@router.post("/api/plan/arbejde/{activity_id}/ret")
+def edit_work(request: Request, db: DbDep, activity_id: int, body: Annotated[dict, Body()]):
+    from markregister.models import Aktivitet
+
+    try:
+        rev = _revision(body)
+        a = db.get(Aktivitet, activity_id)
+        if a is not None and a.status == "udfoert":
+            new = aktiviteter.correct(
+                db, activity_id, rev, body.get("grund"), request.state.user.id
+            )
+            auth.audit(
+                db,
+                request,
+                "arbejde_rettet",
+                request.state.user.id,
+                {
+                    "aktivitet": new.id,
+                    "grund": new.rettelse_grund,
+                    **aktiviteter._snapshot(db, new),
+                },
+                {"aktivitet": activity_id, **aktiviteter._snapshot(db, a)},
+            )
+            result = {"id": new.id, "ny_version": True}
+        else:
+            before, after = aktiviteter.edit_planned(db, activity_id, rev)
+            auth.audit(
+                db,
+                request,
+                "plan_rettet",
+                request.state.user.id,
+                {"aktivitet": activity_id, **after},
+                {"aktivitet": activity_id, **before},
+            )
+            result = {"id": activity_id, "ny_version": False}
+    except (plan.PlanError, aktiviteter.ActivityError) as e:
+        db.rollback()
+        return _error(str(e))
+    db.commit()
+    return result
+
+
+@router.post("/api/plan/arbejde/{activity_id}/udfoer")
+def carry_out(request: Request, db: DbDep, activity_id: int, body: Annotated[dict, Body()]):
+    try:
+        a = aktiviteter.carry_out(db, activity_id, _revision(body), request.state.user.id)
+    except (plan.PlanError, aktiviteter.ActivityError) as e:
+        db.rollback()
+        return _error(str(e))
+    auth.audit(
+        db,
+        request,
+        "arbejde_udfoert",
+        request.state.user.id,
+        {"aktivitet": a.id, **aktiviteter._snapshot(db, a)},
+    )
+    db.commit()
+    return {"id": a.id}
+
+
+@router.post("/api/plan/arbejde/{activity_id}/annuller")
+def cancel(request: Request, db: DbDep, activity_id: int, body: Annotated[dict, Body()]):
+    try:
+        a = aktiviteter.cancel(db, activity_id, body.get("grund"), request.state.user.id)
+    except aktiviteter.ActivityError as e:
+        db.rollback()
+        return _error(str(e))
+    auth.audit(
+        db,
+        request,
+        "arbejde_annulleret",
+        request.state.user.id,
+        {"aktivitet": a.id, "grund": a.annulleret_grund},
+    )
+    db.commit()
+    return {"id": a.id}

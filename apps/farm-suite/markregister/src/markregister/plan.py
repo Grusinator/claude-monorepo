@@ -164,6 +164,51 @@ class PlanRow:
     omraader: str
     areal_ha: float
     detaljer: str
+    redskab: str | None = None
+    dybde_cm: int | None = None
+    note: str | None = None
+    doser: list[dict] | None = None  # [{"input_id", "navn", "enhed", "dosis"}]
+    rettet: bool = False
+    versioner: int = 1
+    annulleret: str | None = None  # the reason, when cancelled
+
+
+def _row(db: Session, a: Aktivitet) -> PlanRow:
+    mark = db.get(Mark, a.mark_id)
+    areas = db.execute(
+        select(Dyrkningsomraade.navn, AktivitetOmraade.areal_ha)
+        .join(AktivitetOmraade, AktivitetOmraade.omraade_id == Dyrkningsomraade.id)
+        .where(AktivitetOmraade.aktivitet_id == a.id)
+        .order_by(Dyrkningsomraade.navn)
+    ).all()
+    details, doses = [], []
+    if a.redskab:
+        details.append(a.redskab + (f", {a.dybde_cm} cm" if a.dybde_cm is not None else ""))
+    for input_id, name, dose, unit in db.execute(
+        select(Input.id, Input.navn, AktivitetInput.dosis_pr_ha, Input.enhed)
+        .join(AktivitetInput, AktivitetInput.input_id == Input.id)
+        .where(AktivitetInput.aktivitet_id == a.id)
+    ):
+        details.append(f"{name} {float(dose):g} {unit}/ha")
+        doses.append({"input_id": input_id, "navn": name, "enhed": unit, "dosis": float(dose)})
+    if a.note:
+        details.append(a.note)
+    return PlanRow(
+        id=a.id,
+        dato=a.dato,
+        type=a.type,
+        label=PLAN_TYPES.get(a.type, a.type),
+        omraader=f"Mark {mark.marknr}: " + ", ".join(n for n, _ in areas),
+        areal_ha=float(sum(Decimal(str(h)) for _, h in areas)),
+        detaljer=" · ".join(details),
+        redskab=a.redskab,
+        dybde_cm=a.dybde_cm,
+        note=a.note,
+        doser=doses,
+        rettet=a.erstatter_id is not None,
+        versioner=len(aktiviteter.versions(db, a.id)),
+        annulleret=a.annulleret_grund if a.annulleret else None,
+    )
 
 
 def planned(db: Session, saeson: int) -> list[PlanRow]:
@@ -177,38 +222,21 @@ def planned(db: Session, saeson: int) -> list[PlanRow]:
         )
         .order_by(Aktivitet.dato, Aktivitet.id)
     ).all()
-    rows = []
-    for a in acts:
-        mark = db.get(Mark, a.mark_id)
-        areas = db.execute(
-            select(Dyrkningsomraade.navn, AktivitetOmraade.areal_ha)
-            .join(AktivitetOmraade, AktivitetOmraade.omraade_id == Dyrkningsomraade.id)
-            .where(AktivitetOmraade.aktivitet_id == a.id)
-            .order_by(Dyrkningsomraade.navn)
-        ).all()
-        details = []
-        if a.redskab:
-            details.append(a.redskab + (f", {a.dybde_cm} cm" if a.dybde_cm is not None else ""))
-        for name, dose, unit in db.execute(
-            select(Input.navn, AktivitetInput.dosis_pr_ha, Input.enhed)
-            .join(AktivitetInput, AktivitetInput.input_id == Input.id)
-            .where(AktivitetInput.aktivitet_id == a.id)
-        ):
-            details.append(f"{name} {float(dose):g} {unit}/ha")
-        if a.note:
-            details.append(a.note)
-        rows.append(
-            PlanRow(
-                id=a.id,
-                dato=a.dato,
-                type=a.type,
-                label=PLAN_TYPES.get(a.type, a.type),
-                omraader=f"Mark {mark.marknr}: " + ", ".join(n for n, _ in areas),
-                areal_ha=float(sum(Decimal(str(h)) for _, h in areas)),
-                detaljer=" · ".join(details),
-            )
+    return [_row(db, a) for a in acts]
+
+
+def done(db: Session, saeson: int) -> list[PlanRow]:
+    """The season's done field work (newest versions; cancelled ones too, marked), newest first."""
+    acts = db.scalars(
+        select(Aktivitet)
+        .where(
+            Aktivitet.saeson == saeson,
+            Aktivitet.status == "udfoert",
+            Aktivitet.erstattet.is_(None),
         )
-    return rows
+        .order_by(Aktivitet.dato.desc(), Aktivitet.id.desc())
+    ).all()
+    return [_row(db, a) for a in acts]
 
 
 def delete_planned(db: Session, activity_id: int) -> Aktivitet:

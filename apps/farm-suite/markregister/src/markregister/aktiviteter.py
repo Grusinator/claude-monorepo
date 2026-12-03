@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from markregister import striber
@@ -215,6 +215,7 @@ def save(db: Session, form: ActivityForm, bruger_id: int | None) -> Saved:
         parti=form.parti,
         raekkeafstand_cm=form.raekkeafstand_cm,
         udfoert_af=bruger_id,
+        registreret_af=bruger_id,
         klient_uuid=form.klient_uuid,
     )
     db.add(activity)
@@ -251,3 +252,190 @@ def save(db: Session, form: ActivityForm, bruger_id: int | None) -> Saved:
                 raise ActivityError(str(e)) from e
     db.flush()
     return Saved(activity, _q(area, "0.01"), warnings)
+
+
+# --- planned work: edit and carry out; done work: correct and cancel (never overwritten) ---
+
+
+@dataclass
+class Revision:
+    """What a user may change on a piece of work (the areas stay; replan to change them)."""
+
+    dato: date
+    redskab: str | None = None
+    dybde_cm: int | None = None
+    note: str | None = None
+    doser: dict[int, Decimal] = field(default_factory=dict)  # input_id -> dose per ha
+
+
+def _snapshot(db: Session, a: Aktivitet) -> dict:
+    lines = db.execute(
+        select(AktivitetInput.input_id, AktivitetInput.dosis_pr_ha).where(
+            AktivitetInput.aktivitet_id == a.id
+        )
+    ).all()
+    return {
+        "dato": a.dato.isoformat(),
+        "redskab": a.redskab,
+        "dybde_cm": a.dybde_cm,
+        "note": a.note,
+        "doser": {str(i): str(d) for i, d in lines},
+    }
+
+
+def _area_ha(db: Session, activity_id: int) -> Decimal:
+    total = db.scalar(
+        select(func.sum(AktivitetOmraade.areal_ha)).where(
+            AktivitetOmraade.aktivitet_id == activity_id
+        )
+    )
+    return Decimal(str(total or 0))
+
+
+def _check(rev: Revision, type_: str) -> None:
+    if type_ == "jordbearbejdning" and not rev.redskab:
+        raise ActivityError("Vælg hvilket redskab der bruges.")
+    if rev.dybde_cm is not None and not 0 <= rev.dybde_cm <= 100:
+        raise ActivityError("Dybden skal være mellem 0 og 100 cm.")
+    for dose in rev.doser.values():
+        if dose is None or dose <= 0:
+            raise ActivityError("En dosis skal være større end 0.")
+
+
+def _get(db: Session, activity_id: int) -> Aktivitet:
+    a = db.get(Aktivitet, activity_id)
+    if a is None or a.slettet is not None:
+        raise ActivityError("Opgaven findes ikke.")
+    return a
+
+
+def edit_planned(db: Session, activity_id: int, rev: Revision) -> tuple[dict, dict]:
+    """Planned work is an intention: it is simply changed (the audit log keeps who and what)."""
+    a = _get(db, activity_id)
+    if a.status != "planlagt":
+        raise ActivityError('Udført arbejde rettes med "Ret", som laver en ny version.')
+    _check(rev, a.type)
+    before = _snapshot(db, a)
+    area = _area_ha(db, a.id)
+    for line in db.scalars(select(AktivitetInput).where(AktivitetInput.aktivitet_id == a.id)):
+        if line.input_id in rev.doser:
+            line.dosis_pr_ha = _q(rev.doser[line.input_id])
+            line.maengde = _q(rev.doser[line.input_id] * area)
+    a.dato, a.redskab, a.dybde_cm, a.note = rev.dato, rev.redskab, rev.dybde_cm, rev.note
+    if a.type == "jordbearbejdning":
+        a.vender_jord = default_turns_soil(rev.redskab)
+    db.flush()
+    return before, _snapshot(db, a)
+
+
+def carry_out(db: Session, activity_id: int, rev: Revision, bruger_id: int | None) -> Aktivitet:
+    """Planned work is done: the same row becomes done work, with the real date and amounts."""
+    a = _get(db, activity_id)
+    if a.status != "planlagt":
+        raise ActivityError("Opgaven er allerede udført.")
+    if rev.dato > date.today():
+        raise ActivityError("Udført arbejde kan ikke have en dato i fremtiden.")
+    edit_planned(db, activity_id, rev)  # dates and doses first, while it is still planned
+    a.status = "udfoert"
+    a.udfoert_af = bruger_id
+    a.registreret_af = bruger_id
+    db.flush()
+    return a
+
+
+def _current(db: Session, activity_id: int) -> Aktivitet:
+    a = _get(db, activity_id)
+    if a.status != "udfoert":
+        raise ActivityError("Kun udført arbejde rettes og annulleres her.")
+    if a.erstattet is not None:
+        raise ActivityError("Der findes en nyere version af registreringen. Ret den i stedet.")
+    if a.annulleret is not None:
+        raise ActivityError("Registreringen er annulleret.")
+    return a
+
+
+def correct(
+    db: Session, activity_id: int, rev: Revision, grund: str | None, bruger_id: int | None
+) -> Aktivitet:
+    """Done work is never overwritten: the correction is a new version that replaces the old."""
+    from datetime import datetime
+
+    old = _current(db, activity_id)
+    _check(rev, old.type)
+    if rev.dato > date.today():
+        raise ActivityError("Udført arbejde kan ikke have en dato i fremtiden.")
+    before = _snapshot(db, old)
+    doses = {i: _q(Decimal(d)) for i, d in before["doser"].items()}
+    after = {
+        "dato": rev.dato.isoformat(),
+        "redskab": rev.redskab,
+        "dybde_cm": rev.dybde_cm,
+        "note": rev.note,
+        "doser": {i: _q(rev.doser.get(int(i), d)) for i, d in doses.items()},
+    }
+    if after == {**before, "doser": doses}:
+        raise ActivityError("Intet er ændret.")
+    copy = {
+        c.key: getattr(old, c.key)
+        for c in Aktivitet.__table__.columns
+        if c.key not in ("id", "oprettet", "aendret", "klient_uuid", "erstattet")
+    }
+    new = Aktivitet(
+        **{
+            **copy,
+            "dato": rev.dato,
+            "redskab": rev.redskab,
+            "dybde_cm": rev.dybde_cm,
+            "note": rev.note,
+            "vender_jord": default_turns_soil(rev.redskab)
+            if old.type == "jordbearbejdning"
+            else old.vender_jord,
+            "erstatter_id": old.id,
+            "rettelse_grund": text(grund, 500, "Begrundelsen"),
+            "registreret_af": bruger_id,
+        }
+    )
+    db.add(new)
+    db.flush()
+    area = _area_ha(db, old.id)
+    for row in db.scalars(select(AktivitetOmraade).where(AktivitetOmraade.aktivitet_id == old.id)):
+        db.add(
+            AktivitetOmraade(aktivitet_id=new.id, omraade_id=row.omraade_id, areal_ha=row.areal_ha)
+        )
+    for line in db.scalars(select(AktivitetInput).where(AktivitetInput.aktivitet_id == old.id)):
+        dose = rev.doser.get(line.input_id, Decimal(str(line.dosis_pr_ha)))
+        db.add(
+            AktivitetInput(
+                aktivitet_id=new.id,
+                input_id=line.input_id,
+                dosis_pr_ha=_q(dose),
+                maengde=_q(dose * area),
+            )
+        )
+    old.erstattet = datetime.now().astimezone()
+    db.flush()
+    return new
+
+
+def cancel(db: Session, activity_id: int, grund: str | None, bruger_id: int | None) -> Aktivitet:
+    """Done work that should not have been registered: kept, marked cancelled, with a reason."""
+    from datetime import datetime
+
+    a = _current(db, activity_id)
+    reason = text(grund, 500, "Begrundelsen")
+    if not reason:
+        raise ActivityError("Skriv hvorfor registreringen annulleres.")
+    a.annulleret = datetime.now().astimezone()
+    a.annulleret_grund = reason
+    a.annulleret_af = bruger_id
+    db.flush()
+    return a
+
+
+def versions(db: Session, activity_id: int) -> list[Aktivitet]:
+    """The registration and the versions it replaced, newest first."""
+    chain, a = [], db.get(Aktivitet, activity_id)
+    while a is not None:
+        chain.append(a)
+        a = db.get(Aktivitet, a.erstatter_id) if a.erstatter_id else None
+    return chain

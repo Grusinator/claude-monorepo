@@ -105,7 +105,12 @@ def log_list(request: Request, db: DbDep, saeson: int | None = None):
         select(Aktivitet, Mark.marknr, Bruger.navn)
         .join(Mark, Aktivitet.mark_id == Mark.id)
         .outerjoin(Bruger, Aktivitet.udfoert_af == Bruger.id)
-        .where(Aktivitet.saeson == year, Aktivitet.slettet.is_(None))
+        .where(
+            Aktivitet.saeson == year,
+            Aktivitet.slettet.is_(None),
+            Aktivitet.erstattet.is_(None),  # only the newest version of a correction
+            Aktivitet.annulleret.is_(None),
+        )
         .order_by(Aktivitet.dato.desc(), Aktivitet.id.desc())
     ).all()
     ids = [r[0].id for r in rows]

@@ -111,7 +111,7 @@
   // --- panels ---
   const panels = document.querySelectorAll(".planpanel");
   function closePanels() {
-    panels.forEach((p) => { p.hidden = true; });
+    document.querySelectorAll(".planpanel").forEach((p) => { p.hidden = true; });
     stopSplit();
   }
   document.querySelectorAll('[data-action="luk"]').forEach((b) => b.addEventListener("click", closePanels));
@@ -227,6 +227,68 @@
     const r = await send(`/api/plan/${aar}/del`, { omraade: splitting.id, linjer: splitting.lines.map((l) => l.toGeoJSON().geometry), gem: true });
     if (r.status !== 200) { say(r.data.detail || "Det lykkedes ikke.", "error"); return; }
     reload(`Området er delt i ${r.data.omraader.map((o) => o.navn).join(", ")}.`);
+  });
+
+  // --- edit planned work, carry it out, correct or cancel done work ---
+  const ret = $("panel-ret");
+  const MODES = {
+    ret: { titel: "Ret plan", knap: "Gem", url: "ret" },
+    udfoer: { titel: "Udfør", knap: "Gem som udført", url: "udfoer" },
+    rettelse: { titel: "Ret udført arbejde", knap: "Gem rettelse", url: "ret" },
+    annuller: { titel: "Annullér", knap: "Annullér registreringen", url: "annuller" },
+  };
+  let editing = null; // { id, mode }
+  const today = () => new Date().toISOString().slice(0, 10);
+
+  async function openEdit(id, mode) {
+    const r = await fetch(`/api/plan/arbejde/${id}`);
+    const a = await r.json();
+    if (r.status !== 200) { say(a.detail || "Opgaven findes ikke.", "error"); return; }
+    closePanels();
+    editing = { id, mode };
+    const m = MODES[mode];
+    ret.querySelector('[data-field="titel"]').textContent = m.titel;
+    ret.querySelector('[data-field="hvad"]').textContent = a.label;
+    ret.querySelector('[data-field="hvor"]').textContent = a.omraader;
+    ret.querySelector('[data-field="knap"]').textContent = m.knap;
+    ret.querySelectorAll("[data-mode]").forEach((n) => { n.hidden = !n.dataset.mode.split(" ").includes(mode); });
+    ret.querySelectorAll("[data-for-type]").forEach((n) => { if (!n.hidden) n.hidden = n.dataset.forType !== a.type; });
+    ret.elements.dato.value = mode === "udfoer" && a.dato > today() ? today() : a.dato;
+    ret.elements.redskab.value = a.redskab || "";
+    ret.elements.dybde_cm.value = a.dybde_cm ?? "";
+    ret.elements.note.value = a.note || "";
+    ret.elements.grund.value = "";
+    ret.elements.grund.required = mode === "annuller";
+    const doses = ret.querySelector('[data-field="doser"]');
+    doses.replaceChildren(...a.doser.map((d) => {
+      const label = document.createElement("label");
+      label.textContent = `${d.navn} (${d.enhed}/ha)`;
+      const input = Object.assign(document.createElement("input"), { name: `dose-${d.input_id}`, value: String(d.dosis), inputMode: "decimal" });
+      input.dataset.inputId = d.input_id;
+      label.append(input);
+      return label;
+    }));
+    const list = ret.querySelector('[data-field="versioner"]');
+    list.replaceChildren(...(a.versioner.length > 1 && mode !== "ret" ? a.versioner.map((v, i) => Object.assign(document.createElement("li"), {
+      textContent: `${i === 0 ? "Nu" : "Før"}: dato ${v.dato}` + (v.registreret ? `, registreret ${v.registreret.slice(0, 16).replace("T", " ")}` : "") + (v.grund ? ` – ${v.grund}` : ""),
+    })) : []));
+    ret.hidden = false;
+    ret.scrollIntoView({ block: "nearest" });
+  }
+
+  for (const [attr, mode] of [["udfoer", "udfoer"], ["ret", "ret"], ["rettelse", "rettelse"], ["annuller", "annuller"]]) {
+    document.querySelectorAll(`[data-${attr}]`).forEach((b) => b.addEventListener("click", () => openEdit(b.dataset[attr], mode)));
+  }
+
+  ret.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = ret.elements;
+    const body = { dato: f.dato.value, redskab: f.redskab.value, dybde_cm: f.dybde_cm.value, note: f.note.value, grund: f.grund.value, doser: {} };
+    ret.querySelectorAll("[data-input-id]").forEach((i) => { body.doser[i.dataset.inputId] = i.value; });
+    const r = await send(`/api/plan/arbejde/${editing.id}/${MODES[editing.mode].url}`, body);
+    if (r.status !== 200) { say(r.data.detail || "Det lykkedes ikke.", "error"); return; }
+    const done = { ret: "Planen er rettet.", udfoer: "Arbejdet er registreret som udført.", rettelse: "Rettelsen er gemt som en ny version.", annuller: "Registreringen er annulleret." };
+    reload(done[editing.mode]);
   });
 
   el.plan = { areas, toggle, map }; // for the screenshot script

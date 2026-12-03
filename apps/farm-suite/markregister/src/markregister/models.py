@@ -334,8 +334,17 @@ class Aktivitet(Base):
     udsaed_enhed: Mapped[str | None] = mapped_column(String(20))
     parti: Mapped[str | None] = mapped_column(String(100))
     raekkeafstand_cm: Mapped[int | None] = mapped_column(Integer)
-    # Who, when, and soft delete
+    # Who, when, and soft delete (soft delete is for planned work only)
     udfoert_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
+    registreret_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
+    # Done work is never overwritten: a correction is a new row that replaces this one,
+    # and a cancellation keeps the row with a reason. The database enforces it (migration 0011).
+    erstatter_id: Mapped[int | None] = mapped_column(ForeignKey("aktivitet.id"), index=True)
+    erstattet: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    rettelse_grund: Mapped[str | None] = mapped_column(Text)
+    annulleret: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    annulleret_grund: Mapped[str | None] = mapped_column(Text)
+    annulleret_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
     klient_uuid: Mapped[str | None] = mapped_column(String(36), unique=True)
     oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     aendret: Mapped[datetime | None] = mapped_column(

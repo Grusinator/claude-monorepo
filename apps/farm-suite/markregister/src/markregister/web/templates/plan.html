@@ -87,24 +87,72 @@
   </div>
 </div>
 
+<form id="panel-ret" class="panel form grid2 planpanel" hidden>
+  <h2 class="wide"><span data-field="titel">Ret</span>: <span data-field="hvad"></span></h2>
+  <p class="hint wide" data-field="hvor"></p>
+  <label data-mode="ret udfoer rettelse">Dato <input type="date" name="dato" required></label>
+  <label data-mode="ret udfoer rettelse" data-for-type="jordbearbejdning">Redskab
+    <select name="redskab"><option value="">–</option>{% for t in tools %}<option>{{ t }}</option>{% endfor %}</select>
+  </label>
+  <label data-mode="ret udfoer rettelse" data-for-type="jordbearbejdning">Dybde (cm) <input name="dybde_cm" inputmode="numeric" maxlength="3"></label>
+  <div class="wide form grid2" data-mode="ret udfoer rettelse" data-field="doser"></div>
+  <label class="wide" data-mode="ret udfoer rettelse">Note <input name="note" maxlength="500"></label>
+  <label class="wide" data-mode="rettelse annuller">Hvorfor? <span class="muted" data-mode="rettelse">(valgfrit)</span>
+    <input name="grund" maxlength="500"></label>
+  <p class="hint wide" data-mode="rettelse">Udført arbejde overskrives ikke: rettelsen gemmes som en ny version, og den gamle bevares.</p>
+  <ol class="wide small" data-field="versioner"></ol>
+  <div class="actions wide"><button type="submit" class="primary" data-field="knap">Gem</button><button type="button" class="secondary" data-action="luk">Fortryd</button></div>
+</form>
+
 <section class="panel">
   <h2>Planlagt arbejde {{ aar }}</h2>
   {% if rows %}
   <div class="tablewrap">
-  <table class="table">
+  <table class="table plantable">
     <thead><tr><th>Dato</th><th>Arbejde</th><th>Hvor</th><th class="num">Areal</th><th></th></tr></thead>
     <tbody>
     {% for r in rows %}
       <tr><td>{{ r.dato.strftime('%d.%m.%Y') }}</td>
         <td>{{ r.label }}{% if r.detaljer %}<br><span class="muted small">{{ r.detaljer }}</span>{% endif %}</td>
         <td class="small">{{ r.omraader }}</td><td class="num">{{ ha(r.areal_ha) }} ha</td>
-        <td><button type="button" class="secondary small" data-slet="{{ r.id }}">Slet</button></td></tr>
+        <td class="rowactions">
+          <button type="button" class="primary small" data-udfoer="{{ r.id }}">Udfør</button>
+          <button type="button" class="secondary small" data-ret="{{ r.id }}">Ret</button>
+          <button type="button" class="secondary small" data-slet="{{ r.id }}">Slet</button>
+        </td></tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
   {% else %}
   <p class="hint">Intet planlagt endnu. Vælg områder på kortet og tryk fx "Jordbearbejdning".</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Udført arbejde {{ aar }}</h2>
+  {% if done %}
+  <div class="tablewrap">
+  <table class="table plantable">
+    <thead><tr><th>Dato</th><th>Arbejde</th><th>Hvor</th><th class="num">Areal</th><th></th></tr></thead>
+    <tbody>
+    {% for r in done %}
+      <tr{% if r.annulleret %} class="annulleret"{% endif %}><td>{{ r.dato.strftime('%d.%m.%Y') }}</td>
+        <td>{{ r.label }}{% if r.rettet %} <span class="badge">rettet · {{ r.versioner }} versioner</span>{% endif %}
+          {% if r.annulleret %} <span class="badge warn">annulleret</span>{% endif %}
+          {% if r.detaljer %}<br><span class="muted small">{{ r.detaljer }}</span>{% endif %}
+          {% if r.annulleret %}<br><span class="muted small">Annulleret: {{ r.annulleret }}</span>{% endif %}</td>
+        <td class="small">{{ r.omraader }}</td><td class="num">{{ ha(r.areal_ha) }} ha</td>
+        <td class="rowactions">{% if not r.annulleret %}
+          <button type="button" class="secondary small" data-rettelse="{{ r.id }}">Ret</button>
+          <button type="button" class="secondary small" data-annuller="{{ r.id }}">Annullér</button>{% endif %}
+        </td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="hint">Intet udført endnu. Tryk "Udfør" på en planlagt opgave, når den er lavet.</p>
   {% endif %}
 </section>
 {% endblock %}

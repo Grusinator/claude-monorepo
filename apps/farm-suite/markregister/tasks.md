@@ -166,6 +166,17 @@ med matrikelnummer, ejerlav, BFE og geometri i EPSG:25832 (GML). Adapter i `adap
 - [ ] En fil med jordstykker (GeoJSON) kan uploades i stedet. *(mangler)*
 - [x] Nøglen står aldrig i en side, en fejlbesked eller loggen.
 
+### D3b Plan rettes, udført arbejde versioneres (M) – færdig 2026-12-03
+**Løsning:** PO-beslutning: planen rettes frit (audit med før/efter). Udfør gør en planlagt opgave til udført (samme række).
+Udført arbejde overskrives aldrig: Ret laver en ny version (`erstatter_id`), Annullér beholder rækken med begrundelse.
+Databasen håndhæver det med triggers; auditloggen kan kun skrives til (migration 0011). Delvist udført og "lås sæson" venter.
+**AC:**
+- [x] Planlagt arbejde kan rettes (dato, redskab, dybde, dosis, note) og slettes; ændringen står i auditloggen med før og efter.
+- [x] Udfør: dato (ikke i fremtiden) og dosis kan rettes, og opgaven bliver udført (samme række, `udfoert_af`).
+- [x] Ret udført arbejde: ny version med valgfri begrundelse; den gamle er uændret og markeret erstattet; kun den nyeste kan rettes.
+- [x] Annullér kræver en begrundelse; annulleret arbejde vises overstreget med grunden og tæller ikke med i loggen.
+- [x] Databasen afviser at ændre eller slette udført arbejde (også dets områder og input) og at ændre auditloggen.
+
 ### P9 Planlægningsside på kortet (L) – færdig 2026-12-03
 **Løsning:** PO: vælg afgrøder, tilføj gødning, sprøjtning, jordbearbejdning og høst med datoer, med klik på markerne og deling og
 samling af områder. `/plan?aar=`: tryk områder til på kortet; værktøjslinjen åbner én formular ad gangen; planlagt arbejde

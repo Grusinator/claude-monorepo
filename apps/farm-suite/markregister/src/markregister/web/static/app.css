@@ -172,3 +172,22 @@ details > summary { cursor: pointer; color: var(--green); font-weight: 600; marg
 
 /* hidden must win over display rules such as .form { display: grid } */
 [hidden] { display: none !important; }
+.rowactions { white-space: nowrap; }
+.rowactions button { margin: 0.15rem 0; }
+tr.annulleret td { color: var(--muted); }
+tr.annulleret td:first-child { text-decoration: line-through; }
+.badge.warn { background: #fbe9e7; color: #8a1c0e !important; }
+
+/* Plan lists as cards on phones: every button stays in view */
+@media (max-width: 640px) {
+  .plantable thead { display: none; }
+  .plantable, .plantable tbody { display: block; }
+  .plantable tr { display: grid; grid-template-columns: auto 1fr auto; gap: 0.1rem 0.75rem;
+    padding: 0.6rem 0.4rem; border-bottom: 1px solid var(--border); }
+  .plantable td { border: none; padding: 0; }
+  .plantable td:nth-child(1) { grid-column: 1; grid-row: 1; }
+  .plantable td:nth-child(2) { grid-column: 2 / 4; grid-row: 1; }
+  .plantable td:nth-child(3) { grid-column: 2; grid-row: 2; }
+  .plantable td:nth-child(4) { grid-column: 3; grid-row: 2; }
+  .plantable td:nth-child(5) { grid-column: 1 / 4; grid-row: 3; white-space: normal; }
+}

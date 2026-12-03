@@ -438,3 +438,28 @@ deles og samles ikke; områder, der kun har en afgrøde, kan, og stykkerne behol
 ![Plan med gødningsformular, mobil](screenshots/plan-goedning-mobil.png)
 ![Del et område, pc](screenshots/plan-del-desktop.png)
 ![Plan, pc](screenshots/plan-desktop.png)
+
+---
+
+## Plan kan rettes, udført arbejde overskrives aldrig (2026-12-03)
+
+Beslutning (PO): planen er en hensigt og rettes frit (auditloggen gemmer før/efter). Udført arbejde er dokumentation:
+**Udfør** gør en planlagt opgave til udført (samme række, rigtig dato og dosis); derefter laver **Ret** en ny version, der
+erstatter den gamle (`erstatter_id`, `erstattet`, valgfri begrundelse), og **Annullér** beholder rækken med en begrundelse.
+Databasen håndhæver det med triggers (migration 0011): udført arbejde, dets områder og input kan hverken ændres eller slettes,
+og auditloggen kan kun skrives til. Eneste undtagelse: en slettet bruger fjernes (sættes tom), men kan aldrig skiftes ud.
+"Hvornår det skete" er datoen; "hvornår vi vidste det" er oprettelsestidspunktet og kæden af versioner.
+
+| Hvad | Test | Resultat |
+|---|---|---|
+| Planlagt arbejde rettes direkte (dato, dosis, mængde regnes om) | `test_planned_work_is_simply_changed` | grøn |
+| Udfør: samme række bliver udført; ikke i fremtiden; ikke to gange; kan ikke længere rettes direkte | `test_carrying_out_turns_the_same_row_into_done_work` | grøn |
+| Ret udført: ny version, den gamle uændret; "intet er ændret"; kun den nyeste kan rettes; kæden af versioner | `test_correcting_done_work_makes_a_new_version_and_keeps_the_old` | grøn |
+| Annullér kræver begrundelse og beholder rækken | `test_cancelling_keeps_the_row_with_a_reason` | grøn |
+| Databasen afviser ændring og sletning af udført arbejde, dets områder og input, og ændring af auditloggen | `test_the_database_refuses_to_rewrite_done_work`, `test_the_audit_log_can_only_be_added_to` | grøn |
+| En slettet bruger fjernes fra historikken, men kan ikke udskiftes | `test_a_deleted_user_is_only_emptied_from_history` | grøn |
+| Siden: Udfør/Ret/Slet på planlagt, Ret/Annullér på udført, "rettet · 2 versioner", annulleret med grund, auditlog | `test_edit_carry_out_correct_and_cancel` | grøn |
+| Edge (390 px): Udfør-formular, rettelse med begrundelse, lister som kort med alle knapper synlige | `scripts/screenshot_plan.py` | ok |
+
+![Ret udført arbejde, mobil](screenshots/plan-rettelse-mobil.png)
+![Planlagt og udført arbejde, mobil](screenshots/plan-historik-mobil.png)
