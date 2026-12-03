@@ -18,6 +18,7 @@ from markregister import (
     goedning,
     inputs,
     marker,
+    maskiner,
     omraader,
     plan,
     striber,
@@ -32,7 +33,6 @@ WORK_TYPES = [
     ("jordbearbejdning", "Jordbearbejdning"),
     ("goedskning", "Gødning"),
     ("kalkning", "Kalk"),
-    ("sproejtning", "Sprøjtning"),
     ("saaning", "Såning"),
     ("hoest", "Høst"),
     ("andet", "Andet"),
@@ -78,10 +78,14 @@ def plan_page(request: Request, db: DbDep, aar: int | None = None):
             "other_types": OTHER_TYPES,
             "needs_input": plan.NEEDS_INPUT,
             "tools": aktiviteter.TILLAGE_TOOLS,
+            "machines": {
+                **{t: maskiner.for_work(db, t) for t in maskiner.FOR_WORK},
+                "andet": maskiner.active(db),
+            },
             "inputs": inputs.active(db),
             "stock": {
                 r.input.id: r.beholdning
-                for r in goedning.stock(db, None, ("goedning", "husdyrgoedning", "kalk", "middel"))
+                for r in goedning.stock(db, None, (*goedning.PAGE_TYPES, "froe"))
             },
             "used_crops": used,
             "crop_groups": groups,
@@ -199,6 +203,10 @@ def _work(body: dict) -> plan.PlannedWork:
         input_id = int(body["input_id"]) if body.get("input_id") not in (None, "") else None
     except (InvalidOperation, ValueError) as e:
         raise plan.PlanError("Dosis og dybde skal være tal.") from e
+    try:
+        tool = int(body["redskab_id"]) if body.get("redskab_id") not in (None, "") else None
+    except (TypeError, ValueError) as e:
+        raise plan.PlanError("Vælg en maskine fra listen.") from e
     details = _detaljer(body)
     note = " ".join(str(body.get("note") or "").split())[:500] or None
     kind = str(body.get("maengde_type") or "pr_ha")
@@ -210,6 +218,7 @@ def _work(body: dict) -> plan.PlannedWork:
         type=str(body.get("type") or ""),
         dato=day,
         input_id=input_id,
+        redskab_id=tool,
         dosis_pr_ha=dose if kind == "pr_ha" else None,
         note=note,
         detaljer=details,
@@ -349,6 +358,8 @@ def _revision(
         detaljer=work.detaljer,
         flade=work.flade,
         hele=bool(body.get("hele")),
+        # a form with the machine field sends it; empty means no machine
+        redskab_id=(work.redskab_id or 0) if "redskab_id" in body else None,
     )
     if work.maengde is not None and work.input_id and db is not None:
         # a total or kg N per ha: turned into a dose with the area the pass will cover
@@ -368,7 +379,11 @@ def _revision(
 @router.post("/api/plan/{aar}/udsnit")
 def slices(db: DbDep, aar: int, body: Annotated[dict, Body()]):
     """A temporary copy of the chosen areas, cut by drawn lines: the pieces to choose from.
-    Nothing is saved; the chosen pieces become the pass's surface when it is saved."""
+    Nothing is saved; the chosen pieces become the pass's surface when it is saved.
+
+    With "flade" (the planned part of a pass), the areas are also cut along its edge, and the
+    pieces inside it are marked "planlagt": carrying out starts from the plan, not a new line.
+    """
     from shapely.ops import unary_union
 
     try:
@@ -376,12 +391,26 @@ def slices(db: DbDep, aar: int, body: Annotated[dict, Body()]):
         lines = [marker.line_from_wgs84(g) for g in body.get("linjer") or []]
         whole = unary_union([omraader.to_shape(a.geometri) for a in areas])
         pieces = omraader.split_geometries([whole], lines) if lines else [whole]
+        part = marker.from_wgs84(body["flade"]) if body.get("flade") else None
     except (plan.PlanError, omraader.PartitionError, marker.FieldError, ValueError) as e:
         return _error(str(e) or "Linjen deler ikke områderne.")
+    out = []
+    for p in pieces:
+        if part is None:
+            out.append((p, False))
+            continue
+        for g, inside in ((p.intersection(part), True), (p.difference(part), False)):
+            g = omraader.as_multipolygon(g) if not g.is_empty else g
+            if not g.is_empty and g.area >= aktiviteter.MIN_OVERLAP_M2:
+                out.append((g, inside))
     return {
         "stykker": [
-            {"geometry": marker.to_wgs84_geojson(p), "areal_ha": round(p.area / 10_000, 2)}
-            for p in sorted(pieces, key=lambda g: (-g.centroid.y, g.centroid.x))
+            {
+                "geometry": marker.to_wgs84_geojson(g),
+                "areal_ha": round(g.area / 10_000, 2),
+                "planlagt": inside,
+            }
+            for g, inside in sorted(out, key=lambda t: (-t[0].centroid.y, t[0].centroid.x))
         ]
     }
 
@@ -403,6 +432,7 @@ def work_details(db: DbDep, activity_id: int):
         "omraader": row.omraader,
         "redskab": row.redskab,
         "dybde_cm": row.dybde_cm,
+        "redskab_id": row.redskab_id,
         "felter": row.felter,
         "del_af_omraade": row.del_af_omraade,
         "areal_ha": row.areal_ha,

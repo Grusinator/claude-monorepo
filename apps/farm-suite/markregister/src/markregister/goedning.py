@@ -24,7 +24,9 @@ KIND_LABELS = {
     "optaelling": "Optælling",
     "andet": "Andet",
 }
-AMOUNT_KINDS = ("pr_ha", "i_alt", "kg_n")
+AMOUNT_KINDS = ("pr_ha", "i_alt", "kg_n", "froe_m2")
+# Types on the fertiliser page (lime included: it is spread the same way).
+PAGE_TYPES = ("goedning", "husdyrgoedning", "kalk")
 
 # Standard types to start from. Typical contents only: correct them from the invoice or the
 # manure analysis. Commercial fertiliser in % N-P-K-S; manure in kg per t, with a suggested
@@ -259,7 +261,7 @@ def register(
     """A purchase, own production or other movement; a count is stored as the difference."""
     item = db.get(Input, input_id)
     if item is None or item.arkiveret:
-        raise FertiliserError("Vælg en gødning fra listen.")
+        raise FertiliserError("Vælg en type fra listen.")
     if art not in STOCK_KINDS:
         raise FertiliserError("Vælg hvad det er (køb, egen produktion, optælling).")
     if art in ("koeb", "produceret") and maengde <= 0:
@@ -283,11 +285,14 @@ def register(
     return post
 
 
-def movements(db: Session, limit: int = 30) -> list[tuple[Lagerpost, Input]]:
+def movements(
+    db: Session, limit: int = 30, types: tuple[str, ...] = PAGE_TYPES
+) -> list[tuple[Lagerpost, Input]]:
     return list(
         db.execute(
             select(Lagerpost, Input)
             .join(Input, Input.id == Lagerpost.input_id)
+            .where(Input.type.in_(types))
             .order_by(Lagerpost.dato.desc(), Lagerpost.id.desc())
             .limit(limit)
         ).tuples()
@@ -307,7 +312,8 @@ def delete_movement(db: Session, post_id: int) -> Lagerpost:
 
 
 def dose_per_ha(item: Input, kind: str, value: Decimal, area_ha: Decimal) -> Decimal:
-    """The dose per ha of the product from an amount given per ha, in total or as kg N per ha."""
+    """The dose per ha of the product from an amount given per ha, in total, as kg N per ha,
+    or (seed) as seeds per m² with the seed's thousand-grain weight."""
     if value is None or value <= 0:
         raise FertiliserError("Mængden skal være større end 0.")
     if kind == "pr_ha":
@@ -323,4 +329,13 @@ def dose_per_ha(item: Input, kind: str, value: Decimal, area_ha: Decimal) -> Dec
                 f"{item.navn} har intet N-indhold. Angiv mængden pr. ha eller i alt."
             )
         return _q(value / n)
+    if kind == "froe_m2":
+        if not item.tkv_g:
+            raise FertiliserError(
+                f"{item.navn} har ingen tusindkornsvægt. Angiv den under Såsæd, "
+                "eller angiv mængden i kg pr. ha."
+            )
+        from markregister.saasaed import kg_per_ha
+
+        return _q(kg_per_ha(value, Decimal(str(item.tkv_g))))
     raise FertiliserError("Vælg om mængden er pr. ha, i alt eller kg N pr. ha.")

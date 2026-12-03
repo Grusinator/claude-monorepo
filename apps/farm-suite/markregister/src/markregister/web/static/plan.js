@@ -131,8 +131,10 @@
   const closeDropdowns = () => dropdowns.forEach((d) => { d.open = false; });
 
   // --- panels ---
+  let planned = null; // the planned part of a pass being edited, shown on the map
   function closePanels() {
     document.querySelectorAll(".planpanel").forEach((p) => { p.hidden = true; });
+    if (planned) { planned.remove(); planned = null; }
     stopSlicer();
     stopSplit();
   }
@@ -157,6 +159,14 @@
     field(form, "status").hidden = mode !== "ny";
     form.querySelector('[data-hvor="behold"]').hidden = mode === "ny";
     form.querySelector(`input[name=hvor][value="${mode === "ny" ? "hele" : "behold"}"]`).checked = true;
+    // A pass on a part: the planned part is shown, kept as it is, and is where slicing starts.
+    const keep = form.querySelector('[data-hvor="behold"]');
+    keep.lastChild.textContent = data && data.del_af_omraade
+      ? ` Som planlagt: kun en del (${fmt(data.areal_ha)} ha)` : " Som nu";
+    if (data && data.del_af_omraade) {
+      planned = L.geoJSON(data.flade, { interactive: false, style: { color: "#e67e22", weight: 3, fillColor: "#e67e22", fillOpacity: 0.35 } }).addTo(map);
+      editing.flade = data.flade;
+    }
     field(form, "hele-tekst").textContent = mode === "ny" ? "Hele de valgte områder" : "Hele områderne";
     field(form, "udsnit").hidden = true;
     field(form, "grund").hidden = mode !== "rettelse";
@@ -171,6 +181,7 @@
         if (!input || v === null || v === undefined) continue;
         if (input.type === "checkbox") input.checked = Boolean(v); else input.value = String(v);
       }
+      if (form.elements.redskab_id) form.elements.redskab_id.value = data.redskab_id ? String(data.redskab_id) : "";
       if (data.doser && data.doser.length && form.elements.input_id) {
         form.elements.input_id.value = String(data.doser[0].input_id);
         form.elements.dosis.value = String(data.doser[0].dosis);
@@ -211,8 +222,15 @@
     const opt = form.elements.input_id.selectedOptions[0];
     const kind = form.elements.maengde_type ? form.elements.maengde_type.value : "pr_ha";
     const unit = (opt && opt.dataset.unit) || "";
-    field(form, "maengde-tekst").textContent = { pr_ha: "Pr. ha", i_alt: "I alt", kg_n: "kg N pr. ha" }[kind];
-    field(form, "enhed").textContent = kind === "kg_n" ? "" : unit ? `(${unit}${kind === "pr_ha" ? "/ha" : ""})` : "";
+    const seed = form.dataset.type === "saaning";
+    const tkv = opt ? Number(opt.dataset.tkv || 0) : 0;
+    if (seed) {
+      // without seed from the stock the old fields (amount and unit) are used
+      form.querySelectorAll('[data-field="udsaed-uden"]').forEach((x) => { x.hidden = Boolean(opt && opt.value); });
+      field(form, "froe-maengde").hidden = field(form, "froe-dosis").hidden = !(opt && opt.value);
+    }
+    field(form, "maengde-tekst").textContent = { pr_ha: "Pr. ha", i_alt: "I alt", kg_n: "kg N pr. ha", froe_m2: "Frø pr. m²" }[kind];
+    field(form, "enhed").textContent = kind === "kg_n" || kind === "froe_m2" ? "" : unit ? `(${unit}${kind === "pr_ha" ? "/ha" : ""})` : "";
     const value = Number(String(form.elements.dosis.value).replace(",", "."));
     const area = currentArea();
     if (!opt || !opt.value || !value) { out.textContent = ""; return; }
@@ -221,8 +239,11 @@
     let dose = value;
     if (kind === "i_alt") dose = area ? value / area : 0;
     if (kind === "kg_n") dose = perUnit("n") ? value / perUnit("n") : 0;
+    if (kind === "froe_m2") dose = tkv ? value * tkv / 100 : 0; // kg/ha = frø/m² × TKV / 100
+    if (kind === "froe_m2" && !tkv) { out.textContent = "Såsæden har ingen tusindkornsvægt. Angiv den under Såsæd, eller brug kg pr. ha."; out.classList.add("warn"); return; }
     const total = dose * area;
     const parts = [`${fmt(dose)} ${unit}/ha`, `${fmt(total)} ${unit} i alt på ${fmt(area)} ha`];
+    if (seed && tkv) parts.push(`${Math.round(dose * 100 / tkv)} frø/m²`);
     if (kgPerUnit && (perUnit("n") || perUnit("p") || perUnit("k"))) {
       parts.push(`${fmt(dose * perUnit("n"))} kg N, ${fmt(dose * perUnit("p"))} kg P, ${fmt(dose * perUnit("k"))} kg K pr. ha`);
     }
@@ -233,6 +254,23 @@
   }
   document.querySelectorAll("form.koersel").forEach((form) => {
     form.addEventListener("input", () => nutrients(form));
+    if (form.dataset.type === "saaning" && form.elements.input_id) {
+      // the seed fills in crop and variety
+      form.elements.input_id.addEventListener("change", () => {
+        const opt = form.elements.input_id.selectedOptions[0];
+        if (!opt || !opt.value) return;
+        if (opt.dataset.afgroede) form.elements.afgroede_kode.value = opt.dataset.afgroede;
+        if (opt.dataset.sort) form.elements.sort.value = opt.dataset.sort;
+      });
+    }
+    if (form.elements.redskab_id) {
+      form.elements.redskab_id.addEventListener("change", () => {
+        const opt = form.elements.redskab_id.selectedOptions[0];
+        if (!opt || !opt.value) return;
+        if (form.elements.dybde_cm && opt.dataset.dybde !== "") form.elements.dybde_cm.value = opt.dataset.dybde;
+        if (form.elements.vender_jord && opt.dataset.vender) form.elements.vender_jord.checked = opt.dataset.vender === "ja";
+      });
+    }
     if (form.elements.redskab) {
       form.elements.redskab.addEventListener("change", () => {
         form.elements.vender_jord.checked = /plov/i.test(form.elements.redskab.value);
@@ -265,7 +303,9 @@
     drawing = null;
   }
   async function loadPieces() {
-    const r = await send(`/api/plan/${aar}/udsnit`, { omraader: editing.areaIds, linjer: slicer.lines.map((l) => l.toGeoJSON().geometry) });
+    const r = await send(`/api/plan/${aar}/udsnit`, {
+      omraader: editing.areaIds, linjer: slicer.lines.map((l) => l.toGeoJSON().geometry), flade: editing.flade || null,
+    });
     if (r.status !== 200) {
       say(r.data.detail || "Linjen deler ikke området.", "error");
       if (slicer.lines.length) slicer.lines.pop().remove();
@@ -281,8 +321,10 @@
         showPieces();
       });
       l.addTo(slicer.group);
+      if (s.planlagt) slicer.chosen.add(i);
       return { ...s, layer: l };
     });
+    if (planned) { planned.remove(); planned = null; }
     showPieces();
   }
   function showPieces() {
@@ -303,6 +345,7 @@
       if (!input) continue;
       body.detaljer[name] = input.type === "checkbox" ? input.checked : input.value;
     }
+    if (f.redskab_id) body.redskab_id = f.redskab_id.value;
     if (f.input_id) {
       body.input_id = f.input_id.value;
       body.dosis = f.dosis.value;

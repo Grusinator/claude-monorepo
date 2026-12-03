@@ -1,0 +1,142 @@
+"""The machines page: tractors and implements, with their usual working settings."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy.orm import Session
+
+from markregister import auth, maskiner
+from markregister.db import get_session
+from markregister.display import number
+
+router = APIRouter()
+DbDep = Annotated[Session, Depends(get_session)]
+Text = Annotated[str, Form()]
+
+
+def _page(request, db, edit=None, error=None, status=200, message=None, values=None):
+    return auth.page(
+        request,
+        "maskiner.html",
+        {
+            "machines": maskiner.active(db),
+            "kinds": maskiner.KIND_LABELS,
+            "summary": maskiner.summary,
+            "edit": edit,
+            "v": values or _shown(edit),
+            "error": error,
+            "message": message,
+        },
+        status,
+    )
+
+
+def _shown(m) -> dict:
+    """A machine's values as the form shows them (Danish decimal comma, empty for none)."""
+    if m is None:
+        return {"navn": "", "kategori": "", "arbejdsbredde_m": "", "dybde_cm": "",
+                "vender_jord": None, "hastighed_kmt": "", "note": ""}  # fmt: skip
+    d = maskiner.as_dict(m)
+    for k in ("arbejdsbredde_m", "hastighed_kmt", "dybde_cm"):
+        d[k] = number(d[k]) if d[k] is not None else ""
+    return d
+
+
+@router.get("/maskiner", response_class=HTMLResponse)
+def page(request: Request, db: DbDep, ret: int | None = None, besked: str | None = None):
+    edit = None
+    if ret is not None:
+        try:
+            edit = maskiner.get(db, ret)
+        except maskiner.MachineError as e:
+            raise HTTPException(status_code=404) from e
+    return _page(request, db, edit, message=besked)
+
+
+def _form(navn, kategori, bredde, dybde, vender_jord, hastighed, note):
+    return maskiner.parse_form(navn, kategori, bredde, dybde, vender_jord, hastighed, note)
+
+
+def _raw(navn, kategori, bredde, dybde, vender_jord, hastighed, note) -> dict:
+    """What the user typed, to show again with an error."""
+    return {
+        "navn": navn,
+        "kategori": kategori,
+        "arbejdsbredde_m": bredde,
+        "dybde_cm": dybde,
+        "vender_jord": {"ja": True, "nej": False}.get(vender_jord),
+        "hastighed_kmt": hastighed,
+        "note": note,
+    }
+
+
+@router.post("/maskiner", response_class=HTMLResponse)
+def create(
+    request: Request,
+    db: DbDep,
+    navn: Text = "",
+    kategori: Text = "",
+    bredde: Text = "",
+    dybde: Text = "",
+    vender_jord: Text = "",
+    hastighed: Text = "",
+    note: Text = "",
+):
+    args = (navn, kategori, bredde, dybde, vender_jord, hastighed, note)
+    try:
+        m = maskiner.create(db, _form(*args))
+    except maskiner.MachineError as e:
+        db.rollback()
+        return _page(request, db, error=str(e), status=422, values=_raw(*args))
+    auth.audit(db, request, "maskine_oprettet", request.state.user.id, maskiner.as_dict(m))
+    db.commit()
+    return RedirectResponse(f"/maskiner?besked={m.navn} er tilføjet.", status_code=303)
+
+
+@router.post("/maskiner/{machine_id}", response_class=HTMLResponse)
+def update(
+    request: Request,
+    db: DbDep,
+    machine_id: int,
+    navn: Text = "",
+    kategori: Text = "",
+    bredde: Text = "",
+    dybde: Text = "",
+    vender_jord: Text = "",
+    hastighed: Text = "",
+    note: Text = "",
+):
+    args = (navn, kategori, bredde, dybde, vender_jord, hastighed, note)
+    try:
+        before, after = maskiner.update(db, machine_id, _form(*args))
+    except maskiner.MachineError as e:
+        db.rollback()
+        try:
+            edit = maskiner.get(db, machine_id)
+        except maskiner.MachineError as missing:
+            raise HTTPException(status_code=404) from missing
+        return _page(request, db, edit, error=str(e), status=422, values=_raw(*args))
+    auth.audit(db, request, "maskine_rettet", request.state.user.id, after, before)
+    db.commit()
+    return RedirectResponse(f"/maskiner?besked={after['navn']} er rettet.", status_code=303)
+
+
+@router.post("/maskiner/{machine_id}/fjern")
+def remove(request: Request, db: DbDep, machine_id: int):
+    try:
+        m = maskiner.get(db, machine_id)
+        name = m.navn
+        result = maskiner.remove(db, machine_id)
+    except maskiner.MachineError as e:
+        raise HTTPException(status_code=404) from e
+    auth.audit(
+        db,
+        request,
+        "maskine_fjernet",
+        request.state.user.id,
+        {"maskine_id": machine_id, "navn": name, "resultat": result},
+    )
+    db.commit()
+    note = " Den er brugt på kørsler og er derfor skjult." if result == "skjult" else ""
+    return RedirectResponse(f"/maskiner?besked={name} er fjernet.{note}", status_code=303)

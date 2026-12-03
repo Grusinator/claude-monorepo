@@ -36,6 +36,7 @@ from markregister.models import (
     Input,
     Mark,
     MarkVersion,
+    Maskine,
 )
 
 TYPE_LABELS = {
@@ -92,6 +93,7 @@ class ActivityForm:
     flade: BaseGeometry | None = None  # EPSG:25832; None: the whole of the chosen areas
     flade_kilde: str | None = None
     maskine: str | None = None
+    redskab_id: int | None = None  # the implement (maskine.id); fills in tool, depth, turning
     note: str | None = None
     detaljer: dict = field(default_factory=dict)  # per kind of work, see DETAIL_FIELDS
     inputs: list[InputLine] = field(default_factory=list)
@@ -181,6 +183,31 @@ def _q(d: Decimal, places: str = "0.001") -> Decimal:
     return d.quantize(Decimal(places), rounding=ROUND_HALF_UP)
 
 
+def _machine(db: Session, type_: str, redskab_id: int | None, values: dict) -> dict:
+    """Details filled in from the chosen implement: its name as the tool, and its usual depth
+    and soil turning where the form gives none."""
+    if not redskab_id:
+        return values
+    m = db.get(Maskine, int(redskab_id))
+    if m is None:
+        raise ActivityError("Vælg en maskine fra listen.")
+    if type_ != "jordbearbejdning":
+        return values
+    out = {**values, "redskab": m.navn}
+    if out.get("dybde_cm") is None:
+        out["dybde_cm"] = m.dybde_cm
+    if out.get("vender_jord") is None:
+        out["vender_jord"] = m.vender_jord
+    return out
+
+
+def _check_machine(db: Session, redskab_id: int | None) -> None:
+    if redskab_id:
+        m = db.get(Maskine, int(redskab_id))
+        if m is None or not m.aktiv:
+            raise ActivityError("Vælg en maskine fra listen.")
+
+
 def _surface(areas: list[Dyrkningsomraade], flade: BaseGeometry | None):
     """The worked surface (within the chosen areas) and the hectares on each area."""
     shapes = {a.id: omraader.to_shape(a.geometri) for a in areas}
@@ -245,6 +272,22 @@ def _details(db: Session, type_: str, values: dict) -> dict:
     return v
 
 
+def _seed(type_: str, values: dict, lines) -> dict:
+    """A sowing with seed from the stock: crop and variety from the seed where the form gives
+    none, and the seed rate is the seed line's dose (kg per ha)."""
+    seed = next(((i, d) for i, d, _ in lines if i.type == "froe"), None)
+    if type_ != "saaning" or seed is None:
+        return values
+    item, dose = seed
+    out = dict(values)
+    if not out.get("afgroede_kode") and item.afgroede_kode:
+        out["afgroede_kode"] = item.afgroede_kode
+    if not out.get("sort") and item.sort:
+        out["sort"] = item.sort
+    out["udsaed_maengde"], out["udsaed_enhed"] = _q(dose, "0.01"), "kg/ha"
+    return out
+
+
 def _write_details(db: Session, a: Aktivitet, values: dict, lines) -> None:
     model = DETAIL_MODELS.get(a.type)
     if model is None:
@@ -253,7 +296,7 @@ def _write_details(db: Session, a: Aktivitet, values: dict, lines) -> None:
     if a.type == "goedskning":
         row.n_kg_ha, row.p_kg_ha, row.k_kg_ha = nutrients(db, lines)
     else:
-        for k, val in values.items():
+        for k, val in _seed(a.type, values, lines).items():
             setattr(row, k, val)
     db.add(row)
 
@@ -333,8 +376,10 @@ def save(db: Session, form: ActivityForm, bruger_id: int | None) -> Saved:
     if form.dato.year not in (form.saeson, form.saeson - 1):
         warnings.append(f"Datoen ligger ikke i {form.saeson} eller året før.")
 
-    details = _details(db, form.type, form.all_details())
+    _check_machine(db, form.redskab_id)
+    given = _machine(db, form.type, form.redskab_id, form.all_details())
     lines = _lines(db, form.inputs, worked_ha)
+    details = _details(db, form.type, _seed(form.type, given, lines))
     if form.type == "sproejtning" and not any(i.type == "middel" for i, _, _ in lines):
         raise ActivityError("En sprøjtning skal have mindst ét plantebeskyttelsesmiddel.")
 
@@ -345,6 +390,7 @@ def save(db: Session, form: ActivityForm, bruger_id: int | None) -> Saved:
         status=form.status,
         dato=form.dato,
         maskine=form.maskine,
+        redskab_id=form.redskab_id or None,
         note=form.note,
         geometri=omraader.ewkt(surface),
         flade_kilde=form.flade_kilde or ("tegnet" if form.flade is not None else "omraader"),
@@ -399,6 +445,7 @@ class Revision:
     detaljer: dict = field(default_factory=dict)
     flade: BaseGeometry | None = None  # None: keep the surface
     hele: bool = False  # True: back to the whole of its areas
+    redskab_id: int | None = None  # None: keep the implement; 0: none
     # kept for callers that give tool and depth directly
     redskab: str | None = None
     dybde_cm: int | None = None
@@ -419,6 +466,7 @@ def _snapshot(db: Session, a: Aktivitet) -> dict:
         "note": a.note,
         "areal_ha": str(_area_ha(db, a.id)),
         "flade": a.flade_kilde,
+        "redskab_id": a.redskab_id,
         "detaljer": {k: v for k, v in detail_dict(db, a).items() if v is not None},
         "doser": {str(i): str(d) for i, d in lines},
     }
@@ -466,7 +514,11 @@ def _plain(d: dict) -> dict:
 
 def _merged_details(db: Session, a: Aktivitet, rev: Revision) -> dict:
     current = detail_dict(db, a)
-    return _details(db, a.type, {**current, **rev.all_details()})
+    given = rev.all_details()
+    if rev.redskab_id and rev.redskab_id != a.redskab_id:
+        _check_machine(db, rev.redskab_id)
+        given = _machine(db, a.type, rev.redskab_id, given)
+    return _details(db, a.type, {**current, **given})
 
 
 def _new_surface(db: Session, a: Aktivitet, rev: Revision):
@@ -517,6 +569,8 @@ def edit_planned(db: Session, activity_id: int, rev: Revision) -> tuple[dict, di
         line.maengde = _q(Decimal(str(line.dosis_pr_ha)) * area)
         lines.append((db.get(Input, line.input_id), Decimal(str(line.dosis_pr_ha)), line.maengde))
     a.dato, a.note = rev.dato, rev.note
+    if rev.redskab_id is not None:
+        a.redskab_id = rev.redskab_id or None
     _write_details(db, a, details, lines)
     db.flush()
     return before, _snapshot(db, a)
@@ -580,8 +634,10 @@ def correct(
         for ln in old_lines
     ]
     lines = [(i, d, _q(d * area)) for i, d, _ in lines]
+    tool = old.redskab_id if rev.redskab_id is None else (rev.redskab_id or None)
     changed = (
         rev.dato != old.dato
+        or tool != old.redskab_id
         or rev.note != old.note
         or new_surface is not None
         or any(
@@ -599,6 +655,7 @@ def correct(
         status="udfoert",
         dato=rev.dato,
         maskine=old.maskine,
+        redskab_id=tool,
         note=rev.note,
         geometri=omraader.ewkt(surface) if surface is not None else old.geometri,
         flade_kilde=kilde,

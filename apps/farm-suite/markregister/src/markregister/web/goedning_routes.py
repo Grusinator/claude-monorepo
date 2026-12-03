@@ -43,7 +43,7 @@ def _page(request, db, saeson=None, error=None, status=200, message=None):
         {
             "saeson": year,
             "years": sorted(set(years) | {year}, reverse=True),
-            "rows": goedning.stock(db, year),
+            "rows": goedning.stock(db, year, goedning.PAGE_TYPES),
             "movements": goedning.movements(db),
             "kinds": goedning.KIND_LABELS,
             "presets": json.dumps(goedning.PRESETS),
@@ -76,8 +76,8 @@ def create_type(
     udnyttelse: Annotated[str, Form()] = "",
 ):
     try:
-        if type not in inputs.FERTILISERS:
-            raise inputs.InputError("Vælg handelsgødning eller husdyrgødning.")
+        if type not in goedning.PAGE_TYPES:
+            raise inputs.InputError("Vælg handelsgødning, husdyrgødning eller kalk.")
         n, p, k, s = goedning.form_values(type, n, p, k, s)
         item = inputs.create(db, inputs.parse_form(type, navn, enhed, "", n, p, k, s, udnyttelse))
     except (inputs.InputError, goedning.FertiliserError) as e:
@@ -102,7 +102,7 @@ def create_type(
 @router.post("/goedning/typer/{input_id}/fjern")
 def remove_type(request: Request, db: DbDep, input_id: int):
     item = db.get(Input, input_id)
-    if item is None or item.type not in inputs.FERTILISERS:
+    if item is None or item.type not in goedning.PAGE_TYPES:
         raise HTTPException(status_code=404)
     result = inputs.remove(db, item)
     auth.audit(

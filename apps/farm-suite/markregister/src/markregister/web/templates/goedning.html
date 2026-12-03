@@ -24,7 +24,7 @@
     {% for r in rows %}
       {% set u = r.input.enhed|replace('m3', 'm³') %}
       <tr{% if r.rest < 0 %} class="mangler"{% endif %}>
-        <td><strong>{{ r.input.navn }}</strong>{% if r.input.type == "husdyrgoedning" %} <span class="badge">husdyr</span>{% endif %}
+        <td><strong>{{ r.input.navn }}</strong>{% if r.input.type == "husdyrgoedning" %} <span class="badge">husdyr</span>{% elif r.input.type == "kalk" %} <span class="badge">kalk</span>{% endif %}
           {% if r.indhold %}<br><span class="muted small">{{ r.indhold }}</span>{% endif %}</td>
         <td class="num">{{ tal(r.beholdning) }} {{ u }}</td>
         <td class="num">{{ tal(r.planlagt) }} {{ u }}</td>
@@ -80,7 +80,7 @@
   </label>
   <label class="wide">Navn <input name="navn" maxlength="200" required></label>
   <label>Art
-    <select name="type"><option value="goedning">Handelsgødning</option><option value="husdyrgoedning">Husdyrgødning</option></select>
+    <select name="type"><option value="goedning">Handelsgødning</option><option value="husdyrgoedning">Husdyrgødning</option><option value="kalk">Kalk</option></select>
   </label>
   <label>Enhed
     <select name="enhed"><option value="kg">kg</option><option value="t">t</option><option value="m3">m³</option></select>
@@ -115,6 +115,6 @@
   </div>
 </section>
 {% endif %}
-<p class="hint">Frø, kalk og plantebeskyttelsesmidler: <a href="/inputs">Frø og midler</a>.</p>
+<p class="hint">Udsæd: <a href="/saasaed">Såsæd</a>. Redskaber: <a href="/maskiner">Maskiner</a>.</p>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', path='goedning.js') }}" defer></script>{% endblock %}

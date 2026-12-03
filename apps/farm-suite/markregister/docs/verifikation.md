@@ -545,3 +545,41 @@ Fuld suite: 311 passed, 8 skipped.
 
 ![Gødning og lager, pc](screenshots/goedning-desktop.png)
 ![Gylle angivet som kg N pr. ha, mobil](screenshots/plan-gylle-kg-n-mobil.png)
+
+---
+
+## Såsæd, maskiner og udfør på en del (2026-12-03)
+
+PO: "gør det samme med såsæd. drop midler for nu", en formular med maskiner (plov osv. med dybde, kørehastighed og andre
+indstillinger), og når man udfører arbejde på et delområde, skal det knytte sig til det planlagte i stedet for at tegne linjen igen.
+
+- **Side `/saasaed`** (menuen "Såsæd"): såsæd med afgrøde, sort, tusindkornsvægt (TKV) og spireevne; lager som gødning.
+  Såningsformularen vælger såsæd fra lageret, udfylder afgrøde og sort, og udsæden angives i kg/ha, kg i alt eller frø/m²
+  (kg/ha = frø/m² × TKV / 100). Udsæden bliver en inputlinje på kørslen, så lageret tælles ned, når såningen er udført.
+- **Side `/maskiner`** (menuen "Maskiner"): traktorer og redskaber med slags, arbejdsbredde, dybde, vender jorden, hastighed og note.
+  Kørselsformularerne viser maskiner, der passer til arbejdet; valget udfylder dybde og "vender jorden". Kørslen gemmer maskinen
+  (`aktivitet.redskab_id`, låst af triggeren på udført arbejde); ændres maskinen senere, beholder kørslerne deres egne værdier.
+  En brugt maskine skjules i stedet for at blive slettet.
+- **Udfør på en del:** "Hvor" viser "Som planlagt: kun en del (x ha)", det planlagte stykke vises på kortet, og vælges
+  "Kun en del", er kortets stykker skåret langs det planlagte stykke, som er valgt på forhånd. En ny linje skærer videre.
+- Sprøjtning og "Frø og midler" er taget ud af menuerne; kalk oprettes nu på Gødning-siden. Migration 0014.
+
+| Hvad | Test | Resultat |
+|---|---|---|
+| Maskiner: tjek af værdier, plov vender jorden, filtrering pr. arbejde | `test_machine_settings_are_checked_and_a_plough_turns_the_soil` | grøn |
+| Kørsel med maskine tager dybden; en dybde på kørslen vinder; maskinen ændres senere uden at røre kørslen; brugt maskine skjules | `test_a_pass_with_a_machine_takes_its_depth_and_keeps_it` | grøn |
+| Rettelse skifter maskine som ny version; `redskab_id` på udført arbejde kan ikke ændres i databasen | `test_a_correction_can_change_the_machine_and_done_work_keeps_its_own` | grøn |
+| 350 frø/m² × TKV 48 = 168 kg/ha; uden TKV → fejl | `test_seed_rate_as_seeds_per_m2_needs_the_thousand_grain_weight` | grøn |
+| Såning med såsæd: afgrøde, sort og kg/ha gemmes, lager planlagt og brugt, afgrøden sættes ved udført | `test_sowing_with_seed_from_stock_sets_crop_rate_and_uses_the_stock` | grøn |
+| Sider: maskiner (tilføj, ret med audit før/efter, fjern), såsæd (type, lager), planformularer med maskine og såsæd | `test_machines_page_add_edit_remove`, `test_seed_page_types_and_stock`, `test_plan_form_offers_machines_and_seed` | grøn |
+| Udfør på en del: stykker skåres langs det planlagte (markeret), en linje skærer videre, udført som planlagt beholder fladen | `test_carrying_out_a_part_starts_from_the_planned_part` | grøn |
+| Migration 0014 ned og op igen; `alembic check` | manuelt | ok |
+| Edge (mobil og pc): sider, såning 350 frø/m² → 168 kg/ha, maskine → dybde 8 cm, Udfør på halvdelen af 11-0 med 1 af 2 stykker valgt | `scripts/screenshot_maskiner.py` | ok |
+
+Fuld suite: 320 passed, 8 skipped.
+
+![Maskiner, pc](screenshots/maskiner-desktop.png)
+![Såsæd, pc](screenshots/saasaed-desktop.png)
+![Såning med såsæd i frø pr. m², mobil](screenshots/plan-saaning-froe-mobil.png)
+![Jordbearbejdning med maskine, mobil](screenshots/plan-maskine-mobil.png)
+![Udfør på en del: det planlagte stykke er valgt, pc](screenshots/plan-udfoer-del-desktop.png)

@@ -37,6 +37,19 @@
   <div class="actions wide"><button type="submit" class="primary" data-field="knap">{{ button }}</button><button type="button" class="secondary" data-action="luk">Fortryd</button></div>
 {% endmacro %}
 
+{# The implement, from the machines page; choosing one fills in its usual depth and turning #}
+{% macro machine_field(type) %}
+  {% set ms = machines.get(type, []) %}
+  {% if ms %}
+  <label>Maskine
+    <select name="redskab_id">
+      <option value="">–</option>
+      {% for m in ms %}<option value="{{ m.id }}" data-dybde="{{ m.dybde_cm if m.dybde_cm is not none else '' }}" data-vender="{{ {True: 'ja', False: 'nej'}.get(m.vender_jord, '') }}">{{ m.navn }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endif %}
+{% endmacro %}
+
 {% macro input_fields(kinds, nitrogen) %}
   <label class="wide">Hvad
     <select name="input_id">
@@ -52,7 +65,25 @@
   </fieldset>
   <label><span data-field="maengde-tekst">Pr. ha</span> <span class="muted" data-field="enhed"></span><input name="dosis" inputmode="decimal" maxlength="10"></label>
   <p class="hint wide mengde" data-field="naering"></p>
-  <p class="hint wide">Mangler den? Tilføj den under <a href="/goedning">Gødning</a> eller <a href="/inputs">Frø og midler</a>.</p>
+  <p class="hint wide">Mangler den? Tilføj den under <a href="/goedning">Gødning</a>.</p>
+{% endmacro %}
+
+{% macro seed_fields() %}
+  <label class="wide">Såsæd
+    <select name="input_id">
+      <option value="">– ingen fra lageret –</option>
+      {% for i in inputs if i.type == "froe" %}<option value="{{ i.id }}" data-unit="kg" data-kg="1" data-n="0" data-p="0" data-k="0" data-tkv="{{ i.tkv_g or '' }}" data-afgroede="{{ i.afgroede_kode or '' }}" data-sort="{{ i.sort or '' }}" data-lager="{{ stock.get(i.id, 0) }}">{{ i.navn }} · {{ tal(stock.get(i.id, 0)) }} kg på lager</option>{% endfor %}
+    </select>
+  </label>
+  <fieldset class="wide choice" data-field="froe-maengde">
+    <legend>Udsæd</legend>
+    <label class="check"><input type="radio" name="maengde_type" value="pr_ha" checked> kg pr. ha</label>
+    <label class="check"><input type="radio" name="maengde_type" value="i_alt"> kg i alt</label>
+    <label class="check"><input type="radio" name="maengde_type" value="froe_m2"> frø pr. m²</label>
+  </fieldset>
+  <label data-field="froe-dosis"><span data-field="maengde-tekst">Pr. ha</span> <span class="muted" data-field="enhed"></span><input name="dosis" inputmode="decimal" maxlength="10"></label>
+  <p class="hint wide mengde" data-field="naering"></p>
+  <p class="hint wide">Afgrøde og sort udfyldes fra såsæden. Mangler den? Tilføj den under <a href="/saasaed">Såsæd</a>.</p>
 {% endmacro %}
 
 {% block content %}
@@ -102,22 +133,29 @@
 
 <form id="form-jordbearbejdning" class="panel form grid2 planpanel koersel" data-type="jordbearbejdning" hidden>
   {{ common_top("jordbearbejdning", "Jordbearbejdning") }}
+  {% if machines.jordbearbejdning %}
+  {{ machine_field("jordbearbejdning") }}
+  {% else %}
   <label>Redskab
     <select name="redskab"><option value="">–</option>{% for t in tools %}<option>{{ t }}</option>{% endfor %}</select>
   </label>
+  {% endif %}
   <label>Dybde (cm) <input name="dybde_cm" inputmode="numeric" maxlength="3"></label>
   <label class="check wide"><input type="checkbox" name="vender_jord"> Vender jorden <span class="muted">(sættes ud fra redskabet)</span></label>
+  <p class="hint wide">Redskaber, dybde og bredde rettes under <a href="/maskiner">Maskiner</a>.</p>
   {{ common_bottom("Gem") }}
 </form>
 
 <form id="form-goedskning" class="panel form grid2 planpanel koersel" data-type="goedskning" hidden>
   {{ common_top("goedskning", "Gødning") }}
+  {{ machine_field("goedskning") }}
   {{ input_fields(["goedning", "husdyrgoedning"], true) }}
   {{ common_bottom("Gem") }}
 </form>
 
 <form id="form-kalkning" class="panel form grid2 planpanel koersel" data-type="kalkning" hidden>
   {{ common_top("kalkning", "Kalk") }}
+  {{ machine_field("kalkning") }}
   {{ input_fields(["kalk"], false) }}
   {{ common_bottom("Gem") }}
 </form>
@@ -132,6 +170,8 @@
 
 <form id="form-saaning" class="panel form grid2 planpanel koersel" data-type="saaning" hidden>
   {{ common_top("saaning", "Såning") }}
+  {{ machine_field("saaning") }}
+  {{ seed_fields() }}
   <label class="wide">Afgrøde
     <select name="afgroede_kode">
       <option value="">–</option>
@@ -141,8 +181,8 @@
   </label>
   <label>Sort <input name="sort" maxlength="100"></label>
   <label>Parti <input name="parti" maxlength="100"></label>
-  <label>Udsæd <input name="udsaed_maengde" inputmode="decimal" maxlength="8"></label>
-  <label>Enhed <select name="udsaed_enhed"><option value="kg/ha">kg/ha</option><option value="frø/m²">frø/m²</option></select></label>
+  <label data-field="udsaed-uden">Udsæd <input name="udsaed_maengde" inputmode="decimal" maxlength="8"></label>
+  <label data-field="udsaed-uden">Enhed <select name="udsaed_enhed"><option value="kg/ha">kg/ha</option><option value="frø/m²">frø/m²</option></select></label>
   <label>Rækkeafstand (cm) <input name="raekkeafstand_cm" inputmode="numeric" maxlength="3"></label>
   <p class="hint wide">Afgrøden sættes på områderne, når såningen er udført. Derefter ligger opdelingen fast.</p>
   {{ common_bottom("Gem") }}
@@ -150,6 +190,7 @@
 
 <form id="form-hoest" class="panel form grid2 planpanel koersel" data-type="hoest" hidden>
   {{ common_top("hoest", "Høst") }}
+  {{ machine_field("hoest") }}
   <label>Mængde i alt (t) <input name="maengde_t" inputmode="decimal" maxlength="8"></label>
   <label>Vand % <input name="vand_pct" inputmode="decimal" maxlength="5"></label>
   <label>Målt som
@@ -163,6 +204,7 @@
   <label>Arbejde
     <select name="type">{% for t, label in other_types %}<option value="{{ t }}">{{ label }}</option>{% endfor %}</select>
   </label>
+  {{ machine_field("andet") }}
   {{ common_bottom("Gem") }}
 </form>
 

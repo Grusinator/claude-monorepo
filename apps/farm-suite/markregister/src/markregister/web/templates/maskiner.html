@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Maskiner · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Maskiner</h1></div>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+<div class="twocol">
+<section class="panel">
+  <h2>Traktorer og redskaber</h2>
+  {% if machines %}
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Maskine</th><th>Hvad</th><th>Normalt</th><th></th></tr></thead>
+    <tbody>
+    {% for m in machines %}
+      <tr{% if edit and edit.id == m.id %} class="valgt"{% endif %}>
+        <td><strong>{{ m.navn }}</strong>{% if m.note %}<br><span class="muted small">{{ m.note }}</span>{% endif %}</td>
+        <td>{{ kinds[m.kategori] }}</td>
+        <td class="small">{{ summary(m) or "–" }}</td>
+        <td class="rowactions">
+          <a class="button secondary small" href="/maskiner?ret={{ m.id }}#maskineform">Ret</a>
+          <form method="post" action="/maskiner/{{ m.id }}/fjern">
+            <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+            <button type="submit" class="link small">Fjern</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">Når du vælger en maskine på en kørsel, udfyldes dybde og "vender jorden" herfra. Du kan stadig rette dem på kørslen.
+    Ændrer du en maskine her, beholder tidligere kørsler det, de blev registreret med.</p>
+  {% else %}
+  <p class="hint">Ingen maskiner endnu. Tilføj fx plov, harve og såmaskine, så kan du vælge dem på kørslerne i planen.</p>
+  {% endif %}
+</section>
+
+<form method="post" action="{{ '/maskiner/%d' % edit.id if edit else '/maskiner' }}" class="panel form grid2" id="maskineform">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2 class="wide">{% if edit %}Ret {{ edit.navn }}{% else %}Ny maskine{% endif %}</h2>
+  <label class="wide">Navn <input name="navn" maxlength="100" required value="{{ v.navn or '' }}" placeholder="fx Kverneland 3-furet plov"></label>
+  <label>Hvad er det
+    <select name="kategori" required>
+      <option value="">–</option>
+      {% for k, label in kinds.items() %}<option value="{{ k }}" {% if v.kategori == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Arbejdsbredde (m) <input name="bredde" inputmode="decimal" maxlength="6" value="{{ v.arbejdsbredde_m }}"></label>
+  <label>Dybde (cm) <input name="dybde" inputmode="numeric" maxlength="3" value="{{ v.dybde_cm }}"></label>
+  <label>Kørehastighed (km/t) <input name="hastighed" inputmode="decimal" maxlength="5" value="{{ v.hastighed_kmt }}"></label>
+  <fieldset class="wide choice">
+    <legend>Vender jorden</legend>
+    <label class="check"><input type="radio" name="vender_jord" value="" {% if v.vender_jord is none %}checked{% endif %}> Ved ikke / ikke relevant</label>
+    <label class="check"><input type="radio" name="vender_jord" value="ja" {% if v.vender_jord is true %}checked{% endif %}> Ja</label>
+    <label class="check"><input type="radio" name="vender_jord" value="nej" {% if v.vender_jord is false %}checked{% endif %}> Nej</label>
+  </fieldset>
+  <label class="wide">Note <input name="note" maxlength="500" value="{{ v.note or '' }}" placeholder="fx årgang, indstillinger, sliddele"></label>
+  <p class="hint wide">Dybde og hastighed er det, du normalt kører med. En plov sættes til at vende jorden, hvis du ikke vælger andet.</p>
+  <div class="actions wide">
+    <button type="submit" class="primary">{% if edit %}Gem{% else %}Tilføj{% endif %}</button>
+    {% if edit %}<a class="button secondary" href="/maskiner">Fortryd</a>{% endif %}
+  </div>
+</form>
+</div>
+{% endblock %}

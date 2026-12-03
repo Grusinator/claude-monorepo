@@ -16,7 +16,9 @@ from markregister.web import (
     log_routes,
     markaar_routes,
     marker_routes,
+    maskiner_routes,
     plan_routes,
+    saasaed_routes,
 )
 from markregister.web.headers import SecurityHeadersMiddleware
 
@@ -42,6 +44,8 @@ app.include_router(log_routes.router)
 app.include_router(markaar_routes.router)
 app.include_router(plan_routes.router)
 app.include_router(goedning_routes.router)
+app.include_router(maskiner_routes.router)
+app.include_router(saasaed_routes.router)
 app.include_router(bedrift_routes.router)
 
 EngineDep = Annotated[Engine, Depends(get_engine)]

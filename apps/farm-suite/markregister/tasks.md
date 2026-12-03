@@ -173,7 +173,19 @@ med matrikelnummer, ejerlav, BFE og geometri i EPSG:25832 (GML). Adapter i `adap
 - [x] Lager: køb, egen produktion, optælling og andet; beholdning = tilgang minus udført spredning; planlagt forbrug vises for sig.
 - [x] I planen vælges gødning med lagerbeholdning; mængden angives pr. ha, i alt eller kg N pr. ha og omregnes ud fra arealet.
 - [ ] Flere gødninger eller midler i samme kørsel (tankblanding). *(mangler)*
-- [ ] Lager for frø, kalk og midler. *(mangler; modellen kan det allerede)*
+- [x] Lager for frø og kalk (G2 og Gødning-siden). Midler er udeladt indtil videre (PO 2026-12-03).
+
+### G2 Såsæd og maskiner (M) – færdig 2026-12-03
+**Løsning:** Se `docs/verifikation.md`. Migration 0014.
+**AC:**
+- [x] Side "Såsæd": afgrøde, sort, tusindkornsvægt, spireevne; lager som for gødning (køb, egen udsæd, optælling).
+- [x] Såning vælger såsæd fra lageret; afgrøde og sort udfyldes; udsæd i kg/ha, kg i alt eller frø/m² (kg/ha = frø/m² × TKV / 100).
+- [x] Side "Maskiner": navn, slags, arbejdsbredde, dybde, vender jorden, kørehastighed, note; ret og fjern (skjules, hvis brugt).
+- [x] Kørsler vælger maskine (filtreret efter arbejde); dybde og "vender jorden" udfyldes fra maskinen og kan rettes.
+      Maskinen gemmes på kørslen (`redskab_id`, låst på udført arbejde) og en ny version kan skifte den.
+- [x] Udfør eller ret en kørsel på en del: det planlagte stykke vises og er valgt, så linjen ikke skal tegnes igen.
+- [x] Sprøjtning og midler er taget ud af menuerne indtil videre.
+- [ ] Arbejdstimer og brændstof pr. kørsel. *(senere)*
 
 ### D1b Kørsler med egen flade, detaljer pr. arbejde, kun en del, lås efter såning (L) – færdig 2026-12-03
 **Løsning:** Se `docs/verifikation.md` og CLAUDE.md ("Field work"). Erstatter D1 (kørselsformularer pr. slags arbejde).

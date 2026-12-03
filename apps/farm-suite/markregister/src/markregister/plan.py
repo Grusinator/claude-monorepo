@@ -25,6 +25,7 @@ from markregister.models import (
     Input,
     Mark,
     MarkVersion,
+    Maskine,
 )
 
 PLAN_TYPES = {
@@ -44,6 +45,8 @@ NEEDS_INPUT = {
     "kalkning": ("kalk",),
     "sproejtning": ("middel",),
 }
+# Inputs a kind of work may have (the seed of a sowing).
+MAY_USE_INPUT = {**NEEDS_INPUT, "saaning": ("froe",)}
 
 
 class PlanError(ValueError):
@@ -161,6 +164,7 @@ class PlannedWork:
     dato: date
     redskab: str | None = None
     dybde_cm: int | None = None
+    redskab_id: int | None = None  # the implement (maskine.id)
     input_id: int | None = None
     dosis_pr_ha: Decimal | None = None
     note: str | None = None
@@ -178,7 +182,7 @@ def plan_work(
     """One pass per field, covering the chosen areas of that field (or a drawn part of them)."""
     if work.type not in PLAN_TYPES:
         raise PlanError("Vælg hvilket arbejde der skal planlægges.")
-    allowed = NEEDS_INPUT.get(work.type)
+    allowed = MAY_USE_INPUT.get(work.type)
     item = None
     if work.input_id:
         item = db.get(Input, work.input_id)
@@ -188,7 +192,7 @@ def plan_work(
             raise PlanError(f"{item.navn} kan ikke bruges til {PLAN_TYPES[work.type].lower()}.")
         if work.maengde is None and work.dosis_pr_ha is None:
             raise PlanError(f"Angiv mængden af {item.navn}.")
-    elif allowed:
+    elif work.type in NEEDS_INPUT:
         raise PlanError(f"Vælg hvad der skal bruges til {PLAN_TYPES[work.type].lower()}.")
     if work.status not in ("planlagt", "udfoert"):
         raise PlanError("Vælg planlagt eller udført.")
@@ -242,6 +246,7 @@ def plan_work(
                     omraader=ids,
                     redskab=work.redskab,
                     dybde_cm=work.dybde_cm,
+                    redskab_id=work.redskab_id,
                     note=work.note,
                     inputs=inputs,
                     detaljer=work.detaljer,
@@ -267,6 +272,7 @@ class PlanRow:
     detaljer: str
     redskab: str | None = None
     dybde_cm: int | None = None
+    redskab_id: int | None = None
     note: str | None = None
     felter: dict | None = None  # the details of the kind of work, by field name
     del_af_omraade: bool = False
@@ -290,6 +296,9 @@ def _row(db: Session, a: Aktivitet) -> PlanRow:
         details.append(
             d["redskab"] + (f", {d['dybde_cm']} cm" if d.get("dybde_cm") is not None else "")
         )
+    if a.redskab_id and not d.get("redskab"):
+        machine = db.get(Maskine, a.redskab_id)
+        details.append(machine.navn)
     if d.get("sort"):
         details.append(f"sort {d['sort']}")
     if d.get("formaal"):
@@ -317,6 +326,7 @@ def _row(db: Session, a: Aktivitet) -> PlanRow:
         detaljer=" · ".join(details),
         redskab=d.get("redskab"),
         dybde_cm=d.get("dybde_cm"),
+        redskab_id=a.redskab_id,
         felter=d,
         del_af_omraade=a.flade_kilde != "omraader",
         note=a.note,

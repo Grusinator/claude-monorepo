@@ -298,6 +298,11 @@ ACTIVITY_TYPES = (
 ACTIVITY_STATUS = ("planlagt", "udfoert")
 FLADE_KILDER = ("omraader", "tegnet", "spor")
 STOCK_KINDS = ("koeb", "produceret", "optaelling", "andet")
+MACHINE_KINDS = (
+    "traktor", "plov", "grubber", "harve", "tallerkenharve", "rotorharve", "fraeser", "tromle",
+    "strigle", "radrenser", "saamaskine", "goedningsspreder", "gyllevogn", "sproejte",
+    "mejetaersker", "presser", "andet",
+)  # fmt: skip
 HARVEST_METHODS = ("skoen", "laes", "vejet")
 
 
@@ -327,7 +332,33 @@ class Input(Base):
     s_pct: Mapped[float | None] = mapped_column(Numeric(5, 2))
     # Manure: the share of its N that counts as effect (the legal minimum or the farm's own)
     udnyttelse_pct: Mapped[float | None] = mapped_column(Numeric(5, 1))
+    # Seed: what it is, thousand-grain weight (g) and germination (%)
+    afgroede_kode: Mapped[int | None] = mapped_column(ForeignKey("afgroede.kode"))
+    sort: Mapped[str | None] = mapped_column(String(100))
+    tkv_g: Mapped[float | None] = mapped_column(Numeric(6, 1))
+    spireevne_pct: Mapped[float | None] = mapped_column(Numeric(4, 1))
     arkiveret: Mapped[bool] = mapped_column(Boolean, default=False)
+    oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Maskine(Base):
+    """A tractor or implement on the farm, with what a pass with it usually is like."""
+
+    __tablename__ = "maskine"
+    __table_args__ = (
+        CheckConstraint(_in("kategori", MACHINE_KINDS), name="maskine_kategori_kendt"),
+        CheckConstraint("dybde_cm IS NULL OR dybde_cm BETWEEN 0 AND 100", name="maskine_dybde"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    navn: Mapped[str] = mapped_column(String(100))
+    kategori: Mapped[str] = mapped_column(String(30))
+    arbejdsbredde_m: Mapped[float | None] = mapped_column(Numeric(5, 2))
+    dybde_cm: Mapped[int | None] = mapped_column(Integer)  # usual working depth
+    vender_jord: Mapped[bool | None] = mapped_column(Boolean)
+    hastighed_kmt: Mapped[float | None] = mapped_column(Numeric(4, 1))  # usual driving speed
+    note: Mapped[str | None] = mapped_column(Text)
+    aktiv: Mapped[bool] = mapped_column(Boolean, default=True)
     oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -377,6 +408,7 @@ class Aktivitet(Base):
         Geometry("MULTIPOLYGON", srid=SRID, spatial_index=False), nullable=False
     )
     flade_kilde: Mapped[str] = mapped_column(String(20), default="omraader")
+    redskab_id: Mapped[int | None] = mapped_column(ForeignKey("maskine.id"), index=True)
     # What is specific to each kind of work lives in its own table (below), joined 1:1.
     # Who, when, and soft delete (soft delete is for planned work only)
     udfoert_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
