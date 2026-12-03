@@ -395,3 +395,20 @@ Markår-editoren (`/bedrift/markaar/<år>`): vælg hvilket års indberettede mar
 ![Opret nyt markår, mobil](screenshots/markaar-ny-mobil.png)
 ![Editor, mobil](screenshots/markaar-editor-mobil.png)
 ![Valgte marker, pc](screenshots/markaar-editor-valgt-desktop.png)
+
+### Rettelse samme dag: valg på stribeniveau, Gem øverst
+
+PO: "det virker som om marker ikke bliver gemt", "vælg marker på delniveau", "flyt gem op". Årsag: bedriftens marker er indberettet
+som striber (`5-0`, `5-0a1` … `5-11`, `901-1`, `901-7a`), og et tryk valgte alle striber med samme hovednummer. Lå der allerede et
+område i markåret på samme jord, blev gruppen sprunget over uden besked. Nu vælges hver stribe for sig; valgte striber med samme
+hovednummer bliver dyrkningsområder i én mark (en senere valgt stribe kommer ind i den eksisterende mark); fravalg fjerner kun den
+stribe; det, der ikke gemmes, står i beskeden ("Ikke lagt ind: …"). Gem-linjen står over kortet.
+
+| Hvad | Test | Resultat |
+|---|---|---|
+| Kun den valgte stribe lægges ind; en senere valgt stribe kommer ind i samme mark | `test_each_strip_is_chosen_on_its_own_and_joins_its_field` | grøn |
+| 5-0, 5-0a1 og 5-3 bliver én mark 5 | `test_strips_with_letters_share_a_field_by_main_number` | grøn |
+| Det, der ikke gemmes, siges | `test_what_is_not_saved_is_said` | grøn |
+| Fravalg af én stribe beholder resten af marken (mindre areal) | `test_deselecting_one_strip_keeps_the_rest_of_the_field` | grøn |
+
+![Gem over kortet, pc](screenshots/markaar-editor-valgt-desktop.png)

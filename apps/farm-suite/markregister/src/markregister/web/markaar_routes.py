@@ -126,6 +126,7 @@ def save(request: Request, db: DbDep, aar: int, body: Annotated[dict, Body()]):
     return {
         "tilfoejet": result.tilfoejet,
         "fjernet": result.fjernet,
+        "sprunget_over": result.sprunget_over,
         "fejl": result.fejl,
         "advarsler": result.advarsler,
     }

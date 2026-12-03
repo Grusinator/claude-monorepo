@@ -28,18 +28,19 @@
   </div>
 </details>
 
+<div class="savebar">
+  <span id="valgtinfo" role="status">Henter marker …</span>
+  <button type="button" class="primary" id="gemmarkaar" disabled>Gem</button>
+</div>
+<div id="markaarbesked" class="mapmsg" role="status" hidden></div>
 <div id="markaarkort" class="map" data-layers="{{ layers }}" data-view="{{ view }}" data-aar="{{ aar }}" data-kilde="{{ kilde }}"></div>
 <ul class="legend">
   <li><span class="swatch" data-colour="#2f8f4e"></span>Valgt</li>
   <li><span class="swatch" data-colour="#ffffff"></span>Ikke valgt</li>
 </ul>
 
-<div class="savebar">
-  <span id="valgtinfo" role="status">Henter marker …</span>
-  <button type="button" class="primary" id="gemmarkaar" disabled>Gem</button>
-</div>
-<div id="markaarbesked" class="mapmsg" role="status" hidden></div>
-<p class="hint">Tryk på en mark for at vælge den eller fravælge den. Delmarker (fx 3-0 og 3-1) følger med hinanden. Marker indberettet af andre (fx udlejet jord) kan også vælges.</p>
+<p class="hint">Tryk på en mark for at vælge den eller fravælge den. Hver stribe vælges for sig; striber med samme hovednummer
+  (fx 5-0, 5-0a1 og 5-3) bliver dyrkningsområder i én mark. Marker indberettet af andre (fx udlejet jord) kan også vælges.</p>
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>

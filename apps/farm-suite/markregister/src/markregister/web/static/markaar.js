@@ -107,10 +107,8 @@
   }
 
   function toggle(p) {
-    const on = !selected.has(p.id);
-    loaded.forEach(({ p: q }, id) => {
-      if (q.gruppe === p.gruppe) (on ? selected.add(id) : selected.delete(id));
-    });
+    // One reported field (strip) at a time; strips with the same main number end up in one field.
+    if (selected.has(p.id)) selected.delete(p.id); else selected.add(p.id);
     refresh();
   }
 
@@ -156,8 +154,10 @@
     const parts = [];
     if (data.tilfoejet.length) parts.push(`Lagt ind: ${data.tilfoejet.join(", ")}.`);
     if (data.fjernet.length) parts.push(`Fjernet: ${data.fjernet.join(", ")}.`);
+    if (data.sprunget_over.length) parts.push(`Ikke lagt ind: ${data.sprunget_over.join("; ")}.`);
     parts.push(...data.fejl, ...data.advarsler);
-    say(msg, parts.join(" ") || "Intet at gemme.", data.fejl.length ? "warn" : "");
+    const warn = data.fejl.length || data.sprunget_over.length;
+    say(msg, parts.join(" ") || "Intet blev ændret.", warn ? "warn" : "");
     // Start over from what is saved now.
     layer.clearLayers(); loaded.clear(); selected = new Set(); initial = new Set();
     loadView();

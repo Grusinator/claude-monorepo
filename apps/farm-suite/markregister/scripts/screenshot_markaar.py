@@ -91,7 +91,7 @@ def main() -> None:
                 "[...document.getElementById('markaarkort').kandidater.values()]"
                 ".find(x => x.p.marknr === '15-0').layer.fire('click')"
             )
-            said = wait_text(page, "valgtinfo", "12 marker valgt")
+            said = wait_text(page, "valgtinfo", "11 marker valgt")  # only 15-0, not 15-1
             print(label, said)
             page.wait_for_timeout(1200)
             shot("markaar-editor-valgt", full=True)

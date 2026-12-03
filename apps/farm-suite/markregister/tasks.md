@@ -174,9 +174,10 @@ findes stadig, men linkes ikke).
 **AC:**
 - [x] Oversigten viser markårets marker farvet efter afgrøde, med årsvælger; uden marker kun "Opret nyt markår".
 - [x] Opret nyt markår: vælg år og hvilket års indberetninger der søges i → editoren.
-- [x] Tryk på en mark vælger den med sine delmarker; valgte skifter farve; antal og ha vises; Gem er kun aktiv ved ændringer.
+- [x] Tryk på en mark vælger den (hver stribe for sig, rettet 2026-12-03); valgte skifter farve; antal og ha vises; Gem står over kortet og er kun aktiv ved ændringer.
+- [x] Valgte striber med samme hovednummer (5-0, 5-0a1, 5-3) bliver dyrkningsområder i én mark; det, der ikke gemmes, står i beskeden.
 - [x] "Vælg alle fra CVR" vælger alle markerne under et CVR i kildeåret.
-- [x] Gem lægger nye marker ind og fjerner fravalgte fra markåret (ikke marker med markarbejde); auditlog.
+- [x] Gem lægger nye marker ind og fjerner fravalgte striber fra markåret (ikke striber med markarbejde); auditlog.
 
 ### B8 Adresse og marker pr. dyrkningsår fra kandidater (M) – færdig 2026-12-02
 **Løsning:** PO: jord kan være udlejet og indberettet af lejeren. Bedriften får en adresse (DAR via Datafordeleren), som alle kort
