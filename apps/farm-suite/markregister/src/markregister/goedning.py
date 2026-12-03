@@ -1,0 +1,326 @@
+"""Fertiliser and manure: types (with standard types to start from), stock, and amounts.
+
+Stock = purchases, own production and counts (lagerpost) minus what done field work has used.
+Planned work is shown as planned use, not taken from the stock. Amounts in a pass can be given
+per ha, in total or as kg N per ha; they are turned into a dose per ha of the product.
+"""
+
+from dataclasses import dataclass
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from markregister import inputs
+from markregister.display import number
+from markregister.models import STOCK_KINDS, Aktivitet, AktivitetInput, Input, Lagerpost
+
+# Weight of one unit in kg (m³ of slurry is counted as one tonne).
+TO_KG = {"kg": Decimal(1), "t": Decimal(1000), "m3": Decimal(1000)}
+KIND_LABELS = {
+    "koeb": "Køb",
+    "produceret": "Egen produktion",
+    "optaelling": "Optælling",
+    "andet": "Andet",
+}
+AMOUNT_KINDS = ("pr_ha", "i_alt", "kg_n")
+
+# Standard types to start from. Typical contents only: correct them from the invoice or the
+# manure analysis. Commercial fertiliser in % N-P-K-S; manure in kg per t, with a suggested
+# N utilisation (check the current fertiliser rules, "gødskningsbekendtgørelsen").
+PRESETS = [
+    {"navn": "NS 27-4", "type": "goedning", "enhed": "kg", "n": 27, "p": 0, "k": 0, "s": 4},
+    {"navn": "NPK 21-3-10", "type": "goedning", "enhed": "kg", "n": 21, "p": 3, "k": 10, "s": 0},
+    {"navn": "NPK 23-3-7", "type": "goedning", "enhed": "kg", "n": 23, "p": 3, "k": 7, "s": 0},
+    {"navn": "NPK 16-4-12", "type": "goedning", "enhed": "kg", "n": 16, "p": 4, "k": 12, "s": 0},
+    {"navn": "NPK 14-3-15", "type": "goedning", "enhed": "kg", "n": 14, "p": 3, "k": 15, "s": 0},
+    {
+        "navn": "Kalkammonsalpeter 27",
+        "type": "goedning",
+        "enhed": "kg",
+        "n": 27,
+        "p": 0,
+        "k": 0,
+        "s": 0,
+    },
+    {
+        "navn": "Ammoniumsulfat 21-0-0-24",
+        "type": "goedning",
+        "enhed": "kg",
+        "n": 21,
+        "p": 0,
+        "k": 0,
+        "s": 24,
+    },
+    {"navn": "Urea 46", "type": "goedning", "enhed": "kg", "n": 46, "p": 0, "k": 0, "s": 0},
+    {"navn": "Kali 50", "type": "goedning", "enhed": "kg", "n": 0, "p": 0, "k": 50, "s": 0},
+    {
+        "navn": "Tripelsuperfosfat 0-20-0",
+        "type": "goedning",
+        "enhed": "kg",
+        "n": 0,
+        "p": 20,
+        "k": 0,
+        "s": 0,
+    },
+    {"navn": "PK 0-4-21", "type": "goedning", "enhed": "kg", "n": 0, "p": 4, "k": 21, "s": 0},
+    {
+        "navn": "Kvæggylle",
+        "type": "husdyrgoedning",
+        "enhed": "t",
+        "n": 5.0,
+        "p": 0.8,
+        "k": 4.0,
+        "s": 0.5,
+        "udnyttelse": 70,
+    },
+    {
+        "navn": "Svinegylle",
+        "type": "husdyrgoedning",
+        "enhed": "t",
+        "n": 5.0,
+        "p": 1.0,
+        "k": 2.5,
+        "s": 0.4,
+        "udnyttelse": 75,
+    },
+    {
+        "navn": "Afgasset gylle",
+        "type": "husdyrgoedning",
+        "enhed": "t",
+        "n": 4.5,
+        "p": 0.8,
+        "k": 3.0,
+        "s": 0.4,
+        "udnyttelse": 75,
+    },
+    {
+        "navn": "Dybstrøelse, kvæg",
+        "type": "husdyrgoedning",
+        "enhed": "t",
+        "n": 6.5,
+        "p": 1.2,
+        "k": 7.0,
+        "s": 0.8,
+        "udnyttelse": 45,
+    },
+    {
+        "navn": "Fast møg",
+        "type": "husdyrgoedning",
+        "enhed": "t",
+        "n": 6.0,
+        "p": 1.5,
+        "k": 4.0,
+        "s": 0.8,
+        "udnyttelse": 65,
+    },
+    {
+        "navn": "Hønsegødning, tørret",
+        "type": "husdyrgoedning",
+        "enhed": "t",
+        "n": 25,
+        "p": 10,
+        "k": 20,
+        "s": 3,
+        "udnyttelse": 65,
+    },
+]
+
+
+class FertiliserError(ValueError):
+    pass
+
+
+def _q(d: Decimal, places: str = "0.001") -> Decimal:
+    return d.quantize(Decimal(places), rounding=ROUND_HALF_UP)
+
+
+def per_unit(item: Input) -> dict[str, Decimal]:
+    """kg N, P, K and S in one unit of the input (one kg, one t or one m³)."""
+    factor = TO_KG.get(item.enhed)
+    if factor is None:
+        return {}
+    return {
+        k: _q(factor * Decimal(str(getattr(item, f"{k}_pct") or 0)) / 100, "0.0001")
+        for k in ("n", "p", "k", "s")
+    }
+
+
+def content_text(item: Input) -> str:
+    """'N 27 · S 4 %' for commercial fertiliser, '5 kg N · 0,8 kg P … pr. t' for manure."""
+    if item.type == "husdyrgoedning":
+        u = per_unit(item)
+        parts = [f"{number(u[k])} kg {k.upper()}" for k in ("n", "p", "k", "s") if u.get(k)]
+        text = " · ".join(parts) + f" pr. {item.enhed.replace('m3', 'm³')}" if parts else ""
+        if item.udnyttelse_pct:
+            text += f" · udnyttelse {number(item.udnyttelse_pct)} %"
+        return text
+    parts = [
+        f"{k.upper()} {number(getattr(item, f'{k}_pct'))}"
+        for k in ("n", "p", "k", "s")
+        if getattr(item, f"{k}_pct")
+    ]
+    return " · ".join(parts) + " %" if parts else ""
+
+
+def form_values(type_: str, n: str, p: str, k: str, s: str) -> tuple[str, str, str, str]:
+    """The page asks for manure in kg per t: stored as % of the weight (kg per t / 10)."""
+    if type_ != "husdyrgoedning":
+        return n, p, k, s
+
+    def pct(v: str) -> str:
+        v = (v or "").strip().replace(",", ".")
+        if not v:
+            return ""
+        try:
+            return str(Decimal(v) / 10)
+        except ArithmeticError as e:
+            raise FertiliserError("Indholdet skal være tal (kg pr. t).") from e
+
+    return pct(n), pct(p), pct(k), pct(s)
+
+
+# --- stock ---
+
+
+@dataclass
+class StockRow:
+    input: Input
+    indhold: str
+    tilgaaet: Decimal  # purchases, own production and counts
+    brugt: Decimal  # done field work, all seasons
+    beholdning: Decimal
+    planlagt: Decimal  # planned field work
+    rest: Decimal  # stock after the planned work
+    spredt_saeson: Decimal  # done field work in the chosen season
+
+
+def _used(db: Session, status: str, saeson: int | None = None) -> dict[int, Decimal]:
+    q = (
+        select(AktivitetInput.input_id, func.sum(AktivitetInput.maengde))
+        .join(Aktivitet, Aktivitet.id == AktivitetInput.aktivitet_id)
+        .where(
+            Aktivitet.status == status,
+            Aktivitet.slettet.is_(None),
+            Aktivitet.erstattet.is_(None),
+            Aktivitet.annulleret.is_(None),
+        )
+        .group_by(AktivitetInput.input_id)
+    )
+    if saeson is not None:
+        q = q.where(Aktivitet.saeson == saeson)
+    return {i: Decimal(str(t)) for i, t in db.execute(q)}
+
+
+def stock(db: Session, saeson: int | None = None, types=inputs.FERTILISERS) -> list[StockRow]:
+    items = inputs.active(db, types)
+    ins = {
+        i: Decimal(str(t))
+        for i, t in db.execute(
+            select(Lagerpost.input_id, func.sum(Lagerpost.maengde)).group_by(Lagerpost.input_id)
+        )
+    }
+    done, planned = _used(db, "udfoert"), _used(db, "planlagt")
+    spread = _used(db, "udfoert", saeson) if saeson else {}
+    rows = []
+    for item in items:
+        held = ins.get(item.id, Decimal(0)) - done.get(item.id, Decimal(0))
+        plan = planned.get(item.id, Decimal(0))
+        rows.append(
+            StockRow(
+                input=item,
+                indhold=content_text(item),
+                tilgaaet=ins.get(item.id, Decimal(0)),
+                brugt=done.get(item.id, Decimal(0)),
+                beholdning=held,
+                planlagt=plan,
+                rest=held - plan,
+                spredt_saeson=spread.get(item.id, Decimal(0)),
+            )
+        )
+    return rows
+
+
+def on_stock(db: Session, input_id: int) -> Decimal:
+    ins = db.scalar(select(func.sum(Lagerpost.maengde)).where(Lagerpost.input_id == input_id))
+    return Decimal(str(ins or 0)) - _used(db, "udfoert").get(input_id, Decimal(0))
+
+
+def register(
+    db: Session,
+    input_id: int,
+    dato: date,
+    art: str,
+    maengde: Decimal,
+    note: str | None,
+    bruger_id: int | None,
+) -> Lagerpost:
+    """A purchase, own production or other movement; a count is stored as the difference."""
+    item = db.get(Input, input_id)
+    if item is None or item.arkiveret:
+        raise FertiliserError("Vælg en gødning fra listen.")
+    if art not in STOCK_KINDS:
+        raise FertiliserError("Vælg hvad det er (køb, egen produktion, optælling).")
+    if art in ("koeb", "produceret") and maengde <= 0:
+        raise FertiliserError("Mængden skal være større end 0.")
+    if art == "optaelling":
+        if maengde < 0:
+            raise FertiliserError("En optælling kan ikke være negativ.")
+        counted = maengde
+        maengde = counted - on_stock(db, input_id)
+        note = f"Optalt {number(counted, 3)} {item.enhed}" + (f". {note}" if note else "")
+    post = Lagerpost(
+        input_id=input_id,
+        dato=dato,
+        art=art,
+        maengde=_q(maengde),
+        note=note,
+        registreret_af=bruger_id,
+    )
+    db.add(post)
+    db.flush()
+    return post
+
+
+def movements(db: Session, limit: int = 30) -> list[tuple[Lagerpost, Input]]:
+    return list(
+        db.execute(
+            select(Lagerpost, Input)
+            .join(Input, Input.id == Lagerpost.input_id)
+            .order_by(Lagerpost.dato.desc(), Lagerpost.id.desc())
+            .limit(limit)
+        ).tuples()
+    )
+
+
+def delete_movement(db: Session, post_id: int) -> Lagerpost:
+    post = db.get(Lagerpost, post_id)
+    if post is None:
+        raise FertiliserError("Posten findes ikke.")
+    db.delete(post)
+    db.flush()
+    return post
+
+
+# --- amounts in a pass ---
+
+
+def dose_per_ha(item: Input, kind: str, value: Decimal, area_ha: Decimal) -> Decimal:
+    """The dose per ha of the product from an amount given per ha, in total or as kg N per ha."""
+    if value is None or value <= 0:
+        raise FertiliserError("Mængden skal være større end 0.")
+    if kind == "pr_ha":
+        return value
+    if kind == "i_alt":
+        if area_ha <= 0:
+            raise FertiliserError("Arealet er 0.")
+        return _q(value / area_ha)
+    if kind == "kg_n":
+        n = per_unit(item).get("n") or Decimal(0)
+        if n <= 0:
+            raise FertiliserError(
+                f"{item.navn} har intet N-indhold. Angiv mængden pr. ha eller i alt."
+            )
+        return _q(value / n)
+    raise FertiliserError("Vælg om mængden er pr. ha, i alt eller kg N pr. ha.")

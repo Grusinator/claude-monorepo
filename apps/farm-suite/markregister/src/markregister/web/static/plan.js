@@ -150,7 +150,7 @@
     const form = FORM_OF(type);
     form.reset();
     const areaIds = data ? data.omraade_ids : [...selected];
-    editing = { form, mode, id: data && data.id, areaIds, type };
+    editing = { form, mode, id: data && data.id, areaIds, type, areaHa: data ? data.areal_ha : null };
     const titles = { ny: LABELS[form.dataset.type], ret: `Ret plan: ${data && data.label}`, udfoer: `Udfør: ${data && data.label}`, rettelse: `Ret udført: ${data && data.label}` };
     field(form, "titel").textContent = titles[mode];
     field(form, "hvor-tekst").textContent = data ? data.omraader : `${chosen().length} områder · ${fmt(haOf(chosen()))} ha`;
@@ -174,6 +174,7 @@
       if (data.doser && data.doser.length && form.elements.input_id) {
         form.elements.input_id.value = String(data.doser[0].input_id);
         form.elements.dosis.value = String(data.doser[0].dosis);
+        form.elements.maengde_type.value = "pr_ha";
       }
     }
     const versions = field(form, "versioner");
@@ -197,18 +198,38 @@
     document.querySelectorAll(`[data-${attr}]`).forEach((b) => b.addEventListener("click", () => openEdit(b.dataset[attr], mode)));
   }
 
-  // Nutrients per ha, shown while typing (the server works them out again when saving).
+  // The amount shown three ways while typing: per ha, in total and kg N/P/K per ha, from the area
+  // the pass covers (the chosen areas, or the chosen pieces). The server works it out again.
+  function currentArea() {
+    if (slicer && slicer.chosen.size) return [...slicer.chosen].reduce((s, i) => s + slicer.pieces[i].areal_ha, 0);
+    if (editing && editing.mode !== "ny") return editing.areaHa || 0;
+    return haOf(chosen());
+  }
   function nutrients(form) {
     const out = field(form, "naering");
     if (!out || !form.elements.input_id) return;
     const opt = form.elements.input_id.selectedOptions[0];
-    const dose = Number(String(form.elements.dosis.value).replace(",", "."));
-    const unit = opt && opt.dataset.unit;
-    field(form, "enhed").textContent = unit ? `(${unit})` : "";
-    const factor = { kg: 1, t: 1000 }[unit];
-    if (!opt || !opt.value || !dose || !factor || form.dataset.type !== "goedskning") { out.textContent = ""; return; }
-    const kg = (pct) => dose * factor * Number(opt.dataset[pct]) / 100;
-    out.textContent = `≈ ${fmt(kg("n"))} kg N, ${fmt(kg("p"))} kg P og ${fmt(kg("k"))} kg K pr. ha`;
+    const kind = form.elements.maengde_type ? form.elements.maengde_type.value : "pr_ha";
+    const unit = (opt && opt.dataset.unit) || "";
+    field(form, "maengde-tekst").textContent = { pr_ha: "Pr. ha", i_alt: "I alt", kg_n: "kg N pr. ha" }[kind];
+    field(form, "enhed").textContent = kind === "kg_n" ? "" : unit ? `(${unit}${kind === "pr_ha" ? "/ha" : ""})` : "";
+    const value = Number(String(form.elements.dosis.value).replace(",", "."));
+    const area = currentArea();
+    if (!opt || !opt.value || !value) { out.textContent = ""; return; }
+    const kgPerUnit = Number(opt.dataset.kg);
+    const perUnit = (pct) => kgPerUnit * Number(opt.dataset[pct]) / 100; // kg nutrient in one unit
+    let dose = value;
+    if (kind === "i_alt") dose = area ? value / area : 0;
+    if (kind === "kg_n") dose = perUnit("n") ? value / perUnit("n") : 0;
+    const total = dose * area;
+    const parts = [`${fmt(dose)} ${unit}/ha`, `${fmt(total)} ${unit} i alt på ${fmt(area)} ha`];
+    if (kgPerUnit && (perUnit("n") || perUnit("p") || perUnit("k"))) {
+      parts.push(`${fmt(dose * perUnit("n"))} kg N, ${fmt(dose * perUnit("p"))} kg P, ${fmt(dose * perUnit("k"))} kg K pr. ha`);
+    }
+    const stock = Number(opt.dataset.lager);
+    const left = stock - total;
+    out.textContent = "= " + parts.join(" · ") + ` · lager ${fmt(stock)} ${unit}` + (left < 0 ? ` (mangler ${fmt(-left)} ${unit})` : "");
+    out.classList.toggle("warn", left < 0);
   }
   document.querySelectorAll("form.koersel").forEach((form) => {
     form.addEventListener("input", () => nutrients(form));
@@ -267,6 +288,7 @@
   function showPieces() {
     slicer.pieces.forEach((s, i) => s.layer.setStyle({ fillOpacity: slicer.chosen.has(i) ? 0.55 : 0.08, weight: slicer.chosen.has(i) ? 3 : 2 }));
     const ha = [...slicer.chosen].reduce((sum, i) => sum + slicer.pieces[i].areal_ha, 0);
+    nutrients(slicer.form);
     field(slicer.form, "udsnit-valgt").textContent = slicer.chosen.size
       ? `${slicer.chosen.size} af ${slicer.pieces.length} stykker valgt · ${fmt(ha)} ha`
       : (slicer.pieces.length > 1 ? `Tryk de stykker, der kom med (${slicer.pieces.length} stykker).` : "Tegn en linje hen over området.");
@@ -281,7 +303,11 @@
       if (!input) continue;
       body.detaljer[name] = input.type === "checkbox" ? input.checked : input.value;
     }
-    if (f.input_id) { body.input_id = f.input_id.value; body.dosis = f.dosis.value; }
+    if (f.input_id) {
+      body.input_id = f.input_id.value;
+      body.dosis = f.dosis.value;
+      body.maengde_type = f.maengde_type ? f.maengde_type.value : "pr_ha";
+    }
     const where = f.hvor.value;
     if (where === "del") {
       if (!slicer || !slicer.chosen.size) { say("Tegn en linje og tryk de stykker, der kom med.", "error"); return; }
@@ -295,7 +321,6 @@
       url = `/api/plan/${aar}/arbejde`;
     } else {
       if (where === "hele") body.hele = true;
-      if (f.input_id && f.input_id.value) body.doser = { [f.input_id.value]: f.dosis.value };
       body.grund = f.grund.value;
       url = `/api/plan/arbejde/${editing.id}/${editing.mode === "udfoer" ? "udfoer" : "ret"}`;
     }

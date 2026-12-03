@@ -67,7 +67,7 @@ SEED_UNITS = ("kg/ha", "frø/m²")
 AREA_TOLERANCE_HA = Decimal("0.005")
 # A drawn surface counts on an area only where it covers more than this (slivers at edges).
 MIN_OVERLAP_M2 = 10
-TO_KG = {"kg": Decimal(1), "t": Decimal(1000)}  # nutrients only for inputs weighed in kg or t
+TO_KG = {"kg": Decimal(1), "t": Decimal(1000), "m3": Decimal(1000)}  # m³ of slurry counts as 1 t
 
 
 class ActivityError(ValueError):
@@ -476,6 +476,15 @@ def _new_surface(db: Session, a: Aktivitet, rev: Revision):
     areas = _areas_of(db, a.id)
     surface, per_area = _surface(areas, None if rev.hele else rev.flade)
     return surface, per_area, "omraader" if rev.hele else "tegnet"
+
+
+def revision_area(db: Session, activity_id: int, rev: Revision) -> Decimal:
+    """The hectares a pass will cover after a revision (to turn a total into a dose per ha)."""
+    a = _get(db, activity_id)
+    new = _new_surface(db, a, rev)
+    if new is None:
+        return _area_ha(db, a.id)
+    return sum(new[1].values(), Decimal(0))
 
 
 def edit_planned(db: Session, activity_id: int, rev: Revision) -> tuple[dict, dict]:

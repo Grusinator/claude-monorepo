@@ -148,7 +148,8 @@ def main() -> None:
             )
             for _ in range(30):
                 n = page.evaluate(
-                    "(document.getElementById('plankort').plan.slicer() || {pieces: []}).pieces.length"
+                    "(document.getElementById('plankort').plan.slicer()"
+                    " || {pieces: []}).pieces.length"
                 )
                 if n > 1:
                     break

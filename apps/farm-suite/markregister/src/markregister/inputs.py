@@ -9,12 +9,21 @@ from markregister.models import INPUT_TYPES, INPUT_UNITS, AktivitetInput, Input
 
 TYPE_LABELS = {
     "froe": "Frø/udsæd",
-    "goedning": "Gødning",
+    "goedning": "Handelsgødning",
+    "husdyrgoedning": "Husdyrgødning",
     "kalk": "Kalk",
     "middel": "Plantebeskyttelse",
     "andet": "Andet",
 }
-DEFAULT_UNIT = {"froe": "kg", "goedning": "kg", "kalk": "t", "middel": "l", "andet": "kg"}
+DEFAULT_UNIT = {
+    "froe": "kg",
+    "goedning": "kg",
+    "husdyrgoedning": "t",
+    "kalk": "t",
+    "middel": "l",
+    "andet": "kg",
+}
+FERTILISERS = ("goedning", "husdyrgoedning")
 
 
 class InputError(ValueError):
@@ -30,6 +39,8 @@ class InputForm:
     n_pct: float | None = None
     p_pct: float | None = None
     k_pct: float | None = None
+    s_pct: float | None = None
+    udnyttelse_pct: float | None = None
 
 
 def _pct(value: str | None, label: str) -> float | None:
@@ -46,8 +57,17 @@ def _pct(value: str | None, label: str) -> float | None:
 
 
 def parse_form(
-    type_: str, navn: str, enhed: str, reg_nr: str = "", n: str = "", p: str = "", k: str = ""
+    type_: str,
+    navn: str,
+    enhed: str,
+    reg_nr: str = "",
+    n: str = "",
+    p: str = "",
+    k: str = "",
+    s: str = "",
+    udnyttelse: str = "",
 ) -> InputForm:
+    """Content as % of the weight. For manure the page asks for kg per t and divides by 10."""
     if type_ not in INPUT_TYPES:
         raise InputError("Vælg en type.")
     navn = " ".join((navn or "").split())
@@ -62,8 +82,11 @@ def parse_form(
     if type_ == "middel" and not reg:
         raise InputError("Et plantebeskyttelsesmiddel skal have et registreringsnummer.")
     form = InputForm(type_, navn, enhed, reg)
-    if type_ == "goedning":
+    if type_ in FERTILISERS:
         form.n_pct, form.p_pct, form.k_pct = _pct(n, "N"), _pct(p, "P"), _pct(k, "K")
+        form.s_pct = _pct(s, "S")
+    if type_ == "husdyrgoedning":
+        form.udnyttelse_pct = _pct(udnyttelse, "Udnyttelse")
     return form
 
 
@@ -83,6 +106,8 @@ def create(db: Session, form: InputForm) -> Input:
         n_pct=form.n_pct,
         p_pct=form.p_pct,
         k_pct=form.k_pct,
+        s_pct=form.s_pct,
+        udnyttelse_pct=form.udnyttelse_pct,
         arkiveret=False,
     )
     db.add(item)

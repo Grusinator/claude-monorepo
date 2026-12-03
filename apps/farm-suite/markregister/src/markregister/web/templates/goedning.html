@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Gødning · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Gødning</h1>
+  <form method="get" action="/goedning" class="yearpick">
+    <label>Spredt i
+      <select name="saeson" data-autosubmit>{% for y in years %}<option value="{{ y }}" {% if y == saeson %}selected{% endif %}>{{ y }}</option>{% endfor %}</select>
+    </label>
+  </form>
+</div>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+<div class="twocol">
+<section class="panel">
+  <h2>Gødning og lager</h2>
+  {% if rows %}
+  <div class="tablewrap">
+  <table class="table stocktable">
+    <thead><tr><th>Gødning</th><th class="num">På lager</th><th class="num">Planlagt</th><th class="num">Efter plan</th><th class="num">Spredt {{ saeson }}</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      {% set u = r.input.enhed|replace('m3', 'm³') %}
+      <tr{% if r.rest < 0 %} class="mangler"{% endif %}>
+        <td><strong>{{ r.input.navn }}</strong>{% if r.input.type == "husdyrgoedning" %} <span class="badge">husdyr</span>{% endif %}
+          {% if r.indhold %}<br><span class="muted small">{{ r.indhold }}</span>{% endif %}</td>
+        <td class="num">{{ tal(r.beholdning) }} {{ u }}</td>
+        <td class="num">{{ tal(r.planlagt) }} {{ u }}</td>
+        <td class="num">{{ tal(r.rest) }} {{ u }}</td>
+        <td class="num">{{ tal(r.spredt_saeson) }} {{ u }}</td>
+        <td>
+          <form method="post" action="/goedning/typer/{{ r.input.id }}/fjern">
+            <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+            <button type="submit" class="link small">Fjern</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">På lager = købt, egen produktion og optællinger minus udført spredning. Planlagt tages først fra, når det er udført.
+    Rødt: planen bruger mere, end der er på lager.</p>
+  {% else %}
+  <p class="hint">Ingen gødning endnu. Tilføj en type herunder, fx ud fra en standardtype.</p>
+  {% endif %}
+</section>
+
+<div>
+{% if rows %}
+<form method="post" action="/goedning/lager" class="panel form grid2">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2 class="wide">Registrér på lager</h2>
+  <label class="wide">Gødning
+    <select name="input_id" required>{% for r in rows %}<option value="{{ r.input.id }}">{{ r.input.navn }} ({{ r.input.enhed|replace('m3', 'm³') }})</option>{% endfor %}</select>
+  </label>
+  <label>Hvad
+    <select name="art">{% for k, label in kinds.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select>
+  </label>
+  <label>Dato <input type="date" name="dato" value="{{ today }}" required></label>
+  <label>Mængde <input name="maengde" inputmode="decimal" required placeholder="fx 1.500"></label>
+  <label>Note <input name="note" maxlength="500" placeholder="fx leverandør, faktura"></label>
+  <p class="hint wide">Optælling: skriv hvad der står på lageret nu; forskellen gemmes som en rettelse.</p>
+  <div class="actions wide"><button type="submit" class="primary">Gem</button></div>
+</form>
+{% endif %}
+
+<form method="post" action="/goedning/typer" class="panel form grid2" id="nytype" data-presets="{{ presets }}">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2 class="wide">Ny gødningstype</h2>
+  <label class="wide">Start fra standardtype
+    <select data-field="standard">
+      <option value="">– vælg –</option>
+      {% for label, t in (("Handelsgødning", "goedning"), ("Husdyrgødning", "husdyrgoedning")) %}
+      <optgroup label="{{ label }}">{% for p in preset_list %}{% if p.type == t %}<option value="{{ loop.index0 }}">{{ p.navn }}</option>{% endif %}{% endfor %}</optgroup>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="wide">Navn <input name="navn" maxlength="200" required></label>
+  <label>Art
+    <select name="type"><option value="goedning">Handelsgødning</option><option value="husdyrgoedning">Husdyrgødning</option></select>
+  </label>
+  <label>Enhed
+    <select name="enhed"><option value="kg">kg</option><option value="t">t</option><option value="m3">m³</option></select>
+  </label>
+  <p class="hint wide" data-field="indhold-tekst">Indhold i % (kg pr. 100 kg)</p>
+  <label>N <input name="n" inputmode="decimal" maxlength="6"></label>
+  <label>P <input name="p" inputmode="decimal" maxlength="6"></label>
+  <label>K <input name="k" inputmode="decimal" maxlength="6"></label>
+  <label>S <input name="s" inputmode="decimal" maxlength="6"></label>
+  <label data-field="udnyttelse" hidden>N-udnyttelse % <input name="udnyttelse" inputmode="decimal" maxlength="5"></label>
+  <p class="hint wide">Standardtyperne har typiske værdier. Ret dem efter fakturaen eller gødningsanalysen; udnyttelsen efter de gældende regler.</p>
+  <div class="actions wide"><button type="submit" class="primary">Tilføj</button></div>
+</form>
+</div>
+</div>
+
+{% if movements %}
+<section class="panel">
+  <h2>Seneste lagerposter</h2>
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Dato</th><th>Gødning</th><th>Hvad</th><th class="num">Mængde</th><th>Note</th><th></th></tr></thead>
+    <tbody>
+    {% for post, item in movements %}
+      <tr><td>{{ post.dato.strftime('%d.%m.%Y') }}</td><td>{{ item.navn }}</td><td>{{ kinds[post.art] }}</td>
+        <td class="num">{{ "+" if post.maengde > 0 else "" }}{{ tal(post.maengde) }} {{ item.enhed|replace('m3', 'm³') }}</td>
+        <td class="small">{{ post.note or "" }}</td>
+        <td><form method="post" action="/goedning/lager/{{ post.id }}/slet"><input type="hidden" name="csrf_token" value="{{ request.state.csrf }}"><button type="submit" class="link small">Slet</button></form></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+<p class="hint">Frø, kalk og plantebeskyttelsesmidler: <a href="/inputs">Frø og midler</a>.</p>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', path='goedning.js') }}" defer></script>{% endblock %}

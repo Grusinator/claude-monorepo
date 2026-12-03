@@ -15,7 +15,7 @@ from shapely.ops import unary_union
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
-from markregister import aktiviteter, omraader, striber
+from markregister import aktiviteter, goedning, omraader, striber
 from markregister.models import (
     Afgroedevalg,
     Aktivitet,
@@ -39,7 +39,11 @@ PLAN_TYPES = {
     "hoest": "Høst",
     "andet": "Andet",
 }
-NEEDS_INPUT = {"goedskning": ("goedning",), "kalkning": ("kalk",), "sproejtning": ("middel",)}
+NEEDS_INPUT = {
+    "goedskning": ("goedning", "husdyrgoedning"),
+    "kalkning": ("kalk",),
+    "sproejtning": ("middel",),
+}
 
 
 class PlanError(ValueError):
@@ -163,6 +167,9 @@ class PlannedWork:
     detaljer: dict = field(default_factory=dict)  # per kind of work (aktiviteter.DETAIL_FIELDS)
     flade: object | None = None  # EPSG:25832: only this part of the chosen areas
     status: str = "planlagt"  # or "udfoert": registered as done straight away
+    # The amount of the input given another way: "i_alt" (total) or "kg_n" (kg N per ha)
+    maengde_type: str = "pr_ha"
+    maengde: Decimal | None = None
 
 
 def plan_work(
@@ -172,16 +179,15 @@ def plan_work(
     if work.type not in PLAN_TYPES:
         raise PlanError("Vælg hvilket arbejde der skal planlægges.")
     allowed = NEEDS_INPUT.get(work.type)
-    inputs = []
+    item = None
     if work.input_id:
         item = db.get(Input, work.input_id)
         if item is None or item.arkiveret:
             raise PlanError("Vælg et input fra kataloget.")
         if allowed and item.type not in allowed:
             raise PlanError(f"{item.navn} kan ikke bruges til {PLAN_TYPES[work.type].lower()}.")
-        if work.dosis_pr_ha is None or work.dosis_pr_ha <= 0:
-            raise PlanError(f"Angiv dosis pr. ha for {item.navn}.")
-        inputs = [aktiviteter.InputLine(item.id, dosis_pr_ha=work.dosis_pr_ha)]
+        if work.maengde is None and work.dosis_pr_ha is None:
+            raise PlanError(f"Angiv mængden af {item.navn}.")
     elif allowed:
         raise PlanError(f"Vælg hvad der skal bruges til {PLAN_TYPES[work.type].lower()}.")
     if work.status not in ("planlagt", "udfoert"):
@@ -205,6 +211,23 @@ def plan_work(
         }
         if not by_mark:
             raise PlanError("Det tegnede stykke ligger ikke i de valgte områder.")
+    inputs = []
+    if item is not None:
+        whole = [omraader.to_shape(a.geometri) for areas in by_mark.values() for a in areas]
+        worked = unary_union(whole)
+        if work.flade is not None:
+            worked = worked.intersection(work.flade)
+        area_ha = Decimal(str(round(worked.area / 10_000, 4)))
+        kind, value = (
+            (work.maengde_type, work.maengde)
+            if work.maengde is not None
+            else ("pr_ha", work.dosis_pr_ha)
+        )
+        try:
+            dose = goedning.dose_per_ha(item, kind, value, area_ha)
+        except goedning.FertiliserError as e:
+            raise PlanError(str(e)) from e
+        inputs = [aktiviteter.InputLine(item.id, dosis_pr_ha=dose)]
     created = []
     for mark_id, areas in by_mark.items():
         ids = [a.id for a in areas]

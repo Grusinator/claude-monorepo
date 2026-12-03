@@ -23,7 +23,8 @@
       <a href="/plan" {% if path.startswith('/plan') %}aria-current="page"{% endif %}>Plan</a>
       <a href="/kort" {% if path.startswith('/kort') %}aria-current="page"{% endif %}>Kort</a>
       <a href="/log" {% if path.startswith('/log') %}aria-current="page"{% endif %}>Log</a>
-      <a href="/inputs" {% if path.startswith('/inputs') %}aria-current="page"{% endif %}>Gødning og frø</a>
+      <a href="/goedning" {% if path.startswith('/goedning') %}aria-current="page"{% endif %}>Gødning</a>
+      <a href="/inputs" {% if path.startswith('/inputs') %}aria-current="page"{% endif %}>Frø og midler</a>
     {% endmacro %}
     <nav class="mainnav" aria-label="Menu">{{ links() }}</nav>
     <nav class="usernav">

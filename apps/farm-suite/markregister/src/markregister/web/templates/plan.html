@@ -37,16 +37,22 @@
   <div class="actions wide"><button type="submit" class="primary" data-field="knap">{{ button }}</button><button type="button" class="secondary" data-action="luk">Fortryd</button></div>
 {% endmacro %}
 
-{% macro input_fields(kinds, unit_hint) %}
-  <label>Hvad
+{% macro input_fields(kinds, nitrogen) %}
+  <label class="wide">Hvad
     <select name="input_id">
       <option value="">–</option>
-      {% for i in inputs if i.type in kinds %}<option value="{{ i.id }}" data-unit="{{ i.enhed }}" data-n="{{ i.n_pct or 0 }}" data-p="{{ i.p_pct or 0 }}" data-k="{{ i.k_pct or 0 }}">{{ i.navn }}</option>{% endfor %}
+      {% for i in inputs if i.type in kinds %}{% set u = i.enhed|replace('m3', 'm³') %}<option value="{{ i.id }}" data-unit="{{ u }}" data-kg="{{ {'kg': 1, 't': 1000, 'm3': 1000}.get(i.enhed, 0) }}" data-n="{{ i.n_pct or 0 }}" data-p="{{ i.p_pct or 0 }}" data-k="{{ i.k_pct or 0 }}" data-lager="{{ stock.get(i.id, 0) }}">{{ i.navn }} · {{ tal(stock.get(i.id, 0)) }} {{ u }} på lager</option>{% endfor %}
     </select>
   </label>
-  <label>Dosis pr. ha <span class="muted" data-field="enhed">{{ unit_hint }}</span><input name="dosis" inputmode="decimal" maxlength="10"></label>
-  <p class="hint wide" data-field="naering"></p>
-  <p class="hint wide">Mangler den? Tilføj den under <a href="/inputs">Gødning og frø</a>.</p>
+  <fieldset class="wide choice">
+    <legend>Mængde</legend>
+    <label class="check"><input type="radio" name="maengde_type" value="pr_ha" checked> pr. ha</label>
+    <label class="check"><input type="radio" name="maengde_type" value="i_alt"> i alt</label>
+    {% if nitrogen %}<label class="check"><input type="radio" name="maengde_type" value="kg_n"> kg N pr. ha</label>{% endif %}
+  </fieldset>
+  <label><span data-field="maengde-tekst">Pr. ha</span> <span class="muted" data-field="enhed"></span><input name="dosis" inputmode="decimal" maxlength="10"></label>
+  <p class="hint wide mengde" data-field="naering"></p>
+  <p class="hint wide">Mangler den? Tilføj den under <a href="/goedning">Gødning</a> eller <a href="/inputs">Frø og midler</a>.</p>
 {% endmacro %}
 
 {% block content %}
@@ -106,19 +112,19 @@
 
 <form id="form-goedskning" class="panel form grid2 planpanel koersel" data-type="goedskning" hidden>
   {{ common_top("goedskning", "Gødning") }}
-  {{ input_fields(["goedning"], "") }}
+  {{ input_fields(["goedning", "husdyrgoedning"], true) }}
   {{ common_bottom("Gem") }}
 </form>
 
 <form id="form-kalkning" class="panel form grid2 planpanel koersel" data-type="kalkning" hidden>
   {{ common_top("kalkning", "Kalk") }}
-  {{ input_fields(["kalk"], "") }}
+  {{ input_fields(["kalk"], false) }}
   {{ common_bottom("Gem") }}
 </form>
 
 <form id="form-sproejtning" class="panel form grid2 planpanel koersel" data-type="sproejtning" hidden>
   {{ common_top("sproejtning", "Sprøjtning") }}
-  {{ input_fields(["middel"], "") }}
+  {{ input_fields(["middel"], false) }}
   <label>Vand (l/ha) <input name="vand_l_ha" inputmode="decimal" maxlength="6"></label>
   <label>Mod <input name="formaal" maxlength="200" placeholder="fx ukrudt, svampe"></label>
   {{ common_bottom("Gem") }}

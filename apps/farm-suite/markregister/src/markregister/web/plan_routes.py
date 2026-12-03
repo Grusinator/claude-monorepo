@@ -15,6 +15,7 @@ from markregister import (
     auth,
     display,
     ejendom,
+    goedning,
     inputs,
     marker,
     omraader,
@@ -78,6 +79,10 @@ def plan_page(request: Request, db: DbDep, aar: int | None = None):
             "needs_input": plan.NEEDS_INPUT,
             "tools": aktiviteter.TILLAGE_TOOLS,
             "inputs": inputs.active(db),
+            "stock": {
+                r.input.id: r.beholdning
+                for r in goedning.stock(db, None, ("goedning", "husdyrgoedning", "kalk", "middel"))
+            },
             "used_crops": used,
             "crop_groups": groups,
             "group_labels": {g: label for g, (label, _) in display.CROP_GROUPS.items()},
@@ -196,11 +201,16 @@ def _work(body: dict) -> plan.PlannedWork:
         raise plan.PlanError("Dosis og dybde skal være tal.") from e
     details = _detaljer(body)
     note = " ".join(str(body.get("note") or "").split())[:500] or None
+    kind = str(body.get("maengde_type") or "pr_ha")
+    if kind not in goedning.AMOUNT_KINDS:
+        raise plan.PlanError("Vælg om mængden er pr. ha, i alt eller kg N pr. ha.")
     return plan.PlannedWork(
+        maengde_type=kind,
+        maengde=dose if kind != "pr_ha" else None,
         type=str(body.get("type") or ""),
         dato=day,
         input_id=input_id,
-        dosis_pr_ha=dose,
+        dosis_pr_ha=dose if kind == "pr_ha" else None,
         note=note,
         detaljer=details,
         flade=_flade(body),
@@ -318,7 +328,9 @@ def merge_fields(request: Request, db: DbDep, aar: int, body: Annotated[dict, Bo
 # --- planned work: edit and carry out; done work: correct (new version) and cancel ---
 
 
-def _revision(body: dict) -> aktiviteter.Revision:
+def _revision(
+    body: dict, db: Session | None = None, activity_id: int | None = None
+) -> aktiviteter.Revision:
     work = _work({**body, "type": "x", "status": "planlagt"})  # parsed the same way
     try:
         doses = {
@@ -330,7 +342,7 @@ def _revision(body: dict) -> aktiviteter.Revision:
         raise plan.PlanError("En dosis skal være et tal.") from e
     if work.dosis_pr_ha is not None and work.input_id:  # the single-input form
         doses.setdefault(work.input_id, work.dosis_pr_ha)
-    return aktiviteter.Revision(
+    rev = aktiviteter.Revision(
         dato=work.dato,
         note=work.note,
         doser=doses,
@@ -338,6 +350,19 @@ def _revision(body: dict) -> aktiviteter.Revision:
         flade=work.flade,
         hele=bool(body.get("hele")),
     )
+    if work.maengde is not None and work.input_id and db is not None:
+        # a total or kg N per ha: turned into a dose with the area the pass will cover
+        from markregister.models import Input
+
+        item = db.get(Input, work.input_id)
+        if item is None:
+            raise plan.PlanError("Vælg et input fra kataloget.")
+        try:
+            area = aktiviteter.revision_area(db, activity_id, rev)
+            rev.doser[item.id] = goedning.dose_per_ha(item, work.maengde_type, work.maengde, area)
+        except goedning.FertiliserError as e:
+            raise plan.PlanError(str(e)) from e
+    return rev
 
 
 @router.post("/api/plan/{aar}/udsnit")
@@ -380,6 +405,7 @@ def work_details(db: DbDep, activity_id: int):
         "dybde_cm": row.dybde_cm,
         "felter": row.felter,
         "del_af_omraade": row.del_af_omraade,
+        "areal_ha": row.areal_ha,
         "omraade_ids": [
             i
             for (i,) in db.execute(
@@ -406,7 +432,7 @@ def edit_work(request: Request, db: DbDep, activity_id: int, body: Annotated[dic
     from markregister.models import Aktivitet
 
     try:
-        rev = _revision(body)
+        rev = _revision(body, db, activity_id)
         a = db.get(Aktivitet, activity_id)
         if a is not None and a.status == "udfoert":
             new = aktiviteter.correct(
@@ -446,7 +472,9 @@ def edit_work(request: Request, db: DbDep, activity_id: int, body: Annotated[dic
 @router.post("/api/plan/arbejde/{activity_id}/udfoer")
 def carry_out(request: Request, db: DbDep, activity_id: int, body: Annotated[dict, Body()]):
     try:
-        a = aktiviteter.carry_out(db, activity_id, _revision(body), request.state.user.id)
+        a = aktiviteter.carry_out(
+            db, activity_id, _revision(body, db, activity_id), request.state.user.id
+        )
     except (plan.PlanError, aktiviteter.ActivityError) as e:
         db.rollback()
         return _error(str(e))

@@ -514,3 +514,34 @@ Fuld suite: 303 passed, 8 skipped. Modeller og migrationer stemmer (`alembic che
 ![Menuen Kørsel](screenshots/plan-menu-desktop.png)
 ![Kun en del: gødning på det ene stykke](screenshots/plan-kun-en-del-desktop.png)
 ![Plan med lister som kort](screenshots/plan-desktop.png)
+
+---
+
+## Gødning: typer, standardtyper, lager, og mængde som kg/ha, i alt eller kg N/ha (2026-12-03)
+
+PO: standardmodeller for gødning (NPK osv.), husdyrgødning, lager (hvad der er på lager og spredt), en separat side,
+og i planen en mængde der kan angives pr. ha, i alt eller som kg N pr. ha og omregnes.
+
+- **Side `/goedning`** (menuen "Gødning"): gødningstyper med indhold (handelsgødning i % N-P-K-S, husdyrgødning i kg pr. t
+  med N-udnyttelse), oprettet fra 17 standardtyper med typiske værdier, der rettes efter faktura eller analyse.
+  Lager: køb, egen produktion, optælling (gemmes som forskellen) og andet; "på lager" = tilgang minus udført spredning;
+  planlagt forbrug og "efter plan" vises for sig (rødt, hvis planen bruger mere end der er); spredt i den valgte sæson.
+- **Plan:** gødningsformularen viser lagerbeholdningen ved hver gødning; mængden angives pr. ha, i alt eller kg N pr. ha og
+  vises samtidig de andre veje (dosis, i alt på arealet, kg N/P/K pr. ha, lager). Serveren omregner til dosis pr. ha
+  ud fra arealet, også ved "kun en del" og ved Udfør/Ret. Migration 0013: `input.s_pct`, `udnyttelse_pct`,
+  typen `husdyrgoedning`, tabellen `lagerpost`. m³ gylle regnes som 1 t.
+
+| Hvad | Test | Resultat |
+|---|---|---|
+| Husdyrgødning gives i kg pr. t og gemmes som %; indhold vises på dansk | `test_manure_is_given_in_kg_per_t_and_kept_as_percent` | grøn |
+| Alle standardtyper kan oprettes | `test_every_standard_type_can_be_created` | grøn |
+| Mængde tre veje: 300 kg/ha = 1.440 kg på 4,8 ha = 81 kg N/ha (NS 27); 100 kg N/ha = 20 t kvæggylle; ingen N → fejl | `test_amounts_given_three_ways_give_a_dose_per_ha` | grøn |
+| I alt over to marker fordeles efter areal; kg N/ha på en del af området | `test_a_total_over_two_fields_is_spread_by_area`, `test_kg_n_per_ha_on_a_part` | grøn |
+| Lager: køb, planlagt (ikke fratrukket), udført (fratrukket), optælling som forskel | `test_stock_purchases_planned_spread_and_counts` | grøn |
+| Sider: typer, lagerposter (også "1.500"), slet, menu; planformular med lager og kg N, Udfør med i alt | `test_fertiliser_page_*`, `test_plan_form_offers_fertiliser_with_stock_and_kg_n` | grøn |
+| Edge: gødningssiden (mobil og pc), kvæggylle 100 kg N/ha → 20 t/ha, 156 t på 7,8 ha, lager 850 t | `scripts/screenshot_goedning.py` | ok |
+
+Fuld suite: 311 passed, 8 skipped.
+
+![Gødning og lager, pc](screenshots/goedning-desktop.png)
+![Gylle angivet som kg N pr. ha, mobil](screenshots/plan-gylle-kg-n-mobil.png)

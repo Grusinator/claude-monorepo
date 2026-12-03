@@ -280,7 +280,7 @@ class MarkImport(Base):
 
 # --- Inputs and field work (M3: T3.1, T4.1, T4.6) ---
 
-INPUT_TYPES = ("froe", "goedning", "kalk", "middel", "andet")
+INPUT_TYPES = ("froe", "goedning", "husdyrgoedning", "kalk", "middel", "andet")
 INPUT_UNITS = ("kg", "t", "l", "m3", "stk")
 ACTIVITY_TYPES = (
     "jordbearbejdning",
@@ -297,6 +297,7 @@ ACTIVITY_TYPES = (
 )
 ACTIVITY_STATUS = ("planlagt", "udfoert")
 FLADE_KILDER = ("omraader", "tegnet", "spor")
+STOCK_KINDS = ("koeb", "produceret", "optaelling", "andet")
 HARVEST_METHODS = ("skoen", "laes", "vejet")
 
 
@@ -319,10 +320,34 @@ class Input(Base):
     navn: Mapped[str] = mapped_column(String(200))
     reg_nr: Mapped[str | None] = mapped_column(String(50))
     enhed: Mapped[str] = mapped_column(String(10))
+    # Content in % of the weight (kg per 100 kg). Manure in t or m³: 0.50 % = 5 kg per t.
     n_pct: Mapped[float | None] = mapped_column(Numeric(5, 2))
     p_pct: Mapped[float | None] = mapped_column(Numeric(5, 2))
     k_pct: Mapped[float | None] = mapped_column(Numeric(5, 2))
+    s_pct: Mapped[float | None] = mapped_column(Numeric(5, 2))
+    # Manure: the share of its N that counts as effect (the legal minimum or the farm's own)
+    udnyttelse_pct: Mapped[float | None] = mapped_column(Numeric(5, 1))
     arkiveret: Mapped[bool] = mapped_column(Boolean, default=False)
+    oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Lagerpost(Base):
+    """Stock of an input: purchases and own production in, counts as corrections.
+
+    What is on stock = the sum of these minus what done field work has used (aktivitet_input).
+    A count is stored as the difference to what the stock was then.
+    """
+
+    __tablename__ = "lagerpost"
+    __table_args__ = (CheckConstraint(_in("art", STOCK_KINDS), name="lagerpost_art_kendt"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    input_id: Mapped[int] = mapped_column(ForeignKey("input.id"), index=True)
+    dato: Mapped[date] = mapped_column(Date)
+    art: Mapped[str] = mapped_column(String(20))
+    maengde: Mapped[float] = mapped_column(Numeric(12, 3))  # + in, - out, in the input's unit
+    note: Mapped[str | None] = mapped_column(Text)
+    registreret_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
     oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

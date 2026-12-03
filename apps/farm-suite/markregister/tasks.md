@@ -166,6 +166,15 @@ med matrikelnummer, ejerlav, BFE og geometri i EPSG:25832 (GML). Adapter i `adap
 - [ ] En fil med jordstykker (GeoJSON) kan uploades i stedet. *(mangler)*
 - [x] Nøglen står aldrig i en side, en fejlbesked eller loggen.
 
+### G1 Gødning: typer, lager og mængder (M) – færdig 2026-12-03
+**Løsning:** Se `docs/verifikation.md`. Afløser T3.2 (husdyrgødning) og en del af C5 (lager) for gødning.
+**AC:**
+- [x] Gødningstyper med N-P-K-S (handelsgødning i %, husdyrgødning i kg pr. t med N-udnyttelse), oprettet fra standardtyper.
+- [x] Lager: køb, egen produktion, optælling og andet; beholdning = tilgang minus udført spredning; planlagt forbrug vises for sig.
+- [x] I planen vælges gødning med lagerbeholdning; mængden angives pr. ha, i alt eller kg N pr. ha og omregnes ud fra arealet.
+- [ ] Flere gødninger eller midler i samme kørsel (tankblanding). *(mangler)*
+- [ ] Lager for frø, kalk og midler. *(mangler; modellen kan det allerede)*
+
 ### D1b Kørsler med egen flade, detaljer pr. arbejde, kun en del, lås efter såning (L) – færdig 2026-12-03
 **Løsning:** Se `docs/verifikation.md` og CLAUDE.md ("Field work"). Erstatter D1 (kørselsformularer pr. slags arbejde).
 **AC:**

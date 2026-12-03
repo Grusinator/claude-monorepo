@@ -100,7 +100,7 @@ def test_fertiliser_and_spraying_need_the_right_input(farm):
             ),
             None,
         )
-    with pytest.raises(plan.PlanError, match="dosis"):
+    with pytest.raises(plan.PlanError, match="mængden"):
         plan.plan_work(
             db, S, a3, plan.PlannedWork("sproejtning", date(2027, 5, 1), input_id=middel.id), None
         )
