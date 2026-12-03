@@ -4,6 +4,7 @@
   <link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='vendor/geoman/leaflet-geoman.css') }}">
 {% endblock %}
+{% block mainclass %}wide{% endblock %}
 {% block content %}
 <div class="pagehead">
   <h1>Plan {{ aar }}</h1>
@@ -17,6 +18,8 @@
   </form>
 </div>
 
+<div class="split">
+<div class="split-top">
 <div class="savebar planbar">
   <span id="planvalg" role="status">Tryk på områder på kortet for at vælge dem.</span>
   <div class="actions">
@@ -33,9 +36,13 @@
   </div>
 </div>
 <div id="planbesked" class="mapmsg" role="status" hidden></div>
+</div>
+<div class="split-map">
 
 <div id="plankort" class="map" data-layers="{{ layers }}" data-view="{{ view }}" data-colours="{{ colours }}" data-aar="{{ aar }}"></div>
 <ul class="legend">{% for g, (label, colour) in legend.items() %}<li><span class="swatch" data-colour="{{ colour }}"></span>{{ label }}</li>{% endfor %}<li><span class="swatch" data-colour="#1e5bb8"></span>Valgt</li></ul>
+</div>
+<div class="split-side">
 
 <form id="panel-afgroede" class="panel form grid2 planpanel" hidden>
   <h2 class="wide">Afgrøde for de valgte områder</h2>
@@ -155,6 +162,8 @@
   <p class="hint">Intet udført endnu. Tryk "Udfør" på en planlagt opgave, når den er lavet.</p>
   {% endif %}
 </section>
+</div>
+</div>
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>

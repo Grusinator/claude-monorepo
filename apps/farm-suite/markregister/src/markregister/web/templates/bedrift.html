@@ -3,6 +3,7 @@
 {% block head %}
   <link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
 {% endblock %}
+{% block mainclass %}wide{% endblock %}
 {% block content %}
 <div class="pagehead">
   <h1>Marker{% if aar %} {{ aar }}{% endif %}</h1>
@@ -16,20 +17,42 @@
   </form>
   {% endif %}
 </div>
+<div class="split">
+<div class="split-top">
 {% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
-
 <nav class="actions toolbar" aria-label="Markår">
   <a class="button primary" href="/bedrift/markaar/ny">Opret nyt markår</a>
   {% if aar %}<a class="button secondary" href="/bedrift/markaar/{{ aar }}">Rediger markår {{ aar }}</a>
   <a class="button secondary" href="/plan?aar={{ aar }}">Planlæg {{ aar }}</a>{% endif %}
 </nav>
-
+{% if aar %}<p class="hint">{{ antal }} marker · {{ ha(areal) }} ha</p>{% endif %}
+</div>
 {% if aar %}
-<p class="hint">{{ antal }} marker · {{ ha(areal) }} ha</p>
+<div class="split-map">
 <div id="oversigtskort" class="map" data-layers="{{ layers }}" data-view="{{ view }}" data-colours="{{ colours }}" data-aar="{{ aar }}"></div>
+</div>
+<div class="split-side">
+<section class="panel">
+  <h2>Marker {{ aar }}</h2>
+  <table class="table fieldlist">
+    <thead><tr><th>Mark</th><th>Område og afgrøde</th><th class="num">Areal</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      {% for s in r.striber %}
+      <tr>{% if loop.first %}<td rowspan="{{ r.striber|length }}"><strong>{{ r.marknr }}</strong>{% if r.navn %}<br><span class="muted small">{{ r.navn }}</span>{% endif %}</td>{% endif %}
+        <td><span class="swatch" data-colour="{{ group_colours.get(s.gruppe, '#cccccc') }}"></span>
+          {% if r.striber|length > 1 %}{{ s.navn }}: {% endif %}{{ s.afgroede or "ingen afgrøde" }}</td>
+        <td class="num">{{ ha(s.areal_ha) }} ha</td></tr>
+      {% endfor %}
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+</div>
 {% else %}
 <p class="mapmsg">Der er ingen marker endnu. Tryk "Opret nyt markår" og vælg jeres marker på kortet.</p>
 {% endif %}
+</div>
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>

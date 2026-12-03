@@ -467,3 +467,15 @@ og auditloggen kan kun skrives til. Eneste undtagelse: en slettet bruger fjernes
 ### Kortudsnittet følger med (2026-12-03)
 
 PO: "når jeg skifter år så følger viewet ikke med". Kortene (oversigt, plan, markår, kort) husker nu udsnittet i fanen (`window.mrKortvisning` i `app.js`) og zoomer kun til markerne første gang. Tjekket i Edge med `scripts/check_kortvisning.py`: plan 2027 (zoom 17 på mark 15) → plan 2026 → oversigt 2026, samme midtpunkt og zoom. Samtidig: service workeren henter `app.css` fra nettet først (før: den gemte kopi først, så telefoner kunne køre med gammelt layout); cachen hedder nu `markregister-v2`.
+
+### Menu og bredt layout (2026-12-03)
+
+PO: en menubjælke (☰ med dropdown på mobil, i toppen på pc), og bedre udnyttelse af brede skærme ("curve screen") med kort på
+den ene side og formularer på den anden. Menuen (Marker, Plan, Kort, Log, Gødning og frø, bruger, Log ud) ligger i `base.html`
+og bruger `<details>`, så den virker uden JavaScript. Fra 1100 px står kortet til venstre (fast, fylder skærmhøjden) og værktøjer,
+formularer og lister til højre på oversigten (med markliste), planen, markår-editoren og kortet. På mobil er rækkefølgen uændret.
+Alle tests grønne (294). Skærmbilleder: `scripts/screenshot_layout.py` (2560 × 1080, 1440 × 900 og 390 px), ingen vandret scroll.
+
+![Plan på bred skærm](screenshots/layout-plan-bred.png)
+![Oversigt med markliste, pc](screenshots/layout-oversigt-pc.png)
+![Menu på mobil](screenshots/layout-menu-mobil.png)

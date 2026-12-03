@@ -17,6 +17,15 @@
   <header class="topbar">
     <a class="brand" href="/">Markregister</a>
     {% if request.state.user %}
+    {% set path = request.url.path %}
+    {% macro links() %}
+      <a href="/bedrift" {% if path.startswith('/bedrift') %}aria-current="page"{% endif %}>Marker</a>
+      <a href="/plan" {% if path.startswith('/plan') %}aria-current="page"{% endif %}>Plan</a>
+      <a href="/kort" {% if path.startswith('/kort') %}aria-current="page"{% endif %}>Kort</a>
+      <a href="/log" {% if path.startswith('/log') %}aria-current="page"{% endif %}>Log</a>
+      <a href="/inputs" {% if path.startswith('/inputs') %}aria-current="page"{% endif %}>Gødning og frø</a>
+    {% endmacro %}
+    <nav class="mainnav" aria-label="Menu">{{ links() }}</nav>
     <nav class="usernav">
       <a href="/sessioner">{{ request.state.user.navn }}</a>
       <form method="post" action="/logout">
@@ -24,9 +33,21 @@
         <button type="submit" class="link">Log ud</button>
       </form>
     </nav>
+    <details class="menu">
+      <summary aria-label="Menu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></summary>
+      <div class="menupanel">
+        {{ links() }}
+        <hr>
+        <a href="/sessioner">{{ request.state.user.navn }}</a>
+        <form method="post" action="/logout">
+          <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+          <button type="submit" class="link">Log ud</button>
+        </form>
+      </div>
+    </details>
     {% endif %}
   </header>
-  <main class="content">
+  <main class="content {% block mainclass %}{% endblock %}">
     {% block content %}{% endblock %}
   </main>
   <footer class="footer">farm-suite · v{{ version }}</footer>

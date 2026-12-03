@@ -4,6 +4,7 @@
   <link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='vendor/geoman/leaflet-geoman.css') }}">
 {% endblock %}
+{% block mainclass %}wide{% endblock %}
 {% block content %}
 <div class="pagehead">
   <h1>Kort {{ saeson }}</h1>
@@ -16,12 +17,18 @@
     <a class="button secondary" href="/marker?saeson={{ saeson }}">Liste</a>
   </form>
 </div>
+<div class="split">
+<div class="split-top">
 {% if not har_ortofoto %}
 <p class="hint">Luftfoto kommer, når der er sat en API-nøgle fra Datafordeleren i <code>.env</code>. Indtil da vises OpenStreetMap.</p>
 {% endif %}
 <p class="hint">Tegn en ny mark med polygon-knappen. Tryk på en mark for at dele den i dyrkningsområder eller rette dens grænse.</p>
+</div>
+<div class="split-map">
 <div id="kort" class="map" data-saeson="{{ saeson }}" data-layers="{{ layers }}" data-colours="{{ colours }}" data-view="{{ view }}"></div>
 <ul class="legend">{% for g, (label, colour) in groups.items() %}<li><span class="swatch" data-colour="{{ colour }}"></span>{{ label }}</li>{% endfor %}</ul>
+</div>
+<div class="split-side">
 <div id="besked" class="mapmsg" role="status" hidden></div>
 
 <form id="ny-mark" class="panel mappanel" hidden>
@@ -63,6 +70,8 @@
     <button type="button" class="primary" data-action="gem-flet" disabled>Flet valgte</button>
     <button type="button" class="secondary" data-action="fortryd-flet">Fortryd</button>
   </div>
+</div>
+</div>
 </div>
 {% endblock %}
 {% block scripts %}

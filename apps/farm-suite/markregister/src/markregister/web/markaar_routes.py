@@ -36,6 +36,8 @@ def overview(request: Request, db: DbDep, aar: int | None = None, besked: str | 
             "aar": year,
             "years": years,
             "antal": len(rows),
+            "rows": rows,
+            "group_colours": {g: c for g, (_, c) in display.CROP_GROUPS.items()},
             "areal": sum(r.areal_ha for r in rows),
             "message": besked,
             **_map_ctx(db),
