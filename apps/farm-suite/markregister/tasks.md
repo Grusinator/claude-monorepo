@@ -600,14 +600,14 @@ undersiden "Tegn og ret marker" (`/bedrift/tegn`) under Marker, med en knap på 
 - [x] "Ny mark" (tegn) og "Ret grænse" findes under Marker og er testet som før (kortets tests kører mod den nye adresse).
 - [x] Menuen har ikke "Kort"; `/kort` sender videre til Marker; links fra markliste og markside er opdateret.
 
-### U4 Log-fanen fjernes; Drift får en driftslog (M)
+### U4 Log-fanen fjernes; Drift får en driftslog (M) – færdig 2026-12-05
 **Løsning:** Log overlapper med Drift. Drift får en sektion "Driftslog": udført arbejde i sæsonen, nyeste først (dato, arbejde,
 hvor, areal, maskine, GPS-spor), med filter på mark og arbejde og et link til at rette/annullere (som i Plan).
 Den gamle registreringsformular (`/log/ny`) erstattes af Plan (registrér som udført) og Drift.
 **AC:**
-- [ ] Drift viser driftsloggen for sæsonen med filtre; kørsler med GPS-spor kan åbnes på kortet.
-- [ ] Menuen har ikke "Log"; `/log` sender videre til Drift; `/log/ny` er fjernet eller sender videre til Plan.
-- [ ] Data registreret med den gamle formular vises stadig i driftsloggen.
+- [x] Drift viser driftsloggen for sæsonen med filtre (mark, arbejde); "Vis spor"/"Vis / ret" åbner kørslen i Plan (`?vis=`).
+- [x] Menuen har ikke "Log"; `/log` sender videre til Drift; `/log/ny` sender videre til Plan.
+- [x] Data registreret med den gamle formular vises stadig i driftsloggen (samme kørselstabel).
 
 ### U5 Markår-vælgeren i menuen (S) – færdig 2026-12-05
 **Løsning:** Markåret vælges ét sted, i topbjælken (og i mobilmenuen), og huskes for brugeren (cookie). Siderne bruger det

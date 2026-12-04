@@ -265,6 +265,7 @@ def plan_work(
 @dataclass
 class PlanRow:
     id: int
+    mark_id: int
     dato: date
     type: str
     label: str
@@ -329,6 +330,7 @@ def _row(db: Session, a: Aktivitet) -> PlanRow:
         details.append(a.note)
     return PlanRow(
         id=a.id,
+        mark_id=a.mark_id,
         dato=a.dato,
         type=a.type,
         label=PLAN_TYPES.get(a.type, a.type),

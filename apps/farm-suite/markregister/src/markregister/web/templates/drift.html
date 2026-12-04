@@ -83,6 +83,34 @@
   </form>
 </section>
 
+<section class="panel" id="driftslog">
+  <h2>Driftslog {{ aar }}</h2>
+  {% if log_fields %}
+  <form method="get" action="/drift" class="form inline">
+    <input type="hidden" name="aar" value="{{ aar }}">
+    <label>Mark <select name="mark" data-autosubmit><option value="">Alle</option>{% for i, nr in log_fields %}<option value="{{ i }}" {% if log_mark == i %}selected{% endif %}>{{ nr }}</option>{% endfor %}</select></label>
+    <label>Arbejde <select name="arbejde" data-autosubmit><option value="">Alt</option>{% for t, label in log_kinds %}<option value="{{ t }}" {% if log_arbejde == t %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  </form>
+  {% endif %}
+  {% if log %}
+  <ul class="worklist">
+    {% for r in log %}
+    <li class="workcard{% if r.annulleret %} annulleret{% endif %}">
+      <div>
+        <strong>{{ r.label }}</strong> <span class="muted">{{ r.dato.strftime('%d.%m.%Y') }}</span>
+        {% if r.rettet %} <span class="badge">rettet</span>{% endif %}{% if r.annulleret %} <span class="badge warn">annulleret</span>{% endif %}<br>
+        <span class="small">{{ r.omraader }} · {{ ha(r.areal_ha) }} ha</span>
+        {% if r.detaljer %}<br><span class="muted small">{{ r.detaljer }}</span>{% endif %}
+      </div>
+      <a class="button secondary small" href="/plan?aar={{ aar }}&vis={{ r.id }}">{% if "GPS-spor" in r.detaljer %}Vis spor{% else %}Vis / ret{% endif %}</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="hint">Intet udført {{ aar }}{% if log_mark or log_arbejde %} med det filter{% endif %}.</p>
+  {% endif %}
+</section>
+
 {% if today_done %}
 <section class="panel">
   <h2>Udført i dag</h2>

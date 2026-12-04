@@ -210,6 +210,13 @@
     if (r.status !== 200) { say(data.detail || "Opgaven findes ikke.", "error"); return; }
     openForm(data.type, mode, data);
   }
+  // ?vis=<id> (from Drift's log): open that pass, planned to edit, done to correct (its track shown)
+  const shown = new URLSearchParams(location.search).get("vis");
+  if (shown) {
+    fetch(`/api/plan/arbejde/${shown}`).then((r) => r.json()).then((data) => {
+      if (data && data.id) openForm(data.type, data.status === "planlagt" ? "ret" : "rettelse", data);
+    });
+  }
   for (const [attr, mode] of [["udfoer", "udfoer"], ["ret", "ret"], ["rettelse", "rettelse"]]) {
     document.querySelectorAll(`[data-${attr}]`).forEach((b) => b.addEventListener("click", () => openEdit(b.dataset[attr], mode)));
   }

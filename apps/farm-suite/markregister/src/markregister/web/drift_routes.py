@@ -23,7 +23,13 @@ def _error(message: str, status: int = 422) -> JSONResponse:
 
 
 @router.get("/drift", response_class=HTMLResponse)
-def page(request: Request, db: DbDep, aar: int | None = None):
+def page(
+    request: Request,
+    db: DbDep,
+    aar: int | None = None,
+    mark: int | None = None,
+    arbejde: str | None = None,
+):
     years = marker.years_with_fields(db)
     if not years:
         return RedirectResponse("/bedrift", status_code=303)
@@ -39,7 +45,14 @@ def page(request: Request, db: DbDep, aar: int | None = None):
     }
     # each task's surface, in the page: the map can show it with no network (offline in the field)
     shapes = {i: marker.to_wgs84_geojson(omraader.to_shape(a.geometri)) for i, a in acts.items()}
-    today = [r for r in plan.done(db, year) if r.dato == date.today() and not r.annulleret]
+    done = plan.done(db, year)
+    today = [r for r in done if r.dato == date.today() and not r.annulleret]
+    # the log of done work (U4): newest first, filtered on field and kind of work
+    log = [
+        r for r in done if (not mark or r.mark_id == mark) and (not arbejde or r.type == arbejde)
+    ]
+    fields = sorted({(r.mark_id, r.omraader.split(":")[0]) for r in done}, key=lambda f: f[1])
+    kinds = sorted({(r.type, r.label) for r in done}, key=lambda k: k[1])
     return auth.page(
         request,
         "drift.html",
@@ -52,6 +65,11 @@ def page(request: Request, db: DbDep, aar: int | None = None):
             "planned_machine": {i: a.redskab_id for i, a in acts.items()},
             "shapes": json.dumps(shapes),
             "today_done": today,
+            "log": log,
+            "log_fields": fields,
+            "log_kinds": kinds,
+            "log_mark": mark,
+            "log_arbejde": arbejde,
             "today": date.today(),
             "layers": json.dumps(get_settings().map_layers()),
             "view": json.dumps(ejendom.map_view(db)),

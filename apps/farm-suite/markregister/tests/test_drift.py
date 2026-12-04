@@ -217,3 +217,20 @@ def test_the_machine_chosen_in_the_field_gives_the_width(web, app_db):
         assert (
             a.redskab_id == narrow_id and float(db.get(AktivitetSpor, a.id).arbejdsbredde_m) == 10
         )
+
+
+def test_drift_log_with_filters(web, app_db):
+    """U4: Drift lists the season's done work, newest first, filtered on field and work."""
+    uuid = "log-track"
+    assert web.post(f"/api/spor/{uuid}/punkter", json={"punkter": points(LANES)}).status_code == 200
+    r = web.post(f"/api/drift/arbejde/{web.task}/udfoer", json={"spor": uuid, "dato": "2026-04-02"})
+    assert r.status_code == 200, r.text
+    page = web.get(f"/drift?aar={S}").text
+    assert "Driftslog 2026" in page and "02.04.2026" in page and "Vis spor" in page
+    assert f"vis={web.task}" in page
+    assert 'href="/log"' not in page  # no Log tab in the menu
+    with Session(app_db) as db:
+        mark_id = db.get(Aktivitet, web.task).mark_id
+    assert "02.04.2026" in web.get(f"/drift?aar={S}&mark={mark_id}").text
+    assert "02.04.2026" not in web.get(f"/drift?aar={S}&arbejde=hoest").text
+    assert "vis" in web.get("/static/plan.js").text  # Plan opens ?vis=<id>
