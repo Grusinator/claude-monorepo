@@ -84,7 +84,9 @@ def main() -> None:
             page.click("[data-koersel=kalkning]")
             form = "#form-kalkning"
             page.fill(f"{form} input[name=dato]", "2027-03-01")
-            page.select_option(f"{form} select[name=input_id]", label="Kalkstensmel · 30 t på lager")
+            page.select_option(
+                f"{form} select[name=input_id]", label="Kalkstensmel · 30 t på lager"
+            )
             page.fill(f"{form} input[name=dosis]", "2")
             page.wait_for_timeout(400)
             said = page.inner_text(f"{form} [data-field=naering]")

@@ -32,6 +32,8 @@ src/markregister/goedning.py   fertiliser types, stock (lagerpost, shared by see
 src/markregister/saasaed.py    seed types (crop, variety, TKV, germination); stock via goedning.stock
 src/markregister/midler.py     other products (lime, compost, soil improvers): concentration, weight per unit, description
 src/markregister/maskiner.py   tractors and implements; a pass names its implement (aktivitet.redskab_id)
+src/markregister/spor.py       GPS tracks: points in (numbered batches, stored once), runs, covered surface = line buffered by width
+src/markregister/drift.py      the Drift tab: planned work carried out with a track (surface clipped to the pass's areas)
 src/markregister/markaar.py   field years: choosing a season's fields from reported fields (SGAV)
 src/markregister/ejendom.py   farm, CVR, address, parcels, reported fields (SGAV, Datafordeler)
 tests/                        pytest; conftest creates the test DB markregister_test

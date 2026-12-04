@@ -187,6 +187,21 @@ med matrikelnummer, ejerlav, BFE og geometri i EPSG:25832 (GML). Adapter i `adap
 - [x] Sprøjtning og midler er taget ud af menuerne indtil videre.
 - [ ] Arbejdstimer og brændstof pr. kørsel. *(senere)*
 
+### D10 Drift: udfør planlagt arbejde med GPS-spor fra telefonen (M) – færdig 2026-12-04 (screenshots af optagelsen mangler)
+**Løsning:** Se `docs/verifikation.md`. Migration 0016. "Easy"-vejen; samme dataformat tager senere AgOpenGPS og sensorer.
+**AC:**
+- [x] Fanen "Drift" viser planlagt arbejde som store kort med Start (i dag / forfalden markeret).
+- [x] Start optager telefonens GPS (et punkt i sekundet, nøjagtighed, fart), holder skærmen tændt og gemmer punkterne på
+      telefonen; de sendes i nummererede bidder og gemmes kun én gang, også når de sendes igen efter et netudfald.
+- [x] Stop viser det dækkede areal: sporet med maskinens arbejdsbredde (kan rettes), klippet til opgavens områder, med km,
+      kørselstid og arbejdstid. Punkter med dårlig nøjagtighed og spring/pauser udelades.
+- [x] "Gem som udført" gør den planlagte opgave udført med sporets flade (`flade_kilde = spor`); planen viser "GPS-spor" og linjen.
+- [x] Et spor uden for opgavens områder afvises; et spor kan kasseres, men ikke når udført arbejde bygger på det.
+- [x] GPS-punkter kan ikke ændres, og koblingen kørsel ↔ spor er låst på udført arbejde (triggere).
+- [ ] Afprøvet i traktoren på en Android-telefon. *(manuel test hos PO)*
+- [ ] Screenshots af optagelse og færdig-visning. *(PC'en løb tør for hukommelse; tages igen)*
+- [ ] Nyt arbejde direkte fra Drift (uden plan), GPX-import, AgOpenGPS-import. *(senere)*
+
 ### G3 Andre midler: kalk, kompost, jordforbedring (S) – færdig 2026-12-04
 **Løsning:** Se `docs/verifikation.md`. Migration 0015.
 **AC:**

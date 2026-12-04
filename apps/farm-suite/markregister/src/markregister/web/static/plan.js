@@ -132,9 +132,11 @@
 
   // --- panels ---
   let planned = null; // the planned part of a pass being edited, shown on the map
+  let trackLine = null; // its GPS track, if it has one
   function closePanels() {
     document.querySelectorAll(".planpanel").forEach((p) => { p.hidden = true; });
     if (planned) { planned.remove(); planned = null; }
+    if (trackLine) { trackLine.remove(); trackLine = null; }
     stopSlicer();
     stopSplit();
   }
@@ -161,8 +163,11 @@
     form.querySelector(`input[name=hvor][value="${mode === "ny" ? "hele" : "behold"}"]`).checked = true;
     // A pass on a part: the planned part is shown, kept as it is, and is where slicing starts.
     const keep = form.querySelector('[data-hvor="behold"]');
-    keep.lastChild.textContent = data && data.del_af_omraade
-      ? ` Som planlagt: kun en del (${fmt(data.areal_ha)} ha)` : " Som nu";
+    keep.lastChild.textContent = data && data.spor ? ` Som kørt (GPS-spor, ${fmt(data.areal_ha)} ha)`
+      : data && data.del_af_omraade ? ` Som planlagt: kun en del (${fmt(data.areal_ha)} ha)` : " Som nu";
+    if (data && data.spor) { // the GPS track behind the surface
+      trackLine = L.geoJSON(data.spor, { interactive: false, style: { color: "#c0392b", weight: 2 } }).addTo(map);
+    }
     if (data && data.del_af_omraade) {
       planned = L.geoJSON(data.flade, { interactive: false, style: { color: "#e67e22", weight: 3, fillColor: "#e67e22", fillOpacity: 0.35 } }).addTo(map);
       editing.flade = data.flade;

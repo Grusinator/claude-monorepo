@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Drift · Markregister{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
+{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Drift</h1>
+  <form method="get" action="/drift" class="yearpick">
+    <label>Markår
+      <select name="aar" data-autosubmit>{% for y in years %}<option value="{{ y }}" {% if y == aar %}selected{% endif %}>{{ y }}</option>{% endfor %}</select>
+    </label>
+  </form>
+</div>
+<div id="driftbesked" class="mapmsg" role="status" hidden></div>
+
+<section id="opgaver" class="panel">
+  <h2>Klar til at køre</h2>
+  {% if rows %}
+  <ul class="worklist">
+    {% for r in rows %}
+    <li class="workcard{% if r.dato < today %} forfalden{% elif r.dato == today %} idag{% endif %}">
+      <div>
+        <strong>{{ r.label }}</strong> <span class="muted">{{ r.dato.strftime('%d.%m') }}</span><br>
+        <span class="small">{{ r.omraader }} · {{ ha(r.areal_ha) }} ha</span>
+        {% if r.detaljer %}<br><span class="muted small">{{ r.detaljer }}</span>{% endif %}
+      </div>
+      <button type="button" class="primary big" data-start="{{ r.id }}" data-label="{{ r.label }}: {{ r.omraader }}"
+        data-bredde="{{ widths[r.id] if widths[r.id] else '' }}">Start</button>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="hint">Start optager sporet med telefonens GPS. Hold skærmen tændt og appen åben, mens du kører; punkterne gemmes
+    på telefonen og sendes, når der er net.</p>
+  {% else %}
+  <p class="hint">Intet planlagt i {{ aar }}. Planlæg arbejde under <a href="/plan?aar={{ aar }}">Plan</a>.</p>
+  {% endif %}
+</section>
+
+<section id="optag" class="panel" hidden>
+  <h2 data-field="titel">Optager</h2>
+  <div id="driftkort" class="map drivemap" data-layers="{{ layers }}" data-view="{{ view }}"></div>
+  <dl class="drivestats">
+    <div><dt>Tid</dt><dd data-field="tid">0:00</dd></div>
+    <div><dt>Km</dt><dd data-field="km">0,00</dd></div>
+    <div><dt>km/t</dt><dd data-field="fart">–</dd></div>
+    <div><dt>GPS ±</dt><dd data-field="acc">–</dd></div>
+  </dl>
+  <p class="small" data-field="status" role="status">Venter på GPS …</p>
+  <div class="actions drivebuttons">
+    <button type="button" class="secondary big" data-action="pause">Pause</button>
+    <button type="button" class="primary big" data-action="stop">Stop</button>
+  </div>
+</section>
+
+<form id="afslut" class="panel form grid2" hidden>
+  <h2 class="wide">Færdig: <span data-field="titel"></span></h2>
+  <label>Arbejdsbredde (m) <input name="bredde" inputmode="decimal" maxlength="6" required></label>
+  <label>Dato <input type="date" name="dato" required></label>
+  <p class="wide mapmsg" data-field="resultat">Beregner …</p>
+  <label class="wide">Note <input name="note" maxlength="500"></label>
+  <p class="hint wide">Det dækkede areal er sporet med bredden, klippet til opgavens områder. Mængder pr. ha følger planen.</p>
+  <div class="actions wide">
+    <button type="submit" class="primary big">Gem som udført</button>
+    <button type="button" class="secondary" data-action="fortsaet">Kør videre</button>
+    <button type="button" class="link" data-action="kasser">Kassér sporet</button>
+  </div>
+</form>
+
+{% if today_done %}
+<section class="panel">
+  <h2>Udført i dag</h2>
+  <ul class="worklist">{% for r in today_done %}<li class="workcard"><div><strong>{{ r.label }}</strong><br><span class="small">{{ r.omraader }} · {{ ha(r.areal_ha) }} ha</span>{% if r.detaljer %}<br><span class="muted small">{{ r.detaljer }}</span>{% endif %}</div></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', path='drift.js') }}" defer></script>
+{% endblock %}

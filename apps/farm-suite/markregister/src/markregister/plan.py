@@ -21,6 +21,7 @@ from markregister.models import (
     Aktivitet,
     AktivitetInput,
     AktivitetOmraade,
+    AktivitetSpor,
     Dyrkningsomraade,
     Input,
     Mark,
@@ -312,7 +313,17 @@ def _row(db: Session, a: Aktivitet) -> PlanRow:
     ):
         details.append(f"{name} {float(dose):g} {unit}/ha")
         doses.append({"input_id": input_id, "navn": name, "enhed": unit, "dosis": float(dose)})
-    if a.flade_kilde != "omraader":
+    if a.flade_kilde == "spor":
+        link = db.get(AktivitetSpor, a.id)
+        details.append(
+            "GPS-spor"
+            + (
+                f", {float(link.km):.2f} km, {float(link.arbejdsbredde_m):g} m bredde"
+                if link
+                else ""
+            )
+        )
+    elif a.flade_kilde != "omraader":
         details.append("kun en del")
     if a.note:
         details.append(a.note)

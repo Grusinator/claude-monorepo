@@ -591,6 +591,67 @@ class AktivitetHoest(Base):
     metode: Mapped[str] = mapped_column(String(10), default="skoen")
 
 
+SPOR_KILDER = ("app", "gpx", "aog_fil", "aog_live")
+
+
+class Spor(Base):
+    """A GPS track: one recording (the phone in the cab, a file, later AgOpenGPS). The points are
+    the source; the line and a pass's covered surface are worked out from them."""
+
+    __tablename__ = "spor"
+    __table_args__ = (CheckConstraint(_in("kilde", SPOR_KILDER), name="spor_kilde_kendt"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    klient_uuid: Mapped[str] = mapped_column(String(64), unique=True)
+    kilde: Mapped[str] = mapped_column(String(20), default="app")
+    enhed: Mapped[str | None] = mapped_column(String(100))
+    # the planned pass it was started from (a hint; the link that counts is aktivitet_spor)
+    aktivitet_id: Mapped[int | None] = mapped_column(
+        ForeignKey("aktivitet.id", ondelete="SET NULL"), index=True
+    )
+    start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    slut: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    afsluttet: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    linje = mapped_column(Geometry("MULTILINESTRING", srid=SRID, spatial_index=False))
+    registreret_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
+    oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SporPunkt(Base):
+    """One GPS position. Sensor fields are empty from a phone (unknown) and filled by the
+    technical setup (RTK fix, lift arms down, sections, PTO)."""
+
+    __tablename__ = "spor_punkt"
+
+    spor_id: Mapped[int] = mapped_column(
+        ForeignKey("spor.id", ondelete="CASCADE"), primary_key=True
+    )
+    nr: Mapped[int] = mapped_column(Integer, primary_key=True)  # the device's order
+    tid: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    punkt = mapped_column(Geometry("POINT", srid=SRID, spatial_index=False), nullable=False)
+    hastighed_kmt: Mapped[float | None] = mapped_column(Numeric(5, 1))
+    retning: Mapped[float | None] = mapped_column(Numeric(5, 1))
+    noejagtighed_m: Mapped[float | None] = mapped_column(Numeric(7, 1))
+    fix: Mapped[str | None] = mapped_column(String(20))  # gps, dgps, rtk_float, rtk_fixed
+    redskab_nede: Mapped[bool | None] = mapped_column(Boolean)
+    sektioner: Mapped[int | None] = mapped_column(Integer)  # bitmask, section 1 = bit 0
+    pto_omdr: Mapped[int | None] = mapped_column(Integer)
+
+
+class AktivitetSpor(Base):
+    """A pass whose surface was worked out from a track: with what width, and what came of it."""
+
+    __tablename__ = "aktivitet_spor"
+
+    aktivitet_id: Mapped[int] = mapped_column(ForeignKey("aktivitet.id"), primary_key=True)
+    spor_id: Mapped[int] = mapped_column(ForeignKey("spor.id"), index=True)
+    arbejdsbredde_m: Mapped[float] = mapped_column(Numeric(5, 2))
+    km: Mapped[float | None] = mapped_column(Numeric(8, 2))
+    koerselstid_s: Mapped[int | None] = mapped_column(Integer)
+    arbejdstid_s: Mapped[int | None] = mapped_column(Integer)
+    punkter_brugt: Mapped[int | None] = mapped_column(Integer)
+
+
 DETAIL_MODELS = {
     "jordbearbejdning": AktivitetJordbearbejdning,
     "saaning": AktivitetSaaning,

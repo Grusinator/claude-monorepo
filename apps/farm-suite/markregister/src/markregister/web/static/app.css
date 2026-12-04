@@ -260,3 +260,18 @@ fieldset.choice legend { font-weight: 600; padding: 0; margin-bottom: 0.35rem; w
 tr.mangler td:nth-child(4) { color: #b3261e; font-weight: 600; }
 .mengde.warn { color: #b3261e; font-weight: 600; }
 .twocol > *, .twocol > div > * { min-width: 0; }
+
+/* Drift: big touch targets for the cab */
+.worklist { list-style: none; margin: 0; padding: 0; }
+.workcard { display: flex; gap: 0.75rem; align-items: center; justify-content: space-between;
+  padding: 0.8rem 0; border-bottom: 1px solid #e4e1d8; }
+.workcard > div { min-width: 0; }
+.workcard.forfalden strong::after { content: " · forfalden"; color: #8a1c0e; font-weight: normal; font-size: 0.85em; }
+.workcard.idag strong::after { content: " · i dag"; color: #2f5d34; font-weight: normal; font-size: 0.85em; }
+button.big { font-size: 1.15rem; padding: 0.85rem 1.4rem; min-width: 6.5rem; }
+.map.drivemap { height: 48vh; min-height: 260px; }
+.drivestats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin: 0.75rem 0; }
+.drivestats div { background: #f3f1ea; border-radius: 8px; padding: 0.4rem; text-align: center; }
+.drivestats dt { font-size: 0.8rem; color: #666; }
+.drivestats dd { margin: 0; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.drivebuttons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }

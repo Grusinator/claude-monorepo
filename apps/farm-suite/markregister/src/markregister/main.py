@@ -12,6 +12,7 @@ from markregister.config import get_settings
 from markregister.db import db_is_up, get_engine
 from markregister.web import (
     bedrift_routes,
+    drift_routes,
     goedning_routes,
     log_routes,
     markaar_routes,
@@ -44,6 +45,7 @@ app.include_router(marker_routes.router)
 app.include_router(log_routes.router)
 app.include_router(markaar_routes.router)
 app.include_router(plan_routes.router)
+app.include_router(drift_routes.router)
 app.include_router(goedning_routes.router)
 app.include_router(maskiner_routes.router)
 app.include_router(saasaed_routes.router)

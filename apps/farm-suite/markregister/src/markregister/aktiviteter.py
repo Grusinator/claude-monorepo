@@ -446,6 +446,7 @@ class Revision:
     flade: BaseGeometry | None = None  # None: keep the surface
     hele: bool = False  # True: back to the whole of its areas
     redskab_id: int | None = None  # None: keep the implement; 0: none
+    kilde: str = "tegnet"  # where a new surface comes from: drawn, or a GPS track ("spor")
     # kept for callers that give tool and depth directly
     redskab: str | None = None
     dybde_cm: int | None = None
@@ -527,7 +528,7 @@ def _new_surface(db: Session, a: Aktivitet, rev: Revision):
         return None
     areas = _areas_of(db, a.id)
     surface, per_area = _surface(areas, None if rev.hele else rev.flade)
-    return surface, per_area, "omraader" if rev.hele else "tegnet"
+    return surface, per_area, "omraader" if rev.hele else rev.kilde
 
 
 def revision_area(db: Session, activity_id: int, rev: Revision) -> Decimal:

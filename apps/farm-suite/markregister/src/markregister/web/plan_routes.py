@@ -416,6 +416,13 @@ def slices(db: DbDep, aar: int, body: Annotated[dict, Body()]):
     }
 
 
+def _track(db: Session, activity_id: int) -> dict | None:
+    from markregister import spor
+
+    line = spor.line_of(db, activity_id)
+    return marker.to_wgs84_geojson(line) if line is not None else None
+
+
 @router.get("/api/plan/arbejde/{activity_id}")
 def work_details(db: DbDep, activity_id: int):
     from markregister.models import Aktivitet
@@ -444,6 +451,7 @@ def work_details(db: DbDep, activity_id: int):
             )
         ],
         "flade": marker.to_wgs84_geojson(omraader.to_shape(a.geometri)),
+        "spor": _track(db, a.id),
         "note": row.note,
         "doser": row.doser,
         "versioner": [

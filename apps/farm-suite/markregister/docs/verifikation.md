@@ -609,3 +609,37 @@ Fuld suite: 323 passed, 8 skipped.
 
 ![Andre midler, pc](screenshots/midler-desktop.png)
 ![Kalk i planen, mobil](screenshots/plan-kalk-mobil.png)
+
+---
+
+## Drift: planlagt arbejde udført med GPS-spor fra telefonen (2026-12-04)
+
+PO: en separat fane til kørsel, hvor man igangsætter planlagt arbejde uden at "fedte i planlægningen"; en "easy" løsning med
+telefonens grove GPS, og et dataformat der senere kan tage RTK, AgOpenGPS og sensorer (liftarme, PTO). Android-telefon.
+
+- **Fanen `/drift`** (menuen "Drift"): planlagt arbejde som store kort med Start. Optagelsen bruger browserens GPS
+  (`watchPosition`, høj nøjagtighed), Wake Lock (skærmen slukker ikke), og gemmer punkterne i telefonen (localStorage) til de
+  er sendt. Punkterne sendes hvert 10. sekund i nummererede bidder (`POST /api/spor/{uuid}/punkter`), så et genforsøg efter
+  netudfald ikke giver dobbelte punkter. Pause, Stop, Kør videre og Kassér. En genindlæst side fortsætter optagelsen.
+- **Dækket areal:** sporet deles ved pauser over 60 s og spring over 60 m, punkter med nøjagtighed over 15 m udelades, og
+  linjen bufres med den halve arbejdsbredde (flade ender), klippet til opgavens områder. Bredden kommer fra maskinen og kan rettes.
+  Arbejdstid = tid i bevægelse ved 1–25 km/t.
+- **Data (migration 0016):** `spor` (én optagelse), `spor_punkt` (tid, punkt, fart, retning, nøjagtighed, og tomme felter til
+  RTK-fix, redskab nede, sektioner og PTO), `aktivitet_spor` (bredde, km, tider). Punkterne kan ikke ændres; koblingen er låst
+  på udført arbejde. Kørslens flade får `flade_kilde = "spor"`; planen viser "GPS-spor, x km, y m bredde" og tegner linjen.
+
+| Hvad | Test | Resultat |
+|---|---|---|
+| Punkter gemmes én gang, også sendt to gange; start/slut; linjen; afsluttet spor tager ikke flere; ulæselige punkter afvises; punkter kan ikke ændres | `test_points_are_stored_once_and_the_line_is_kept` | grøn |
+| 600 m × 10 m = 0,6 ha med flade ender; unøjagtige punkter udelades; en pause deler sporet | `test_coverage_is_the_line_buffered_with_the_width` | grøn |
+| Drift-siden viser planlagt arbejde med maskinens bredde | `test_drift_page_lists_planned_work_with_the_machine_width` | grøn |
+| Fire baner à 20 m over en mark på 80 × 600 m: 4,8 ha (2,4 ha med 10 m); gemt som udført med sporets flade, kobling, audit; sporet kan ikke kasseres bagefter; planen viser GPS-spor og linjen | `test_carry_out_planned_work_with_a_track` | grøn |
+| Spor uden for opgavens områder afvises, opgaven forbliver planlagt, sporet kan kasseres | `test_a_track_elsewhere_is_refused_and_can_be_discarded` | grøn |
+| Migration 0016 ned og op igen; `alembic check` | manuelt | ok |
+| Edge, mobil: Drift-oversigten | `scripts/screenshot_drift.py` | ok |
+| Edge: optagelse og færdig-visning (sporet afspilles i sidens egen GPS-funktion) | `scripts/screenshot_drift.py` | **ikke taget**: PC'en løb tør for hukommelse (Docker/WSL bruger ca. 13 GB, ingen sidefil) |
+| I traktoren med Android | manuelt hos PO | afventer |
+
+Fuld suite: 328 passed, 8 skipped. En testfejl undervejs: testdatabasen tømte ikke `maskine` mellem tests (rettet i conftest).
+
+![Drift-oversigten, mobil](screenshots/drift-mobil.png)
