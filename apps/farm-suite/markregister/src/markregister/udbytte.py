@@ -25,7 +25,8 @@ from markregister.models import (
     Udbytte,
 )
 
-# Danmarks Statistik's crops -> our crop codes (SGAV)
+# Danmarks Statistik's crops -> our crop codes (SGAV). HST77 (2006-2024) and HST88 (2025-) name some
+# crops differently ("Havre, blandsæd og andet korn" / "Havre", "Ærter" / "Markærter").
 DST_CROPS = {
     "Vinterhvede": (11, 13),
     "Vårhvede": (2, 6, 71),
@@ -34,12 +35,17 @@ DST_CROPS = {
     "Vinterbyg": (10,),
     "Vårbyg": (1, 70),
     "Havre, blandsæd og andet korn": (3, 8, 9, 57, 72),
+    "Havre": (3, 57, 72),
     "Vinterraps": (22,),
     "Vårraps": (21,),
     "Ærter": (30,),
+    "Markærter": (30,),
     "Hestebønner": (31,),
 }
-CROP_OF_CODE = {k: crop for crop, codes in DST_CROPS.items() for k in codes}
+CROPS_OF_CODE: dict[int, list[str]] = {}
+for _name, _codes in DST_CROPS.items():
+    for _k in _codes:
+        CROPS_OF_CODE.setdefault(_k, []).append(_name)
 WHOLE_COUNTRY = "Hele landet"
 
 
@@ -121,7 +127,9 @@ def history(db: Session, farm: Bedrift) -> list[Row]:
     def add(mark_id, aar, kode, t_ha, vand, kilde):
         t_ha = Decimal(str(t_ha)).quantize(Decimal("0.01"))
         vand = Decimal(str(vand)) if vand is not None else None
-        stat = stats.get((CROP_OF_CODE.get(kode), aar))
+        stat = next(
+            (stats[(n, aar)] for n in CROPS_OF_CODE.get(kode, []) if (n, aar) in stats), None
+        )
         t15 = at_15(t_ha, vand)
         compare = t15 if t15 is not None else t_ha
         rows[(mark_id, aar, kode)] = Row(

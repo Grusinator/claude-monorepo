@@ -78,7 +78,7 @@ class FakeDst:
                 json={
                     "variables": [
                         {
-                            "id": "OMRÅDE",
+                            "id": "LANDSDEL" if "HST88" in body else "OMRÅDE",
                             "values": [
                                 {"id": "000", "text": "Hele landet"},
                                 {"id": "082", "text": "Region Midtjylland"},
@@ -97,6 +97,7 @@ class FakeDst:
                 },
             )
         assert '"values": ["U"]' in body or '"values":["U"]' in body  # only the average yield
+        assert body.count('"082"') == 1 and '"000"' not in body  # only the chosen area
         table = "HST77" if "HST77" in body else "HST88"
         year = 2024 if table == "HST77" else 2025
         head = "OMRÅDE;AFGRØDE;MÆNGDE4;TID;INDHOLD\n"

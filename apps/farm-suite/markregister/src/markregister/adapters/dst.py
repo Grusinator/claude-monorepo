@@ -27,8 +27,13 @@ def areas(http: httpx.Client | None = None) -> list[str]:
     r = http.post(f"{API}/tableinfo", json={"table": TABLES[0], "lang": "da"})
     if r.status_code != 200:
         raise DstError(f"Danmarks Statistik svarer {r.status_code}")
-    var = next(v for v in r.json()["variables"] if v["id"].upper().startswith("OMR"))
+    var = next(v for v in r.json()["variables"] if _is_area(v))
     return [x["text"] for x in var["values"]]
+
+
+def _is_area(variable: dict) -> bool:
+    """The area variable is called OMRÅDE in HST77 and LANDSDEL in HST88: known by its values."""
+    return any(x["text"] == "Hele landet" for x in variable["values"])
 
 
 def yields(area: str, http: httpx.Client | None = None) -> list[tuple[str, str, int, float]]:
@@ -43,7 +48,7 @@ def yields(area: str, http: httpx.Client | None = None) -> list[tuple[str, str, 
         sel = []
         for v in variables:
             texts = {x["text"]: x["id"] for x in v["values"]}
-            if v["id"].upper().startswith("OMR"):
+            if _is_area(v):
                 if area not in texts:
                     raise DstError(f"Området '{area}' findes ikke i {table}.")
                 sel.append({"code": v["id"], "values": [texts[area]]})
