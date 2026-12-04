@@ -24,6 +24,7 @@ from markregister.web import (
     midler_routes,
     plan_routes,
     saasaed_routes,
+    terraen_routes,
     udbytte_routes,
     vejr_routes,
 )
@@ -59,6 +60,7 @@ app.include_router(jordproever_routes.router)
 app.include_router(lager_routes.router)
 app.include_router(vejr_routes.router)
 app.include_router(udbytte_routes.router)
+app.include_router(terraen_routes.router)
 app.include_router(midler_routes.router)
 app.include_router(bedrift_routes.router)
 

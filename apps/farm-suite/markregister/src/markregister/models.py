@@ -727,6 +727,26 @@ class StatistikUdbytte(Base):
     hentet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class MarkTerraen(Base):
+    """Terrain of a field in a season (V3), worked out from Danmarks Højdemodel."""
+
+    __tablename__ = "mark_terraen"
+
+    mark_version_id: Mapped[int] = mapped_column(
+        ForeignKey("mark_version.id", ondelete="CASCADE"), primary_key=True
+    )
+    celle_m: Mapped[float] = mapped_column(Numeric(4, 1))
+    hoejde_middel: Mapped[float | None] = mapped_column(Numeric(6, 2))
+    hoejde_min: Mapped[float | None] = mapped_column(Numeric(6, 2))
+    hoejde_max: Mapped[float | None] = mapped_column(Numeric(6, 2))
+    haeldning_middel_pct: Mapped[float | None] = mapped_column(Numeric(5, 1))
+    haeldning_max_pct: Mapped[float | None] = mapped_column(Numeric(5, 1))
+    lavning_pct: Mapped[float | None] = mapped_column(Numeric(5, 1))
+    lavning_ha: Mapped[float | None] = mapped_column(Numeric(8, 2))
+    lavning_dybde_m: Mapped[float | None] = mapped_column(Numeric(5, 2))
+    beregnet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 SPOR_KILDER = ("app", "gpx", "aog_fil", "aog_live")
 
 

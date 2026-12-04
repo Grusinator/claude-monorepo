@@ -432,10 +432,14 @@ Danmarks Statistiks høststatistik, Sentinel-2.
 - [ ] Hver mark har fordeling på JB-nr. (fx 70 % JB 4, 30 % JB 6) og en dominerende jordtype; vises på markens side og som kortlag.
 - [ ] Kan rettes manuelt (fx efter en jordbundsanalyse), og kilden vises.
 
-### V3 Terræn, lavbund og oversvømmelse (M)
+### V3 Terræn, lavbund og oversvømmelse (M) – delvist færdig 2026-12-05
+**Løsning:** Migration 0021 (`mark_terraen` pr. markversion), `terraen.py` (DHM-terræn fra Datafordeleren som TIFF, egen
+læser; hældning; lavninger med "priority flood"), siden Marker → "Terræn".
 **AC:**
-- [ ] Pr. mark: hældning, andel lavbund, andel i oversvømmelsesrisiko (kilde og scenarie vist) som kortlag og tal.
-- [ ] Marker, der kan være kandidater til ekstensivering/udtagning, markeres med begrundelse (bruges af V8).
+- [x] Pr. mark: højde (middel, min, max), hældning (middel og stejleste 2 %), lavninger hvor vand samles (% og ha, dybeste).
+- [ ] Andel lavbund og oversvømmelsesrisiko, og visning som kortlag. *(lavbund venter på SGAV; oversvømmelseskort er ikke fundet
+      maskinelt; kortlag mangler)*
+- [x] Marker med lavninger på mindst 10 % markeres med begrundelse (dræn eller ekstensivering). Lavbund kommer med SGAV.
 
 ### V4 Jordprøver (M) – færdig 2026-12-05
 **Løsning:** Migration 0018 (`jordproeve`, adskilt pr. bedrift), `jordproever.py`, siden Marker → "Jordprøver".
