@@ -374,12 +374,13 @@ med læseadgang) og skifter bedrift i menuen. Id'er fra telefonen (spor, offline
 - [ ] Backup-rundtur på en frisk server med den nye rolle (`MARKREGISTER_DOCKER_TESTS=1`, `test_backup.py`). *(gendannelsen opretter
       rollen først; testen er ikke kørt pga. PC'ens hukommelse)*
 
-### F2 Fælles viden og egne data (S)
+### F2 Fælles viden og egne data (S) – færdig 2026-12-05
 **Løsning:** Afgrødekoder, normer, tilskudsordninger, vidensbase og modelkoefficienter er fælles for alle bedrifter
 (én kilde, opdateres ét sted). Gødnings- og frøtyper kan være fælles skabeloner, men lager og priser er bedriftens egne.
 **AC:**
-- [ ] Datamodellen har en tydelig grænse: fælles tabeller har ikke `bedrift_id`, bedriftens tabeller har.
-- [ ] En ny bedrift starter med standardtyperne som skabeloner.
+- [x] Datamodellen har en tydelig grænse: fælles tabeller har ikke `bedrift_id`, bedriftens tabeller har (eller ses gennem
+      forælderen) og har RLS. `tests/test_faelles_data.py` fejler, hvis en ny tabel ikke er placeret på en af siderne.
+- [x] En ny bedrift starter med standardtyperne som skabeloner (formularens standardtyper; eget lager starter tomt).
 
 ### F3 Nye bedrifter og brugere (M)
 **Løsning:** Administrator opretter en bedrift og inviterer ejeren (link + 2FA-opsætning). Drift uden for gårdens wifi
