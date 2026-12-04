@@ -17,7 +17,8 @@
   <a class="button primary" href="/bedrift/markaar/ny">Opret nyt markår</a>
   {% if aar %}<a class="button secondary" href="/bedrift/markaar/{{ aar }}">Rediger markår {{ aar }}</a>
   <a class="button secondary" href="/plan?aar={{ aar }}">Planlæg {{ aar }}</a>
-  <a class="button secondary" href="/bedrift/tegn?saeson={{ aar }}">Tegn og ret marker</a>{% endif %}
+  <a class="button secondary" href="/bedrift/tegn?saeson={{ aar }}">Tegn og ret marker</a>
+  <a class="button secondary" href="/bedrift/jordproever?saeson={{ aar }}">Jordprøver</a>{% endif %}
 </nav>
 {% if aar %}<p class="hint">{{ antal }} marker · {{ ha(areal) }} ha</p>{% endif %}
 </div>

@@ -641,6 +641,37 @@ class AktivitetHoest(Base):
     metode: Mapped[str] = mapped_column(String(10), default="skoen")
 
 
+class Jordproeve(Base):
+    """A soil sample (V4): where (a point, or only the field), when, and the lab's figures:
+    Rt (reaction figure, about pH + 0.5), Pt, Kt, Mgt (phosphorus, potassium, magnesium figures)
+    and humus %."""
+
+    __tablename__ = "jordproeve"
+    __table_args__ = (
+        CheckConstraint("kilde IN ('fil', 'manuel')", name="jordproeve_kilde_kendt"),
+        CheckConstraint("rt IS NULL OR rt BETWEEN 3 AND 10", name="jordproeve_rt"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
+    mark_id: Mapped[int | None] = mapped_column(ForeignKey("mark.id"), index=True)
+    proeve_nr: Mapped[str | None] = mapped_column(String(50))
+    dato: Mapped[date | None] = mapped_column(Date)
+    punkt = mapped_column(Geometry("POINT", srid=SRID, spatial_index=False), nullable=True)
+    rt: Mapped[float | None] = mapped_column(Numeric(4, 1))
+    pt: Mapped[float | None] = mapped_column(Numeric(5, 1))
+    kt: Mapped[float | None] = mapped_column(Numeric(5, 1))
+    mgt: Mapped[float | None] = mapped_column(Numeric(5, 1))
+    humus_pct: Mapped[float | None] = mapped_column(Numeric(4, 1))
+    kilde: Mapped[str] = mapped_column(String(20), server_default="manuel")
+    filnavn: Mapped[str | None] = mapped_column(String(200))
+    note: Mapped[str | None] = mapped_column(Text)
+    registreret_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
+    oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 SPOR_KILDER = ("app", "gpx", "aog_fil", "aog_live")
 
 

@@ -437,10 +437,14 @@ Danmarks Statistiks høststatistik, Sentinel-2.
 - [ ] Pr. mark: hældning, andel lavbund, andel i oversvømmelsesrisiko (kilde og scenarie vist) som kortlag og tal.
 - [ ] Marker, der kan være kandidater til ekstensivering/udtagning, markeres med begrundelse (bruges af V8).
 
-### V4 Jordprøver (M)
+### V4 Jordprøver (M) – færdig 2026-12-05
+**Løsning:** Migration 0018 (`jordproeve`, adskilt pr. bedrift), `jordproever.py`, siden Marker → "Jordprøver".
 **AC:**
-- [ ] Import af laboratoriets fil (CSV) og manuel indtastning: prøvepunkt, dato, Rt/pH, Pt, Kt, Mgt, humus.
-- [ ] Kort og tal pr. mark med prøvernes alder; marker uden prøver eller med prøver over 5 år gamle markeres.
+- [x] Import af laboratoriets fil (CSV) og manuel indtastning: prøvepunkt, dato, Rt/pH, Pt, Kt, Mgt, humus.
+      CSV med ; eller , som skilletegn, decimalkomma, cp1252, danske/engelske overskrifter, UTM eller bredde/længde;
+      fejl vises med linjenummer. Prøver lægges på den mark, punktet ligger i; andre kan lægges på en mark i hånden.
+- [x] Kort og tal pr. mark med prøvernes alder; marker uden prøver eller med prøver over 5 år gamle markeres.
+- [ ] Screenshots. *(ikke taget: PC'ens hukommelse)*
 
 ### V5 Vejr: historik og prognose (M)
 **AC:**

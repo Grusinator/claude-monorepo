@@ -724,3 +724,17 @@ PO: systemet skal kunne have flere bedrifter (licenser), og hver må kun se sit 
 Fundet undervejs: id'er fra telefonen var unikke på tværs af bedrifter. Under RLS ville samme id hos en anden bedrift give
 en databasefejl (og røbe, at id'et fandtes); de er nu unikke pr. bedrift. Bedriftstabellen viser de bedrifter, brugeren
 hører til, så skiftet virker.
+
+---
+
+## M11 U2, U3, U5 og V4 Jordprøver (2026-12-05, nat)
+
+- **U2:** `/` og login sender til Marker (`/bedrift`); menusiden er slettet. Test: `test_the_front_page_is_the_fields`.
+- **U3:** Kort-fanen er væk; tegn, ret grænse, del og flet er "Tegn og ret marker" (`/bedrift/tegn`) under Marker; `/kort` sender
+  videre. Kortets tests kører mod den nye adresse. Test: `test_the_kort_tab_is_gone_and_its_tools_live_under_marker`.
+- **U5:** markår vælges i topbjælken og huskes (cookie `__Host-markaar`); 9 sidevælgere fjernet; `?aar=` vinder.
+  Test: `test_the_year_is_chosen_once_in_the_menu` (også at en udefrakommende `tilbage`-adresse afvises).
+- **V4 Jordprøver:** se tasks.md. Tests: `test_the_labs_file_in_two_formats`, `test_samples_land_on_their_field_and_are_summed_up`,
+  `test_the_soil_sample_page`.
+
+Fuld suite: 343 passed, 8 skipped. Screenshots er ikke taget i nat (PC'ens hukommelse).
