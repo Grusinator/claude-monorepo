@@ -1,6 +1,5 @@
 """The fertiliser page: types (commercial fertiliser and manure) and stock."""
 
-import json
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Annotated
@@ -9,10 +8,9 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from markregister import auth, goedning, inputs, marker
+from markregister import auth, goedning, inputs
 from markregister.db import get_session
 from markregister.models import Input
-from markregister.web import aar_valg
 
 router = APIRouter()
 
@@ -35,32 +33,21 @@ def danish_number(text: str) -> Decimal:
 DbDep = Annotated[Session, Depends(get_session)]
 
 
-def _page(request, db, saeson=None, error=None, status=200, message=None):
-    years = marker.years_with_fields(db)
-    year = saeson or aar_valg.pick(request, years, years[0] if years else marker.default_year())
-    return auth.page(
-        request,
-        "goedning.html",
-        {
-            "saeson": year,
-            "years": sorted(set(years) | {year}, reverse=True),
-            "rows": goedning.stock(db, year, goedning.PAGE_TYPES),
-            "movements": goedning.movements(db),
-            "kinds": goedning.KIND_LABELS,
-            "presets": json.dumps(goedning.PRESETS),
-            "preset_list": goedning.PRESETS,
-            "today": date.today().isoformat(),
-            "content": goedning.content_text,
-            "error": error,
-            "message": message,
-        },
-        status,
+def _page(request, db, saeson=None, error=None, status=200, message=None, dialog=None):
+    """The stock page (U1) with this kind's pop-up open again on an error."""
+    from markregister.web import lager_routes
+
+    return lager_routes.render(
+        request, db, saeson=saeson, error=error, dialog=dialog, status=status, message=message
     )
 
 
-@router.get("/goedning", response_class=HTMLResponse)
-def page(request: Request, db: DbDep, saeson: int | None = None, besked: str | None = None):
-    return _page(request, db, saeson, message=besked)
+@router.get("/goedning")
+def page(saeson: int | None = None):
+    """The page is part of Lager now (U1)."""
+    return RedirectResponse(
+        "/lager" + (f"?saeson={saeson}" if saeson else "") + "#goedning", status_code=303
+    )
 
 
 @router.post("/goedning/typer", response_class=HTMLResponse)
@@ -83,7 +70,7 @@ def create_type(
         item = inputs.create(db, inputs.parse_form(type, navn, enhed, "", n, p, k, s, udnyttelse))
     except (inputs.InputError, goedning.FertiliserError) as e:
         db.rollback()
-        return _page(request, db, error=str(e), status=422)
+        return _page(request, db, error=str(e), status=422, dialog="ny-goedning")
     auth.audit(
         db,
         request,
@@ -97,7 +84,7 @@ def create_type(
         },
     )
     db.commit()
-    return RedirectResponse(f"/goedning?besked={item.navn} er tilføjet.", status_code=303)
+    return RedirectResponse(f"/lager?besked={item.navn} er tilføjet.#goedning", status_code=303)
 
 
 @router.post("/goedning/typer/{input_id}/fjern")
@@ -119,7 +106,9 @@ def remove_type(request: Request, db: DbDep, input_id: int):
         if result == "arkiveret"
         else ""
     )
-    return RedirectResponse(f"/goedning?besked={item.navn} er fjernet.{note}", status_code=303)
+    return RedirectResponse(
+        f"/lager?besked={item.navn} er fjernet.{note}#goedning", status_code=303
+    )
 
 
 @router.post("/goedning/lager", response_class=HTMLResponse)
@@ -150,7 +139,7 @@ def add_movement(
         )
     except goedning.FertiliserError as e:
         db.rollback()
-        return _page(request, db, error=str(e), status=422)
+        return _page(request, db, error=str(e), status=422, dialog="lager-goedning")
     item = db.get(Input, post.input_id)
     auth.audit(
         db,
@@ -162,7 +151,7 @@ def add_movement(
     db.commit()
     label = goedning.KIND_LABELS[post.art].lower()
     return RedirectResponse(
-        f"/goedning?besked={item.navn}: {label} er registreret.", status_code=303
+        f"/lager?besked={item.navn}: {label} er registreret.#goedning", status_code=303
     )
 
 
@@ -186,4 +175,4 @@ def delete_movement(request: Request, db: DbDep, post_id: int):
         },
     )
     db.commit()
-    return RedirectResponse("/goedning?besked=Lagerposten er slettet.", status_code=303)
+    return RedirectResponse("/lager?besked=Lagerposten er slettet.#goedning", status_code=303)

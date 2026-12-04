@@ -50,7 +50,7 @@
   {% endif %}
 {% endmacro %}
 
-{% macro input_fields(kinds, nitrogen, page="/goedning", page_name="Gødning") %}
+{% macro input_fields(kinds, nitrogen, page="/lager#goedning", page_name="Lager") %}
   <label class="wide">Hvad
     <select name="input_id">
       <option value="">–</option>
@@ -83,7 +83,7 @@
   </fieldset>
   <label data-field="froe-dosis"><span data-field="maengde-tekst">Pr. ha</span> <span class="muted" data-field="enhed"></span><input name="dosis" inputmode="decimal" maxlength="10"></label>
   <p class="hint wide mengde" data-field="naering"></p>
-  <p class="hint wide">Afgrøde og sort udfyldes fra såsæden. Mangler den? Tilføj den under <a href="/saasaed">Såsæd</a>.</p>
+  <p class="hint wide">Afgrøde og sort udfyldes fra såsæden. Mangler den? Tilføj den under <a href="/lager#saasaed">Lager</a>.</p>
 {% endmacro %}
 
 {% block content %}
@@ -149,7 +149,7 @@
 <form id="form-kalkning" class="panel form grid2 planpanel koersel" data-type="kalkning" hidden>
   {{ common_top("kalkning", "Kalk og andre midler") }}
   {{ machine_field("kalkning") }}
-  {{ input_fields(["kalk", "andet"], false, "/midler", "Andre midler") }}
+  {{ input_fields(["kalk", "andet"], false, "/lager#midler", "Lager") }}
   {{ common_bottom("Gem") }}
 </form>
 

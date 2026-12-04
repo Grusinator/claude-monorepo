@@ -206,7 +206,7 @@ def post(web, url, **data):
 
 def test_machines_page_add_edit_remove(web, app_db):
     page = web.get("/maskiner").text
-    assert "Ny maskine" in page and 'href="/maskiner"' in page and 'href="/saasaed"' in page
+    assert "Ny maskine" in page and 'href="/maskiner"' in page and 'href="/lager"' in page
     r = post(web, "/maskiner", navn="Kverneland", kategori="plov", bredde="1,2", dybde="22")
     assert r.status_code == 303
     assert "1,2 m · 22 cm · vender jorden" in web.get("/maskiner").text
@@ -227,7 +227,7 @@ def test_seed_page_types_and_stock(web, app_db):
     with Session(app_db) as db:
         afgroeder.import_file(db, None)
         db.commit()
-    assert "Ny såsæd" in web.get("/saasaed").text
+    assert "Ny såsæd" in web.get("/lager").text
     r = post(web, "/saasaed/typer", afgroede="1", sort="Laureate", tkv="48", spireevne="95")
     assert r.status_code == 303
     with Session(app_db) as db:
@@ -241,7 +241,7 @@ def test_seed_page_types_and_stock(web, app_db):
         maengde="1.200",
     )
     assert r.status_code == 303
-    page = web.get("/saasaed").text
+    page = web.get("/lager").text
     assert "1.200 kg" in page and "TKV 48 g" in page
     assert post(web, "/saasaed/typer", afgroede="1", tkv="abc").status_code == 422
 
@@ -312,3 +312,12 @@ def test_carrying_out_a_part_starts_from_the_planned_part(web, app_db):
     assert r.status_code == 200, r.text
     done = web.get(f"/api/plan/arbejde/{task}").json()
     assert done["status"] == "udfoert" and done["areal_ha"] == 2.4
+
+
+def test_machines_form_is_a_pop_up(web):
+    """U1: "Ny maskine" and "Ret" open the form as a pop-up; an error opens it again."""
+    page = web.get("/maskiner").text
+    assert 'href="/maskiner?ny=1"' in page and 'data-id=""' in page
+    assert 'data-id="maskine-form"' in web.get("/maskiner?ny=1").text
+    bad = post(web, "/maskiner", navn="Dyb", kategori="grubber", dybde="200")
+    assert bad.status_code == 422 and 'data-id="maskine-form"' in bad.text

@@ -176,7 +176,7 @@ def test_stock_purchases_planned_spread_and_counts(farm):
 @pytest.fixture
 def web(client, user, app_db):
     login(client, user)
-    client.headers.update({"x-csrf-token": csrf_from(client.get("/goedning"))})
+    client.headers.update({"x-csrf-token": csrf_from(client.get("/lager"))})
     return client
 
 
@@ -185,11 +185,11 @@ def post(web, url, **data):
 
 
 def test_fertiliser_page_types_stock_and_movements(web, app_db):
-    page = web.get("/goedning")
+    page = web.get("/lager")
     assert (
         page.status_code == 200 and "Ny gødningstype" in page.text and "Kvæggylle" in page.text
     )  # standard types
-    assert 'href="/goedning"' in page.text  # in the menu
+    assert 'href="/lager"' in page.text  # in the menu
     r = post(
         web,
         "/goedning/typer",
@@ -214,7 +214,7 @@ def test_fertiliser_page_types_stock_and_movements(web, app_db):
         maengde="1.500",
     )
     assert r.status_code == 303
-    page = web.get("/goedning").text
+    page = web.get("/lager").text
     assert "1.500 t" in page and "Egen produktion" in page
     bad = post(
         web,
@@ -229,7 +229,7 @@ def test_fertiliser_page_types_stock_and_movements(web, app_db):
         movement = db.scalar(select(Lagerpost))
         assert db.scalar(select(AuditLog).where(AuditLog.handling == "lager_registreret"))
     assert post(web, f"/goedning/lager/{movement.id}/slet").status_code == 303
-    assert "1.500 t" not in web.get("/goedning").text
+    assert "1.500 t" not in web.get("/lager").text
 
 
 def test_plan_form_offers_fertiliser_with_stock_and_kg_n(web, app_db):
@@ -268,4 +268,4 @@ def test_plan_form_offers_fertiliser_with_stock_and_kg_n(web, app_db):
     with Session(app_db) as db:
         line = db.scalar(select(AktivitetInput))
         assert float(line.dosis_pr_ha) == 200.0
-    assert "3.560" not in web.get("/goedning").text and "4.040 kg" in web.get("/goedning").text
+    assert "3.560" not in web.get("/lager").text and "4.040 kg" in web.get("/lager").text

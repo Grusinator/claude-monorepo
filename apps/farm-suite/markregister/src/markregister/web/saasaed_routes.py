@@ -8,10 +8,9 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from markregister import auth, goedning, inputs, marker, saasaed, striber
+from markregister import auth, goedning, inputs, saasaed
 from markregister.db import get_session
 from markregister.models import Input
-from markregister.web import aar_valg
 from markregister.web.goedning_routes import danish_number
 
 router = APIRouter()
@@ -19,36 +18,21 @@ DbDep = Annotated[Session, Depends(get_session)]
 Text = Annotated[str, Form()]
 
 
-def _page(request, db, saeson=None, error=None, status=200, message=None):
-    years = marker.years_with_fields(db)
-    year = saeson or aar_valg.pick(request, years, years[0] if years else marker.default_year())
-    used, groups = striber.crops_for_picker(db)
-    from markregister import display
+def _page(request, db, saeson=None, error=None, status=200, message=None, dialog=None):
+    """The stock page (U1) with this kind's pop-up open again on an error."""
+    from markregister.web import lager_routes
 
-    return auth.page(
-        request,
-        "saasaed.html",
-        {
-            "saeson": year,
-            "years": sorted(set(years) | {year}, reverse=True),
-            "rows": goedning.stock(db, year, saasaed.SEED),
-            "movements": goedning.movements(db, types=saasaed.SEED),
-            "kinds": {**goedning.KIND_LABELS, "produceret": "Egen udsæd"},
-            "today": date.today().isoformat(),
-            "content": saasaed.content_text,
-            "used_crops": used,
-            "crop_groups": groups,
-            "group_labels": {g: label for g, (label, _) in display.CROP_GROUPS.items()},
-            "error": error,
-            "message": message,
-        },
-        status,
+    return lager_routes.render(
+        request, db, saeson=saeson, error=error, dialog=dialog, status=status, message=message
     )
 
 
-@router.get("/saasaed", response_class=HTMLResponse)
-def page(request: Request, db: DbDep, saeson: int | None = None, besked: str | None = None):
-    return _page(request, db, saeson, message=besked)
+@router.get("/saasaed")
+def page(saeson: int | None = None):
+    """The page is part of Lager now (U1)."""
+    return RedirectResponse(
+        "/lager" + (f"?saeson={saeson}" if saeson else "") + "#saasaed", status_code=303
+    )
 
 
 @router.post("/saasaed/typer", response_class=HTMLResponse)
@@ -65,7 +49,7 @@ def create_type(
         item = saasaed.create(db, saasaed.parse_form(db, navn, afgroede, sort, tkv, spireevne))
     except saasaed.SeedError as e:
         db.rollback()
-        return _page(request, db, error=str(e), status=422)
+        return _page(request, db, error=str(e), status=422, dialog="ny-saasaed")
     auth.audit(
         db,
         request,
@@ -79,7 +63,7 @@ def create_type(
         },
     )
     db.commit()
-    return RedirectResponse(f"/saasaed?besked={item.navn} er tilføjet.", status_code=303)
+    return RedirectResponse(f"/lager?besked={item.navn} er tilføjet.#saasaed", status_code=303)
 
 
 @router.post("/saasaed/typer/{input_id}/fjern")
@@ -101,7 +85,7 @@ def remove_type(request: Request, db: DbDep, input_id: int):
         if result == "arkiveret"
         else ""
     )
-    return RedirectResponse(f"/saasaed?besked={item.navn} er fjernet.{note}", status_code=303)
+    return RedirectResponse(f"/lager?besked={item.navn} er fjernet.{note}#saasaed", status_code=303)
 
 
 @router.post("/saasaed/lager", response_class=HTMLResponse)
@@ -134,7 +118,7 @@ def add_movement(
         )
     except goedning.FertiliserError as e:
         db.rollback()
-        return _page(request, db, error=str(e), status=422)
+        return _page(request, db, error=str(e), status=422, dialog="lager-saasaed")
     auth.audit(
         db,
         request,
@@ -143,7 +127,9 @@ def add_movement(
         {"lagerpost": post.id, "input": item.navn, "art": post.art, "maengde": str(post.maengde)},
     )
     db.commit()
-    return RedirectResponse(f"/saasaed?besked={item.navn}: lageret er opdateret.", status_code=303)
+    return RedirectResponse(
+        f"/lager?besked={item.navn}: lageret er opdateret.#saasaed", status_code=303
+    )
 
 
 @router.post("/saasaed/lager/{post_id}/slet")
@@ -168,4 +154,4 @@ def delete_movement(request: Request, db: DbDep, post_id: int):
         },
     )
     db.commit()
-    return RedirectResponse("/saasaed?besked=Lagerposten er slettet.", status_code=303)
+    return RedirectResponse("/lager?besked=Lagerposten er slettet.#saasaed", status_code=303)

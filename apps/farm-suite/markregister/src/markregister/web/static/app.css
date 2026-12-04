@@ -308,3 +308,10 @@ body.driving { overflow: hidden; }
 .farmswitch select { font-size: 0.9rem; padding: 0.2rem 0.4rem; max-width: 12rem; }
 .yearswitch label { display: flex; align-items: center; gap: 0.35rem; color: inherit; font-size: 0.9rem; margin: 0; }
 .yearswitch select { font-size: 0.9rem; padding: 0.2rem 0.4rem; }
+
+/* pop-up forms (U1) */
+dialog.popup { border: none; border-radius: 14px; padding: 0; width: min(560px, 94vw); max-height: 90vh;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.35); }
+dialog.popup::backdrop { background: rgba(0,0,0,0.45); }
+dialog.popup > form { padding: 1rem 1.1rem 1.2rem; margin: 0; }
+.rowactions form { display: inline; }

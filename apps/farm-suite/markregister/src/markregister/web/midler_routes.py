@@ -8,10 +8,9 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from markregister import auth, goedning, inputs, marker, midler
+from markregister import auth, goedning, inputs, midler
 from markregister.db import get_session
 from markregister.models import Input, Lagerpost
-from markregister.web import aar_valg
 from markregister.web.goedning_routes import danish_number
 
 router = APIRouter()
@@ -19,32 +18,21 @@ DbDep = Annotated[Session, Depends(get_session)]
 Text = Annotated[str, Form()]
 
 
-def _page(request, db, saeson=None, error=None, status=200, message=None):
-    years = marker.years_with_fields(db)
-    year = saeson or aar_valg.pick(request, years, years[0] if years else marker.default_year())
-    return auth.page(
-        request,
-        "midler.html",
-        {
-            "saeson": year,
-            "years": sorted(set(years) | {year}, reverse=True),
-            "rows": goedning.stock(db, year, midler.TYPES),
-            "movements": goedning.movements(db, types=midler.TYPES),
-            "kinds": goedning.KIND_LABELS,
-            "types": midler.TYPE_LABELS,
-            "units": midler.UNIT_LABELS,
-            "today": date.today().isoformat(),
-            "content": midler.content_text,
-            "error": error,
-            "message": message,
-        },
-        status,
+def _page(request, db, saeson=None, error=None, status=200, message=None, dialog=None):
+    """The stock page (U1) with this kind's pop-up open again on an error."""
+    from markregister.web import lager_routes
+
+    return lager_routes.render(
+        request, db, saeson=saeson, error=error, dialog=dialog, status=status, message=message
     )
 
 
-@router.get("/midler", response_class=HTMLResponse)
-def page(request: Request, db: DbDep, saeson: int | None = None, besked: str | None = None):
-    return _page(request, db, saeson, message=besked)
+@router.get("/midler")
+def page(saeson: int | None = None):
+    """The page is part of Lager now (U1)."""
+    return RedirectResponse(
+        "/lager" + (f"?saeson={saeson}" if saeson else "") + "#midler", status_code=303
+    )
 
 
 @router.post("/midler/typer", response_class=HTMLResponse)
@@ -64,7 +52,7 @@ def create_type(
         item = midler.create(db, form)
     except midler.ProductError as e:
         db.rollback()
-        return _page(request, db, error=str(e), status=422)
+        return _page(request, db, error=str(e), status=422, dialog="ny-midler")
     auth.audit(
         db,
         request,
@@ -78,7 +66,7 @@ def create_type(
         },
     )
     db.commit()
-    return RedirectResponse(f"/midler?besked={item.navn} er tilføjet.", status_code=303)
+    return RedirectResponse(f"/lager?besked={item.navn} er tilføjet.#midler", status_code=303)
 
 
 @router.post("/midler/typer/{input_id}/fjern")
@@ -100,7 +88,7 @@ def remove_type(request: Request, db: DbDep, input_id: int):
         if result == "arkiveret"
         else ""
     )
-    return RedirectResponse(f"/midler?besked={item.navn} er fjernet.{note}", status_code=303)
+    return RedirectResponse(f"/lager?besked={item.navn} er fjernet.{note}#midler", status_code=303)
 
 
 @router.post("/midler/lager", response_class=HTMLResponse)
@@ -133,7 +121,7 @@ def add_movement(
         )
     except goedning.FertiliserError as e:
         db.rollback()
-        return _page(request, db, error=str(e), status=422)
+        return _page(request, db, error=str(e), status=422, dialog="lager-midler")
     auth.audit(
         db,
         request,
@@ -142,7 +130,9 @@ def add_movement(
         {"lagerpost": post.id, "input": item.navn, "art": post.art, "maengde": str(post.maengde)},
     )
     db.commit()
-    return RedirectResponse(f"/midler?besked={item.navn}: lageret er opdateret.", status_code=303)
+    return RedirectResponse(
+        f"/lager?besked={item.navn}: lageret er opdateret.#midler", status_code=303
+    )
 
 
 @router.post("/midler/lager/{post_id}/slet")
@@ -165,4 +155,4 @@ def delete_movement(request: Request, db: DbDep, post_id: int):
         },
     )
     db.commit()
-    return RedirectResponse("/midler?besked=Lagerposten er slettet.", status_code=303)
+    return RedirectResponse("/lager?besked=Lagerposten er slettet.#midler", status_code=303)

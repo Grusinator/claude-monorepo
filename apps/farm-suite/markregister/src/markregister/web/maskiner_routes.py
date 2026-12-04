@@ -15,7 +15,7 @@ DbDep = Annotated[Session, Depends(get_session)]
 Text = Annotated[str, Form()]
 
 
-def _page(request, db, edit=None, error=None, status=200, message=None, values=None):
+def _page(request, db, edit=None, error=None, status=200, message=None, values=None, new=False):
     return auth.page(
         request,
         "maskiner.html",
@@ -27,6 +27,8 @@ def _page(request, db, edit=None, error=None, status=200, message=None, values=N
             "v": values or _shown(edit),
             "error": error,
             "message": message,
+            # the form is a pop-up (U1): open when editing, adding (?ny=1) or after an error
+            "open_dialog": "maskine-form" if (edit or error or new) else None,
         },
         status,
     )
@@ -44,14 +46,20 @@ def _shown(m) -> dict:
 
 
 @router.get("/maskiner", response_class=HTMLResponse)
-def page(request: Request, db: DbDep, ret: int | None = None, besked: str | None = None):
+def page(
+    request: Request,
+    db: DbDep,
+    ret: int | None = None,
+    ny: int | None = None,
+    besked: str | None = None,
+):
     edit = None
     if ret is not None:
         try:
             edit = maskiner.get(db, ret)
         except maskiner.MachineError as e:
             raise HTTPException(status_code=404) from e
-    return _page(request, db, edit, message=besked)
+    return _page(request, db, edit, message=besked, new=bool(ny))
 
 
 def _form(navn, kategori, bredde, dybde, vender_jord, hastighed, note):

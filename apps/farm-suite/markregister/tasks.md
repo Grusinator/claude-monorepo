@@ -574,18 +574,19 @@ Hver faktor er en koefficienttabel med kilde, gyldighed og usikkerhed; manglende
 
 ## M11 – GUI-oprydning *(ønsker fra PO 2026-12-04, tages ved lejlighed)*
 
-### U1 Én lagerside med popup-formularer; maskiner i samme stil (M)
+### U1 Én lagerside med popup-formularer; maskiner i samme stil (M) – færdig 2026-12-05 (screenshots mangler)
 **Løsning:** Gødning, Såsæd og Andre midler samles på én side "Lager" (menuen får ét punkt i stedet for tre), med en sektion
 eller fane pr. slags. Hver række har knappen "Tilføj til lager", der åbner registreringen som en popup-formular med varen
 valgt. "Registrér på lager" er ikke længere en fast formular på siden. Øverst er der knapper til nye typer ("Ny gødningstype",
 "Ny såsæd", "Nyt middel"), som også åbner popup-formularer. Maskiner får samme opbygning: liste med "Ret" som popup og
 "Ny maskine" som knap øverst. Popups laves uden inline-scripts (CSP) og virker på mobil.
 **AC:**
-- [ ] `/lager` viser gødning, såsæd og andre midler med beholdning; de gamle adresser (`/goedning`, `/saasaed`, `/midler`)
+- [x] `/lager` viser gødning, såsæd og andre midler med beholdning; de gamle adresser (`/goedning`, `/saasaed`, `/midler`)
       sender videre til den rigtige sektion; planens links peger på `/lager`.
-- [ ] "Tilføj til lager" på en række åbner formularen med varen valgt; en fejl vises i popup'en uden at lukke den.
-- [ ] "Ny …"-knapperne åbner formularen for typen (standardtyper for gødning virker som før).
-- [ ] Maskiner: "Ny maskine" og "Ret" som popup; listen ser ud som lagerlisten.
+- [x] "Tilføj til lager" på en række åbner formularen med varen valgt; en fejl vises i popup'en (siden kommer tilbage med
+      samme popup åben og fejlen i den).
+- [x] "Ny …"-knapperne åbner formularen for typen (standardtyper for gødning virker som før).
+- [x] Maskiner: "Ny maskine" og "Ret" som popup; listen ser ud som lagerlisten.
 - [ ] Screenshots på mobil og pc.
 
 ### U2 Forsiden går direkte til Marker (S) – færdig 2026-12-05

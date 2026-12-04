@@ -12,11 +12,13 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
   måned for måned med normal, vinternedbør og temperatursum; prognose for de næste dage på Drift. Migration 0019 er deployet.
 - **V6** Udbytte: Marker → "Udbytte". Udbytte pr. mark og år fra høstkørsler (også ved 15 % vand) og indtastede ældre år,
   med indeks mod Danmarks Statistiks gennemsnit for afgrøden i et valgt område. Migration 0020 er deployet.
+- **U1** Én side "Lager" (gødning, såsæd, andre midler) med "Tilføj til lager" pr. række og "Ny …"-knapper som popups;
+  Maskiner har "Ny maskine" og "Ret" som popup. Menuen har ét punkt "Lager" i stedet for tre.
 - **U4** Log-fanen er væk; Drift har en "Driftslog" med filtre, og "Vis spor" åbner kørslen i Plan.
 - **U5** Markår vælges i topbjælken (og mobilmenuen) og huskes; sidernes egne vælgere er fjernet. `?aar=` i adressen vinder.
 
 ## Sprunget over / venter
-- **Ikke nået i nat (brugsgrænsen):** U1 (én lagerside med popups), V3 (terræn/lavbund), V7–V23, F2, F3.
+- **Ikke nået endnu:** V3 (terræn/lavbund), V7–V23, F2, F3.
 - **V1, V2, V10** (afgrødehistorik, jordbund, udledningsgrænser) venter: SGAV's server svarer ikke (først vedligeholdelse, så timeout).
 - **Screenshots** tages ikke i nat: PC'en har for lidt hukommelse til en browser (se Problemer). Siderne er testet med pytest.
 

@@ -88,7 +88,7 @@ def test_each_farm_sees_only_its_own_data(farms):
     for url, mine, theirs in (
         (f"/plan?aar={S}", "A-plov", "B-plov"),
         ("/maskiner", "A-plov", "B-plov"),
-        ("/goedning", "A-NS", "B-NS"),
+        ("/lager", "A-NS", "B-NS"),
         (f"/drift?aar={S}", "A-plov", "B-plov"),
     ):
         page = a.get(url).text

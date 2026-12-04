@@ -75,7 +75,7 @@ def test_lime_and_other_products_in_a_planned_pass_and_on_stock(db):
 @pytest.fixture
 def web(client, user, app_db):
     login(client, user)
-    client.headers.update({"x-csrf-token": csrf_from(client.get("/midler"))})
+    client.headers.update({"x-csrf-token": csrf_from(client.get("/lager"))})
     return client
 
 
@@ -84,10 +84,18 @@ def post(web, url, **data):
 
 
 def test_products_page(web, app_db):
-    page = web.get("/midler").text
-    assert "Nyt middel" in page and 'href="/midler"' in page
-    r = post(web, "/midler/typer", type="kalk", navn="Kalkstensmel", enhed="t",
-             koncentration="80", af="CaCO₃", beskrivelse="Faxe")  # fmt: skip
+    page = web.get("/lager").text
+    assert "Nyt middel" in page and 'href="/lager"' in page
+    r = post(
+        web,
+        "/midler/typer",
+        type="kalk",
+        navn="Kalkstensmel",
+        enhed="t",
+        koncentration="80",
+        af="CaCO₃",
+        beskrivelse="Faxe",
+    )
     assert r.status_code == 303
     assert (
         post(web, "/midler/typer", type="kalk", navn="Y", koncentration="abc", af="Ca").status_code
@@ -100,8 +108,43 @@ def test_products_page(web, app_db):
         web, "/midler/lager", input_id=str(lime.id), art="koeb", dato="2026-03-01", maengde="30"
     )
     assert r.status_code == 303
-    page = web.get("/midler").text
+    page = web.get("/lager").text
     assert "30 t" in page and "80 % CaCO₃" in page and "Faxe" in page
-    assert "Kalkstensmel" not in web.get("/goedning").text  # lime lives here now
+    lager = web.get("/lager").text  # lime is in the section of other products, not fertiliser
+    assert lager.index("Kalkstensmel") > lager.index('id="midler"')
     assert post(web, f"/midler/typer/{lime.id}/fjern").status_code == 303
-    assert "<strong>Kalkstensmel</strong>" not in web.get("/midler").text
+    assert "<strong>Kalkstensmel</strong>" not in web.get("/lager").text
+
+
+def test_one_stock_page_with_pop_ups(web, app_db):
+    """U1: Lager has all three kinds, a "Tilføj til lager" per row and "Ny …" pop-ups; an error
+    comes back with the same pop-up open; the old addresses lead to their section."""
+    from urllib.parse import unquote
+
+    page = web.get("/lager").text
+    for text in (
+        'id="goedning"',
+        'id="saasaed"',
+        'id="midler"',
+        'data-dialog="ny-goedning"',
+        'data-dialog="ny-saasaed"',
+        'data-dialog="ny-midler"',
+        'href="/lager"',
+    ):
+        assert text in page, text
+    assert 'href="/goedning"' not in page and 'href="/saasaed"' not in page  # one menu item
+    r = post(web, "/midler/typer", type="kalk", navn="Kalkstensmel", enhed="t")
+    assert r.status_code == 303 and unquote(r.headers["location"]).startswith("/lager?besked=")
+    with Session(app_db) as db:
+        lime = db.scalar(select(Input).where(Input.navn == "Kalkstensmel"))
+    page = web.get("/lager").text
+    assert f'data-dialog="lager-midler" data-input="{lime.id}"' in page
+    bad = post(
+        web, "/midler/lager", input_id=str(lime.id), art="koeb", dato="2026-03-01", maengde="x"
+    )
+    assert bad.status_code == 422 and 'data-id="lager-midler"' in bad.text
+    bad = post(web, "/goedning/typer", type="goedning", navn="")
+    assert bad.status_code == 422 and 'data-id="ny-goedning"' in bad.text
+    for old, section in (("/goedning", "goedning"), ("/saasaed", "saasaed"), ("/midler", "midler")):
+        r = web.get(old)
+        assert r.status_code == 303 and r.headers["location"] == f"/lager#{section}"

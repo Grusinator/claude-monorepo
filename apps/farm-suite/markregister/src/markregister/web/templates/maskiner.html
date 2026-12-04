@@ -2,11 +2,10 @@
 {% block title %}Maskiner · Markregister{% endblock %}
 {% block mainclass %}wide{% endblock %}
 {% block content %}
-<div class="pagehead"><h1>Maskiner</h1></div>
+<div class="pagehead"><h1>Maskiner</h1><a class="button primary small" href="/maskiner?ny=1">Ny maskine</a></div>
 {% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 
-<div class="twocol">
+
 <section class="panel">
   <h2>Traktorer og redskaber</h2>
   {% if machines %}
@@ -20,7 +19,7 @@
         <td>{{ kinds[m.kategori] }}</td>
         <td class="small">{{ summary(m) or "–" }}</td>
         <td class="rowactions">
-          <a class="button secondary small" href="/maskiner?ret={{ m.id }}#maskineform">Ret</a>
+          <a class="button secondary small" href="/maskiner?ret={{ m.id }}">Ret</a>
           <form method="post" action="/maskiner/{{ m.id }}/fjern">
             <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
             <button type="submit" class="link small">Fjern</button>
@@ -38,9 +37,11 @@
   {% endif %}
 </section>
 
-<form method="post" action="{{ '/maskiner/%d' % edit.id if edit else '/maskiner' }}" class="panel form grid2" id="maskineform">
+<dialog id="maskine-form" class="popup">
+<form method="post" action="{{ '/maskiner/%d' % edit.id if edit else '/maskiner' }}" class="form grid2" id="maskineform">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
   <h2 class="wide">{% if edit %}Ret {{ edit.navn }}{% else %}Ny maskine{% endif %}</h2>
+  {% if error %}<p class="error wide" role="alert">{{ error }}</p>{% endif %}
   <label class="wide">Navn <input name="navn" maxlength="100" required value="{{ v.navn or '' }}" placeholder="fx Kverneland 3-furet plov"></label>
   <label>Hvad er det
     <select name="kategori" required>
@@ -61,8 +62,10 @@
   <p class="hint wide">Dybde og hastighed er det, du normalt kører med. En plov sættes til at vende jorden, hvis du ikke vælger andet.</p>
   <div class="actions wide">
     <button type="submit" class="primary">{% if edit %}Gem{% else %}Tilføj{% endif %}</button>
-    {% if edit %}<a class="button secondary" href="/maskiner">Fortryd</a>{% endif %}
+    <a class="button secondary" href="/maskiner">Fortryd</a>
   </div>
 </form>
-</div>
+</dialog>
+<span id="aaben-dialog" data-id="{{ open_dialog or '' }}" hidden></span>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', path='popup.js') }}" defer></script>{% endblock %}

@@ -22,9 +22,7 @@
       <a href="/bedrift" {% if path.startswith('/bedrift') %}aria-current="page"{% endif %}>Marker</a>
       <a href="/plan" {% if path.startswith('/plan') %}aria-current="page"{% endif %}>Plan</a>
       <a href="/drift" {% if path.startswith('/drift') %}aria-current="page"{% endif %}>Drift</a>
-      <a href="/goedning" {% if path.startswith('/goedning') %}aria-current="page"{% endif %}>Gødning</a>
-      <a href="/saasaed" {% if path.startswith('/saasaed') %}aria-current="page"{% endif %}>Såsæd</a>
-      <a href="/midler" {% if path.startswith('/midler') %}aria-current="page"{% endif %}>Andre midler</a>
+      <a href="/lager" {% if path.startswith('/lager') %}aria-current="page"{% endif %}>Lager</a>
       <a href="/maskiner" {% if path.startswith('/maskiner') %}aria-current="page"{% endif %}>Maskiner</a>
     {% endmacro %}
     <nav class="mainnav" aria-label="Menu">{{ links() }}</nav>
