@@ -10,6 +10,8 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
   oversigt pr. mark med gennemsnit og alder (over 5 år markeres); kort med punkter farvet efter Rt. Migration 0018 er deployet.
 - **V5** Vejr: Marker → "Vejr". DMI-data fra 2000 (nedbør fra nærmeste regnmåler, temperatur fra nærmeste vejrstation),
   måned for måned med normal, vinternedbør og temperatursum; prognose for de næste dage på Drift. Migration 0019 er deployet.
+- **V6** Udbytte: Marker → "Udbytte". Udbytte pr. mark og år fra høstkørsler (også ved 15 % vand) og indtastede ældre år,
+  med indeks mod Danmarks Statistiks gennemsnit for afgrøden i et valgt område. Migration 0020 er deployet.
 - **U5** Markår vælges i topbjælken (og mobilmenuen) og huskes; sidernes egne vælgere er fjernet. `?aar=` i adressen vinder.
 
 ## Sprunget over / venter
@@ -23,5 +25,8 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
   vil vise, om der mangler en variant.
 
 ## Problemer
+- I nat løb PC'en tør for hukommelse igen (Docker/WSL 16 GB). En midlertidig løsning, der virkede (16 → 7 GB):
+  `docker run --rm --privileged postgis/postgis:16-3.5 sh -c 'sync; echo 3 > /proc/sys/vm/drop_caches'`
+  (tømmer kun Linux' filcache). Den varige løsning er stadig `.wslconfig` med en memory-grænse.
 - PC'ens hukommelse: Docker/WSL holder ~14 GB, og der er ingen sidefil. Det fik Claude til at gå ned i aftes. Forslag:
   `%UserProfile%\.wslconfig` med `[wsl2]` og `memory=8GB`, genstart Docker Desktop (eller slå en sidefil til).

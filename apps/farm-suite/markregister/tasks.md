@@ -458,11 +458,14 @@ Danmarks Statistiks høststatistik, Sentinel-2.
       dage på Drift og Vejr-siden (Plan mangler). Normal = gennemsnit af arkivets andre hele år.
 - [x] Vejrdata ligger i en form, V12 kan bruge (station, dag, parameter, værdi; vinternedbør som udvaskningsindikator).
 
-### V6 Udbytte pr. mark og år (S)
-**Løsning:** Bygger på høstkørslen (D5): udbytte i t/ha med vand %, skønnet, talt eller vejet; ældre år kan indtastes.
+### V6 Udbytte pr. mark og år (S) – færdig 2026-12-05 (pr. jordtype og V12-brug mangler)
+**Løsning:** Migration 0020 (`udbytte` til indtastede år, adskilt pr. bedrift; `statistik_udbytte` fælles; bedriftens
+område), `adapters/dst.py` (Danmarks Statistik HST77 2006–2024 + HST88 2025-), `udbytte.py`, siden Marker → "Udbytte".
 **AC:**
-- [ ] Udbyttehistorik pr. mark og afgrøde; sammenlignet med statistikkens gennemsnit for afgrøde og jordtype.
-- [ ] Bruges som "egen-mark-faktor" i V12, når der er mindst 2 år.
+- [x] Udbyttehistorik pr. mark, år og afgrøde: fra udførte høstkørsler (mængde / areal, også ved 15 % vand) og indtastede
+      ældre år; sammenlignet med Danmarks Statistiks gennemsnit for afgrøden i det valgte område samme år (indeks 100).
+- [ ] Sammenligning pr. jordtype. *(Danmarks Statistik deler ikke på jordtype; kræver V2 og forsøgsdata, V11)*
+- [ ] Bruges som "egen-mark-faktor" i V12, når der er mindst 2 år. *(V12)*
 
 ### V7 Satellit: biomasse pr. mark (L, kan vente)
 **AC:**

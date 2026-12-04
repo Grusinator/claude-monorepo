@@ -65,6 +65,8 @@ class Bedrift(Base):
     # nearest full weather station
     vejr_station_nedboer: Mapped[str | None] = mapped_column(String(10))
     vejr_station_temp: Mapped[str | None] = mapped_column(String(10))
+    # the area of Danmarks Statistik's yields to compare with (V6); none: the whole country
+    statistik_omraade: Mapped[str | None] = mapped_column(String(100))
 
 
 class Mark(Base):
@@ -685,6 +687,43 @@ class VejrDoegn(Base):
     dato: Mapped[date] = mapped_column(Date, primary_key=True)
     parameter: Mapped[str] = mapped_column(String(40), primary_key=True)
     vaerdi: Mapped[float] = mapped_column(Numeric(8, 2))
+    hentet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Udbytte(Base):
+    """A yield typed in for a field and year (V6): years before harvests were registered here."""
+
+    __tablename__ = "udbytte"
+    __table_args__ = (
+        UniqueConstraint("mark_id", "aar", "afgroede_kode", name="udbytte_en_pr_aar"),
+        CheckConstraint("t_ha > 0 AND t_ha < 200", name="udbytte_t_ha"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
+    mark_id: Mapped[int] = mapped_column(ForeignKey("mark.id"))
+    aar: Mapped[int] = mapped_column(Integer)
+    afgroede_kode: Mapped[int] = mapped_column(ForeignKey("afgroede.kode"))
+    t_ha: Mapped[float] = mapped_column(Numeric(6, 2))
+    vand_pct: Mapped[float | None] = mapped_column(Numeric(4, 1))
+    metode: Mapped[str] = mapped_column(String(10), server_default="skoen")
+    note: Mapped[str | None] = mapped_column(Text)
+    registreret_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
+    oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class StatistikUdbytte(Base):
+    """National or regional average yield (Danmarks Statistik), shared by all farms."""
+
+    __tablename__ = "statistik_udbytte"
+
+    kilde: Mapped[str] = mapped_column(String(20), primary_key=True)
+    omraade: Mapped[str] = mapped_column(String(100), primary_key=True)
+    afgroede: Mapped[str] = mapped_column(String(100), primary_key=True)
+    aar: Mapped[int] = mapped_column(Integer, primary_key=True)
+    hkg_ha: Mapped[float] = mapped_column(Numeric(6, 1))
     hentet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
