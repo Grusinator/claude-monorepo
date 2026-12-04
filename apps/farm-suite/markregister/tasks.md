@@ -401,7 +401,7 @@ udleder mindst, og hvad kan søges i tilskud. Både konventionel og økologisk d
 
 ### Fase 0 – afklaring
 
-### V0 Datakilder: adgang, licens og kvalitet (M)
+### V0 Datakilder: adgang, licens og kvalitet (M) – delvist færdig 2026-12-04 (SGAV var nede; tjekkes igen)
 **Løsning:** Prøv hver kilde fra koden og skriv resultatet i `decisions/004-datakilder-viden.md` (som 003):
 jordbundskort med JB-nr. (Miljøportalens Arealdata / Landbrugsstyrelsens Jordbundskort), Danmarks Højdemodel og lavbund
 (Dataforsyningen), oversvømmelseskort (Klimadataportalen), SGAV's udledningsgrænser pr. ha (kortlag), DMI (observationer,
@@ -409,7 +409,9 @@ klimadata og prognose; ifølge DMI nu uden API-nøgle), Landsforsøgene / SortIn
 Danmarks Statistiks høststatistik, Sentinel-2.
 **AC:**
 - [ ] For hver kilde: virker (ja/nej), format, licens, opdatering, eksempel-svar gemt som testfixture.
-- [ ] Kilder, der ikke kan hentes maskinelt (fx SortInfo), har en plan B (manuel indtastning eller PDF-tabeller).
+      *(alle undtagen SGAV's GeoServer, der var nede til vedligeholdelse, og oversvømmelseskort, der ikke er fundet maskinelt;
+      se `decisions/004-datakilder-viden.md`)*
+- [x] Kilder, der ikke kan hentes maskinelt (fx SortInfo), har en plan B (manuel indtastning eller PDF-tabeller).
 
 ### Fase 1 – kend dine marker
 
