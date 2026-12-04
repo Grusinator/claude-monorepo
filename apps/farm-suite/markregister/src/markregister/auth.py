@@ -226,7 +226,7 @@ def load_session(
 
 async def require_user(request: Request, db: DbDep) -> Bruger | None:
     path = request.url.path
-    if path in PUBLIC_PATHS:
+    if path in PUBLIC_PATHS or path.startswith("/invitation/"):  # the link of an invitation (F3)
         return None
     found = load_session(db, request.cookies.get(SESSION_COOKIE), True, now())
     if found is None:

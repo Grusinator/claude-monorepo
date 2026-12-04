@@ -15,6 +15,7 @@ from markregister.web import (
     bedrift_routes,
     drift_routes,
     goedning_routes,
+    invitation_routes,
     jordproever_routes,
     lager_routes,
     log_routes,
@@ -61,6 +62,7 @@ app.include_router(lager_routes.router)
 app.include_router(vejr_routes.router)
 app.include_router(udbytte_routes.router)
 app.include_router(terraen_routes.router)
+app.include_router(invitation_routes.router)
 app.include_router(midler_routes.router)
 app.include_router(bedrift_routes.router)
 

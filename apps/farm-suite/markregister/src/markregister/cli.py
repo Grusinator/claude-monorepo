@@ -105,6 +105,13 @@ def main(argv: list[str] | None = None) -> int:
         "import-afgroeder", help="Importér afgrødekoder (standard: SGAV's liste, der følger med)"
     )
     imp.add_argument("--fil", type=Path, help="CSV med kode;navn;gruppe;... (se data/)")
+    ob = sub.add_parser("opret-bedrift", help="Opret en ny bedrift (til en ny kunde)")
+    ob.add_argument("--navn", required=True)
+    ob.add_argument("--cvr")
+    iv = sub.add_parser("inviter", help="Lav et invitationslink (virker én gang, i 7 dage)")
+    iv.add_argument("--bedrift-id", type=int, required=True)
+    iv.add_argument("--email", required=True)
+    iv.add_argument("--rolle", default="ejer", choices=["ejer", "medarbejder", "konsulent"])
     sub.add_parser(
         "hent-vejr", help="Hent vejrdata fra DMI for hver bedrift (første gang fra 2000)"
     )
@@ -144,6 +151,21 @@ def main(argv: list[str] | None = None) -> int:
                     f"{result.rows} afgrødekoder importeret "
                     f"({result.created} nye, {result.updated} opdateret)."
                 )
+            elif args.cmd == "opret-bedrift":
+                from markregister import invitationer
+
+                farm = invitationer.create_farm(db, args.navn, args.cvr)
+                db.commit()
+                print(f"Bedrift {farm.id} '{farm.navn}' er oprettet.")
+                print(f"Invitér ejeren: markregister inviter --bedrift-id {farm.id} --email ...")
+            elif args.cmd == "inviter":
+                from markregister import invitationer
+                from markregister.config import get_settings
+
+                _, token = invitationer.invite(db, args.bedrift_id, args.email, args.rolle, None)
+                db.commit()
+                print("Send dette link (virker én gang, i 7 dage):")
+                print(f"https://{get_settings().lan_host}/invitation/{token}")
             elif args.cmd == "hent-vejr":
                 from sqlalchemy import select
 
@@ -169,6 +191,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Importen er afbrudt, intet er gemt:\n{e}", file=sys.stderr)
             return 1
         except users.UserError as e:
+            print(f"Fejl: {e}", file=sys.stderr)
+            return 1
+        except ValueError as e:  # invitationer.InvitationError
             print(f"Fejl: {e}", file=sys.stderr)
             return 1
     return 0

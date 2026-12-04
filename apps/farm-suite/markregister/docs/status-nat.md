@@ -14,6 +14,9 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
   med indeks mod Danmarks Statistiks gennemsnit for afgrøden i et valgt område. Migration 0020 er deployet.
 - **V3** Terræn (delvist): Marker → "Terræn" → "Beregn fra højdemodellen". Pr. mark højde, hældning og lavninger, hvor vand samles.
   Lavbund og oversvømmelse mangler (SGAV nede / ingen maskinel kilde). Migration 0021 er deployet.
+- **F3** Nye bedrifter og invitationer: `markregister opret-bedrift` / `inviter`, og Marker → "Brugere" for ejeren. Linket
+  virker én gang i 7 dage; ny bruger får 2FA sat op på siden. Migration 0022 er deployet. Andre brugere kræver stadig, at
+  appen kan nås uden for wifi (domæne/Tailscale).
 - **F2** Grænsen mellem fælles viden og bedriftens data er nu en test: en ny tabel skal placeres som fælles eller som
   bedriftens (med RLS), ellers fejler testene.
 - **U1** Én side "Lager" (gødning, såsæd, andre midler) med "Tilføj til lager" pr. række og "Ny …"-knapper som popups;

@@ -22,6 +22,7 @@
   <a class="button secondary" href="/bedrift/vejr?saeson={{ aar }}">Vejr</a>
   <a class="button secondary" href="/bedrift/udbytte">Udbytte</a>
   <a class="button secondary" href="/bedrift/terraen?saeson={{ aar }}">Terræn</a>{% endif %}
+  {% if request.state.farm and request.state.farm.rolle == "ejer" %}<a class="button secondary" href="/bedrift/brugere">Brugere</a>{% endif %}
 </nav>
 {% if aar %}<p class="hint">{{ antal }} marker · {{ ha(areal) }} ha</p>{% endif %}
 </div>

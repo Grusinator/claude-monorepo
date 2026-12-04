@@ -264,6 +264,27 @@ class BrugerBedrift(Base):
     oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class Invitation(Base):
+    """An invitation to a farm (F3): only a hash of the link's token is stored."""
+
+    __tablename__ = "invitation"
+    __table_args__ = (
+        CheckConstraint(
+            "rolle IN ('ejer', 'medarbejder', 'konsulent')", name="invitation_rolle_kendt"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    bedrift_id: Mapped[int] = mapped_column(ForeignKey("bedrift.id", ondelete="CASCADE"))
+    email: Mapped[str] = mapped_column(String(254))
+    rolle: Mapped[str] = mapped_column(String(20))
+    udloeber: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    brugt: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    oprettet_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
+    oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class LoginFejl(Base):
     """Failed login attempts per key (`bruger:<email>` or `ip:<address>`), for lockout."""
 

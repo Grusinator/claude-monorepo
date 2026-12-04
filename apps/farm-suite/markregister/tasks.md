@@ -382,12 +382,15 @@ med læseadgang) og skifter bedrift i menuen. Id'er fra telefonen (spor, offline
       forælderen) og har RLS. `tests/test_faelles_data.py` fejler, hvis en ny tabel ikke er placeret på en af siderne.
 - [x] En ny bedrift starter med standardtyperne som skabeloner (formularens standardtyper; eget lager starter tomt).
 
-### F3 Nye bedrifter og brugere (M)
+### F3 Nye bedrifter og brugere (M) – færdig 2026-12-05 (drift uden for wifi mangler)
 **Løsning:** Administrator opretter en bedrift og inviterer ejeren (link + 2FA-opsætning). Drift uden for gårdens wifi
 (domæne, T0.6) er en forudsætning for andre brugere. Betaling og licensstyring er uden for denne opgave.
 **AC:**
-- [ ] `markregister opret-bedrift` og en invitation, der kun kan bruges én gang og udløber.
-- [ ] En inviteret bruger ser kun sin bedrift.
+- [x] `markregister opret-bedrift` og `markregister inviter`; ejeren kan også invitere fra Marker → "Brugere". Linket virker
+      én gang, i 7 dage, for én e-mail; kun en hash af tokenet gemmes. Ny bruger vælger navn og kodeord og får 2FA (QR og
+      gendannelseskoder); en eksisterende bruger (samme e-mail) tilknyttes, når vedkommende er logget ind.
+- [x] En inviteret bruger ser kun sin bedrift; en medarbejder kan ikke invitere.
+- [ ] Andre brugere skal kunne nå appen uden for gårdens wifi (domæne, T0.6). *(ikke gjort)*
 
 ---
 

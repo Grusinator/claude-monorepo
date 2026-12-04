@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Brugere · Markregister{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Brugere på {{ farm_name }}</h1><a class="button secondary" href="/bedrift">Til Marker</a></div>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if new_link %}
+<section class="panel">
+  <h2>Invitationen er klar</h2>
+  <p>Send dette link til personen (det virker én gang, i 7 dage, og vises kun nu):</p>
+  <p><input class="wide" readonly value="{{ new_link }}" aria-label="Invitationslink"></p>
+</section>
+{% endif %}
+<section class="panel">
+  <h2>Har adgang</h2>
+  <ul class="worklist">{% for u, rolle in members %}<li class="workcard"><div><strong>{{ u.navn }}</strong> <span class="badge">{{ rolle }}</span><br><span class="small">{{ u.email }}</span></div></li>{% endfor %}</ul>
+  {% if invitations %}
+  <h3>Inviteret, ikke brugt endnu</h3>
+  <ul>{% for i in invitations %}<li>{{ i.email }} ({{ i.rolle }}), udløber {{ local_time(i.udloeber) }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+<form method="post" action="/bedrift/brugere" class="panel form grid2">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2 class="wide">Invitér</h2>
+  <label>E-mail <input type="email" name="email" required></label>
+  <label>Rolle <select name="rolle"><option value="medarbejder">Medarbejder</option><option value="konsulent">Konsulent (kun læse)</option><option value="ejer">Ejer</option></select></label>
+  <p class="hint wide">Appen sender ikke e-mail: du får et link, som du selv sender.</p>
+  <div class="actions wide"><button type="submit" class="primary">Lav invitationslink</button></div>
+</form>
+{% endblock %}

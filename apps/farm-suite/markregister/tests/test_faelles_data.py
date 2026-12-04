@@ -22,6 +22,7 @@ SHARED = {
     "login_fejl",
     "audit_log",
     "bruger_bedrift",
+    "invitation",  # read before the user belongs to the farm; the owner's page filters on the farm
 }
 # The farm's own data with its own bedrift_id.
 OWN = {
@@ -77,7 +78,7 @@ def test_every_table_is_shared_or_kept_apart(migrated_engine):
     for t in OWN - {"bedrift"}:
         assert "bedrift_id" in Base.metadata.tables[t].c, t
     # these name a farm (membership, active farm, audit line) but hold no farm data
-    for t in SHARED - {"bruger_bedrift", "audit_log", "bruger_session"}:
+    for t in SHARED - {"bruger_bedrift", "audit_log", "bruger_session", "invitation"}:
         assert not rls.get(t) and "bedrift_id" not in Base.metadata.tables[t].c, t
 
 
