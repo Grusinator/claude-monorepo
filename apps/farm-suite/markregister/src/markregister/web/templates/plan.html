@@ -89,13 +89,6 @@
 {% block content %}
 <div class="pagehead">
   <h1>Plan {{ aar }}</h1>
-  <form method="get" action="/plan" class="yearpick">
-    <label>Markår
-      <select name="aar" data-autosubmit>
-        {% for y in years %}<option value="{{ y }}" {% if y == aar %}selected{% endif %}>{{ y }}</option>{% endfor %}
-      </select>
-    </label>
-  </form>
 </div>
 
 <div class="split">

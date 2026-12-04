@@ -4,11 +4,6 @@
 {% block content %}
 <div class="pagehead">
   <h1>Andre midler</h1>
-  <form method="get" action="/midler" class="yearpick">
-    <label>Brugt i
-      <select name="saeson" data-autosubmit>{% for y in years %}<option value="{{ y }}" {% if y == saeson %}selected{% endif %}>{{ y }}</option>{% endfor %}</select>
-    </label>
-  </form>
 </div>
 {% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}

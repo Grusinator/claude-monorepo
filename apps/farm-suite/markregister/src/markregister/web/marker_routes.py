@@ -13,6 +13,7 @@ from markregister.adapters import datafordeler, geofil
 from markregister.config import get_settings
 from markregister.db import get_session
 from markregister.models import Mark, MarkVersion
+from markregister.web import aar_valg
 
 router = APIRouter()
 DbDep = Annotated[Session, Depends(get_session)]
@@ -28,7 +29,9 @@ def field_list(
 ):
     years = marker.years_with_fields(db)
     default = marker.default_year()
-    year = saeson or (default if default in years or not years else years[0])
+    year = saeson or aar_valg.pick(
+        request, years, default if default in years or not years else years[0]
+    )
     rows = marker.fields_for_year(db, year)
     total = sum(r.areal_ha for r in rows)
     # Offer to copy into the year after this one (or into this year from the year before).
@@ -225,7 +228,7 @@ def old_map_page(saeson: int | None = None):
 def map_page(request: Request, db: DbDep, saeson: int | None = None):
     """Draw a new field, adjust a boundary, split and join (under Marker)."""
     years = marker.years_with_fields(db)
-    year = saeson or marker.default_year()
+    year = saeson or aar_valg.pick(request, [], marker.default_year())
     settings = get_settings()
     return auth.page(
         request,

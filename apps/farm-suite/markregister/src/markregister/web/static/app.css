@@ -306,3 +306,5 @@ body.driving { overflow: hidden; }
 .startbox { display: flex; flex-direction: column; gap: 0.4rem; align-items: stretch; flex: none; max-width: 48%; }
 .machinepick { font-size: 0.9rem; padding: 0.35rem; }
 .farmswitch select { font-size: 0.9rem; padding: 0.2rem 0.4rem; max-width: 12rem; }
+.yearswitch label { display: flex; align-items: center; gap: 0.35rem; color: inherit; font-size: 0.9rem; margin: 0; }
+.yearswitch select { font-size: 0.9rem; padding: 0.2rem 0.4rem; }

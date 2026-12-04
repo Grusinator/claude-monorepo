@@ -139,3 +139,29 @@ def test_farm_pages_need_login(client):
         "/api/jordstykker",
     ):
         assert client.get(path).status_code in (302, 303, 401), path
+
+
+def test_the_year_is_chosen_once_in_the_menu(web, app_db):
+    """U5: the menu's year picker sets the year for every page; a year in the address wins."""
+    from sqlalchemy.orm import Session
+
+    from markregister import marker
+    from tests.geofixtures import rect
+
+    with Session(app_db) as db:
+        marker.create_field(db, 2025, "1", "Gammel", rect(0, 0, 50, 50), confirm_overlap=True)
+        marker.create_field(db, 2026, "1", "Ny", rect(0, 0, 50, 50), confirm_overlap=True)
+        db.commit()
+    page = web.get("/plan").text
+    csrf = csrf_from(web.get("/plan"))
+    assert 'action="/markaar"' in page and 'class="yearpick"' not in page
+    r = web.post("/markaar", data={"csrf_token": csrf, "aar": "2025", "tilbage": "/plan"})
+    assert r.status_code == 303 and r.headers["location"] == "/plan"
+    assert "Plan 2025" in web.get("/plan").text
+    assert (
+        "Drift" in web.get("/drift").text
+        and '<option value="2025" selected>' in web.get("/drift").text
+    )
+    assert "Plan 2026" in web.get("/plan?aar=2026").text  # the address wins
+    r = web.post("/markaar", data={"csrf_token": csrf, "aar": "2025", "tilbage": "//evil.example"})
+    assert r.headers["location"] == "/bedrift"

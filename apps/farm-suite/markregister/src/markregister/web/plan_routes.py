@@ -27,6 +27,7 @@ from markregister import (
 from markregister.config import get_settings
 from markregister.db import get_session
 from markregister.models import AktivitetOmraade
+from markregister.web import aar_valg
 
 router = APIRouter()
 # The menu "Kørsel": one form each. "Andet" holds the rest.
@@ -64,7 +65,7 @@ def plan_page(request: Request, db: DbDep, aar: int | None = None):
     years = marker.years_with_fields(db)
     if not years:
         return RedirectResponse("/bedrift", status_code=303)
-    year = aar if aar in years else years[0]
+    year = aar if aar in years else aar_valg.pick(request, years, years[0])
     used, groups = striber.crops_for_picker(db)
     return auth.page(
         request,

@@ -8,14 +8,6 @@
     <a class="button primary" href="/marker/import">Importér marker</a>
   </div>
 </div>
-<form method="get" action="/marker" class="yearpick">
-  <label>Sæson
-    <select name="saeson" data-autosubmit>
-      {% for y in years %}<option value="{{ y }}" {% if y == saeson %}selected{% endif %}>{{ y }}</option>{% endfor %}
-    </select>
-  </label>
-  <noscript><button type="submit" class="secondary">Vis</button></noscript>
-</form>
 {% if kopieret is not none %}
 <p class="mapmsg" role="status">{{ kopieret }} marker er oprettet i {{ saeson }}{% if fandtes %}, {{ fandtes }} fandtes allerede og er ikke ændret{% endif %}.</p>
 {% endif %}

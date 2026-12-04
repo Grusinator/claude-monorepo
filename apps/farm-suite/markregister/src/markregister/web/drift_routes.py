@@ -12,6 +12,7 @@ from markregister import aktiviteter, auth, drift, ejendom, marker, maskiner, om
 from markregister.config import get_settings
 from markregister.db import get_session
 from markregister.models import Aktivitet
+from markregister.web import aar_valg
 
 router = APIRouter()
 DbDep = Annotated[Session, Depends(get_session)]
@@ -26,7 +27,7 @@ def page(request: Request, db: DbDep, aar: int | None = None):
     years = marker.years_with_fields(db)
     if not years:
         return RedirectResponse("/bedrift", status_code=303)
-    year = aar if aar in years else years[0]
+    year = aar if aar in years else aar_valg.pick(request, years, years[0])
     rows = plan.planned(db, year)
     acts = {r.id: db.get(Aktivitet, r.id) for r in rows}
     widths = {i: drift.default_width(db, a) for i, a in acts.items()}

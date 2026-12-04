@@ -6,14 +6,6 @@
 {% block content %}
 <div class="pagehead">
   <h1>Marker {{ aar }}</h1>
-  <form method="get" action="/bedrift/marker" class="yearpick">
-    <label>Dyrkningsår
-      <select name="aar" data-autosubmit>
-        {% for y in years %}<option value="{{ y }}" {% if y == aar %}selected{% endif %}>{{ y }}</option>{% endfor %}
-      </select>
-    </label>
-    <a class="button secondary" href="/bedrift">Bedrift</a>
-  </form>
 </div>
 <p class="hint">Kortet viser de marker, der er indberettet i {{ aar }} under jeres CVR, på ejendommens matrikler og omkring adressen.
   Udlejet jord er indberettet af lejeren, men står her alligevel. <strong>Tryk på en mark og "Læg ind"</strong> for at få den med i sæson {{ aar }}.

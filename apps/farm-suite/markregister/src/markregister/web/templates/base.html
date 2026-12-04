@@ -39,7 +39,22 @@
       </form>
       {% endif %}
     {% endmacro %}
+    {% macro year_switch() %}
+      {% set shown = aar if aar is defined and aar else (saeson if saeson is defined and saeson else request.state.markaar) %}
+      {% if request.state.years %}
+      <form method="post" action="/markaar" class="yearswitch">
+        <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+        <input type="hidden" name="tilbage" value="{{ request.url.path }}">
+        <label>Markår
+          <select name="aar" data-autosubmit>
+            {% for y in request.state.years %}<option value="{{ y }}" {% if y == shown %}selected{% endif %}>{{ y }}</option>{% endfor %}
+          </select>
+        </label>
+      </form>
+      {% endif %}
+    {% endmacro %}
     <nav class="usernav">
+      {{ year_switch() }}
       {{ farm_switch() }}
       <a href="/sessioner">{{ request.state.user.navn }}</a>
       <form method="post" action="/logout">
@@ -52,6 +67,7 @@
       <div class="menupanel">
         {{ links() }}
         <hr>
+        {{ year_switch() }}
         {{ farm_switch() }}
         <a href="/sessioner">{{ request.state.user.navn }}</a>
         <form method="post" action="/logout">

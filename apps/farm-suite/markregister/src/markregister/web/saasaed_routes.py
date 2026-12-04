@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from markregister import auth, goedning, inputs, marker, saasaed, striber
 from markregister.db import get_session
 from markregister.models import Input
+from markregister.web import aar_valg
 from markregister.web.goedning_routes import danish_number
 
 router = APIRouter()
@@ -20,7 +21,7 @@ Text = Annotated[str, Form()]
 
 def _page(request, db, saeson=None, error=None, status=200, message=None):
     years = marker.years_with_fields(db)
-    year = saeson if saeson else (years[0] if years else marker.default_year())
+    year = saeson or aar_valg.pick(request, years, years[0] if years else marker.default_year())
     used, groups = striber.crops_for_picker(db)
     from markregister import display
 

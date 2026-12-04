@@ -8,14 +8,6 @@
 {% block content %}
 <div class="pagehead">
   <h1>Tegn og ret marker {{ saeson }}</h1>
-  <form method="get" action="/bedrift/tegn" class="yearpick">
-    <label>Sæson
-      <select name="saeson" data-autosubmit>
-        {% for y in years %}<option value="{{ y }}" {% if y == saeson %}selected{% endif %}>{{ y }}</option>{% endfor %}
-      </select>
-    </label>
-    <a class="button secondary" href="/marker?saeson={{ saeson }}">Liste</a>
-  </form>
 </div>
 <div class="split">
 <div class="split-top">

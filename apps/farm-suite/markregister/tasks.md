@@ -597,11 +597,11 @@ Den gamle registreringsformular (`/log/ny`) erstattes af Plan (registrér som ud
 - [ ] Menuen har ikke "Log"; `/log` sender videre til Drift; `/log/ny` er fjernet eller sender videre til Plan.
 - [ ] Data registreret med den gamle formular vises stadig i driftsloggen.
 
-### U5 Markår-vælgeren i menuen (S)
+### U5 Markår-vælgeren i menuen (S) – færdig 2026-12-05
 **Løsning:** Markåret vælges ét sted, i topbjælken (og i mobilmenuen), og huskes for brugeren (cookie). Siderne bruger det
 valgte år, når adressen ikke angiver et (`?aar=` / `?saeson=` virker stadig til links og bogmærker); vælgerne på de enkelte
 sider fjernes.
 **AC:**
-- [ ] Et skift i menuen gælder Marker, Plan, Drift, Lager og Tegn og ret, også efter genindlæsning.
-- [ ] Ingen side har sin egen markår-vælger; et år i adressen vinder over det valgte.
+- [x] Et skift i menuen gælder Marker, Plan, Drift, Lager og Tegn og ret, også efter genindlæsning (cookie, ét år).
+- [x] Ingen side har sin egen markår-vælger (9 fjernet); et år i adressen vinder over det valgte.
 

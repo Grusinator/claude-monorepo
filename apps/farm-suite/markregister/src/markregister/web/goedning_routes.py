@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from markregister import auth, goedning, inputs, marker
 from markregister.db import get_session
 from markregister.models import Input
+from markregister.web import aar_valg
 
 router = APIRouter()
 
@@ -36,7 +37,7 @@ DbDep = Annotated[Session, Depends(get_session)]
 
 def _page(request, db, saeson=None, error=None, status=200, message=None):
     years = marker.years_with_fields(db)
-    year = saeson if saeson else (years[0] if years else marker.default_year())
+    year = saeson or aar_valg.pick(request, years, years[0] if years else marker.default_year())
     return auth.page(
         request,
         "goedning.html",

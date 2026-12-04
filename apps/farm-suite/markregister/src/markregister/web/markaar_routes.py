@@ -11,6 +11,7 @@ from markregister import auth, display, ejendom, markaar, marker
 from markregister.adapters import datafordeler
 from markregister.config import get_settings
 from markregister.db import get_session
+from markregister.web import aar_valg
 
 router = APIRouter()
 DbDep = Annotated[Session, Depends(get_session)]
@@ -27,7 +28,7 @@ def _map_ctx(db: Session) -> dict:
 @router.get("/bedrift", response_class=HTMLResponse)
 def overview(request: Request, db: DbDep, aar: int | None = None, besked: str | None = None):
     years = markaar.seasons(db)
-    year = aar if aar in years else (years[0] if years else None)
+    year = aar if aar in years else aar_valg.pick(request, years, years[0] if years else None)
     rows = marker.fields_for_year(db, year) if year else []
     return auth.page(
         request,

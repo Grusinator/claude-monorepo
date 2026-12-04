@@ -260,6 +260,14 @@ async def require_user(request: Request, db: DbDep) -> Bruger | None:
     request.state.csrf = sess.csrf_token
     request.state.farm = farm
     request.state.farms = farms
+    # the menu's year picker (U5): years with fields and this season; the choice is in a cookie
+    from markregister import marker
+    from markregister.web import aar_valg
+
+    request.state.years = sorted(
+        {*marker.years_with_fields(db), marker.default_year()}, reverse=True
+    )
+    request.state.markaar = aar_valg.from_cookie(request)
     return user
 
 
