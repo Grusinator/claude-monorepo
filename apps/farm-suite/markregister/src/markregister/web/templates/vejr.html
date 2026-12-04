@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Vejr · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Vejr {{ saeson }}</h1><a class="button secondary" href="/bedrift">Til Marker</a></div>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<div class="twocol">
+<section class="panel">
+  <h2>Måned for måned</h2>
+  {% if season.seneste_dato %}
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Måned</th><th class="num">Nedbør (mm)</th><th class="num">Normal</th><th class="num">Temp. (°C)</th><th class="num">Normal</th></tr></thead>
+    <tbody>
+    {% for m in season.maaneder %}
+      <tr><td>{{ m.navn }}</td>
+        <td class="num">{{ tal(m.nedboer, 1) if m.nedboer is not none else "–" }}</td><td class="num muted">{{ tal(m.nedboer_normal, 1) if m.nedboer_normal is not none else "–" }}</td>
+        <td class="num">{{ tal(m.temp, 1) if m.temp is not none else "–" }}</td><td class="num muted">{{ tal(m.temp_normal, 1) if m.temp_normal is not none else "–" }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">Normal = gennemsnit af de andre hele år i arkivet ({{ season.aar_med_data }} år). Seneste dag: {{ season.seneste_dato.strftime('%d.%m.%Y') }}.</p>
+  {% else %}
+  <p class="hint">Ingen vejrdata endnu. Tryk "Hent vejrdata" (første gang hentes alt fra 2000; det tager lidt tid).</p>
+  {% endif %}
+</section>
+<div>
+<section class="panel">
+  <h2>Sæsonen</h2>
+  <dl class="facts">
+    <dt>Nedbør i {{ saeson }}</dt><dd>{{ tal(season.nedboer_aar, 0) ~ " mm" if season.nedboer_aar is not none else "–" }}</dd>
+    <dt>Vinternedbør okt.–mar.</dt><dd>{{ tal(season.vinter_nedboer, 0) ~ " mm" if season.vinter_nedboer is not none else "–" }}{% if season.vinter_normal %} <span class="muted">(normal {{ tal(season.vinter_normal, 0) }} mm)</span>{% endif %}</dd>
+    <dt>Temperatursum fra 1. jan.</dt><dd>{{ tal(season.temperatursum, 0) ~ " døgngrader" if season.temperatursum is not none else "–" }}</dd>
+  </dl>
+  <p class="hint">Vinternedbøren driver udvaskningen af kvælstof; temperatursummen styrer afgrødernes udvikling.</p>
+  <p id="vejrprognose" class="hint" data-src="/api/vejr/prognose"></p>
+</section>
+<form method="post" action="/bedrift/vejr/hent" class="panel form">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2>Data fra DMI</h2>
+  <p class="hint">{% if farm.vejr_station_nedboer %}Nedbør fra station {{ farm.vejr_station_nedboer }}, temperatur fra station {{ farm.vejr_station_temp }}
+    (de nærmeste med data).{% else %}De nærmeste DMI-stationer vælges, første gang der hentes.{% endif %}</p>
+  <div class="actions"><button type="submit" class="primary">Hent vejrdata</button></div>
+</form>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', path='vejr.js') }}" defer></script>{% endblock %}

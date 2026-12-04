@@ -105,6 +105,9 @@ def main(argv: list[str] | None = None) -> int:
         "import-afgroeder", help="Importér afgrødekoder (standard: SGAV's liste, der følger med)"
     )
     imp.add_argument("--fil", type=Path, help="CSV med kode;navn;gruppe;... (se data/)")
+    sub.add_parser(
+        "hent-vejr", help="Hent vejrdata fra DMI for hver bedrift (første gang fra 2000)"
+    )
 
     args = p.parse_args(argv)
 
@@ -141,6 +144,23 @@ def main(argv: list[str] | None = None) -> int:
                     f"{result.rows} afgrødekoder importeret "
                     f"({result.created} nye, {result.updated} opdateret)."
                 )
+            elif args.cmd == "hent-vejr":
+                from sqlalchemy import select
+
+                from markregister import vejr
+                from markregister.db import use_farm
+                from markregister.models import Bedrift
+
+                for farm_id in db.scalars(select(Bedrift.id).order_by(Bedrift.id)).all():
+                    use_farm(db, farm_id)
+                    farm = db.get(Bedrift, farm_id)
+                    try:
+                        n = vejr.refresh(db, farm)
+                        db.commit()
+                        print(f"{farm.navn}: {n} vejrværdier hentet.")
+                    except vejr.WeatherError as e:
+                        db.rollback()
+                        print(f"{farm.navn}: {e}", file=sys.stderr)
             elif args.cmd == "nyt-kodeord":
                 users.set_password(db, args.email, _ask_password())
                 db.commit()

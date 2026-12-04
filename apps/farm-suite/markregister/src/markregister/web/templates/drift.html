@@ -8,6 +8,7 @@
   <h1>Drift</h1>
 </div>
 <div id="driftbesked" class="mapmsg" role="status" hidden></div>
+<p id="vejrprognose" class="hint" data-src="/api/vejr/prognose"></p>
 <p id="offline" class="mapmsg warn" hidden>Ingen forbindelse. Du kan stadig starte og køre: sporet gemmes på telefonen og sendes,
   når der er net igen.</p>
 
@@ -92,4 +93,5 @@
 {% block scripts %}
 <script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
 <script src="{{ url_for('static', path='drift.js') }}" defer></script>
+<script src="{{ url_for('static', path='vejr.js') }}" defer></script>
 {% endblock %}

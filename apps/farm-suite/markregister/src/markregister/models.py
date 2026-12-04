@@ -61,6 +61,10 @@ class Bedrift(Base):
     adresse: Mapped[str | None] = mapped_column(String(300))
     adresse_id: Mapped[str | None] = mapped_column(String(40))
     punkt = mapped_column(Geometry("POINT", srid=SRID, spatial_index=False), nullable=True)
+    # the DMI stations for its weather (V5): rain from the nearest rain gauge, temperature from the
+    # nearest full weather station
+    vejr_station_nedboer: Mapped[str | None] = mapped_column(String(10))
+    vejr_station_temp: Mapped[str | None] = mapped_column(String(10))
 
 
 class Mark(Base):
@@ -670,6 +674,18 @@ class Jordproeve(Base):
     note: Mapped[str | None] = mapped_column(Text)
     registreret_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
     oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class VejrDoegn(Base):
+    """One daily value from a DMI station (V5): shared by all farms, one row per parameter."""
+
+    __tablename__ = "vejr_doegn"
+
+    station_id: Mapped[str] = mapped_column(String(10), primary_key=True)
+    dato: Mapped[date] = mapped_column(Date, primary_key=True)
+    parameter: Mapped[str] = mapped_column(String(40), primary_key=True)
+    vaerdi: Mapped[float] = mapped_column(Numeric(8, 2))
+    hentet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 SPOR_KILDER = ("app", "gpx", "aog_fil", "aog_live")

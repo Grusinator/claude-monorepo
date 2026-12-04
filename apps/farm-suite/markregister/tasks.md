@@ -446,12 +446,17 @@ Danmarks Statistiks høststatistik, Sentinel-2.
 - [x] Kort og tal pr. mark med prøvernes alder; marker uden prøver eller med prøver over 5 år gamle markeres.
 - [ ] Screenshots. *(ikke taget: PC'ens hukommelse)*
 
-### V5 Vejr: historik og prognose (M)
+### V5 Vejr: historik og prognose (M) – færdig 2026-12-05 (indstråling og daglig automatik mangler)
+**Løsning:** Migration 0019 (`vejr_doegn` pr. station/dag/parameter, fælles; bedriftens stationer), `adapters/dmi.py`,
+`vejr.py`, siden Marker → "Vejr", `markregister hent-vejr`, prognoselinjen på Drift.
 **AC:**
-- [ ] Daglig nedbør, temperatur og indstråling for gårdens position fra DMI, så langt tilbage som muligt (mål: 2000-),
-      gemt lokalt og opdateret dagligt.
-- [ ] Pr. sæson: nedbørssum, graddage og afvigelse fra normalen; prognose for de næste dage på Drift og Plan.
-- [ ] Vejrdata kan bruges som faktor i V12 (fx forårstørke, nedbør over vinter til udvaskning).
+- [x] Daglig nedbør (nærmeste regnmåler) og temperatur (middel, min, max; nærmeste vejrstation) fra DMI fra 2000,
+      gemt lokalt; "Hent vejrdata" og `markregister hent-vejr` henter kun det manglende.
+- [ ] Indstråling og daglig automatisk opdatering. *(indstråling findes ikke på de nærmeste stationer; automatik kræver en
+      planlagt kørsel af `hent-vejr`, fx Windows' Opgavestyring – spørgsmål til PO)*
+- [x] Pr. sæson: nedbør pr. måned med normal, vinternedbør okt.–mar. med normal, temperatursum; prognose for de næste
+      dage på Drift og Vejr-siden (Plan mangler). Normal = gennemsnit af arkivets andre hele år.
+- [x] Vejrdata ligger i en form, V12 kan bruge (station, dag, parameter, værdi; vinternedbør som udvaskningsindikator).
 
 ### V6 Udbytte pr. mark og år (S)
 **Løsning:** Bygger på høstkørslen (D5): udbytte i t/ha med vand %, skønnet, talt eller vejet; ældre år kan indtastes.

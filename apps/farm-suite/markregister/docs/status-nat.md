@@ -8,6 +8,8 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
 - **U3** Kort-fanen er væk. Tegn ny mark, ret grænse, del og flet ligger under Marker → "Tegn og ret marker" (`/kort` sender videre).
 - **V4** Jordprøver: Marker → "Jordprøver". Indlæs laboratoriets CSV eller tast prøver; prøverne lægges på marken ud fra punktet;
   oversigt pr. mark med gennemsnit og alder (over 5 år markeres); kort med punkter farvet efter Rt. Migration 0018 er deployet.
+- **V5** Vejr: Marker → "Vejr". DMI-data fra 2000 (nedbør fra nærmeste regnmåler, temperatur fra nærmeste vejrstation),
+  måned for måned med normal, vinternedbør og temperatursum; prognose for de næste dage på Drift. Migration 0019 er deployet.
 - **U5** Markår vælges i topbjælken (og mobilmenuen) og huskes; sidernes egne vælgere er fjernet. `?aar=` i adressen vinder.
 
 ## Sprunget over / venter
@@ -15,6 +17,8 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
 - **Screenshots** tages ikke i nat: PC'en har for lidt hukommelse til en browser (se Problemer). Siderne er testet med pytest.
 
 ## Spørgsmål til PO
+- Vejret opdateres, når nogen trykker "Hent vejrdata" (eller kører `markregister hent-vejr`). Skal jeg sætte en daglig
+  kørsel op i Windows' Opgavestyring? Det er en ændring på din PC, så jeg har ikke gjort det.
 - Har du en eksempelfil fra jeres jordbundslaboratorium? Importen gætter kolonnerne ud fra almindelige navne; en rigtig fil
   vil vise, om der mangler en variant.
 

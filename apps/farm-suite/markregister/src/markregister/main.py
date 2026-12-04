@@ -23,6 +23,7 @@ from markregister.web import (
     midler_routes,
     plan_routes,
     saasaed_routes,
+    vejr_routes,
 )
 from markregister.web.headers import SecurityHeadersMiddleware
 
@@ -53,6 +54,7 @@ app.include_router(goedning_routes.router)
 app.include_router(maskiner_routes.router)
 app.include_router(saasaed_routes.router)
 app.include_router(jordproever_routes.router)
+app.include_router(vejr_routes.router)
 app.include_router(midler_routes.router)
 app.include_router(bedrift_routes.router)
 
