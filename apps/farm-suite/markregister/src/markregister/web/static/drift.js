@@ -5,6 +5,10 @@
 // time, km and approximate hectares. The recording lives in localStorage until it is saved or
 // discarded, so a reload, a lost network or a closed tab does not lose it. Points are sent in
 // numbered batches; the server stores a batch sent twice only once.
+//
+// Offline: the page itself is kept by the service worker, the tasks' outlines are in the page, and
+// a recording stopped with no network goes into a queue on the phone ("Kørsler på telefonen").
+// The queue is sent when the network is back; then Afslut shows the covered area and saves it.
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -26,6 +30,7 @@
     msg.className = "mapmsg " + kind;
     msg.textContent = text;
   }
+  // throws when there is no network (the callers say so); a 401 means logged out
   async function send(url, body) {
     const r = await fetch(url, {
       method: "POST",
@@ -39,9 +44,14 @@
 
   // --- state, kept on the phone ---
   let state = null; // { uuid, aktivitetId, label, bredde, points: [], sent, paused, m }
+  const QKEY = "mr-drift-koe"; // recordings stopped with no network, waiting to be sent and finished
+  const read = (k, empty) => { try { return JSON.parse(localStorage.getItem(k)) || empty; } catch (e) { return empty; } };
+  let queue = read(QKEY, []);
   const save = () => localStorage.setItem(KEY, JSON.stringify(state));
-  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
+  const saveQueue = () => localStorage.setItem(QKEY, JSON.stringify(queue));
+  const load = () => read(KEY, null);
   const clear = () => { localStorage.removeItem(KEY); state = null; };
+  const shapes = JSON.parse(el.dataset.opgaver || "{}"); // each task's surface, for the map offline
   const width = () => Number(String((state && state.bredde) || "").replace(",", ".")) || 0;
 
   // --- map ---
@@ -106,11 +116,10 @@
     bandWeight();
   }
 
-  async function showTask(id) {
-    const r = await fetch(`/api/plan/arbejde/${id}`);
-    if (r.status !== 200) return;
-    const data = await r.json();
-    plannedLayer.clearLayers().addData(data.flade);
+  function showTask(id) {
+    plannedLayer.clearLayers();
+    if (!shapes[id]) return; // planned in another year, or since the page was loaded
+    plannedLayer.addData(shapes[id]);
     if (!state || !state.points.length) map.fitBounds(plannedLayer.getBounds(), { padding: [40, 40] });
   }
 
@@ -175,7 +184,7 @@
     if (!("geolocation" in navigator)) { field(screen, "status").textContent = "Telefonen har ingen GPS i browseren."; return; }
     watch = navigator.geolocation.watchPosition(onFix, onError, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
     keepAwake();
-    if (!timer) timer = setInterval(() => { upload(); stats(); }, 10000);
+    if (!timer) timer = setInterval(() => { upload(state); stats(); }, 10000);
   }
   function stopWatch() {
     if (watch !== null) navigator.geolocation.clearWatch(watch);
@@ -196,25 +205,84 @@
       (waiting > 0 ? ` · ${waiting} venter på net` : " · alle sendt");
   }
 
-  let uploading = false;
-  async function upload() {
-    if (!state || uploading || state.sent >= state.points.length) return true;
-    uploading = true;
+  // Send a recording's unsent points. True when all are sent. A batch counts as sent only when the
+  // server answers with the track (a 401 when logged out keeps them for later).
+  const busy = new Set();
+  async function upload(rec) {
+    if (!rec || busy.has(rec.uuid) || rec.sent >= rec.points.length) return Boolean(rec);
+    busy.add(rec.uuid);
     try {
-      while (state && state.sent < state.points.length) {
-        const batch = state.points.slice(state.sent, state.sent + 500);
-        const r = await send(`/api/spor/${state.uuid}/punkter`, { aktivitet_id: state.aktivitetId, enhed: navigator.userAgent.slice(0, 100), punkter: batch });
-        if (r.status !== 200) { if (r.status === 422) field(screen, "status").textContent = r.data.detail || "Punkterne blev afvist."; return false; }
-        state.sent += batch.length;
-        save();
+      while (rec.sent < rec.points.length) {
+        const batch = rec.points.slice(rec.sent, rec.sent + 500);
+        const r = await send(`/api/spor/${rec.uuid}/punkter`, { aktivitet_id: rec.aktivitetId, enhed: navigator.userAgent.slice(0, 100), punkter: batch });
+        if (r.status !== 200 || !r.data.spor) {
+          const why = r.status === 401 ? "Du er logget ud. Log ind igen; punkterne er gemt på telefonen." : r.data.detail || "Punkterne blev afvist.";
+          if (rec === state) field(screen, "status").textContent = why; else say(why, "error");
+          return false;
+        }
+        rec.sent += batch.length;
+        if (rec === state) save(); else saveQueue();
       }
       return true;
     } catch (e) {
       return false; // no network: try again later
     } finally {
-      uploading = false;
+      busy.delete(rec.uuid);
     }
   }
+
+  // --- recordings waiting on the phone ---
+  function renderQueue() {
+    const box = $("venter");
+    const list = field(box, "liste");
+    list.replaceChildren(...queue.map((rec) => {
+      const li = document.createElement("li");
+      li.className = "workcard";
+      const waiting = rec.points.length - rec.sent;
+      const text = document.createElement("div");
+      text.innerHTML = "<strong></strong><br><span class=\"small\"></span>";
+      text.querySelector("strong").textContent = rec.label;
+      text.querySelector("span").textContent = `${rec.points.length} punkter · ` + (waiting > 0 ? `${waiting} venter på net` : "sendt, klar til at afslutte");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "primary big";
+      b.textContent = "Afslut";
+      b.disabled = waiting > 0 || state !== null;
+      b.addEventListener("click", () => finishQueued(rec.uuid));
+      li.append(text, b);
+      return li;
+    }));
+    box.hidden = queue.length === 0;
+    const onPhone = new Set(queue.map((r) => r.aktivitetId));
+    if (state) onPhone.add(state.aktivitetId);
+    document.querySelectorAll("[data-start]").forEach((b) => {
+      const busyTask = onPhone.has(Number(b.dataset.start));
+      b.disabled = busyTask;
+      b.textContent = busyTask ? "På telefonen" : "Start";
+    });
+  }
+  async function syncQueue() {
+    for (const rec of queue) await upload(rec);
+    renderQueue();
+  }
+  function finishQueued(uuid) {
+    const rec = queue.find((r) => r.uuid === uuid);
+    if (!rec || state) return;
+    queue = queue.filter((r) => r.uuid !== uuid);
+    saveQueue();
+    state = { ...rec, paused: true };
+    save();
+    renderQueue();
+    showRecording();
+    openFinish();
+  }
+  function online() {
+    $("offline").hidden = navigator.onLine;
+    if (navigator.onLine) { syncQueue(); upload(state); }
+  }
+  window.addEventListener("online", online);
+  window.addEventListener("offline", online);
+  setInterval(syncQueue, 30000);
 
   function showRecording() {
     document.body.classList.add("driving");
@@ -238,9 +306,11 @@
 
   document.querySelectorAll("[data-start]").forEach((b) => b.addEventListener("click", () => {
     if (state) { say("Der er allerede en optagelse i gang.", "error"); return; }
+    if (b.disabled) return;
     state = { uuid: crypto.randomUUID(), aktivitetId: Number(b.dataset.start), label: b.dataset.label, bredde: b.dataset.bredde, points: [], sent: 0, paused: false, m: 0 };
     save();
     say("");
+    renderQueue();
     showRecording();
     startWatch();
   }));
@@ -255,11 +325,14 @@
     state.paused = true;
     save();
     field(screen, "status").textContent = "Sender punkterne …";
-    if (!(await upload())) {
-      field(screen, "status").textContent = "Ingen forbindelse. Punkterne er gemt på telefonen; tryk Stop igen, når der er net.";
-      return;
-    }
-    openFinish();
+    if (await upload(state)) { openFinish(); return; }
+    // no network (or logged out): the recording waits on the phone, and the phone is free for the next
+    queue.push(state);
+    saveQueue();
+    clear();
+    closeScreen();
+    renderQueue();
+    say("Kørslen er gemt på telefonen. Den sendes, når der er net; derefter trykker du Afslut.", "warn");
   });
 
   // --- finish: covered area, save as done, or discard ---
@@ -275,7 +348,9 @@
     if (!fin.elements.bredde.value) { out.textContent = "Angiv arbejdsbredden for at se det dækkede areal."; out.className = "wide mapmsg warn"; return; }
     out.textContent = "Beregner …";
     out.className = "wide mapmsg";
-    const r = await send(`/api/drift/arbejde/${state.aktivitetId}/daekning`, { spor: state.uuid, bredde: fin.elements.bredde.value });
+    let r;
+    try { r = await send(`/api/drift/arbejde/${state.aktivitetId}/daekning`, { spor: state.uuid, bredde: fin.elements.bredde.value }); }
+    catch (e) { out.textContent = "Ingen forbindelse. Det dækkede areal beregnes, når der er net."; out.className = "wide mapmsg warn"; return; }
     coverLayer.clearLayers();
     if (r.status !== 200) { out.textContent = r.data.detail || "Det dækkede areal kunne ikke beregnes."; out.className = "wide mapmsg error"; return; }
     const d = r.data;
@@ -287,7 +362,9 @@
   fin.elements.bredde.addEventListener("change", () => { state.bredde = fin.elements.bredde.value; save(); bandWeight(); preview(); });
   fin.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const r = await send(`/api/drift/arbejde/${state.aktivitetId}/udfoer`, { spor: state.uuid, bredde: fin.elements.bredde.value, dato: fin.elements.dato.value, note: fin.elements.note.value });
+    let r;
+    try { r = await send(`/api/drift/arbejde/${state.aktivitetId}/udfoer`, { spor: state.uuid, bredde: fin.elements.bredde.value, dato: fin.elements.dato.value, note: fin.elements.note.value }); }
+    catch (err) { field(fin, "resultat").textContent = "Ingen forbindelse. Prøv igen, når der er net."; field(fin, "resultat").className = "wide mapmsg warn"; return; }
     if (r.status !== 200) { field(fin, "resultat").textContent = r.data.detail || "Det lykkedes ikke."; field(fin, "resultat").className = "wide mapmsg error"; return; }
     clear();
     sessionStorage.setItem("drift-besked", `Gemt som udført: ${fmt(r.data.areal_ha)} ha.`);
@@ -302,8 +379,12 @@
   });
   fin.querySelector('[data-action="kasser"]').addEventListener("click", async () => {
     if (!window.confirm("Kassér sporet? Opgaven forbliver planlagt.")) return;
-    const r = await send(`/api/spor/${state.uuid}/kasser`);
-    if (r.status !== 200 && r.status !== 422) { field(fin, "resultat").textContent = r.data.detail || "Det lykkedes ikke."; return; }
+    if (state.sent > 0) { // the server has some of it
+      let r;
+      try { r = await send(`/api/spor/${state.uuid}/kasser`); }
+      catch (err) { field(fin, "resultat").textContent = "Ingen forbindelse. Kassér, når der er net."; return; }
+      if (r.status !== 200 && r.status !== 422) { field(fin, "resultat").textContent = r.data.detail || "Det lykkedes ikke."; return; }
+    }
     clear();
     closeScreen();
     sessionStorage.setItem("drift-besked", "Sporet er kasseret. Opgaven er stadig planlagt.");
@@ -315,10 +396,12 @@
   sessionStorage.removeItem("drift-besked");
   if (kept) say(kept);
   state = load();
+  renderQueue();
+  online();
   if (state) {
     showRecording();
     if (!state.paused) startWatch(); else field(screen, "status").textContent = "Pause. Tryk Fortsæt eller Stop.";
-    upload();
+    upload(state);
   }
-  el.drift = { map, state: () => state, onFix, upload }; // for tests and the screenshot script
+  el.drift = { map, state: () => state, queue: () => queue, onFix, upload, syncQueue }; // for tests
 })();

@@ -5,6 +5,12 @@ if ("serviceWorker" in navigator) {
   });
 }
 
+// Logged out (or not logged in): the copy of the Drift page kept for offline use is deleted, so
+// the farm's data does not stay on the phone. Recordings not yet sent (localStorage) are kept.
+if (location.pathname === "/login" && "caches" in window) {
+  caches.delete("markregister-drift-v1").catch(() => {});
+}
+
 // <select data-autosubmit> and <input data-autosubmit>: submit the form when the value changes.
 // (Inline onchange="" is blocked by our Content-Security-Policy.)
 document.addEventListener("change", (event) => {

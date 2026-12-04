@@ -8,7 +8,7 @@ from fastapi import APIRouter, Body, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from markregister import aktiviteter, auth, drift, ejendom, marker, plan, spor
+from markregister import aktiviteter, auth, drift, ejendom, marker, omraader, plan, spor
 from markregister.config import get_settings
 from markregister.db import get_session
 from markregister.models import Aktivitet
@@ -28,7 +28,10 @@ def page(request: Request, db: DbDep, aar: int | None = None):
         return RedirectResponse("/bedrift", status_code=303)
     year = aar if aar in years else years[0]
     rows = plan.planned(db, year)
-    widths = {r.id: drift.default_width(db, db.get(Aktivitet, r.id)) for r in rows}
+    acts = {r.id: db.get(Aktivitet, r.id) for r in rows}
+    widths = {i: drift.default_width(db, a) for i, a in acts.items()}
+    # each task's surface, in the page: the map can show it with no network (offline in the field)
+    shapes = {i: marker.to_wgs84_geojson(omraader.to_shape(a.geometri)) for i, a in acts.items()}
     today = [r for r in plan.done(db, year) if r.dato == date.today() and not r.annulleret]
     return auth.page(
         request,
@@ -38,6 +41,7 @@ def page(request: Request, db: DbDep, aar: int | None = None):
             "years": years,
             "rows": rows,
             "widths": widths,
+            "shapes": json.dumps(shapes),
             "today_done": today,
             "today": date.today(),
             "layers": json.dumps(get_settings().map_layers()),

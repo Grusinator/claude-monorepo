@@ -1,39 +1,86 @@
 // Markregister service worker.
-// Pages with farm data are never cached (they are private and must be fresh).
-// Without network, page loads fall back to /offline. Offline registration comes in T4.5.
-const CACHE = "markregister-v2"; // a new name clears the old cache on the phones
+// Pages with farm data are not cached (they are private and must be fresh), with one exception:
+// the Drift page, so field work can be started with no network. It is always fetched from the
+// network first; the copy is only used offline, and it is deleted when the login page is shown
+// (after logging out, see app.js). Orthophoto tiles that have been shown are kept for the map.
+// Without network, other page loads fall back to /offline.
+const CACHE = "markregister-v3"; // a new name clears the old cache on the phones
+const DRIFT = "markregister-drift-v1";
+const TILES = "markregister-tiles-v1";
+const MAX_TILES = 3000;
 const SHELL = ["/offline", "/static/app.css", "/static/icons/icon-192.png"];
+// What the Drift page needs; cached when it is used with network.
+const DRIFT_FILES = ["/static/app.js", "/static/drift.js", "/static/vendor/leaflet/leaflet.js", "/static/vendor/leaflet/leaflet.css"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
+  const keep = [CACHE, DRIFT, TILES];
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => !keep.includes(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
+// Network first; keep a copy in the cache; the copy only when there is no network.
+function networkFirst(req, cacheName, key) {
+  return fetch(req)
+    .then((resp) => {
+      if (resp.ok) {
+        const copy = resp.clone();
+        caches.open(cacheName).then((c) => c.put(key || req, copy));
+      }
+      return resp;
+    })
+    .catch(() => caches.open(cacheName).then((c) => c.match(key || req)).then((r) => r || Response.error()));
+}
+
+let tilesAdded = 0;
+async function trimTiles() {
+  const c = await caches.open(TILES);
+  const keys = await c.keys();
+  for (const k of keys.slice(0, Math.max(0, keys.length - MAX_TILES))) await c.delete(k);
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) return;
   if (req.mode === "navigate") {
+    if (url.pathname === "/drift") {
+      // one copy, whatever the year in the address: the last one opened with network
+      event.respondWith(
+        fetch(req)
+          .then((resp) => {
+            // only a real Drift page (not a redirect to the login page)
+            if (resp.ok && !resp.redirected) {
+              const copy = resp.clone();
+              caches.open(DRIFT).then((c) => c.put("/drift", copy));
+            }
+            return resp;
+          })
+          .catch(() => caches.open(DRIFT).then((c) => c.match("/drift")).then((r) => r || caches.match("/offline")))
+      );
+      return;
+    }
     event.respondWith(fetch(req).catch(() => caches.match("/offline")));
     return;
   }
-  const url = new URL(req.url);
-  if (url.origin === location.origin && SHELL.includes(url.pathname)) {
+  if (SHELL.includes(url.pathname)) {
     // Network first, so a new app.css reaches the phone at once; the cached copy is for offline.
+    event.respondWith(networkFirst(req, CACHE));
+  } else if (DRIFT_FILES.includes(url.pathname)) {
+    event.respondWith(networkFirst(req, DRIFT, url.pathname));
+  } else if (url.pathname.startsWith("/kort/luftfoto/")) {
     event.respondWith(
-      fetch(req)
-        .then((resp) => {
-          const copy = resp.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
-          return resp;
-        })
-        .catch(() => caches.match(req))
+      networkFirst(req, TILES).then((resp) => {  // Response.error() offline when not cached
+        if (++tilesAdded % 100 === 0) trimTiles();
+        return resp || new Response("", { status: 504 });
+      })
     );
   }
 });

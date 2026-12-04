@@ -134,6 +134,9 @@ docker compose exec markregister-db dropdb -U markregister --force markregister_
 - Planned work is changed freely. Done work is never overwritten: corrections are new versions (`erstatter_id`), cancellations
   keep the row. Database triggers (migrations 0011, 0012) refuse UPDATE/DELETE of done work, its areas, inputs and details,
   and of the audit log. Demo scripts therefore need a fresh `markregister_demo` database each run (drop and create).
+- Drift works offline: the service worker keeps `/drift` (network first) and its files; the copy is deleted on the login
+  page. Recordings live in the phone's localStorage until sent (`mr-drift-optag`, queue `mr-drift-koe`).
+  `tests/js/drift_harness.js` runs drift.js in Node (no browser) from `tests/test_drift_js.py`.
 - Areas that are split or joined are retired (`mark_version_id` empty, `nedlagt`), not deleted, when work points to them.
   An area with a done sowing is locked: split and join are refused.
 

@@ -656,3 +656,24 @@ det præcise areal beregnes ved Stop). Sporet deles ved pauser og spring som på
 | `drift.js` i Node med stand-ins for Leaflet og browseren: 100 s kørsel, 2 min pause, 50 s kørsel → to baner (101 og 51 punkter), 300 m, bånd 36 px for 12 m ved zoom 18 på 56° N, ca. 0,36 ha, 152 punkter sendt i én bid | scratch-script (ingen browser, PC'ens hukommelse) | ok |
 | Serverens tests for Drift og planen | `tests/test_drift.py`, `tests/test_plan_sider.py` | grøn |
 | På en Android-telefon i traktoren | manuelt hos PO | afventer |
+
+### Opfølgning: Drift uden net (2026-12-04)
+
+PO: Drift skal virke uden forbindelse til serveren (telefonen er kun på gårdens wifi, Tailscale kommer senere).
+
+- **Service workeren** gemmer `/drift` (netværk først, kopien bruges kun uden net; aldrig en omdirigering til login), dens filer
+  (drift.js, app.js, Leaflet) og viste luftfoto-fliser (højst 3.000). Det er en bevidst undtagelse fra "sider med gårdens data
+  gemmes ikke": kopien slettes, når login-siden vises (efter log ud). Optagelser, der ikke er sendt, ligger i localStorage og røres ikke.
+- **Opgavernes omrids** står i siden (`data-opgaver`), så kortet tegner dem uden net.
+- **Stop uden net:** kørslen lægges i "Kørsler på telefonen", telefonen er fri til næste opgave (Start står som "På telefonen"
+  for opgaver med en kørsel på telefonen). Køen sendes ved `online`, hvert 30. sekund og ved sidevisning; derefter Afslut.
+  Et svar tæller først som sendt, når serveren svarer med sporets id (en udløbet session giver 401, og punkterne bliver liggende).
+- Uden net vises det; beregning, gem og kassér siger "Ingen forbindelse" i stedet for at fejle.
+
+| Hvad | Test | Resultat |
+|---|---|---|
+| Siden har opgavernes omrids og køens felter; service workeren gemmer Drift (ikke omdirigeringer) og dens filer; app.js sletter kopien på login-siden | `test_drift_page_works_offline` | grøn |
+| `drift.js` i Node: optagelse som før; derefter Stop uden net → køen har 183 punkter (152 sendt), telefonen er fri, Start spærret for opgaven, køen gemt i localStorage; net igen → alle 183 sendt, kortet "Afslut" vises | `test_drift_js.py` (Node, ingen browser) | grøn |
+| På en Android-telefon uden net i marken | manuelt hos PO | afventer |
+
+Fuld suite: 330 passed, 8 skipped.

@@ -200,6 +200,9 @@ med matrikelnummer, ejerlav, BFE og geometri i EPSG:25832 (GML). Adapter i `adap
 - [x] GPS-punkter kan ikke ændres, og koblingen kørsel ↔ spor er låst på udført arbejde (triggere).
 - [ ] Afprøvet i traktoren på en Android-telefon. *(manuel test hos PO)*
 - [ ] Screenshots af optagelse og færdig-visning. *(PC'en løb tør for hukommelse; tages igen)*
+- [x] Virker uden net: siden og dens filer gemmes af service workeren (netværk først), opgavernes omrids står i siden,
+      og en kørsel stoppet uden net venter i "Kørsler på telefonen" og sendes, når nettet er tilbage; så Afslut.
+      Kopien af siden slettes på login-siden (efter log ud). Viste luftfoto-fliser gemmes (højst 3.000).
 - [ ] Nyt arbejde direkte fra Drift (uden plan), GPX-import, AgOpenGPS-import. *(senere)*
 
 ### G3 Andre midler: kalk, kompost, jordforbedring (S) – færdig 2026-12-04

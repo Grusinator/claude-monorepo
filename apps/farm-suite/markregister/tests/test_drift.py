@@ -168,3 +168,22 @@ def test_a_track_elsewhere_is_refused_and_can_be_discarded(web, app_db):
     assert web.post(f"/api/spor/{uuid}/kasser").status_code == 200
     with Session(app_db) as db:
         assert db.scalar(select(func.count()).select_from(SporPunkt)) == 0
+
+
+def test_drift_page_works_offline(web, client):
+    """The page carries each task's outline, and the service worker keeps the Drift page and its
+    files (network first) and deletes the copy at the login page."""
+    import html
+    import json
+
+    page = web.get(f"/drift?aar={S}").text
+    raw = page.split('data-opgaver="', 1)[1].split('"', 1)[0]
+    shapes = json.loads(html.unescape(raw))
+    assert shapes[str(web.task)]["type"] in ("Polygon", "MultiPolygon")
+    assert 'id="venter"' in page and 'id="offline"' in page
+    sw = client.get("/sw.js")
+    assert sw.status_code == 200 and "no-cache" in sw.headers["cache-control"]
+    assert 'url.pathname === "/drift"' in sw.text and "/static/drift.js" in sw.text
+    assert "resp.redirected" in sw.text  # a login page is never kept as the Drift page
+    app_js = client.get("/static/app.js").text
+    assert 'caches.delete("markregister-drift-v1")' in app_js
