@@ -37,35 +37,38 @@
   {% endif %}
 </section>
 
-<section id="optag" class="panel" hidden>
-  <h2 data-field="titel">Optager</h2>
-  <div id="driftkort" class="map drivemap" data-layers="{{ layers }}" data-view="{{ view }}"></div>
-  <dl class="drivestats">
-    <div><dt>Tid</dt><dd data-field="tid">0:00</dd></div>
-    <div><dt>Km</dt><dd data-field="km">0,00</dd></div>
-    <div><dt>km/t</dt><dd data-field="fart">–</dd></div>
-    <div><dt>GPS ±</dt><dd data-field="acc">–</dd></div>
-  </dl>
-  <p class="small" data-field="status" role="status">Venter på GPS …</p>
-  <div class="actions drivebuttons">
-    <button type="button" class="secondary big" data-action="pause">Pause</button>
-    <button type="button" class="primary big" data-action="stop">Stop</button>
+<section id="optag" class="drivescreen" hidden aria-label="Kørsel">
+  <div id="driftkort" class="drivemap" data-layers="{{ layers }}" data-view="{{ view }}"></div>
+  <div class="drivetop">
+    <div class="drivetitle"><strong data-field="titel">Optager</strong><span class="small" data-field="status" role="status">Venter på GPS …</span></div>
+    <span class="gpsbadge" data-field="gps">GPS …</span>
   </div>
+  <button type="button" class="driverecenter" data-action="centrer" hidden aria-label="Centrér på mig">◎</button>
+  <div class="drivesheet" data-field="panel">
+    <div class="drivespeed"><span data-field="fart">–</span><small>km/t</small></div>
+    <dl class="drivestats">
+      <div><dt>Tid</dt><dd data-field="tid">0:00</dd></div>
+      <div><dt>Km</dt><dd data-field="km">0,00</dd></div>
+      <div><dt>ca. ha</dt><dd data-field="ha">–</dd></div>
+    </dl>
+    <div class="drivebuttons">
+      <button type="button" class="secondary big" data-action="pause">Pause</button>
+      <button type="button" class="primary big" data-action="stop">Stop</button>
+    </div>
+  </div>
+  <form id="afslut" class="drivesheet form grid2" hidden>
+    <h2 class="wide">Færdig</h2>
+    <label>Arbejdsbredde (m) <input name="bredde" inputmode="decimal" maxlength="6" required></label>
+    <label>Dato <input type="date" name="dato" required></label>
+    <p class="wide mapmsg" data-field="resultat">Beregner …</p>
+    <label class="wide">Note <input name="note" maxlength="500"></label>
+    <div class="actions wide">
+      <button type="submit" class="primary big">Gem som udført</button>
+      <button type="button" class="secondary" data-action="fortsaet">Kør videre</button>
+      <button type="button" class="link" data-action="kasser">Kassér sporet</button>
+    </div>
+  </form>
 </section>
-
-<form id="afslut" class="panel form grid2" hidden>
-  <h2 class="wide">Færdig: <span data-field="titel"></span></h2>
-  <label>Arbejdsbredde (m) <input name="bredde" inputmode="decimal" maxlength="6" required></label>
-  <label>Dato <input type="date" name="dato" required></label>
-  <p class="wide mapmsg" data-field="resultat">Beregner …</p>
-  <label class="wide">Note <input name="note" maxlength="500"></label>
-  <p class="hint wide">Det dækkede areal er sporet med bredden, klippet til opgavens områder. Mængder pr. ha følger planen.</p>
-  <div class="actions wide">
-    <button type="submit" class="primary big">Gem som udført</button>
-    <button type="button" class="secondary" data-action="fortsaet">Kør videre</button>
-    <button type="button" class="link" data-action="kasser">Kassér sporet</button>
-  </div>
-</form>
 
 {% if today_done %}
 <section class="panel">

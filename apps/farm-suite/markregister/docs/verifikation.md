@@ -643,3 +643,16 @@ telefonens grove GPS, og et dataformat der senere kan tage RTK, AgOpenGPS og sen
 Fuld suite: 328 passed, 8 skipped. En testfejl undervejs: testdatabasen tømte ikke `maskine` mellem tests (rettet i conftest).
 
 ![Drift-oversigten, mobil](screenshots/drift-mobil.png)
+
+### Opfølgning: kørselsvisning som et navigationskort (2026-12-04)
+
+PO: "en Google Maps-agtig UI med hastighed, kørselsspor, map view". Optagelsen er nu et kort i fuld skærm: en pil for position
+og retning, sporet tegnet som et bånd i redskabets bredde (bredden i pixels følger zoom), et GPS-mærke (grøn ≤ 5 m, gul ≤ 15 m,
+rød "svag GPS"), en knap der centrerer igen, og et panel med stor hastighed, tid, km og ca. ha (km × bredde, overlap tæller med;
+det præcise areal beregnes ved Stop). Sporet deles ved pauser og spring som på serveren.
+
+| Hvad | Test | Resultat |
+|---|---|---|
+| `drift.js` i Node med stand-ins for Leaflet og browseren: 100 s kørsel, 2 min pause, 50 s kørsel → to baner (101 og 51 punkter), 300 m, bånd 36 px for 12 m ved zoom 18 på 56° N, ca. 0,36 ha, 152 punkter sendt i én bid | scratch-script (ingen browser, PC'ens hukommelse) | ok |
+| Serverens tests for Drift og planen | `tests/test_drift.py`, `tests/test_plan_sider.py` | grøn |
+| På en Android-telefon i traktoren | manuelt hos PO | afventer |
