@@ -583,3 +583,29 @@ Fuld suite: 320 passed, 8 skipped.
 ![Såning med såsæd i frø pr. m², mobil](screenshots/plan-saaning-froe-mobil.png)
 ![Jordbearbejdning med maskine, mobil](screenshots/plan-maskine-mobil.png)
 ![Udfør på en del: det planlagte stykke er valgt, pc](screenshots/plan-udfoer-del-desktop.png)
+
+---
+
+## Andre midler: kalk, kompost, jordforbedring (2026-12-04)
+
+PO: "en andre midler-side på samme måde, til kalk etc., hvor man bare indtaster en koncentration, vægt, beskrivelse".
+
+- **Side `/midler`** (menuen "Andre midler"): navn, art (kalk eller andet middel), enhed (kg, t, liter, m³, stk.), koncentration
+  i % af noget (CaCO₃, Ca, Mg, tørstof …), vægt pr. enhed (til liter, m³ og stk., fx en bigbag på 600 kg) og beskrivelse.
+  Lager som for gødning og såsæd. Kalk oprettes ikke længere på Gødning-siden.
+- **Plan:** "Kalk og andre midler" viser midlerne med lager; mængden pr. ha eller i alt, og vist som kg af stoffet pr. ha
+  (2 t/ha kalkstensmel med 80 % CaCO₃ = 1.600 kg CaCO₃ pr. ha; 2 m³ kompost à 650 kg med 60 % tørstof = 780 kg tørstof pr. ha).
+- **Fejl fundet og rettet:** "Fjern" på en type med lagerposter gav en databasefejl (også på Gødning og Såsæd); nu arkiveres den.
+- Migration 0015: `input.koncentration_pct`, `koncentration_af`, `vaegt_kg_pr_enhed`, `beskrivelse`.
+
+| Hvad | Test | Resultat |
+|---|---|---|
+| Koncentration, vægt pr. enhed og beskrivelse; koncentration kræver "af hvad"; grænser og dubletter | `test_concentration_weight_and_description` | grøn |
+| Kompost i alt 48 t på 4,8 ha = 10 t/ha i planen; lager, planlagt og efter plan | `test_lime_and_other_products_in_a_planned_pass_and_on_stock` | grøn |
+| Siden: opret, fejl ved ugyldigt tal, lager, ikke på Gødning-siden, fjern (arkiveres når der er lagerposter) | `test_products_page` | grøn |
+| Edge (mobil og pc): siden og planformularen, 2 t/ha → 1.600 kg CaCO₃ pr. ha | `scripts/screenshot_midler.py` | ok |
+
+Fuld suite: 323 passed, 8 skipped.
+
+![Andre midler, pc](screenshots/midler-desktop.png)
+![Kalk i planen, mobil](screenshots/plan-kalk-mobil.png)

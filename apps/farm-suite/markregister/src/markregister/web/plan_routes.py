@@ -19,6 +19,7 @@ from markregister import (
     inputs,
     marker,
     maskiner,
+    midler,
     omraader,
     plan,
     striber,
@@ -32,7 +33,7 @@ router = APIRouter()
 WORK_TYPES = [
     ("jordbearbejdning", "Jordbearbejdning"),
     ("goedskning", "Gødning"),
-    ("kalkning", "Kalk"),
+    ("kalkning", "Kalk og andre midler"),
     ("saaning", "Såning"),
     ("hoest", "Høst"),
     ("andet", "Andet"),
@@ -85,7 +86,7 @@ def plan_page(request: Request, db: DbDep, aar: int | None = None):
             "inputs": inputs.active(db),
             "stock": {
                 r.input.id: r.beholdning
-                for r in goedning.stock(db, None, (*goedning.PAGE_TYPES, "froe"))
+                for r in goedning.stock(db, None, (*goedning.PAGE_TYPES, *midler.TYPES, "froe"))
             },
             "used_crops": used,
             "crop_groups": groups,

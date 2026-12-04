@@ -25,8 +25,8 @@ KIND_LABELS = {
     "andet": "Andet",
 }
 AMOUNT_KINDS = ("pr_ha", "i_alt", "kg_n", "froe_m2")
-# Types on the fertiliser page (lime included: it is spread the same way).
-PAGE_TYPES = ("goedning", "husdyrgoedning", "kalk")
+# Types on the fertiliser page (lime and other products: midler.py).
+PAGE_TYPES = ("goedning", "husdyrgoedning")
 
 # Standard types to start from. Typical contents only: correct them from the invoice or the
 # manure analysis. Commercial fertiliser in % N-P-K-S; manure in kg per t, with a suggested

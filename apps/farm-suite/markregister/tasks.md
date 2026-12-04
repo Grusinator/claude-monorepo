@@ -187,6 +187,14 @@ med matrikelnummer, ejerlav, BFE og geometri i EPSG:25832 (GML). Adapter i `adap
 - [x] Sprøjtning og midler er taget ud af menuerne indtil videre.
 - [ ] Arbejdstimer og brændstof pr. kørsel. *(senere)*
 
+### G3 Andre midler: kalk, kompost, jordforbedring (S) – færdig 2026-12-04
+**Løsning:** Se `docs/verifikation.md`. Migration 0015.
+**AC:**
+- [x] Side "Andre midler": navn, art (kalk eller andet), enhed, koncentration i % af noget (fx CaCO₃), vægt pr. enhed, beskrivelse.
+- [x] Lager som for gødning og såsæd. Kalk er flyttet fra Gødning-siden hertil.
+- [x] Planens "Kalk og andre midler" vælger midlet med lager; mængden pr. ha eller i alt, og vist som kg af stoffet pr. ha.
+- [x] En type med lagerposter arkiveres ved "Fjern" i stedet for at give en databasefejl (gælder alle tre sider).
+
 ### D1b Kørsler med egen flade, detaljer pr. arbejde, kun en del, lås efter såning (L) – færdig 2026-12-03
 **Løsning:** Se `docs/verifikation.md` og CLAUDE.md ("Field work"). Erstatter D1 (kørselsformularer pr. slags arbejde).
 **AC:**

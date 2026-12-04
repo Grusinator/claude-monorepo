@@ -50,11 +50,11 @@
   {% endif %}
 {% endmacro %}
 
-{% macro input_fields(kinds, nitrogen) %}
+{% macro input_fields(kinds, nitrogen, page="/goedning", page_name="Gødning") %}
   <label class="wide">Hvad
     <select name="input_id">
       <option value="">–</option>
-      {% for i in inputs if i.type in kinds %}{% set u = i.enhed|replace('m3', 'm³') %}<option value="{{ i.id }}" data-unit="{{ u }}" data-kg="{{ {'kg': 1, 't': 1000, 'm3': 1000}.get(i.enhed, 0) }}" data-n="{{ i.n_pct or 0 }}" data-p="{{ i.p_pct or 0 }}" data-k="{{ i.k_pct or 0 }}" data-lager="{{ stock.get(i.id, 0) }}">{{ i.navn }} · {{ tal(stock.get(i.id, 0)) }} {{ u }} på lager</option>{% endfor %}
+      {% for i in inputs if i.type in kinds %}{% set u = i.enhed|replace('m3', 'm³') %}<option value="{{ i.id }}" data-unit="{{ u }}" data-kg="{{ {'kg': 1, 't': 1000, 'm3': 1000}.get(i.enhed, 0) }}" data-n="{{ i.n_pct or 0 }}" data-p="{{ i.p_pct or 0 }}" data-k="{{ i.k_pct or 0 }}" data-konc="{{ i.koncentration_pct or '' }}" data-af="{{ i.koncentration_af or '' }}" data-vaegt="{{ i.vaegt_kg_pr_enhed or '' }}" data-lager="{{ stock.get(i.id, 0) }}">{{ i.navn }} · {{ tal(stock.get(i.id, 0)) }} {{ u }} på lager</option>{% endfor %}
     </select>
   </label>
   <fieldset class="wide choice">
@@ -65,7 +65,7 @@
   </fieldset>
   <label><span data-field="maengde-tekst">Pr. ha</span> <span class="muted" data-field="enhed"></span><input name="dosis" inputmode="decimal" maxlength="10"></label>
   <p class="hint wide mengde" data-field="naering"></p>
-  <p class="hint wide">Mangler den? Tilføj den under <a href="/goedning">Gødning</a>.</p>
+  <p class="hint wide">Mangler den? Tilføj den under <a href="{{ page }}">{{ page_name }}</a>.</p>
 {% endmacro %}
 
 {% macro seed_fields() %}
@@ -154,9 +154,9 @@
 </form>
 
 <form id="form-kalkning" class="panel form grid2 planpanel koersel" data-type="kalkning" hidden>
-  {{ common_top("kalkning", "Kalk") }}
+  {{ common_top("kalkning", "Kalk og andre midler") }}
   {{ machine_field("kalkning") }}
-  {{ input_fields(["kalk"], false) }}
+  {{ input_fields(["kalk", "andet"], false, "/midler", "Andre midler") }}
   {{ common_bottom("Gem") }}
 </form>
 

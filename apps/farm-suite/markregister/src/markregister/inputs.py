@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from markregister.models import INPUT_TYPES, INPUT_UNITS, AktivitetInput, Input
+from markregister.models import INPUT_TYPES, INPUT_UNITS, AktivitetInput, Input, Lagerpost
 
 TYPE_LABELS = {
     "froe": "Frø/udsæd",
@@ -116,10 +116,10 @@ def create(db: Session, form: InputForm) -> Input:
 
 
 def in_use(db: Session, input_id: int) -> bool:
-    return (
-        db.scalar(select(AktivitetInput.id).where(AktivitetInput.input_id == input_id).limit(1))
-        is not None
-    )
+    """Used in field work or with stock movements: then it is archived, not deleted."""
+    used = db.scalar(select(AktivitetInput.id).where(AktivitetInput.input_id == input_id).limit(1))
+    stocked = db.scalar(select(Lagerpost.id).where(Lagerpost.input_id == input_id).limit(1))
+    return used is not None or stocked is not None
 
 
 def remove(db: Session, item: Input) -> str:

@@ -42,7 +42,7 @@ PLAN_TYPES = {
 }
 NEEDS_INPUT = {
     "goedskning": ("goedning", "husdyrgoedning"),
-    "kalkning": ("kalk",),
+    "kalkning": ("kalk", "andet"),
     "sproejtning": ("middel",),
 }
 # Inputs a kind of work may have (the seed of a sowing).

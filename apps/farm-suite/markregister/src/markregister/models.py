@@ -337,6 +337,11 @@ class Input(Base):
     sort: Mapped[str | None] = mapped_column(String(100))
     tkv_g: Mapped[float | None] = mapped_column(Numeric(6, 1))
     spireevne_pct: Mapped[float | None] = mapped_column(Numeric(4, 1))
+    # Other products (lime, compost, soil improvers): content in % of what, weight of one unit
+    koncentration_pct: Mapped[float | None] = mapped_column(Numeric(5, 2))
+    koncentration_af: Mapped[str | None] = mapped_column(String(100))
+    vaegt_kg_pr_enhed: Mapped[float | None] = mapped_column(Numeric(10, 3))
+    beskrivelse: Mapped[str | None] = mapped_column(Text)
     arkiveret: Mapped[bool] = mapped_column(Boolean, default=False)
     oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

@@ -95,7 +95,11 @@ def remove_type(request: Request, db: DbDep, input_id: int):
         {"input_id": input_id, "resultat": result},
     )
     db.commit()
-    note = " Den er brugt i registreringer og er derfor arkiveret." if result == "arkiveret" else ""
+    note = (
+        " Den er brugt eller har lagerposter og er derfor arkiveret."
+        if result == "arkiveret"
+        else ""
+    )
     return RedirectResponse(f"/saasaed?besked={item.navn} er fjernet.{note}", status_code=303)
 
 

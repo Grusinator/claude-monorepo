@@ -12,7 +12,7 @@
     q("udnyttelse").hidden = !manure;
   }
   f.type.addEventListener("change", () => {
-    f.enhed.value = f.type.value === "goedning" ? "kg" : "t";
+    f.enhed.value = f.type.value === "husdyrgoedning" ? "t" : "kg";
     kind();
   });
   q("standard").addEventListener("change", (e) => {

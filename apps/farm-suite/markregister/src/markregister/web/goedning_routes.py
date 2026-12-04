@@ -77,7 +77,7 @@ def create_type(
 ):
     try:
         if type not in goedning.PAGE_TYPES:
-            raise inputs.InputError("Vælg handelsgødning, husdyrgødning eller kalk.")
+            raise inputs.InputError("Vælg handelsgødning eller husdyrgødning.")
         n, p, k, s = goedning.form_values(type, n, p, k, s)
         item = inputs.create(db, inputs.parse_form(type, navn, enhed, "", n, p, k, s, udnyttelse))
     except (inputs.InputError, goedning.FertiliserError) as e:
@@ -113,7 +113,11 @@ def remove_type(request: Request, db: DbDep, input_id: int):
         {"input_id": input_id, "resultat": result},
     )
     db.commit()
-    note = " Den er brugt i registreringer og er derfor arkiveret." if result == "arkiveret" else ""
+    note = (
+        " Den er brugt eller har lagerposter og er derfor arkiveret."
+        if result == "arkiveret"
+        else ""
+    )
     return RedirectResponse(f"/goedning?besked={item.navn} er fjernet.{note}", status_code=303)
 
 

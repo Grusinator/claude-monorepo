@@ -17,7 +17,7 @@
   const KEEP = "plankort-besked";
   const DETAIL_FIELDS = ["redskab", "dybde_cm", "vender_jord", "afgroede_kode", "sort", "udsaed_maengde",
     "udsaed_enhed", "parti", "raekkeafstand_cm", "formaal", "vand_l_ha", "maengde_t", "vand_pct", "metode"];
-  const LABELS = { jordbearbejdning: "Jordbearbejdning", goedskning: "Gødning", kalkning: "Kalk", sproejtning: "Sprøjtning",
+  const LABELS = { jordbearbejdning: "Jordbearbejdning", goedskning: "Gødning", kalkning: "Kalk og andre midler", sproejtning: "Sprøjtning",
     saaning: "Såning", hoest: "Høst", andet: "Andet arbejde" };
   const FORM_OF = (type) => $(`form-${type}`) || $("form-andet");
 
@@ -234,7 +234,7 @@
     const value = Number(String(form.elements.dosis.value).replace(",", "."));
     const area = currentArea();
     if (!opt || !opt.value || !value) { out.textContent = ""; return; }
-    const kgPerUnit = Number(opt.dataset.kg);
+    const kgPerUnit = Number(opt.dataset.vaegt || 0) || Number(opt.dataset.kg);
     const perUnit = (pct) => kgPerUnit * Number(opt.dataset[pct]) / 100; // kg nutrient in one unit
     let dose = value;
     if (kind === "i_alt") dose = area ? value / area : 0;
@@ -244,6 +244,7 @@
     const total = dose * area;
     const parts = [`${fmt(dose)} ${unit}/ha`, `${fmt(total)} ${unit} i alt på ${fmt(area)} ha`];
     if (seed && tkv) parts.push(`${Math.round(dose * 100 / tkv)} frø/m²`);
+    if (opt.dataset.konc && kgPerUnit) parts.push(`${fmt(dose * kgPerUnit * Number(opt.dataset.konc) / 100)} kg ${opt.dataset.af} pr. ha`);
     if (kgPerUnit && (perUnit("n") || perUnit("p") || perUnit("k"))) {
       parts.push(`${fmt(dose * perUnit("n"))} kg N, ${fmt(dose * perUnit("p"))} kg P, ${fmt(dose * perUnit("k"))} kg K pr. ha`);
     }
