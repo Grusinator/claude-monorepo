@@ -20,8 +20,8 @@ Bevis: `docs/verifikation.md`.
 | **M6 Ejendom** | B6, B1, B2, B3, B7 | Egne marker og historik fra SGAV, matrikler, markblokke og jordbund |
 | **M7 Høst og notater** | D5, D7, D8, O3 | Høst 2027 og markvandring |
 | **M8 Overblik** | O1, O2, O4, O5 | Markside, kort, fællesskema-liste, markplan til traktoren |
-| **M10 Flere bedrifter** *(forslag)* | F1, F2, F3 | Flere gårde i samme system (licenser), hver ser kun sit eget |
-| **M9 Viden og beslutningsstøtte** *(forslag)* | V0–V23 | Kend markerne, regler og tilskud, N-budget og kvote, dækningsbidrag, scenarier og optimering |
+| **M10 Flere bedrifter** | F1, F2, F3 | Flere gårde i samme system (licenser), hver ser kun sit eget |
+| **M9 Viden og beslutningsstøtte** | V0–V23 | Kend markerne, regler og tilskud, N-budget og kvote, dækningsbidrag, scenarier og optimering |
 
 ---
 
@@ -205,6 +205,8 @@ med matrikelnummer, ejerlav, BFE og geometri i EPSG:25832 (GML). Adapter i `adap
 - [x] Virker uden net: siden og dens filer gemmes af service workeren (netværk først), opgavernes omrids står i siden,
       og en kørsel stoppet uden net venter i "Kørsler på telefonen" og sendes, når nettet er tilbage; så Afslut.
       Kopien af siden slettes på login-siden (efter log ud). Viste luftfoto-fliser gemmes (højst 3.000).
+- [x] Maskinen vælges på opgavens kort i Drift (den planlagte er valgt; kun maskiner til arbejdet); dens bredde bruges
+      (antaget fast) i stedet for at blive tastet, og maskinen gemmes på den udførte kørsel. Uden bredde på maskinen tastes den.
 - [ ] Nyt arbejde direkte fra Drift (uden plan), GPX-import, AgOpenGPS-import. *(senere)*
 
 ### G3 Andre midler: kalk, kompost, jordforbedring (S) – færdig 2026-12-04
@@ -349,7 +351,7 @@ fx udlejet) ∪ marker inden for 1,5 km af adressen. Tryk på en mark lægger de
 
 ---
 
-## M10 – Flere bedrifter *(forslag, afventer PO)*
+## M10 – Flere bedrifter *(godkendt af PO 2026-12-04)*
 
 I dag er systemet bygget til én bedrift: `bedrift_id` findes på marker og matrikler, men ikke på kørsler, inputs,
 maskiner, lager og spor, og brugere er ikke knyttet til en bedrift. Det skal på plads, før der kommer flere tabeller
@@ -382,7 +384,7 @@ PostgreSQL Row-Level Security er sikkerhedsnet, hvis en forespørgsel glemmer de
 
 ---
 
-## M9 – Viden og beslutningsstøtte *(forslag, afventer PO)*
+## M9 – Viden og beslutningsstøtte *(godkendt af PO 2026-12-04)*
 
 **Mål:** Et "konsulent-modul", der hjælper med at vælge afgrøder, sorter, metoder og gødning: hvad giver mest, hvad
 udleder mindst, og hvad kan søges i tilskud. Både konventionel og økologisk drift skal kunne regnes igennem.

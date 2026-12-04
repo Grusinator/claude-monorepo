@@ -677,3 +677,20 @@ PO: Drift skal virke uden forbindelse til serveren (telefonen er kun på gården
 | På en Android-telefon uden net i marken | manuelt hos PO | afventer |
 
 Fuld suite: 330 passed, 8 skipped.
+
+### Opfølgning: maskinen giver bredden i Drift (2026-12-04)
+
+PO: når man spreder gødning (og ved anden kørsel), har maskinen en fast bredde; den skal kobles på i Drift og bruges i stedet
+for at blive tastet. Forskellige spredebredder håndteres senere.
+
+- Planens formularer havde allerede maskinvalg for alle kørselstyper (gødning: gødningsspreder og gyllevogn; kalk: spreder).
+- Drift: hvert opgavekort har en maskinvælger med maskiner til arbejdet (alle maskiner for arbejde uden liste), den planlagte valgt.
+  Bredden kommer fra maskinen og er låst i Færdig-visningen ("fra Harve 20 m"); har maskinen ingen bredde, tastes den.
+  Den valgte maskine sendes med og gemmes på den udførte kørsel (`redskab_id`), også når det er en anden end den planlagte.
+
+| Hvad | Test | Resultat |
+|---|---|---|
+| Kortet viser maskiner til arbejdet med den planlagte valgt; en anden maskine valgt i marken giver dens bredde (10 m → 2,4 ha) og gemmes på kørslen | `test_the_machine_chosen_in_the_field_gives_the_width` | grøn |
+| `drift.js`: maskinen fra kortet bliver optagelsens maskine og bredde (knappen har ingen bredde) | `test_drift_js.py` | grøn |
+
+Fuld suite: 331 passed, 8 skipped.

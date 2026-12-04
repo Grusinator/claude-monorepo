@@ -18,12 +18,16 @@ class FieldworkError(ValueError):
     pass
 
 
-def default_width(db: Session, a: Aktivitet) -> float | None:
-    if a.redskab_id:
-        m = db.get(Maskine, a.redskab_id)
+def machine_width(db: Session, redskab_id: int | None) -> float | None:
+    if redskab_id:
+        m = db.get(Maskine, redskab_id)
         if m is not None and m.arbejdsbredde_m:
             return float(m.arbejdsbredde_m)
     return None
+
+
+def default_width(db: Session, a: Aktivitet) -> float | None:
+    return machine_width(db, a.redskab_id)
 
 
 @dataclass
@@ -45,11 +49,18 @@ def _planned(db: Session, activity_id: int) -> Aktivitet:
     return a
 
 
-def preview(db: Session, activity_id: int, klient_uuid: str, width: float | None) -> Preview:
+def preview(
+    db: Session,
+    activity_id: int,
+    klient_uuid: str,
+    width: float | None,
+    redskab_id: int | None = None,
+) -> Preview:
+    """The width: given, else the chosen machine's, else the planned machine's (assumed fixed)."""
     a = _planned(db, activity_id)
-    width = width or default_width(db, a)
+    width = width or machine_width(db, redskab_id) or default_width(db, a)
     if not width:
-        raise FieldworkError("Angiv arbejdsbredden (m), eller sæt den på maskinen.")
+        raise FieldworkError("Vælg en maskine med arbejdsbredde, eller angiv bredden (m).")
     try:
         track = spor.get(db, klient_uuid)
         cover, runs = spor.coverage(spor.fixes(db, track.id), float(width))
@@ -76,16 +87,22 @@ def carry_out(
     dato: date,
     note: str | None,
     bruger_id: int | None,
+    redskab_id: int | None = None,
 ) -> tuple[Aktivitet, Preview]:
-    """The planned pass becomes done work with the track's covered surface."""
+    """The planned pass becomes done work with the track's covered surface (and the machine
+    driven with, when one was chosen in the field)."""
     a = _planned(db, activity_id)
     track = spor.get(db, klient_uuid)
     spor.finish(db, track)
-    p = preview(db, activity_id, klient_uuid, width)
+    p = preview(db, activity_id, klient_uuid, width, redskab_id)
     if p.flade.is_empty or p.flade.area < aktiviteter.MIN_OVERLAP_M2:
         raise FieldworkError("Sporet ligger ikke i opgavens områder.")
     rev = aktiviteter.Revision(
-        dato=dato, note=note if note is not None else a.note, flade=p.flade, kilde="spor"
+        dato=dato,
+        note=note if note is not None else a.note,
+        flade=p.flade,
+        kilde="spor",
+        redskab_id=redskab_id or None,
     )
     try:
         aktiviteter.carry_out(db, a.id, rev, bruger_id)

@@ -33,8 +33,16 @@
         <span class="small">{{ r.omraader }} · {{ ha(r.areal_ha) }} ha</span>
         {% if r.detaljer %}<br><span class="muted small">{{ r.detaljer }}</span>{% endif %}
       </div>
-      <button type="button" class="primary big" data-start="{{ r.id }}" data-label="{{ r.label }}: {{ r.omraader }}"
-        data-bredde="{{ widths[r.id] if widths[r.id] else '' }}">Start</button>
+      <div class="startbox">
+        {% if machines[r.id] %}
+        <select class="machinepick" data-maskine-for="{{ r.id }}" aria-label="Maskine til {{ r.label }}">
+          <option value="" data-bredde="">Maskine …</option>
+          {% for m in machines[r.id] %}<option value="{{ m.id }}" data-bredde="{{ m.arbejdsbredde_m or '' }}" {% if planned_machine[r.id] == m.id %}selected{% endif %}>{{ m.navn }}{% if m.arbejdsbredde_m %} · {{ tal(m.arbejdsbredde_m) }} m{% endif %}</option>{% endfor %}
+        </select>
+        {% endif %}
+        <button type="button" class="primary big" data-start="{{ r.id }}" data-label="{{ r.label }}: {{ r.omraader }}"
+          data-bredde="{{ widths[r.id] if widths[r.id] else '' }}">Start</button>
+      </div>
     </li>
     {% endfor %}
   </ul>
@@ -66,7 +74,8 @@
   </div>
   <form id="afslut" class="drivesheet form grid2" hidden>
     <h2 class="wide">Færdig</h2>
-    <label>Arbejdsbredde (m) <input name="bredde" inputmode="decimal" maxlength="6" required></label>
+    <label>Arbejdsbredde (m) <input name="bredde" inputmode="decimal" maxlength="6" required>
+      <span class="small muted" data-field="bredde-kilde"></span></label>
     <label>Dato <input type="date" name="dato" required></label>
     <p class="wide mapmsg" data-field="resultat">Beregner …</p>
     <label class="wide">Note <input name="note" maxlength="500"></label>

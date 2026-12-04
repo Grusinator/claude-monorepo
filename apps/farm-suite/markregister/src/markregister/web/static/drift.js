@@ -290,7 +290,7 @@
     sheet.hidden = false;
     fin.hidden = true;
     coverLayer.clearLayers();
-    field(screen, "titel").textContent = state.label;
+    field(screen, "titel").textContent = state.label + (state.maskine ? ` · ${state.maskine}` : "");
     screen.querySelector('[data-action="pause"]').textContent = state.paused ? "Fortsæt" : "Pause";
     map.invalidateSize();
     drawTrack();
@@ -307,7 +307,15 @@
   document.querySelectorAll("[data-start]").forEach((b) => b.addEventListener("click", () => {
     if (state) { say("Der er allerede en optagelse i gang.", "error"); return; }
     if (b.disabled) return;
-    state = { uuid: crypto.randomUUID(), aktivitetId: Number(b.dataset.start), label: b.dataset.label, bredde: b.dataset.bredde, points: [], sent: 0, paused: false, m: 0 };
+    // the machine chosen on the card (the planned one by default): its width is the working width
+    const pick = document.querySelector(`[data-maskine-for="${b.dataset.start}"]`);
+    const chosen = pick && pick.selectedOptions[0];
+    const machine = chosen && chosen.value ? { id: Number(chosen.value), navn: chosen.textContent.split(" · ")[0], bredde: chosen.dataset.bredde } : null;
+    state = {
+      uuid: crypto.randomUUID(), aktivitetId: Number(b.dataset.start), label: b.dataset.label,
+      redskabId: machine ? machine.id : null, maskine: machine ? machine.navn : null,
+      bredde: machine ? machine.bredde : b.dataset.bredde, points: [], sent: 0, paused: false, m: 0,
+    };
     save();
     say("");
     renderQueue();
@@ -340,6 +348,10 @@
     sheet.hidden = true;
     fin.hidden = false;
     fin.elements.bredde.value = state.bredde ? String(state.bredde).replace(".", ",") : "";
+    // the width comes from the machine (assumed fixed); typed only when the machine has none
+    const fromMachine = Boolean(state.bredde) && Boolean(state.maskine);
+    fin.elements.bredde.readOnly = fromMachine;
+    field(fin, "bredde-kilde").textContent = fromMachine ? `fra ${state.maskine}` : state.maskine ? `${state.maskine} har ingen bredde; skriv den` : "";
     fin.elements.dato.value = new Date().toISOString().slice(0, 10);
     await preview();
   }
@@ -349,7 +361,7 @@
     out.textContent = "Beregner …";
     out.className = "wide mapmsg";
     let r;
-    try { r = await send(`/api/drift/arbejde/${state.aktivitetId}/daekning`, { spor: state.uuid, bredde: fin.elements.bredde.value }); }
+    try { r = await send(`/api/drift/arbejde/${state.aktivitetId}/daekning`, { spor: state.uuid, bredde: fin.elements.bredde.value, redskab_id: state.redskabId || "" }); }
     catch (e) { out.textContent = "Ingen forbindelse. Det dækkede areal beregnes, når der er net."; out.className = "wide mapmsg warn"; return; }
     coverLayer.clearLayers();
     if (r.status !== 200) { out.textContent = r.data.detail || "Det dækkede areal kunne ikke beregnes."; out.className = "wide mapmsg error"; return; }
@@ -363,7 +375,7 @@
   fin.addEventListener("submit", async (e) => {
     e.preventDefault();
     let r;
-    try { r = await send(`/api/drift/arbejde/${state.aktivitetId}/udfoer`, { spor: state.uuid, bredde: fin.elements.bredde.value, dato: fin.elements.dato.value, note: fin.elements.note.value }); }
+    try { r = await send(`/api/drift/arbejde/${state.aktivitetId}/udfoer`, { spor: state.uuid, bredde: fin.elements.bredde.value, redskab_id: state.redskabId || "", dato: fin.elements.dato.value, note: fin.elements.note.value }); }
     catch (err) { field(fin, "resultat").textContent = "Ingen forbindelse. Prøv igen, når der er net."; field(fin, "resultat").className = "wide mapmsg warn"; return; }
     if (r.status !== 200) { field(fin, "resultat").textContent = r.data.detail || "Det lykkedes ikke."; field(fin, "resultat").className = "wide mapmsg error"; return; }
     clear();

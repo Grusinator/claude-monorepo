@@ -187,3 +187,33 @@ def test_drift_page_works_offline(web, client):
     assert "resp.redirected" in sw.text  # a login page is never kept as the Drift page
     app_js = client.get("/static/app.js").text
     assert 'caches.delete("markregister-drift-v1")' in app_js
+
+
+def test_the_machine_chosen_in_the_field_gives_the_width(web, app_db):
+    """The card offers machines for the kind of work, the planned one chosen; another machine
+    chosen in the field gives its (fixed) width and is stored on the done pass."""
+    with Session(app_db) as db:
+        narrow = maskiner.create(db, maskiner.parse_form("Harve 10 m", "harve", "10", "8"))
+        maskiner.create(db, maskiner.parse_form("Gødningsspreder 24 m", "goedningsspreder", "24"))
+        db.commit()
+        narrow_id = narrow.id
+    page = web.get(f"/drift?aar={S}").text
+    assert f'data-maskine-for="{web.task}"' in page
+    assert "Harve 20 m · 20 m</option>" in page and "selected>Harve 20 m" in page.replace("\n", "")
+    assert "Gødningsspreder" not in page  # not a machine for tillage
+    uuid = "machine-in-the-field"
+    assert web.post(f"/api/spor/{uuid}/punkter", json={"punkter": points(LANES)}).status_code == 200
+    d = web.post(
+        f"/api/drift/arbejde/{web.task}/daekning", json={"spor": uuid, "redskab_id": narrow_id}
+    ).json()
+    assert (d["bredde"], d["areal_ha"]) == (10.0, 2.4)
+    r = web.post(
+        f"/api/drift/arbejde/{web.task}/udfoer",
+        json={"spor": uuid, "redskab_id": narrow_id, "dato": "2026-04-02"},
+    )
+    assert r.status_code == 200, r.text
+    with Session(app_db) as db:
+        a = db.get(Aktivitet, web.task)
+        assert (
+            a.redskab_id == narrow_id and float(db.get(AktivitetSpor, a.id).arbejdsbredde_m) == 10
+        )

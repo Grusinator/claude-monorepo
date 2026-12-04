@@ -8,7 +8,7 @@ from fastapi import APIRouter, Body, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from markregister import aktiviteter, auth, drift, ejendom, marker, omraader, plan, spor
+from markregister import aktiviteter, auth, drift, ejendom, marker, maskiner, omraader, plan, spor
 from markregister.config import get_settings
 from markregister.db import get_session
 from markregister.models import Aktivitet
@@ -30,6 +30,12 @@ def page(request: Request, db: DbDep, aar: int | None = None):
     rows = plan.planned(db, year)
     acts = {r.id: db.get(Aktivitet, r.id) for r in rows}
     widths = {i: drift.default_width(db, a) for i, a in acts.items()}
+    # machines that fit each task (all, for kinds of work without a list); the planned one is chosen
+    all_machines = maskiner.active(db)
+    machines = {
+        i: (maskiner.for_work(db, a.type) if a.type in maskiner.FOR_WORK else all_machines)
+        for i, a in acts.items()
+    }
     # each task's surface, in the page: the map can show it with no network (offline in the field)
     shapes = {i: marker.to_wgs84_geojson(omraader.to_shape(a.geometri)) for i, a in acts.items()}
     today = [r for r in plan.done(db, year) if r.dato == date.today() and not r.annulleret]
@@ -41,6 +47,8 @@ def page(request: Request, db: DbDep, aar: int | None = None):
             "years": years,
             "rows": rows,
             "widths": widths,
+            "machines": machines,
+            "planned_machine": {i: a.redskab_id for i, a in acts.items()},
             "shapes": json.dumps(shapes),
             "today_done": today,
             "today": date.today(),
@@ -80,6 +88,16 @@ def _width(body: dict) -> float | None:
         raise drift.FieldworkError("Arbejdsbredden skal være et tal.") from e
 
 
+def _machine(body: dict) -> int | None:
+    v = body.get("redskab_id")
+    if v in (None, ""):
+        return None
+    try:
+        return int(v)
+    except (TypeError, ValueError) as e:
+        raise drift.FieldworkError("Vælg en maskine fra listen.") from e
+
+
 def _numbers(p: drift.Preview) -> dict:
     return {
         "areal_ha": p.areal_ha,
@@ -97,7 +115,9 @@ def _numbers(p: drift.Preview) -> dict:
 def coverage(db: DbDep, activity_id: int, body: Annotated[dict, Body()]):
     """What the track covered, with the width: shown before it is saved."""
     try:
-        p = drift.preview(db, activity_id, str(body.get("spor") or ""), _width(body))
+        p = drift.preview(
+            db, activity_id, str(body.get("spor") or ""), _width(body), _machine(body)
+        )
     except drift.FieldworkError as e:
         return _error(str(e))
     out = _numbers(p)
@@ -122,6 +142,7 @@ def carry_out(request: Request, db: DbDep, activity_id: int, body: Annotated[dic
             day,
             note,
             request.state.user.id,
+            _machine(body),
         )
     except (drift.FieldworkError, spor.TrackError) as e:
         db.rollback()

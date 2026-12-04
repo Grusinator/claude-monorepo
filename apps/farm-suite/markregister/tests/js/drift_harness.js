@@ -14,14 +14,17 @@ function elem(extra = {}) {
   return e;
 }
 const fields = {};
-const start = elem({ dataset: { start: "7", label: "Harvning: Mark 3", bredde: "12" } });
+const start = elem({ dataset: { start: "7", label: "Harvning: Mark 3", bredde: "" } });
 const kort = elem({ dataset: { layers: "[]", view: "null" } });
 const venter = elem(); const offline = elem();
 const ids = { venter, offline, driftkort: kort, driftbesked: elem(), optag: elem(), afslut: elem({ elements: { bredde: elem(), dato: elem(), note: elem() } }) };
 const sent = [];
 global.document = {
   getElementById: (id) => ids[id],
-  querySelector: () => ({ content: "csrf" }),
+  // the machine chosen on the card: a 12 m harrow (the button itself has no width)
+  querySelector: (sel) => (sel === '[data-maskine-for="7"]'
+    ? { selectedOptions: [{ value: "3", textContent: "Stubharve 12 m · 12 m", dataset: { bredde: "12" } }] }
+    : { content: "csrf" }),
   querySelectorAll: (s) => (s === "[data-start]" ? [start] : []),
   createElement: () => elem({ innerHTML: "" }), addEventListener() {}, body: { classList: { add() {}, remove() {} } }, visibilityState: "visible",
 };
@@ -67,6 +70,7 @@ const [band, line] = layers;
 assert.strictEqual(band.lls.length, 2, "two runs (the pause breaks the track)");
 assert.strictEqual(band.lls[0].length, 101); assert.strictEqual(band.lls[1].length, 51);
 const s = kort.drift.state();
+assert.strictEqual(s.redskabId, 3); assert.strictEqual(s.maskine, "Stubharve 12 m"); assert.strictEqual(s.bredde, "12");
 assert.strictEqual(s.points.length, 152);
 assert.ok(Math.abs(s.m - 300) < 1, "km counts within runs only: " + s.m);
 assert.ok(Math.abs(band.style.weight - 35.9) < 0.5, "band width in pixels at zoom 18 for 12 m: " + band.style.weight);

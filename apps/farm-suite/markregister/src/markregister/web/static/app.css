@@ -303,3 +303,5 @@ body.driving { overflow: hidden; }
   .driverecenter { bottom: 1.5rem; right: 420px; }
 }
 .drivebuttons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.startbox { display: flex; flex-direction: column; gap: 0.4rem; align-items: stretch; flex: none; max-width: 48%; }
+.machinepick { font-size: 0.9rem; padding: 0.35rem; }
