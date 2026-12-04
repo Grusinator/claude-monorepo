@@ -139,7 +139,7 @@ def main() -> None:
                     )
                     if ok:
                         save(
-                            f"datafordeler_{svc.lower()}_{name.split()[1]}.xml",
+                            f"datafordeler_{svc.lower()}_{name.split()[1].replace('æ', 'ae')}.xml",
                             r.text.replace(key, "APIKEY"),
                             20_000,
                         )
