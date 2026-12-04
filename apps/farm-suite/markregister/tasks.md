@@ -21,6 +21,7 @@ Bevis: `docs/verifikation.md`.
 | **M7 Høst og notater** | D5, D7, D8, O3 | Høst 2027 og markvandring |
 | **M8 Overblik** | O1, O2, O4, O5 | Markside, kort, fællesskema-liste, markplan til traktoren |
 | **M10 Flere bedrifter** | F1, F2, F3 | Flere gårde i samme system (licenser), hver ser kun sit eget |
+| **M11 GUI-oprydning** | U1, U2, U3, U4 | Færre, mere ensartede sider |
 | **M9 Viden og beslutningsstøtte** | V0–V23 | Kend markerne, regler og tilskud, N-budget og kvote, dækningsbidrag, scenarier og optimering |
 
 ---
@@ -556,3 +557,43 @@ Hver faktor er en koefficienttabel med kilde, gyldighed og usikkerhed; manglende
 ### V23 Assistent (L, senere)
 **AC:**
 - [ ] Svarer på spørgsmål ud fra bedriftens egne data, planen og vidensbasen, med kilder; foreslår scenarier, men ændrer intet selv.
+
+---
+
+## M11 – GUI-oprydning *(ønsker fra PO 2026-12-04, tages ved lejlighed)*
+
+### U1 Én lagerside med popup-formularer; maskiner i samme stil (M)
+**Løsning:** Gødning, Såsæd og Andre midler samles på én side "Lager" (menuen får ét punkt i stedet for tre), med en sektion
+eller fane pr. slags. Hver række har knappen "Tilføj til lager", der åbner registreringen som en popup-formular med varen
+valgt. "Registrér på lager" er ikke længere en fast formular på siden. Øverst er der knapper til nye typer ("Ny gødningstype",
+"Ny såsæd", "Nyt middel"), som også åbner popup-formularer. Maskiner får samme opbygning: liste med "Ret" som popup og
+"Ny maskine" som knap øverst. Popups laves uden inline-scripts (CSP) og virker på mobil.
+**AC:**
+- [ ] `/lager` viser gødning, såsæd og andre midler med beholdning; de gamle adresser (`/goedning`, `/saasaed`, `/midler`)
+      sender videre til den rigtige sektion; planens links peger på `/lager`.
+- [ ] "Tilføj til lager" på en række åbner formularen med varen valgt; en fejl vises i popup'en uden at lukke den.
+- [ ] "Ny …"-knapperne åbner formularen for typen (standardtyper for gødning virker som før).
+- [ ] Maskiner: "Ny maskine" og "Ret" som popup; listen ser ud som lagerlisten.
+- [ ] Screenshots på mobil og pc.
+
+### U2 Forsiden går direkte til Marker (S)
+**AC:**
+- [ ] `/` sender en indlogget bruger videre til `/bedrift` (Marker); `index.html` med menufliserne fjernes.
+- [ ] Login lander på Marker; "Markregister" i topbjælken går til Marker.
+
+### U3 Kort-fanen fjernes (S)
+**Løsning:** Kort overlapper med Marker. Det, kun Kort kan i dag – tegne en ny mark og rette en marks grænse – flyttes til
+Marker, før fanen fjernes.
+**AC:**
+- [ ] "Ny mark" (tegn) og "Ret grænse" findes på Marker (eller markens side) og er testet som før.
+- [ ] Menuen har ikke "Kort"; `/kort` sender videre til Marker; links fra markliste og markside er opdateret.
+
+### U4 Log-fanen fjernes; Drift får en driftslog (M)
+**Løsning:** Log overlapper med Drift. Drift får en sektion "Driftslog": udført arbejde i sæsonen, nyeste først (dato, arbejde,
+hvor, areal, maskine, GPS-spor), med filter på mark og arbejde og et link til at rette/annullere (som i Plan).
+Den gamle registreringsformular (`/log/ny`) erstattes af Plan (registrér som udført) og Drift.
+**AC:**
+- [ ] Drift viser driftsloggen for sæsonen med filtre; kørsler med GPS-spor kan åbnes på kortet.
+- [ ] Menuen har ikke "Log"; `/log` sender videre til Drift; `/log/ny` er fjernet eller sender videre til Plan.
+- [ ] Data registreret med den gamle formular vises stadig i driftsloggen.
+
