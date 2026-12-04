@@ -14,6 +14,9 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
   med indeks mod Danmarks Statistiks gennemsnit for afgrøden i et valgt område. Migration 0020 er deployet.
 - **V3** Terræn (delvist): Marker → "Terræn" → "Beregn fra højdemodellen". Pr. mark højde, hældning og lavninger, hvor vand samles.
   Lavbund og oversvømmelse mangler (SGAV nede / ingen maskinel kilde). Migration 0021 er deployet.
+- **V1, V2, V10 (og lavbund til V3)** – SGAV var oppe igen: Marker → "Markdata" → "Hent fra Landbrugsstyrelsen". Pr. mark:
+  jordtype (JB-fordeling, kan rettes i hånden), tørverig lavbund, udledningsgrænse 2027 (kg N/ha, kvote, kystvandopland) og
+  afgrøderne de seneste 10 år; bedriftens samlede kvote-estimat øverst. Migration 0023 er deployet.
 - **F3** Nye bedrifter og invitationer: `markregister opret-bedrift` / `inviter`, og Marker → "Brugere" for ejeren. Linket
   virker én gang i 7 dage; ny bruger får 2FA sat op på siden. Migration 0022 er deployet. Andre brugere kræver stadig, at
   appen kan nås uden for wifi (domæne/Tailscale).
@@ -26,7 +29,6 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Sprunget over / venter
 - **Ikke nået endnu:** (terræn/lavbund), V7–V23, F2, F3.
-- **V1, V2, V10** (afgrødehistorik, jordbund, udledningsgrænser) venter: SGAV's server svarer ikke (først vedligeholdelse, så timeout).
 - **Screenshots** tages ikke i nat: PC'en har for lidt hukommelse til en browser (se Problemer). Siderne er testet med pytest.
 
 ## Spørgsmål til PO

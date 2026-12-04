@@ -124,3 +124,41 @@ def latest_year(today: date | None = None) -> int:
     """The newest year with published fields: the current year from summer, else last year."""
     today = today or date.today()
     return today.year if today.month >= 7 else today.year - 1
+
+
+SOIL_LAYER = "Jordbunds_og_terraenforhold:Jordbundskort_2024"
+PEAT_LAYER = "Jordbunds_og_terraenforhold:Toerverig_lavbund_2024"
+LIMIT_LAYER = (
+    "Udledningsbaseret_mark_regulering:Udledningsgraenser_til_Udledningsbaseret_Markregulering_2027"
+)
+
+
+def layer_in_bbox(
+    layer: str, bounds: tuple[float, float, float, float], http: httpx.Client | None = None
+) -> list[tuple[dict, BaseGeometry]]:
+    """Any layer's features touching a box (EPSG:25832): (properties, geometry)."""
+    minx, miny, maxx, maxy = bounds
+    http = http or client()
+    try:
+        r = http.get(
+            WFS_URL,
+            params={
+                "service": "WFS",
+                "version": "2.0.0",
+                "request": "GetFeature",
+                "typeNames": layer,
+                "outputFormat": "application/json",
+                "srsName": "urn:ogc:def:crs:EPSG::25832",
+                "bbox": f"{minx},{miny},{maxx},{maxy},urn:ogc:def:crs:EPSG::25832",
+                "count": "5000",
+            },
+        )
+    except httpx.HTTPError as e:
+        raise SgavError(f"Landbrugsstyrelsens kortserver svarer ikke ({type(e).__name__}).") from e
+    if r.status_code != 200 or "json" not in r.headers.get("content-type", ""):
+        raise SgavError(f"Kortlaget kunne ikke hentes (svar {r.status_code}).")
+    return [
+        (f.get("properties") or {}, shape(f["geometry"]))
+        for f in _decode(r.content).get("features", [])
+        if f.get("geometry")
+    ]

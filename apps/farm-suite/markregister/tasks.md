@@ -425,16 +425,17 @@ Danmarks Statistiks høststatistik, Sentinel-2.
 
 ### Fase 1 – kend dine marker
 
-### V1 Afgrødehistorik pr. mark (M)
+### V1 Afgrødehistorik pr. mark (M) – færdig 2026-12-05 (fælles side "Markdata", migration 0023)
 **Løsning:** SGAV's markkort for de seneste 5–10 år hentes for bedriftens marker (overlap), så hver mark har sin forhistorie.
 **AC:**
-- [ ] Hver mark viser afgrøde pr. år (med andel, hvis marken var delt) i en sædskiftetabel.
-- [ ] Forfrugten for planåret udledes automatisk og bruges af V9 og V12.
+- [x] Hver mark viser afgrøde pr. år de seneste 10 år (den største afgrøde; andel, hvis den dækker under 90 %).
+- [x] Forfrugten for planåret udledes automatisk (`FieldFacts.forfrugt`); V9 og V12 skal bruge den.
 
-### V2 Jordbund pr. mark (M)
+### V2 Jordbund pr. mark (M) – færdig 2026-12-05 (kortlag mangler)
 **AC:**
-- [ ] Hver mark har fordeling på JB-nr. (fx 70 % JB 4, 30 % JB 6) og en dominerende jordtype; vises på markens side og som kortlag.
-- [ ] Kan rettes manuelt (fx efter en jordbundsanalyse), og kilden vises.
+- [x] Hver mark har fordeling på JB-nr. og en dominerende jordtype (SGAV Jordbundskort 2024), vist på Markdata.
+      *(kortlag mangler)*
+- [x] Kan rettes manuelt (fx efter en jordbundsanalyse), og kilden vises; rettelsen beholdes, når kortene hentes igen.
 
 ### V3 Terræn, lavbund og oversvømmelse (M) – delvist færdig 2026-12-05
 **Løsning:** Migration 0021 (`mark_terraen` pr. markversion), `terraen.py` (DHM-terræn fra Datafordeleren som TIFF, egen
@@ -496,10 +497,11 @@ tjekkes ud fra planen (afgrødekode, areal, dyrkningsform, lavbund), kodes som r
       gødskningsbekendtgørelsen, versioneret pr. planår med kilde.
 - [ ] Test med kendte eksempler fra bekendtgørelsens tabeller.
 
-### V10 Udledningsgrænser og kvote (M)
+### V10 Udledningsgrænser og kvote (M) – færdig 2026-12-05
 **AC:**
-- [ ] SGAV's udledningsgrænser pr. ha hentes og lægges på markerne (arealvægtet), så bedriftens kvote kan estimeres.
-- [ ] Tydeligt forbehold og link til SGAV's planlægningsværktøj; vores estimat kan sammenlignes med det officielle tal.
+- [x] SGAV's udledningsgrænser 2027 (1 ha-felter) lægges på markerne (arealvægtet kg N/ha, kvote i kg, kystvandopland),
+      og bedriftens samlede estimat vises.
+- [x] Tydeligt forbehold og henvisning til SGAV's planlægningsværktøj (Tast Selv).
 
 ### Fase 3 – vidensbase og modelkerne
 

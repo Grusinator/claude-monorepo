@@ -9,7 +9,7 @@ små eksempelsvar ligger i `tests/fixtures/viden/` til adapternes tests. Kør sc
 
 | Kilde | Adresse | Adgang | Status | Indhold, vi kan bruge | Bruges i |
 |---|---|---|---|---|---|
-| **SGAV GeoServer** (jordbund, udledning, lavbund m.m.) | `geodata.fvm.dk/geoserver/wfs` | Åben | **Nede til vedligeholdelse 4/12**; virkede 2/12 (003) | `Jordbunds_og_terraenforhold:Jordbundskort_2024` (JB-kode), `Udledningsbaseret_mark_regulering:*` (udledningsgrænser 2027, retention, kystvandoplande), lavbund, randzoner | V2, V3, V10 |
+| **SGAV GeoServer** (jordbund, udledning, lavbund m.m.) | `geodata.fvm.dk/geoserver/wfs` | Åben | Nede 4/12, **virker igen 5/12** (542 lag; JSON i ISO-8859-1) | `Jordbunds_og_terraenforhold:Jordbundskort_2024` (JB-kode), `Udledningsbaseret_mark_regulering:*` (udledningsgrænser 2027, retention, kystvandoplande), lavbund, randzoner | V2, V3, V10 |
 | **SGAV Marker 2008–2026** | `geodata.fvm.dk/geoserver/Marker/wfs` | Åben | Virker (003), i brug | Afgrødekode pr. mark pr. år ud fra CVR eller område | V1 |
 | **Datafordeler, Danmarks Højdemodel** | WCS `wcs.datafordeler.dk/DHMNedboer/dhm_wcs/1.0.0/WCS`, WMS `wms.datafordeler.dk/DHMNedboer/dhm/1.0.0/WMS` | Vores API-nøgle | **Virker** | WCS: `dhm_terraen`, `dhm_overflade` (højder til hældning og lavninger); WMS: skyggekort, kurver | V3 |
 | **DMI klimadata** | `opendataapi.dmi.dk/v2/climateData/collections/stationValue/items` (og `10kmGridValue`, kræver celle-id) | Åben, **ingen nøgle** | **Virker** | Døgnværdier pr. station (nedbør, temperatur m.fl.), kvalitetsstemplet | V5 |
@@ -39,5 +39,9 @@ små eksempelsvar ligger i `tests/fixtures/viden/` til adapternes tests. Kør sc
   gemmer derfor licensen pr. kilde, og en kilde kan slås fra.
 - Datakilder kan være nede (SGAV 4/12) eller begrænse kald (DMI-prognose, Zenodo): adaptere prøver igen med pause,
   og appen arbejder videre med den gemte kopi.
-- Åbne punkter: oversvømmelseskort (Klimadataportalen), maskinel adgang til nfts.dk og SortInfo, og SGAV-lagene
-  gennemgås i detaljer, når serveren er oppe.
+- Åbne punkter: oversvømmelseskort (Klimadataportalen) og maskinel adgang til nfts.dk og SortInfo.
+- SGAV-lag i brug (5/12): `Jordbunds_og_terraenforhold:Jordbundskort_2024` (JB_kode, Jordtype),
+  `Jordbunds_og_terraenforhold:Toerverig_lavbund_2024` (TOERV_PROC), `Udledningsbaseret_mark_regulering:
+  Udledningsgraenser_til_Udledningsbaseret_Markregulering_2027` (Udledgr kg N/ha, KystvandNa, 1 ha-felter) og `Marker:Marker_YYYY`.
+  Andre lag af interesse: Kvaelstofretention_UMR_2027, Organisk_kvaelstof_i_overjorden_2027, GLM7 (samme afgrødekategori 3 år),
+  Miljoe_og_Klimavenligt_graes, bræmmer, Vaadomraadepotentiale, Udpegningskort_Permanent_Ekstensivering_2026.

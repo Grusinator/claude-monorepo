@@ -768,6 +768,26 @@ class MarkTerraen(Base):
     beregnet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class MarkFakta(Base):
+    """Facts about a field in a season from SGAV's open maps (V1, V2, V10): soil (JB), peaty
+    lowland, the N limit of the 2027 regulation, and the crops reported there in earlier years."""
+
+    __tablename__ = "mark_fakta"
+
+    mark_version_id: Mapped[int] = mapped_column(
+        ForeignKey("mark_version.id", ondelete="CASCADE"), primary_key=True
+    )
+    jordbund: Mapped[list | None] = mapped_column(JSONB)
+    dominerende_jb: Mapped[int | None] = mapped_column(Integer)
+    jb_kilde: Mapped[str | None] = mapped_column(String(60))
+    lavbund_pct: Mapped[float | None] = mapped_column(Numeric(5, 1))
+    udledgr_kg_ha: Mapped[float | None] = mapped_column(Numeric(6, 1))
+    kvote_kg: Mapped[float | None] = mapped_column(Numeric(10, 1))
+    kystvand: Mapped[str | None] = mapped_column(String(120))
+    historik: Mapped[list | None] = mapped_column(JSONB)
+    hentet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 SPOR_KILDER = ("app", "gpx", "aog_fil", "aog_live")
 
 

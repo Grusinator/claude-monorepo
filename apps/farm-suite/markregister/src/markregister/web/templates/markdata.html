@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Markdata · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Markdata {{ saeson }}</h1>
+  <form method="post" action="/bedrift/markdata/hent?saeson={{ saeson }}">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+    <button type="submit" class="primary small">Hent fra Landbrugsstyrelsen</button>
+  </form>
+</div>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if kvote_kg %}
+<section class="panel">
+  <h2>Kvælstof 2027 (estimat)</h2>
+  <p>Udledningsgrænserne på markerne giver tilsammen <strong>{{ tal(kvote_kg, 0) }} kg N</strong> på {{ ha(kvote_ha) }} ha.</p>
+  <p class="hint">Et planlægningsestimat ud fra SGAV's udledningsgrænser pr. ha. Den officielle kvote står i SGAV's planlægningsværktøj
+    (Tast Selv), som også regner afgrøder og virkemidler med.</p>
+</section>
+{% endif %}
+<section class="panel">
+  {% if rows %}
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Mark</th><th>Jordtype</th><th class="num">Tørverig lavbund</th><th class="num">Udledningsgrænse</th><th>Afgrøder før</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><strong>{{ r.marknr }}</strong>{% if r.navn %} {{ r.navn }}{% endif %}<br><span class="muted small">{{ ha(r.areal_ha) }} ha</span></td>
+        {% if r.f %}
+        <td>{% if r.f.dominerende_jb %}<strong>JB {{ r.f.dominerende_jb }}</strong> {{ jb_names[r.f.dominerende_jb] }}{% else %}–{% endif %}
+          {% if r.f.jordbund and r.f.jordbund|length > 1 %}<br><span class="muted small">{% for j in r.f.jordbund %}JB {{ j.jb }} {{ tal(j.pct, 0) }} %{% if not loop.last %} · {% endif %}{% endfor %}</span>{% endif %}
+          <br><span class="muted small">{{ "rettet i hånden" if r.f.jb_kilde == "manuel" else (r.f.jb_kilde or "") }}</span>
+          <form method="post" action="/bedrift/markdata/{{ r.version_id }}/jb" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+            <select name="jb" data-autosubmit aria-label="Ret jordtype"><option value="">Ret …</option>{% for k, n in jb_names.items() %}<option value="{{ k }}">JB {{ k }} {{ n }}</option>{% endfor %}</select>
+          </form></td>
+        <td class="num">{{ tal(r.f.lavbund_pct, 0) }} %</td>
+        <td class="num">{% if r.f.udledgr_kg_ha is not none %}{{ tal(r.f.udledgr_kg_ha, 1) }} kg N/ha<br><span class="muted small">{{ tal(r.f.kvote_kg, 0) }} kg · {{ r.f.kystvand }}</span>{% else %}–{% endif %}</td>
+        <td class="small">{% for h in (r.f.historik or [])[:6] %}{{ h.aar }} {{ h.afgroede }}{% if h.pct < 90 %} ({{ h.pct }} %){% endif %}{% if not loop.last %}<br>{% endif %}{% else %}–{% endfor %}</td>
+        {% else %}<td colspan="4" class="muted">ikke hentet</td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">Fra Landbrugsstyrelsens åbne kort: jordbundskortet (2024), tørverig lavbund (2024), udledningsgrænser for 2027 og de
+    marker, der er indberettet på jorden de seneste 10 år (den største afgrøde pr. år; procent af marken, hvis under 90 %).
+    Rettes jordtypen i hånden (fx efter en jordbundsanalyse), beholdes den, når kortene hentes igen.</p>
+  {% else %}
+  <p class="hint">Ingen marker i {{ saeson }}.</p>
+  {% endif %}
+</section>
+{% endblock %}

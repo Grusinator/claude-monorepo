@@ -53,6 +53,7 @@ THROUGH_PARENT = {
     "aktivitet_saaning",
     "aktivitet_sproejtning",
     "mark_terraen",
+    "mark_fakta",
 }
 
 
