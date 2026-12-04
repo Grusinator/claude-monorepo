@@ -69,7 +69,7 @@ def main() -> None:
             page.click("main form button[type=submit]")
             page.fill("input[name=kode]", second())
             page.click("main form button[type=submit]")
-            page.wait_for_url(f"{URL}/")
+            page.wait_for_url(f"{URL}/bedrift")
             pages[label] = (ctx, page, w)
 
         def shoot(name, path, full=True, wait=None):

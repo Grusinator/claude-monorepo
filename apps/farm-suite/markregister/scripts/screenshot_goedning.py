@@ -80,7 +80,7 @@ def main() -> None:
             page.click("main form button[type=submit]")
             page.fill("input[name=kode]", code())
             page.click("main form button[type=submit]")
-            page.wait_for_url(f"{URL}/")
+            page.wait_for_url(f"{URL}/bedrift")
 
             def shot(name, full=True, page=page, label=label, w=w):
                 overflow = page.evaluate("document.documentElement.scrollWidth - innerWidth")

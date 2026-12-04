@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -63,8 +63,9 @@ def health(engine: EngineDep) -> JSONResponse:
 
 
 @app.get("/", response_class=HTMLResponse)
-def index(request: Request) -> HTMLResponse:
-    return auth.page(request, "index.html", {})
+def index(request: Request) -> RedirectResponse:
+    """The front page is the fields (Marker); /login and the guard handle the logged-out."""
+    return RedirectResponse(auth.HOME, status_code=303)
 
 
 # --- PWA: installable on the home screen, with an offline page ---

@@ -213,8 +213,17 @@ def orthophoto_tile(z: int, x: int, y: int) -> Response:
     )
 
 
-@router.get("/kort", response_class=HTMLResponse)
+@router.get("/kort")
+def old_map_page(saeson: int | None = None):
+    """The Kort tab is gone (U3): its drawing tools live under Marker."""
+    return RedirectResponse(
+        "/bedrift/tegn" + (f"?saeson={saeson}" if saeson else ""), status_code=303
+    )
+
+
+@router.get("/bedrift/tegn", response_class=HTMLResponse)
 def map_page(request: Request, db: DbDep, saeson: int | None = None):
+    """Draw a new field, adjust a boundary, split and join (under Marker)."""
     years = marker.years_with_fields(db)
     year = saeson or marker.default_year()
     settings = get_settings()

@@ -31,7 +31,7 @@ def main() -> None:
             page.click("main form button[type=submit]")
             page.fill("input[name=kode]", second())
             page.click("main form button[type=submit]")
-            page.wait_for_url(f"{URL}/")
+            page.wait_for_url(f"{URL}/bedrift")
             resp = page.goto(f"{URL}/marker?saeson=2027")
             assert resp.status == 200
             page.screenshot(path=str(OUT / f"t1.5-opret-naeste-saeson-{label}.png"), full_page=True)

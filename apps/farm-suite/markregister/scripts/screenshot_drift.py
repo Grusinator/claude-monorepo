@@ -80,7 +80,7 @@ def main() -> None:
             page.click("main form button[type=submit]")
             page.fill("input[name=kode]", code())
             page.click("main form button[type=submit]")
-            page.wait_for_url(f"{URL}/")
+            page.wait_for_url(f"{URL}/bedrift")
             page.goto(f"{URL}/drift?aar={S}")
             page.evaluate("localStorage.clear()")
             page.screenshot(path=str(OUT / f"drift-{label}.png"), full_page=True)

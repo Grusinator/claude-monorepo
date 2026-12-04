@@ -41,6 +41,7 @@ PUBLIC_PATHS = {
     "/offline",
 }
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+HOME = "/bedrift"  # where a logged-in user starts: the fields (Marker)
 
 USER_FAILURE_LIMIT = 5
 IP_FAILURE_LIMIT = 20  # several people may share the farm's IP
@@ -291,7 +292,7 @@ def login_page(
 @router.get("/login", response_class=HTMLResponse)
 def login_form(request: Request, db: DbDep):
     if load_session(db, request.cookies.get(SESSION_COOKIE), True, now()):
-        return RedirectResponse("/", status_code=303)
+        return RedirectResponse(HOME, status_code=303)
     return login_page(request)
 
 
@@ -396,7 +397,7 @@ def two_factor(
     token = create_session(db, request, user, mfa_ok=True, t=t)
     audit(db, request, "login", user.id, {"faktor": factor})
     db.commit()
-    resp = RedirectResponse("/", status_code=303)
+    resp = RedirectResponse(HOME, status_code=303)
     set_cookie(resp, SESSION_COOKIE, token, max_age=get_settings().session_max_days * 86400)
     clear_cookie(resp, LOGIN_COOKIE)
     return resp

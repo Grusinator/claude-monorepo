@@ -19,7 +19,7 @@
       {% for id, nr, navn in fields %}<option value="{{ id }}" {% if id == mark_id %}selected{% endif %}>{{ nr }}{% if navn %} · {{ navn }}{% endif %}</option>{% endfor %}
     </select>
   </label>
-  {% if not fields %}<p class="hint">Der er ingen marker i {{ saeson }}. Opret dem først under <a href="/kort?saeson={{ saeson }}">Kort</a>.</p>{% endif %}
+  {% if not fields %}<p class="hint">Der er ingen marker i {{ saeson }}. Opret dem først under <a href="/bedrift/tegn?saeson={{ saeson }}">Tegn og ret</a>.</p>{% endif %}
   <button type="submit" class="primary">Videre</button>
 </form>
 {% else %}

@@ -47,7 +47,7 @@ def test_map_page_without_key_offers_openstreetmap_only(api, monkeypatch):
     monkeypatch.setattr(
         "markregister.web.marker_routes.get_settings", lambda: Settings(datafordeler_api_key=None)
     )
-    page = api.get("/kort?saeson=2027")
+    page = api.get("/bedrift/tegn?saeson=2027")
     assert page.status_code == 200
     assert 'id="kort"' in page.text and "vendor/leaflet/leaflet.js" in page.text
     assert "tile.openstreetmap.org" in page.text and "Luftfoto (Datafordeler)" not in page.text
@@ -66,12 +66,12 @@ def test_map_page_never_contains_the_key(api, monkeypatch):
     monkeypatch.setattr(
         "markregister.web.marker_routes.get_settings", lambda: Settings(datafordeler_api_key=KEY)
     )
-    page = api.get("/kort?saeson=2027")
+    page = api.get("/bedrift/tegn?saeson=2027")
     assert "Luftfoto (Datafordeler)" in page.text and KEY not in page.text
 
 
 def test_csp_allows_tiles_from_openstreetmap_and_the_app_only(api):
-    csp = api.get("/kort").headers["content-security-policy"]
+    csp = api.get("/bedrift/tegn").headers["content-security-policy"]
     img = next(d for d in csp.split("; ") if d.startswith("img-src"))
     assert img == "img-src 'self' data: https://tile.openstreetmap.org"
     assert "script-src 'self'" in csp  # scripts still only from the app
@@ -317,3 +317,11 @@ def test_editing_a_field_that_is_not_in_the_year_is_refused(api):
         f"/api/marker/{mark_id}/geometri", json={"saeson": 2030, "geometry": gj(rect(0, 0, 10, 10))}
     )
     assert r.status_code == 409
+
+
+def test_the_kort_tab_is_gone_and_its_tools_live_under_marker(api):
+    """U3: no Kort in the menu; /kort goes to the drawing tools under Marker."""
+    r = api.get("/kort?saeson=2027")
+    assert r.status_code == 303 and r.headers["location"] == "/bedrift/tegn?saeson=2027"
+    page = api.get("/bedrift/tegn?saeson=2027").text
+    assert "Tegn og ret marker 2027" in page and 'href="/kort"' not in page

@@ -158,7 +158,7 @@ def test_login_pwa_and_offline_in_edge(ca_file, demo, tmp_path):
         page.wait_for_url(f"{URL}/login/2fa")
         page.fill("input[name=kode]", pyotp.TOTP(demo.secret).now())
         page.click("button[type=submit]")
-        page.wait_for_url(f"{URL}/")
+        page.wait_for_url(f"{URL}/bedrift")
         page.screenshot(path=str(SHOTS / "t0.8-https-forside-mobil.png"), full_page=True)
 
         # The service worker is active and the app can be installed on the home screen.

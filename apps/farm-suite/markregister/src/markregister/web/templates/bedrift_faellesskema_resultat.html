@@ -5,7 +5,7 @@
 <p class="mapmsg">{{ summary.marker_oprettet }} nye marker og {{ summary.saesoner_oprettet }} mark-sæsoner fra {{ years|join(', ') }}{% if summary.sprunget_over %}. {{ summary.sprunget_over }} fandtes allerede{% endif %}.</p>
 {% for w in summary.advarsler %}<p class="mapmsg warn">{{ w }}</p>{% endfor %}
 <div class="actions">
-  <a class="button primary" href="/kort?saeson={{ years[0] }}">Se på kortet</a>
+  <a class="button primary" href="/bedrift/tegn?saeson={{ years[0] }}">Se på kortet</a>
   <a class="button secondary" href="/marker?saeson={{ years[0] }}">Markliste</a>
   <a class="button secondary" href="/bedrift/ejendom">Hent matrikler</a>
 </div>

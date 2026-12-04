@@ -53,7 +53,7 @@ def test_address_is_searched_saved_and_maps_open_there(web, app_db):
     assert r.status_code == 303 and "Markvej 7" in web.get(r.headers["location"]).text
     with Session(app_db) as db:
         assert db.scalar(select(Bedrift)).adresse == "Markvej 7, 6100 Haderslev"
-    page = web.get("/kort?saeson=2026")
+    page = web.get("/bedrift/tegn?saeson=2026")
     assert (
         "&#34;center&#34;" in page.text and "&#34;zoom&#34;: 15" in page.text
     )  # JSON in data-view

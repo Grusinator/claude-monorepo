@@ -53,7 +53,7 @@ def main() -> None:
         page.fill("input[name=kode]", pyotp.TOTP(u.secret).now())
         page.click("main form button[type=submit]")
         page.wait_for_url(f"{args.url}/")
-        page.goto(f"{args.url}/kort?saeson=2027")
+        page.goto(f"{args.url}/bedrift/tegn?saeson=2027")
         page.wait_for_selector("#kort[data-antal='1']")
         page.wait_for_timeout(800)
 

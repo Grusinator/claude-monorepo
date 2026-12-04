@@ -4,7 +4,7 @@
 <div class="pagehead">
   <h1>Marker {{ saeson }}</h1>
   <div class="actions">
-    <a class="button secondary" href="/kort?saeson={{ saeson }}">Kort</a>
+    <a class="button secondary" href="/bedrift/tegn?saeson={{ saeson }}">Tegn og ret</a>
     <a class="button primary" href="/marker/import">Importér marker</a>
   </div>
 </div>
@@ -77,7 +77,7 @@
     <button type="submit" class="primary">Kopiér markerne fra {{ previous }}</button>
   </form>
   {% endif %}
-  <p class="hint">Tegn dem på <a href="/kort?saeson={{ saeson }}">kortet</a>, eller importér markkortet som fil (fx shapefil fra fællesskemaet).</p>
+  <p class="hint">Tegn dem på <a href="/bedrift/tegn?saeson={{ saeson }}">kortet</a>, eller importér markkortet som fil (fx shapefil fra fællesskemaet).</p>
 </section>
 {% endif %}
 {% endblock %}

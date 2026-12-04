@@ -68,7 +68,7 @@ def main() -> None:
             page.click("main form button[type=submit]")
             page.fill("input[name=kode]", code())
             page.click("main form button[type=submit]")
-            page.wait_for_url(f"{URL}/")
+            page.wait_for_url(f"{URL}/bedrift")
             page.goto(f"{URL}/midler?saeson={S}")
             overflow = page.evaluate("document.documentElement.scrollWidth - innerWidth")
             assert overflow <= 0, f"{overflow}px horizontal overflow at {w}px"

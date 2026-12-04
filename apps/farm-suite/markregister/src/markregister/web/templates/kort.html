@@ -7,8 +7,8 @@
 {% block mainclass %}wide{% endblock %}
 {% block content %}
 <div class="pagehead">
-  <h1>Kort {{ saeson }}</h1>
-  <form method="get" action="/kort" class="yearpick">
+  <h1>Tegn og ret marker {{ saeson }}</h1>
+  <form method="get" action="/bedrift/tegn" class="yearpick">
     <label>Sæson
       <select name="saeson" data-autosubmit>
         {% for y in years %}<option value="{{ y }}" {% if y == saeson %}selected{% endif %}>{{ y }}</option>{% endfor %}

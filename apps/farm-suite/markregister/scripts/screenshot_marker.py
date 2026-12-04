@@ -47,7 +47,7 @@ def main() -> None:
             page.click("button[type=submit]")
             page.fill("input[name=kode]", second[label]())
             page.click("button[type=submit]")
-            page.wait_for_url(f"{URL}/")
+            page.wait_for_url(f"{URL}/bedrift")
             shot("t1.2-forside")
             page.goto(f"{URL}/marker?saeson=2027")
             if label == "mobil":

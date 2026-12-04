@@ -73,11 +73,11 @@ def main() -> None:
             page.click("main form button[type=submit]")
             page.fill("input[name=kode]", second())
             page.click("main form button[type=submit]")
-            page.wait_for_url(f"{URL}/")
+            page.wait_for_url(f"{URL}/bedrift")
             for name, path, full in (
                 ("t2.1-markside", f"/marker/{mark_id}?saeson=2027", True),
                 ("t1.10-markliste", "/marker?saeson=2027", True),
-                ("t2.1-kort-afgroeder", "/kort?saeson=2027", False),
+                ("t2.1-kort-afgroeder", "/bedrift/tegn?saeson=2027", False),
             ):
                 resp = page.goto(URL + path)
                 assert resp is not None and resp.status == 200, (

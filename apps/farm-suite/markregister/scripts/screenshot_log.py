@@ -56,7 +56,7 @@ def main() -> None:
         page.click("main form button[type=submit]")
         page.fill("input[name=kode]", pyotp.TOTP(u.secret).now())
         page.click("main form button[type=submit]")
-        page.wait_for_url(f"{URL}/")
+        page.wait_for_url(f"{URL}/bedrift")
 
         page.goto(f"{URL}/log/ny?saeson=2027")
         no_overflow(page, "trin 1")

@@ -48,7 +48,7 @@ def main() -> None:
         page.click("main form button[type=submit]")
         page.fill("input[name=kode]", pyotp.TOTP(u.secret).now())
         page.click("main form button[type=submit]")
-        page.wait_for_url(f"{URL}/")
+        page.wait_for_url(f"{URL}/bedrift")
         page.goto(f"{URL}/plan?aar=2027")
         page.wait_for_selector("#plankort[data-antal]")
         page.evaluate(

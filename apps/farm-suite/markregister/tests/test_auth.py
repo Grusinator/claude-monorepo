@@ -78,7 +78,7 @@ def test_correct_password_without_code_gives_no_session(client, user):
 
 def test_password_and_totp_logs_in(client, user):
     r = login(client, user)
-    assert r.status_code == 303 and r.headers["location"] == "/"
+    assert r.status_code == 303 and r.headers["location"] == "/bedrift"
     assert client.get("/api/mig").json()["email"] == user.email
 
 
@@ -364,3 +364,11 @@ def test_wrong_secret_key_refuses_login_without_a_server_error(
     assert r.status_code == 401
     assert "MARKREGISTER_SECRET_KEY" in caplog.text and "ny-2fa" in caplog.text
     assert user.secret not in caplog.text
+
+
+def test_the_front_page_is_the_fields(client, user):
+    """U2: a logged-in user starts on Marker; the old menu page is gone."""
+    login(client, user)
+    r = client.get("/", headers={"accept": "text/html"})
+    assert r.status_code == 303 and r.headers["location"] == "/bedrift"
+    assert client.get("/login").headers["location"] == "/bedrift"

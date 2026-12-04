@@ -37,7 +37,7 @@ def main() -> None:
             codes = {"bred": pyotp.TOTP(u.secret).now(), "pc": u.codes[0], "mobil": u.codes[1]}
             page.fill("input[name=kode]", codes[label])
             page.click("main form button[type=submit]")
-            page.wait_for_url(f"{URL}/")
+            page.wait_for_url(f"{URL}/bedrift")
             for name, path, ready in (
                 ("layout-oversigt", "/bedrift?aar=2027", "#oversigtskort[data-antal]"),
                 ("layout-plan", "/plan?aar=2027", "#plankort[data-antal]"),

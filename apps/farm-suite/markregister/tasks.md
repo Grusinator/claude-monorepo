@@ -21,7 +21,7 @@ Bevis: `docs/verifikation.md`.
 | **M7 Høst og notater** | D5, D7, D8, O3 | Høst 2027 og markvandring |
 | **M8 Overblik** | O1, O2, O4, O5 | Markside, kort, fællesskema-liste, markplan til traktoren |
 | **M10 Flere bedrifter** | F1, F2, F3 | Flere gårde i samme system (licenser), hver ser kun sit eget |
-| **M11 GUI-oprydning** | U1, U2, U3, U4 | Færre, mere ensartede sider |
+| **M11 GUI-oprydning** | U1, U2, U3, U4, U5 | Færre, mere ensartede sider |
 | **M9 Viden og beslutningsstøtte** | V0–V23 | Kend markerne, regler og tilskud, N-budget og kvote, dækningsbidrag, scenarier og optimering |
 
 ---
@@ -576,17 +576,17 @@ valgt. "Registrér på lager" er ikke længere en fast formular på siden. Øver
 - [ ] Maskiner: "Ny maskine" og "Ret" som popup; listen ser ud som lagerlisten.
 - [ ] Screenshots på mobil og pc.
 
-### U2 Forsiden går direkte til Marker (S)
+### U2 Forsiden går direkte til Marker (S) – færdig 2026-12-05
 **AC:**
-- [ ] `/` sender en indlogget bruger videre til `/bedrift` (Marker); `index.html` med menufliserne fjernes.
-- [ ] Login lander på Marker; "Markregister" i topbjælken går til Marker.
+- [x] `/` sender en indlogget bruger videre til `/bedrift` (Marker); `index.html` med menufliserne fjernes.
+- [x] Login lander på Marker; "Markregister" i topbjælken går til Marker.
 
-### U3 Kort-fanen fjernes (S)
-**Løsning:** Kort overlapper med Marker. Det, kun Kort kan i dag – tegne en ny mark og rette en marks grænse – flyttes til
-Marker, før fanen fjernes.
+### U3 Kort-fanen fjernes (S) – færdig 2026-12-05
+**Løsning:** Kort overlapper med Marker. Det, kun Kort kan – tegne en ny mark, rette en grænse, dele og flette – er nu
+undersiden "Tegn og ret marker" (`/bedrift/tegn`) under Marker, med en knap på Marker-siden.
 **AC:**
-- [ ] "Ny mark" (tegn) og "Ret grænse" findes på Marker (eller markens side) og er testet som før.
-- [ ] Menuen har ikke "Kort"; `/kort` sender videre til Marker; links fra markliste og markside er opdateret.
+- [x] "Ny mark" (tegn) og "Ret grænse" findes under Marker og er testet som før (kortets tests kører mod den nye adresse).
+- [x] Menuen har ikke "Kort"; `/kort` sender videre til Marker; links fra markliste og markside er opdateret.
 
 ### U4 Log-fanen fjernes; Drift får en driftslog (M)
 **Løsning:** Log overlapper med Drift. Drift får en sektion "Driftslog": udført arbejde i sæsonen, nyeste først (dato, arbejde,
@@ -596,4 +596,12 @@ Den gamle registreringsformular (`/log/ny`) erstattes af Plan (registrér som ud
 - [ ] Drift viser driftsloggen for sæsonen med filtre; kørsler med GPS-spor kan åbnes på kortet.
 - [ ] Menuen har ikke "Log"; `/log` sender videre til Drift; `/log/ny` er fjernet eller sender videre til Plan.
 - [ ] Data registreret med den gamle formular vises stadig i driftsloggen.
+
+### U5 Markår-vælgeren i menuen (S)
+**Løsning:** Markåret vælges ét sted, i topbjælken (og i mobilmenuen), og huskes for brugeren (cookie). Siderne bruger det
+valgte år, når adressen ikke angiver et (`?aar=` / `?saeson=` virker stadig til links og bogmærker); vælgerne på de enkelte
+sider fjernes.
+**AC:**
+- [ ] Et skift i menuen gælder Marker, Plan, Drift, Lager og Tegn og ret, også efter genindlæsning.
+- [ ] Ingen side har sin egen markår-vælger; et år i adressen vinder over det valgte.
 
