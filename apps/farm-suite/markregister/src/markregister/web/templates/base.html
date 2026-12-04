@@ -30,7 +30,18 @@
       <a href="/maskiner" {% if path.startswith('/maskiner') %}aria-current="page"{% endif %}>Maskiner</a>
     {% endmacro %}
     <nav class="mainnav" aria-label="Menu">{{ links() }}</nav>
+    {% macro farm_switch() %}
+      {% if request.state.farms and request.state.farms|length > 1 %}
+      <form method="post" action="/bedrift/skift" class="farmswitch">
+        <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+        <select name="bedrift_id" data-autosubmit aria-label="Bedrift">
+          {% for f in request.state.farms %}<option value="{{ f.bedrift_id }}" {% if request.state.farm and f.bedrift_id == request.state.farm.bedrift_id %}selected{% endif %}>{{ f.navn }}</option>{% endfor %}
+        </select>
+      </form>
+      {% endif %}
+    {% endmacro %}
     <nav class="usernav">
+      {{ farm_switch() }}
       <a href="/sessioner">{{ request.state.user.navn }}</a>
       <form method="post" action="/logout">
         <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
@@ -42,6 +53,7 @@
       <div class="menupanel">
         {{ links() }}
         <hr>
+        {{ farm_switch() }}
         <a href="/sessioner">{{ request.state.user.navn }}</a>
         <form method="post" action="/logout">
           <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">

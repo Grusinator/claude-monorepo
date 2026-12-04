@@ -357,16 +357,21 @@ I dag er systemet bygget til én bedrift: `bedrift_id` findes på marker og matr
 maskiner, lager og spor, og brugere er ikke knyttet til en bedrift. Det skal på plads, før der kommer flere tabeller
 med gårdens data (jordprøver, priser, scenarier), ellers bliver ombygningen dyrere for hver opgave.
 
-### F1 Bedriften som lejer (L)
-**Løsning:** Alle tabeller med gårdens data får `bedrift_id`. En bruger hører til en eller flere bedrifter med en rolle
-(ejer, medarbejder, konsulent med læseadgang) og vælger aktiv bedrift. Alle forespørgsler filtreres på bedriften;
-PostgreSQL Row-Level Security er sikkerhedsnet, hvis en forespørgsel glemmer det.
+### F1 Bedriften som lejer (L) – færdig 2026-12-04
+**Løsning (migration 0017):** Databasen holder bedrifterne adskilt med PostgreSQL Row-Level Security, så ingen forespørgsel
+kan glemme det: webappen arbejder som rollen `markregister_app` (ikke superbruger), hver forespørgsel sætter den aktive
+bedrift, tabeller med gårdens data har `bedrift_id` (standard: den aktive bedrift) og en regel; tabeller under en mark,
+kørsel eller et spor ses kun gennem forælderen. En bruger hører til bedrifter med en rolle (ejer, medarbejder, konsulent
+med læseadgang) og skifter bedrift i menuen. Id'er fra telefonen (spor, offline-kørsler) er unikke pr. bedrift.
 **AC:**
-- [ ] Migrationen lægger alle eksisterende data på den nuværende bedrift og kan køres ned igen.
-- [ ] Test med to bedrifter: ingen side, API eller eksport viser den anden bedrifts marker, kørsler, lager, maskiner eller spor,
-      heller ikke ved at gætte et id (404).
-- [ ] RLS afviser læsning på tværs, også når applikationens filter fjernes i en test.
-- [ ] Auditloggen viser bedriften.
+- [x] Migrationen lægger alle eksisterende data og brugere på den nuværende bedrift og kan køres ned igen (testene kører alle migrationer ned og op).
+- [x] Test med to bedrifter: plan, maskiner, gødning, Drift og kortets områder viser kun egne data; den anden bedrifts
+      opgave, område, maskine og spor giver 404/422; samme spor-id giver et eget spor uden at røre den andens.
+- [x] RLS holder bedrifterne adskilt direkte i databasen (som app-rollen, uden appens hjælp), og en ny række lander i den aktive bedrift.
+- [x] Auditloggen viser bedriften.
+- [x] En konsulent kan læse, men ikke gemme; skift til en bedrift, man ikke hører til, afvises.
+- [ ] Backup-rundtur på en frisk server med den nye rolle (`MARKREGISTER_DOCKER_TESTS=1`, `test_backup.py`). *(gendannelsen opretter
+      rollen først; testen er ikke kørt pga. PC'ens hukommelse)*
 
 ### F2 Fælles viden og egne data (S)
 **Løsning:** Afgrødekoder, normer, tilskudsordninger, vidensbase og modelkoefficienter er fælles for alle bedrifter

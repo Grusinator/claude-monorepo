@@ -3,7 +3,7 @@
 import json
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends, Form, Query, Request
+from fastapi import APIRouter, Body, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
@@ -387,3 +387,23 @@ def candidate_add(request: Request, db: DbDep, reported_id: int):
         "status": row.status,
         "advarsler": s.advarsler,
     }
+
+
+@router.post("/bedrift/skift")
+def switch_farm(request: Request, db: DbDep, bedrift_id: Annotated[str, Form()] = ""):
+    """Work in another of the user's farms (the session remembers it)."""
+    from markregister import bedrifter
+
+    try:
+        m = bedrifter.switch(db, request.state.user.id, request.state.session, int(bedrift_id))
+    except (bedrifter.NoFarm, ValueError) as e:
+        raise HTTPException(status_code=403, detail="Du er ikke tilknyttet den bedrift.") from e
+    db.commit()
+    from markregister.db import use_farm
+
+    use_farm(
+        db, m.bedrift_id, request.state.user.id
+    )  # the audit line belongs to the farm switched to
+    auth.audit(db, request, "bedrift_skiftet", request.state.user.id, {"bedrift_id": m.bedrift_id})
+    db.commit()
+    return RedirectResponse("/bedrift", status_code=303)

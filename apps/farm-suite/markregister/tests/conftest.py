@@ -101,15 +101,26 @@ AUTH_TABLES = (
 )
 
 
+@pytest.fixture(scope="session")
+def app_engine(migrated_engine):
+    """The engine the app uses in tests: as the app role, like in production, so row-level
+    security keeps the farms apart (the test's own setup and checks use migrated_engine)."""
+    from markregister.config import get_settings
+
+    eng = make_engine(TEST_DB_URL, app_role=get_settings().db_app_role)
+    yield eng
+    eng.dispose()
+
+
 @pytest.fixture
-def app_db(migrated_engine):
+def app_db(migrated_engine, app_engine):
     """The app wired to the test database, with users, sessions and audit emptied."""
     from markregister.db import get_engine
     from markregister.main import app
 
     with migrated_engine.begin() as conn:
         conn.execute(text(f"TRUNCATE {AUTH_TABLES} RESTART IDENTITY CASCADE"))
-    app.dependency_overrides[get_engine] = lambda: migrated_engine
+    app.dependency_overrides[get_engine] = lambda: app_engine
     yield migrated_engine
     app.dependency_overrides.clear()
 

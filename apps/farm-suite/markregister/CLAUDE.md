@@ -140,6 +140,15 @@ docker compose exec markregister-db dropdb -U markregister --force markregister_
 - Areas that are split or joined are retired (`mark_version_id` empty, `nedlagt`), not deleted, when work points to them.
   An area with a done sowing is locked: split and join are refused.
 
+## Several farms (M10, migration 0017)
+
+- The database keeps farms apart (row-level security). The web app connects as `markregister_app` (`SET ROLE`, not a
+  superuser) and `auth.require_user` sets the active farm per request (`db.use_farm`, re-set after every commit).
+  Migrations, the command line and the tests' own setup run as the owner and see every farm.
+- Tables with the farm's data have `bedrift_id` (default `aktuel_bedrift()`) and a policy; child tables (areas, details,
+  track points …) are visible through their parent. A new table with farm data needs a policy in its migration.
+- Tests: the app runs as the app role (`app_engine` in conftest); `Session(app_db)` in a test is the owner.
+
 ## Definition of done for a task
 
 1. Every acceptance criterion in `tasks.md` is covered by an automated test, or marked as a manual check with the result.

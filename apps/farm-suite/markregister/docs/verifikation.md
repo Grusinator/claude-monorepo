@@ -694,3 +694,33 @@ for at blive tastet. Forskellige spredebredder håndteres senere.
 | `drift.js`: maskinen fra kortet bliver optagelsens maskine og bredde (knappen har ingen bredde) | `test_drift_js.py` | grøn |
 
 Fuld suite: 331 passed, 8 skipped.
+
+---
+
+## F1 Flere bedrifter: databasen holder bedrifterne adskilt (2026-12-04)
+
+PO: systemet skal kunne have flere bedrifter (licenser), og hver må kun se sit eget.
+
+- **Migration 0017:** rollen `markregister_app` (ikke superbruger, så Row-Level Security gælder), `aktuel_bedrift()`,
+  `bruger_bedrift` (ejer/medarbejder/konsulent), `bedrift_id` på kørsler, inputs, maskiner, spor, lagerposter og
+  importer (standard: den aktive bedrift), regler på alle tabeller med gårdens data (børnetabeller via forælderen),
+  bedrift i auditloggen og på login-sessionen, og id'er fra telefonen unikke pr. bedrift. Udførte kørsler kan ikke
+  flyttes til en anden bedrift (triggeren).
+- **App:** webappens forbindelser kører som app-rollen (`MARKREGISTER_DB_APP_ROLE`); login-tjekket vælger bedriften og
+  sætter den for hver transaktion. Migrationer og kommandolinjen kører som ejer og ser alt. Indtil F3 kobles en bruger
+  uden tilknytning på, når installationen har højst én bedrift; med flere bedrifter afvises den.
+- **Gendannelse** opretter rollen, før dumpet indlæses (ellers stopper `pg_restore` på en ny server).
+
+| Hvad | Test | Resultat |
+|---|---|---|
+| Hver bedrift ser kun sine egne data på plan, maskiner, gødning, Drift og kortets områder | `test_each_farm_sees_only_its_own_data` | grøn |
+| Den anden bedrifts opgave, område, maskine og spor: 404/422; samme spor-id giver et eget spor, den andens er urørt | `test_another_farms_ids_are_not_found` | grøn |
+| Som app-rollen med kun den aktive bedrift sat: 11 tabeller viser kun egne rækker, og en ny række lander i den aktive bedrift | `test_the_database_keeps_farms_apart_without_the_app` | grøn |
+| Skift af bedrift i menuen, konsulent kan kun læse, skift til fremmed bedrift afvises, auditloggen har bedriften | `test_switching_farm_and_a_read_only_consultant` | grøn |
+| Flere bedrifter: bruger uden tilknytning får 403; én bedrift: brugeren kobles på som før | `test_with_several_farms_…`, `test_a_single_farm_installation_works_as_before` | grøn |
+| Alle eksisterende tests med appen som app-rollen (RLS slået til) | hele suiten | 337 passed |
+| Backup-rundtur på en frisk server | `test_backup.py` (Docker) | ikke kørt (hukommelse) |
+
+Fundet undervejs: id'er fra telefonen var unikke på tværs af bedrifter. Under RLS ville samme id hos en anden bedrift give
+en databasefejl (og røbe, at id'et fandtes); de er nu unikke pr. bedrift. Bedriftstabellen viser de bedrifter, brugeren
+hører til, så skiftet virker.

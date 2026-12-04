@@ -20,9 +20,9 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from markregister import display, security
+from markregister import bedrifter, display, security
 from markregister.config import get_settings
-from markregister.db import get_session
+from markregister.db import get_session, use_farm
 from markregister.models import AuditLog, Bruger, BrugerSession, Gendannelseskode, LoginFejl
 from markregister.users import normalise_email
 
@@ -240,9 +240,25 @@ async def require_user(request: Request, db: DbDep) -> Bruger | None:
             sent = (await request.form()).get("csrf_token")
         if not same(sent, sess.csrf_token):
             raise HTTPException(status_code=403, detail="Ugyldigt CSRF-token")
+    # the farm this request works in: from here on the database shows only that farm's data
+    try:
+        farm, farms = bedrifter.choose(db, user.id, sess)
+    except bedrifter.NoFarm as e:
+        raise HTTPException(status_code=403, detail=str(e)) from e
+    if farm is not None:
+        use_farm(db, farm.bedrift_id, user.id)
+        # a consultant reads; only logging out and switching farm are allowed to post
+        if (
+            farm.rolle == "konsulent"
+            and request.method not in SAFE_METHODS
+            and path not in ("/logout", "/bedrift/skift")
+        ):
+            raise HTTPException(status_code=403, detail="Du har kun læseadgang til bedriften.")
     request.state.user = user
     request.state.session = sess
     request.state.csrf = sess.csrf_token
+    request.state.farm = farm
+    request.state.farms = farms
     return user
 
 

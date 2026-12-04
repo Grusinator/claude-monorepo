@@ -305,3 +305,4 @@ body.driving { overflow: hidden; }
 .drivebuttons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 .startbox { display: flex; flex-direction: column; gap: 0.4rem; align-items: stretch; flex: none; max-width: 48%; }
 .machinepick { font-size: 0.9rem; padding: 0.35rem; }
+.farmswitch select { font-size: 0.9rem; padding: 0.2rem 0.4rem; max-width: 12rem; }

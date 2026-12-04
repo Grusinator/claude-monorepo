@@ -176,6 +176,12 @@ def restore(bundle: Path, stack: Stack | None = None) -> dict[str, int]:
     # Database: recreate it empty and load the dump.
     stack.compose("exec", "-T", DB, "dropdb", "-U", DB_USER, "--if-exists", "--force", DB_NAME)
     stack.compose("exec", "-T", DB, "createdb", "-U", DB_USER, DB_NAME)
+    # The dump grants rights to the app's role (migration 0017): on a new server, make it first.
+    stack.compose(
+        "exec", "-T", DB, "psql", "-U", DB_USER, "-d", DB_NAME, "-c",
+        "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'markregister_app') "
+        "THEN CREATE ROLE markregister_app NOLOGIN NOSUPERUSER NOBYPASSRLS; END IF; END $$;",
+    )  # fmt: skip
     tmp = "/tmp/restore.dump"
     stack.compose("cp", str(bundle / "db.dump"), f"{DB}:{tmp}")
     stack.compose(

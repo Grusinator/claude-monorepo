@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     environment: str = "local"
     database_url: str = "postgresql+psycopg://markregister:markregister@127.0.0.1:5433/markregister"
     db_connect_timeout_s: int = 3
+    # The role the web app works as (migration 0017): not a superuser, so the database keeps each
+    # farm's data apart (row-level security). Empty: the login role itself.
+    db_app_role: str = "markregister_app"
     # Fernet key that encrypts TOTP secrets and keys recovery-code hashes.
     # Generate with `uv run markregister ny-noegle`. Required for login.
     secret_key: str | None = None

@@ -22,6 +22,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import INET, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -230,6 +231,31 @@ class BrugerSession(Base):
     udloeber: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     ip: Mapped[str | None] = mapped_column(INET)
     user_agent: Mapped[str | None] = mapped_column(String(500))
+    # the farm the user works in (chosen when the user belongs to several)
+    bedrift_id: Mapped[int | None] = mapped_column(ForeignKey("bedrift.id", ondelete="SET NULL"))
+
+
+ROLES = ("ejer", "medarbejder", "konsulent")
+
+
+class BrugerBedrift(Base):
+    """A user's membership of a farm, with a role: ejer, medarbejder, or konsulent (read only)."""
+
+    __tablename__ = "bruger_bedrift"
+    __table_args__ = (
+        CheckConstraint(
+            "rolle IN ('ejer', 'medarbejder', 'konsulent')", name="bruger_bedrift_rolle_kendt"
+        ),
+    )
+
+    bruger_id: Mapped[int] = mapped_column(
+        ForeignKey("bruger.id", ondelete="CASCADE"), primary_key=True
+    )
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    rolle: Mapped[str] = mapped_column(String(20), server_default="ejer")
+    oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class LoginFejl(Base):
@@ -258,6 +284,9 @@ class AuditLog(Base):
     efter: Mapped[dict | None] = mapped_column(JSONB)
     ip: Mapped[str | None] = mapped_column(INET)
     user_agent: Mapped[str | None] = mapped_column(String(500))
+    bedrift_id: Mapped[int | None] = mapped_column(
+        Integer, server_default=text("nullif(current_setting('app.bedrift_id', true), '')::int")
+    )
 
 
 # --- Field import (T1.2) ---
@@ -269,6 +298,10 @@ class MarkImport(Base):
     __tablename__ = "mark_import"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    # the farm it belongs to: the active farm by default (migration 0017, row-level security)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
     bruger_id: Mapped[int] = mapped_column(ForeignKey("bruger.id", ondelete="CASCADE"), index=True)
     oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     filnavn: Mapped[str] = mapped_column(String(255))
@@ -321,6 +354,10 @@ class Input(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    # the farm it belongs to: the active farm by default (migration 0017, row-level security)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
     type: Mapped[str] = mapped_column(String(20))
     navn: Mapped[str] = mapped_column(String(200))
     reg_nr: Mapped[str | None] = mapped_column(String(50))
@@ -356,6 +393,10 @@ class Maskine(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    # the farm it belongs to: the active farm by default (migration 0017, row-level security)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
     navn: Mapped[str] = mapped_column(String(100))
     kategori: Mapped[str] = mapped_column(String(30))
     arbejdsbredde_m: Mapped[float | None] = mapped_column(Numeric(5, 2))
@@ -378,6 +419,10 @@ class Lagerpost(Base):
     __table_args__ = (CheckConstraint(_in("art", STOCK_KINDS), name="lagerpost_art_kendt"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    # the farm it belongs to: the active farm by default (migration 0017, row-level security)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
     input_id: Mapped[int] = mapped_column(ForeignKey("input.id"), index=True)
     dato: Mapped[date] = mapped_column(Date)
     art: Mapped[str] = mapped_column(String(20))
@@ -397,9 +442,14 @@ class Aktivitet(Base):
         CheckConstraint(_in("type", ACTIVITY_TYPES), name="aktivitet_type_kendt"),
         CheckConstraint(_in("status", ACTIVITY_STATUS), name="aktivitet_status_kendt"),
         CheckConstraint(_in("flade_kilde", FLADE_KILDER), name="aktivitet_flade_kilde_kendt"),
+        UniqueConstraint("bedrift_id", "klient_uuid", name="aktivitet_klient_uuid_bedrift"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    # the farm it belongs to: the active farm by default (migration 0017, row-level security)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
     saeson: Mapped[int] = mapped_column(Integer, index=True)
     mark_id: Mapped[int] = mapped_column(ForeignKey("mark.id"), index=True)
     type: Mapped[str] = mapped_column(String(30))
@@ -426,7 +476,7 @@ class Aktivitet(Base):
     annulleret: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     annulleret_grund: Mapped[str | None] = mapped_column(Text)
     annulleret_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
-    klient_uuid: Mapped[str | None] = mapped_column(String(36), unique=True)
+    klient_uuid: Mapped[str | None] = mapped_column(String(36))  # unique per farm
     oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     aendret: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -599,10 +649,17 @@ class Spor(Base):
     the source; the line and a pass's covered surface are worked out from them."""
 
     __tablename__ = "spor"
-    __table_args__ = (CheckConstraint(_in("kilde", SPOR_KILDER), name="spor_kilde_kendt"),)
+    __table_args__ = (
+        CheckConstraint(_in("kilde", SPOR_KILDER), name="spor_kilde_kendt"),
+        UniqueConstraint("bedrift_id", "klient_uuid", name="spor_klient_uuid_bedrift"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    klient_uuid: Mapped[str] = mapped_column(String(64), unique=True)
+    # the farm it belongs to: the active farm by default (migration 0017, row-level security)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
+    klient_uuid: Mapped[str] = mapped_column(String(64))  # unique per farm
     kilde: Mapped[str] = mapped_column(String(20), default="app")
     enhed: Mapped[str | None] = mapped_column(String(100))
     # the planned pass it was started from (a hint; the link that counts is aktivitet_spor)
