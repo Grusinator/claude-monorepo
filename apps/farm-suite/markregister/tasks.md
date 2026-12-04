@@ -20,6 +20,8 @@ Bevis: `docs/verifikation.md`.
 | **M6 Ejendom** | B6, B1, B2, B3, B7 | Egne marker og historik fra SGAV, matrikler, markblokke og jordbund |
 | **M7 Høst og notater** | D5, D7, D8, O3 | Høst 2027 og markvandring |
 | **M8 Overblik** | O1, O2, O4, O5 | Markside, kort, fællesskema-liste, markplan til traktoren |
+| **M10 Flere bedrifter** *(forslag)* | F1, F2, F3 | Flere gårde i samme system (licenser), hver ser kun sit eget |
+| **M9 Viden og beslutningsstøtte** *(forslag)* | V0–V23 | Kend markerne, regler og tilskud, N-budget og kvote, dækningsbidrag, scenarier og optimering |
 
 ---
 
@@ -344,3 +346,204 @@ fx udlejet) ∪ marker inden for 1,5 km af adressen. Tryk på en mark lægger de
 | Udledningsgrænser og kvælstofretention (N-regulering 2027) som lag | SGAV's lag er afprøvet (`decisions/003-datakilder.md`) |
 | Jordprøver, næringsstoffer pr. mark, N-register | Inputs har N/P/K; notater har punkter |
 | Lager, fuld eksport, API | Kernen er adskilt fra adaptere |
+
+---
+
+## M10 – Flere bedrifter *(forslag, afventer PO)*
+
+I dag er systemet bygget til én bedrift: `bedrift_id` findes på marker og matrikler, men ikke på kørsler, inputs,
+maskiner, lager og spor, og brugere er ikke knyttet til en bedrift. Det skal på plads, før der kommer flere tabeller
+med gårdens data (jordprøver, priser, scenarier), ellers bliver ombygningen dyrere for hver opgave.
+
+### F1 Bedriften som lejer (L)
+**Løsning:** Alle tabeller med gårdens data får `bedrift_id`. En bruger hører til en eller flere bedrifter med en rolle
+(ejer, medarbejder, konsulent med læseadgang) og vælger aktiv bedrift. Alle forespørgsler filtreres på bedriften;
+PostgreSQL Row-Level Security er sikkerhedsnet, hvis en forespørgsel glemmer det.
+**AC:**
+- [ ] Migrationen lægger alle eksisterende data på den nuværende bedrift og kan køres ned igen.
+- [ ] Test med to bedrifter: ingen side, API eller eksport viser den anden bedrifts marker, kørsler, lager, maskiner eller spor,
+      heller ikke ved at gætte et id (404).
+- [ ] RLS afviser læsning på tværs, også når applikationens filter fjernes i en test.
+- [ ] Auditloggen viser bedriften.
+
+### F2 Fælles viden og egne data (S)
+**Løsning:** Afgrødekoder, normer, tilskudsordninger, vidensbase og modelkoefficienter er fælles for alle bedrifter
+(én kilde, opdateres ét sted). Gødnings- og frøtyper kan være fælles skabeloner, men lager og priser er bedriftens egne.
+**AC:**
+- [ ] Datamodellen har en tydelig grænse: fælles tabeller har ikke `bedrift_id`, bedriftens tabeller har.
+- [ ] En ny bedrift starter med standardtyperne som skabeloner.
+
+### F3 Nye bedrifter og brugere (M)
+**Løsning:** Administrator opretter en bedrift og inviterer ejeren (link + 2FA-opsætning). Drift uden for gårdens wifi
+(domæne, T0.6) er en forudsætning for andre brugere. Betaling og licensstyring er uden for denne opgave.
+**AC:**
+- [ ] `markregister opret-bedrift` og en invitation, der kun kan bruges én gang og udløber.
+- [ ] En inviteret bruger ser kun sin bedrift.
+
+---
+
+## M9 – Viden og beslutningsstøtte *(forslag, afventer PO)*
+
+**Mål:** Et "konsulent-modul", der hjælper med at vælge afgrøder, sorter, metoder og gødning: hvad giver mest, hvad
+udleder mindst, og hvad kan søges i tilskud. Både konventionel og økologisk drift skal kunne regnes igennem.
+
+**Principper:**
+- **Forklarbart:** hvert tal viser sine forudsætninger og kilder ("N-norm 136 kg N/ha: vårbyg, JB 4, forfrugt korn,
+  gødskningsbekendtgørelsen 2026/27"). Ingen sort boks.
+- **Faktormodel, der kan vokse:** udbytte og udledning beregnes som et grundtal (afgrøde × jordtype × region) ganget med
+  faktorer (forfrugt, N-tilførsel, sort, såtid, vejr, markens egen historik). Hver faktor er en tabel med koefficienter,
+  kilde, gyldighedsområde og usikkerhed. Nye faktorer kan tilføjes én ad gangen uden at ændre resten; mellem forsøgspunkter
+  interpoleres (lineært eller med en tilpasset kurve, fx N-respons).
+- **Usikkerhed vises:** lav / forventet / høj, når data er tynde. Hellere et interval end et falsk præcist tal.
+- **Officielle tal vinder:** vores kvælstofberegning er et planlægningsestimat; den officielle kvote står i SGAV's værktøj.
+
+### Fase 0 – afklaring
+
+### V0 Datakilder: adgang, licens og kvalitet (M)
+**Løsning:** Prøv hver kilde fra koden og skriv resultatet i `decisions/004-datakilder-viden.md` (som 003):
+jordbundskort med JB-nr. (Miljøportalens Arealdata / Landbrugsstyrelsens Jordbundskort), Danmarks Højdemodel og lavbund
+(Dataforsyningen), oversvømmelseskort (Klimadataportalen), SGAV's udledningsgrænser pr. ha (kortlag), DMI (observationer,
+klimadata og prognose; ifølge DMI nu uden API-nøgle), Landsforsøgene / SortInfo og de økologiske sortsforsøg (Zenodo),
+Danmarks Statistiks høststatistik, Sentinel-2.
+**AC:**
+- [ ] For hver kilde: virker (ja/nej), format, licens, opdatering, eksempel-svar gemt som testfixture.
+- [ ] Kilder, der ikke kan hentes maskinelt (fx SortInfo), har en plan B (manuel indtastning eller PDF-tabeller).
+
+### Fase 1 – kend dine marker
+
+### V1 Afgrødehistorik pr. mark (M)
+**Løsning:** SGAV's markkort for de seneste 5–10 år hentes for bedriftens marker (overlap), så hver mark har sin forhistorie.
+**AC:**
+- [ ] Hver mark viser afgrøde pr. år (med andel, hvis marken var delt) i en sædskiftetabel.
+- [ ] Forfrugten for planåret udledes automatisk og bruges af V9 og V12.
+
+### V2 Jordbund pr. mark (M)
+**AC:**
+- [ ] Hver mark har fordeling på JB-nr. (fx 70 % JB 4, 30 % JB 6) og en dominerende jordtype; vises på markens side og som kortlag.
+- [ ] Kan rettes manuelt (fx efter en jordbundsanalyse), og kilden vises.
+
+### V3 Terræn, lavbund og oversvømmelse (M)
+**AC:**
+- [ ] Pr. mark: hældning, andel lavbund, andel i oversvømmelsesrisiko (kilde og scenarie vist) som kortlag og tal.
+- [ ] Marker, der kan være kandidater til ekstensivering/udtagning, markeres med begrundelse (bruges af V8).
+
+### V4 Jordprøver (M)
+**AC:**
+- [ ] Import af laboratoriets fil (CSV) og manuel indtastning: prøvepunkt, dato, Rt/pH, Pt, Kt, Mgt, humus.
+- [ ] Kort og tal pr. mark med prøvernes alder; marker uden prøver eller med prøver over 5 år gamle markeres.
+
+### V5 Vejr: historik og prognose (M)
+**AC:**
+- [ ] Daglig nedbør, temperatur og indstråling for gårdens position fra DMI, så langt tilbage som muligt (mål: 2000-),
+      gemt lokalt og opdateret dagligt.
+- [ ] Pr. sæson: nedbørssum, graddage og afvigelse fra normalen; prognose for de næste dage på Drift og Plan.
+- [ ] Vejrdata kan bruges som faktor i V12 (fx forårstørke, nedbør over vinter til udvaskning).
+
+### V6 Udbytte pr. mark og år (S)
+**Løsning:** Bygger på høstkørslen (D5): udbytte i t/ha med vand %, skønnet, talt eller vejet; ældre år kan indtastes.
+**AC:**
+- [ ] Udbyttehistorik pr. mark og afgrøde; sammenlignet med statistikkens gennemsnit for afgrøde og jordtype.
+- [ ] Bruges som "egen-mark-faktor" i V12, når der er mindst 2 år.
+
+### V7 Satellit: biomasse pr. mark (L, kan vente)
+**AC:**
+- [ ] NDVI-tidsserie fra Sentinel-2 pr. mark (skyfrie billeder), kort over svage zoner.
+
+### Fase 2 – regler og tilskud
+
+### V8 Tilskudskatalog (L)
+**Løsning:** Alle arealordninger (grundbetaling, bio- og økoordninger, koblet støtte, varieret planteproduktion, miljø- og
+klimavenligt græs, ekstensivering, økologisk arealstøtte m.fl.) med satser pr. år, kilde og betingelser. Betingelser, der kan
+tjekkes ud fra planen (afgrødekode, areal, dyrkningsform, lavbund), kodes som regler.
+**AC:**
+- [ ] Pr. planår: liste over ordninger, bedriften opfylder eller næsten opfylder, med kroner og "hvad mangler".
+- [ ] Satser og regler er versioneret pr. år med link til bekendtgørelse eller faktaark; et forældet år advarer.
+- [ ] Både konventionel og økologisk drift kan vælges pr. plan (til scenarier).
+
+### V9 Kvælstofregler og normer (M)
+**AC:**
+- [ ] Afgrødenormer (afgrøde × jordtype × vanding), forfrugtsværdier og krav til udnyttelse af husdyrgødning fra
+      gødskningsbekendtgørelsen, versioneret pr. planår med kilde.
+- [ ] Test med kendte eksempler fra bekendtgørelsens tabeller.
+
+### V10 Udledningsgrænser og kvote (M)
+**AC:**
+- [ ] SGAV's udledningsgrænser pr. ha hentes og lægges på markerne (arealvægtet), så bedriftens kvote kan estimeres.
+- [ ] Tydeligt forbehold og link til SGAV's planlægningsværktøj; vores estimat kan sammenlignes med det officielle tal.
+
+### Fase 3 – vidensbase og modelkerne
+
+### V11 Vidensbase: forsøg, statistik og kilder (L)
+**Løsning:** Fælles tabeller (F2) for kilder (forsøg, rapport, statistik, år, link) og datapunkter (afgrøde, sort, dyrkningsform,
+JB, region, forfrugt, N-mængde, såtid, år, udbytte, kvalitet). Import fra Landsforsøgene/SortInfo (PDF-tabeller eller
+manuelt), de økologiske sortsforsøg (Zenodo) og Danmarks Statistiks høststatistik.
+**AC:**
+- [ ] Hvert tal har en kilde; en side viser, hvad vidensbasen ved om en afgrøde (antal forsøg, år, spredning).
+- [ ] Import er gentagelig (samme fil to gange giver ikke dubletter) og testet med fixtures fra V0.
+
+### V12 Modelkerne: faktormodel med forklaring (L)
+**Løsning:** `udbytte = grundtal(afgrøde, JB, region) × faktor(forfrugt) × faktor(N) × faktor(sort) × faktor(såtid) × faktor(vejr) × faktor(egen mark)`.
+Hver faktor er en koefficienttabel med kilde, gyldighed og usikkerhed; manglende faktorer er 1 med bred usikkerhed.
+**AC:**
+- [ ] Resultatet viser bidraget fra hver faktor og et interval (lav/forventet/høj).
+- [ ] En ny faktor tilføjes med en tabel og en test, uden at ændre de andre.
+- [ ] Interpolation mellem forsøgspunkter er testet (lineært og kurvetilpasning); uden for forsøgenes område advares der.
+
+### V13 N-respons og økonomisk optimal N-mængde (M)
+**AC:**
+- [ ] N-responskurver pr. afgrøde og jordtype tilpasset forsøgsdata fra V11 (fx kvadratisk med plateau).
+- [ ] Optimal N-mængde ud fra prisforholdet kg N / kg afgrøde; vist sammen med normen og kvoten.
+
+### V14 Udvaskning og udledning pr. mark (M)
+**AC:**
+- [ ] Estimat pr. mark ud fra afgrøde, efterafgrøde, jordtype, N-tilførsel og vinternedbør; metoden og kilderne dokumenteret.
+- [ ] Sammenlignet med SGAV's værktøj for mindst én mark; forskellen forklaret.
+
+### Fase 4 – næringsstoffer i planen
+
+### V15 N-, P- og K-budget pr. mark og kalkbehov (M)
+**AC:**
+- [ ] I planen: norm og optimum (V9, V13), forfrugtsværdi, planlagt tilført (handels- og husdyrgødning med udnyttelse),
+      balance og advarsler; P og K mod jordprøverne; kalkbehov ud fra Rt og jordtype, med kalkafgift fra 2028.
+
+### V16 Bedriftens kvælstofoverblik (M)
+**AC:**
+- [ ] Beregnet udledning mod kvote (V10, V14), de marker der bidrager mest, og effekten af virkemidler (efterafgrøder, mindre N).
+
+### Fase 5 – økonomi
+
+### V17 Afsætning, priser og omkostninger (M)
+**AC:**
+- [ ] Afsætningskanaler: aftager, afgrøde, pris eller prisformel, kvalitetskrav, kontrakt/frit salg; prishistorik.
+- [ ] Lagerposter får pris; maskinomkostning pr. time og pr. ha (egne maskiner, spor og timer); indkøbsliste ud fra planen.
+
+### V18 Dækningsbidrag pr. mark og plan (M)
+**AC:**
+- [ ] DB = udbytte (V12) × pris (V17) + tilskud (V8) − udsæd, gødning, kalk, maskiner; med interval og forklaring.
+- [ ] Mangler en pris, bruges et offentligt gennemsnit med kilde, og det markeres.
+
+### Fase 6 – scenarier og optimering
+
+### V19 Scenarier (L)
+**AC:**
+- [ ] En plan kan kopieres til et scenarie; scenarier sammenlignes side om side: DB, tilskud, N-udledning mod kvote,
+      arbejdstimer, kalk og CO₂, konventionel mod økologisk.
+
+### V20 Sædskifteregler (M)
+**AC:**
+- [ ] Tjek og score: intervaller (fx ærter, raps), sygdomspauser, vinter-/vårsæd, ukrudtsstrategi uden sprøjtning; vist i planen og scenarier.
+
+### V21 Optimering (L)
+**AC:**
+- [ ] En solver (heltalsprogram) foreslår afgrøde pr. mark, der maksimerer DB under kvote, sædskifteregler, tilskudskrav og arbejdstid.
+- [ ] Afvejningen vises (fx "+8.000 kr. koster 40 kg N mere"); forslaget kan tages over som et scenarie, aldrig automatisk.
+
+### Fase 7 – konsulent-laget
+
+### V22 Forklaringer, årshjul og frister (M)
+**AC:**
+- [ ] Hvert nøgletal har en "hvorfor"-forklaring med kilde; et årshjul med frister (fællesskema, kvote, kalkafgift, efterafgrøder).
+
+### V23 Assistent (L, senere)
+**AC:**
+- [ ] Svarer på spørgsmål ud fra bedriftens egne data, planen og vidensbasen, med kilder; foreslår scenarier, men ændrer intet selv.
