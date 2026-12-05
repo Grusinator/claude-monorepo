@@ -8,6 +8,10 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Høst pr. ha og halm i baller (D5, 5.12., migration 0032 deployet efter backup)**: Høstformularen i Plan tager enten t i alt
+  eller t pr. ha (det andet regnes ud fra arealet), vand % og metode. Med vand % vises også mængden ved standardvand (korn 15 %,
+  kan rettes under Viden → Antagelser, gruppen "Høst"). Halm: antal baller × t pr. balle eller t i alt, og om det er skøn,
+  læs eller vejet. Screenshots mangler.
 - **Fællesskema-liste og markplan til traktoren (O4, O5, 5.12., ingen migration)**: To nye knapper under Marker.
   "Fællesskema-liste" viser pr. mark områder, areal med 2 decimaler, afgrødekode og efterafgrøde, advarer om dyrkede
   områder uden kode og kan hentes som CSV til Excel. "Markplan til traktoren" udskriver én side pr. mark med kort over

@@ -297,9 +297,11 @@ fx udlejet) ∪ marker inden for 1,5 km af adressen. Tryk på en mark lægger de
 
 ### D5 Høst og halm som skøn (S)
 **AC:**
-- [ ] Høst med skønnet 5,0 t/ha på 4,8 ha giver 24,0 t. Angives i stedet 24 t i alt, beregnes 5,0 t/ha.
-- [ ] Angives vand %, vises også mængden ved standardvand (15 % for korn, kan rettes pr. sammensætning): `t × (100−vand)/(100−standard)`.
-- [ ] Halm: 40 baller à 0,25 t giver 10 t. Metoden (skøn, læs, vejet) gemmes, så vejning kan komme senere.
+- [x] Høst med skønnet 5,0 t/ha på 4,8 ha giver 24,0 t. Angives i stedet 24 t i alt, beregnes 5,0 t/ha. (`tests/test_hoest.py`)
+- [x] Angives vand %, vises også mængden ved standardvand (15 % for korn, kan rettes pr. sammensætning): `t × (100−vand)/(100−standard)`.
+  Afvigelse: standardvand er en antagelse pr. afgrødegruppe (korn/bælgsæd 15 %, olie 9 %) på /viden/antagelser, ikke pr. sammensætning.
+- [x] Halm: 40 baller à 0,25 t giver 10 t. Metoden (skøn, læs, vejet) gemmes, så vejning kan komme senere. (migration 0032)
+- Screenshots mangler.
 
 ### D7 Notat med foto og position (M)
 **AC:**
