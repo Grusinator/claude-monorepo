@@ -830,6 +830,33 @@ class ForsoegUdbytte(Base):
 PRICE_FORMS = ("frit", "kontrakt", "tilbud")
 
 
+class Scenarie(Base):
+    """A scenario (V19): a choice of crop per field for a season, compared with the plan."""
+
+    __tablename__ = "scenarie"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
+    saeson: Mapped[int] = mapped_column(Integer)
+    navn: Mapped[str] = mapped_column(String(200))
+    note: Mapped[str | None] = mapped_column(Text)
+    oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ScenarieMark(Base):
+    __tablename__ = "scenarie_mark"
+
+    scenarie_id: Mapped[int] = mapped_column(
+        ForeignKey("scenarie.id", ondelete="CASCADE"), primary_key=True
+    )
+    mark_id: Mapped[int] = mapped_column(
+        ForeignKey("mark.id", ondelete="CASCADE"), primary_key=True
+    )
+    afgroede_kode: Mapped[int | None] = mapped_column(ForeignKey("afgroede.kode"))
+
+
 class StatistikPris(Base):
     """Danmarks Statistik's monthly sales price for a crop (V18), shared by all farms."""
 

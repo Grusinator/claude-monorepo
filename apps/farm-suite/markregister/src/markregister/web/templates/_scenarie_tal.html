@@ -1,0 +1,6 @@
+{% macro tal_raekker(cols) %}
+<tr><th>Forventet indtægt</th>{% for r in cols %}<td class="num"><strong>{{ tal(r.indtaegt_kr, 0) }} kr.</strong>{% if r.mangler %}<br><span class="badge warn">{{ r.mangler }} mark(er) uden tal</span>{% endif %}</td>{% endfor %}</tr>
+<tr><th>N-kvote efter normerne</th>{% for r in cols %}<td class="num">{{ tal(r.n_kvote_kg, 0) }} kg</td>{% endfor %}</tr>
+<tr><th>Sædskifte, point</th>{% for r in cols %}<td class="num">{{ r.saedskifte_point if r.saedskifte_point is not none else "–" }}{% if r.alvorlige %} <span class="badge warn">{{ r.alvorlige }} alvorlig(e)</span>{% endif %}</td>{% endfor %}</tr>
+<tr><th>Afgrøder</th>{% for r in cols %}<td class="small">{% for navn, areal in r.afgroeder|dictsort %}{{ navn }} {{ ha(areal) }} ha{% if not loop.last %}<br>{% endif %}{% endfor %}</td>{% endfor %}</tr>
+{% endmacro %}

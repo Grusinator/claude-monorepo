@@ -30,6 +30,7 @@ from markregister.web import (
     priser_routes,
     saasaed_routes,
     saedskifte_routes,
+    scenarier_routes,
     terraen_routes,
     udbytte_routes,
     vejr_routes,
@@ -71,6 +72,7 @@ app.include_router(viden_routes.router)
 app.include_router(saedskifte_routes.router)
 app.include_router(priser_routes.router)
 app.include_router(daekningsbidrag_routes.router)
+app.include_router(scenarier_routes.router)
 app.include_router(terraen_routes.router)
 app.include_router(invitation_routes.router)
 app.include_router(kvaelstof_routes.router)

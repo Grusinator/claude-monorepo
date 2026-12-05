@@ -577,10 +577,14 @@ Hver faktor er en koefficienttabel med kilde, gyldighed og usikkerhed; manglende
 
 ### Fase 6 – scenarier og optimering
 
-### V19 Scenarier (L)
+### V19 Scenarier (L) – første del færdig 2026-12-05
+**Bygget:** Migration 0027 (`scenarie`, `scenarie_mark`: afgrøde pr. mark, adskilt pr. bedrift), `scenarier.py`, siden
+Marker → "Scenarier". Et scenarie starter som kopi af planens hovedafgrøder og ændres frit; planen røres aldrig.
 **AC:**
-- [ ] En plan kan kopieres til et scenarie; scenarier sammenlignes side om side: DB, tilskud, N-udledning mod kvote,
-      arbejdstimer, kalk og CO₂, konventionel mod økologisk.
+- [x] En plan kan kopieres til et scenarie; scenarier sammenlignes side om side med planen: forventet indtægt (V12 × V17/V18),
+      N-kvote efter normerne (V9), sædskiftepoint og alvorlige fund (V20), areal pr. afgrøde.
+- [ ] DB med omkostninger, tilskud, udledning mod kvote (V14), arbejdstimer, kalk og CO₂, konventionel mod økologisk.
+      *(scenarier har ingen kørsler endnu; venter på V8, V14 og maskinomkostninger)*
 
 ### V20 Sædskifteregler (M) – første del færdig 2026-12-05
 **Bygget:** `saedskifte.py` (regeltabel med pause, årsag og alvor), siden Marker → "Sædskifte". Følgen = Markdata-historikken

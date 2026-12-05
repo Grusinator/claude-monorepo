@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_scenarie_tal.html" import tal_raekker with context %}
+{% block title %}{{ s.navn }} · Scenarier · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>{{ s.navn }} ({{ s.saeson }})</h1><a class="button secondary" href="/bedrift/scenarier?saeson={{ s.saeson }}">Alle scenarier</a></div>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<section class="panel">
+  <table class="table"><tbody>{{ tal_raekker([result]) }}</tbody></table>
+</section>
+<form method="post" action="/bedrift/scenarier/{{ s.id }}" class="panel form">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Mark</th><th>Afgrøde i scenariet</th><th class="num">t/ha</th><th class="num">Indtægt</th><th class="num">N-kvote</th><th>Sædskifte</th></tr></thead>
+    <tbody>
+    {% for f in result.marker %}
+      <tr><td>{{ f.marknr }} <span class="hint">{{ ha(f.areal_ha) }} ha</span></td>
+        <td><select name="mark_{{ f.mark_id }}" aria-label="Afgrøde på mark {{ f.marknr }}">
+          <option value="">–</option>
+          {% if used_crops %}<optgroup label="Brugt før">{% for c in used_crops %}<option value="{{ c.kode }}" {% if c.kode == f.afgroede_kode %}selected{% endif %}>{{ c.navn }}</option>{% endfor %}</optgroup>{% endif %}
+          {% for g, crops in crop_groups.items() %}<optgroup label="{{ group_labels.get(g, g) }}">{% for c in crops %}<option value="{{ c.kode }}" {% if c.kode == f.afgroede_kode and not (used_crops|selectattr("kode", "equalto", c.kode)|list) %}selected{% endif %}>{{ c.navn }}</option>{% endfor %}</optgroup>{% endfor %}
+        </select>{% if plan.get(f.mark_id) != f.afgroede_kode %} <span class="badge">ændret</span>{% endif %}</td>
+        <td class="num">{{ tal(f.udbytte_t_ha) if f.udbytte_t_ha is not none else "–" }}</td>
+        <td class="num">{{ tal(f.indtaegt_kr, 0) if f.indtaegt_kr is not none else "–" }}</td>
+        <td class="num">{{ tal(f.n_kvote_kg, 0) if f.n_kvote_kg is not none else "–" }}</td>
+        <td class="small">{% if f.saedskifte_point is not none %}{{ f.saedskifte_point }}{% for x in f.saedskifte_fund %}<br>{{ x.tekst }}{% endfor %}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="actions"><button type="submit" class="primary">Gem og regn igen</button></div>
+</form>
+<form method="post" action="/bedrift/scenarier/{{ s.id }}/slet" class="panel">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <button type="submit" class="secondary">Slet scenariet</button>
+</form>
+{% endblock %}

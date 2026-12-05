@@ -112,7 +112,9 @@ def check(seq: list[tuple], groups: dict[int, str]) -> tuple[list[Finding], int 
     return found, max(0, min(100, score))
 
 
-def per_field(db: Session, saeson: int) -> list[Rotation]:
+def per_field(db: Session, saeson: int, crops: dict[int, int] | None = None) -> list[Rotation]:
+    """The season's fields; `crops` (field id -> crop) replaces the plan's crops for the season,
+    for a scenario (V19)."""
     names = dict(db.execute(select(Afgroede.kode, Afgroede.navn)).all())
     groups = dict(db.execute(select(Afgroede.kode, Afgroede.gruppe)).all())
     versions = db.execute(
@@ -128,6 +130,8 @@ def per_field(db: Session, saeson: int) -> list[Rotation]:
             planned.setdefault(v.mark_id, {})[v.saeson] = crop
         if v.saeson == saeson:
             current[v.mark_id] = (v, nr, navn)
+    for mark_id, crop in (crops or {}).items():
+        planned.setdefault(mark_id, {})[saeson] = crop
     out = []
     for mark_id, (v, nr, navn) in sorted(current.items(), key=lambda kv: kv[1][1]):
         years: dict[int, tuple] = {}
