@@ -474,7 +474,7 @@ område), `adapters/dst.py` (Danmarks Statistik HST77 2006–2024 + HST88 2025-)
 - [x] Udbyttehistorik pr. mark, år og afgrøde: fra udførte høstkørsler (mængde / areal, også ved 15 % vand) og indtastede
       ældre år; sammenlignet med Danmarks Statistiks gennemsnit for afgrøden i det valgte område samme år (indeks 100).
 - [ ] Sammenligning pr. jordtype. *(Danmarks Statistik deler ikke på jordtype; kræver V2 og forsøgsdata, V11)*
-- [ ] Bruges som "egen-mark-faktor" i V12, når der er mindst 2 år. *(V12)*
+- [x] Bruges som "egen-mark-faktor" i V12. *(fra 1 år, men trukket mod 100: 1 år tæller en tredjedel)*
 
 ### V7 Satellit: biomasse pr. mark (L, kan vente)
 **AC:**
@@ -516,12 +516,17 @@ manuelt), de økologiske sortsforsøg (Zenodo) og Danmarks Statistiks høststati
 - [x] Import er gentagelig (`markregister importer-forsoeg`, opdaterer i stedet for dubletter) og testet.
 - [ ] Konventionelle forsøg (Landsforsøgene/SortInfo) og Danmarks Statistik som kilde i samme base. *(senere)*
 
-### V12 Modelkerne: faktormodel med forklaring (L)
+### V12 Modelkerne: faktormodel med forklaring (L) – første del færdig 2026-12-05
+**Bygget:** `udbyttemodel.py`. Grundtal = Danmarks Statistik for afgrøden i bedriftens område (ellers hele landet), seneste
+5 år før sæsonen; faktorer for jordtype (bekendtgørelsens normudbytte for markens JB-kolonne / middel af kolonnerne),
+forfrugt (parentes-udbyttet ved ikke-korn, tabel 1 note 2) og markens egne år (V6-indeks trukket mod 100 med n/(n+2)).
+Vist på Marker → "Udbytte" som "Forventet udbytte <år>" med hver faktor, forklaring og kilde.
 **Løsning:** `udbytte = grundtal(afgrøde, JB, region) × faktor(forfrugt) × faktor(N) × faktor(sort) × faktor(såtid) × faktor(vejr) × faktor(egen mark)`.
 Hver faktor er en koefficienttabel med kilde, gyldighed og usikkerhed; manglende faktorer er 1 med bred usikkerhed.
 **AC:**
-- [ ] Resultatet viser bidraget fra hver faktor og et interval (lav/forventet/høj).
-- [ ] En ny faktor tilføjes med en tabel og en test, uden at ændre de andre.
+- [x] Resultatet viser bidraget fra hver faktor og et interval (lav/forventet/høj). *(interval = DST's udsving ±1 sd)*
+- [x] En ny faktor tilføjes med en tabel og en test, uden at ændre de andre. *(en funktion der returnerer `Factor`)*
+- [ ] N, sort, såtid og vejr som faktorer. *(V13, V11, V5)*
 - [ ] Interpolation mellem forsøgspunkter er testet (lineært og kurvetilpasning); uden for forsøgenes område advares der.
 
 ### V13 N-respons og økonomisk optimal N-mængde (M)

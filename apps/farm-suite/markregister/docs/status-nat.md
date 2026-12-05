@@ -14,6 +14,8 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
   med indeks mod Danmarks Statistiks gennemsnit for afgrøden i et valgt område. Migration 0020 er deployet.
 - **V3** Terræn (delvist): Marker → "Terræn" → "Beregn fra højdemodellen". Pr. mark højde, hældning og lavninger, hvor vand samles.
   Lavbund og oversvømmelse mangler (SGAV nede / ingen maskinel kilde). Migration 0021 er deployet.
+- **V12 Udbyttemodel (første del)**: Marker → "Udbytte" viser nu "Forventet udbytte" pr. mark for markåret: statistikkens
+  grundtal × jordtype × forfrugt × markens egne år, med interval, forklaring og kilde til hver faktor. Tryk på faktorrækken.
 - **V11 Vidensbase (første del)**: menu Marker → "Viden". De økologiske sortsforsøg fra Landsforsøgene 1992–2024 (Zenodo,
   5.800 udbytter) er hentet ind med `markregister importer-forsoeg`; pr. afgrøde: antal forsøg, år, middel, spredning og
   bedste sorter. Licensen er CC BY-NC (ikke-kommerciel) og vises på siden. Migration 0024 er deployet.

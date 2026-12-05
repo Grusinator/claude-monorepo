@@ -8,9 +8,10 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from markregister import auth, marker, striber, udbytte
+from markregister import auth, marker, striber, udbytte, udbyttemodel
 from markregister.db import get_session
 from markregister.models import Mark
+from markregister.web import aar_valg
 
 router = APIRouter()
 DbDep = Annotated[Session, Depends(get_session)]
@@ -31,8 +32,10 @@ AREAS = (
 )
 
 
-def _page(request, db, error=None, status=200, message=None):
+def _page(request, db, error=None, status=200, message=None, saeson=None):
     farm = marker.default_farm(db)
+    years = marker.years_with_fields(db)
+    year = saeson or aar_valg.pick(request, years, years[0] if years else marker.default_year())
     used, groups = striber.crops_for_picker(db)
     from markregister import display
 
@@ -41,6 +44,8 @@ def _page(request, db, error=None, status=200, message=None):
         "udbytte.html",
         {
             "rows": udbytte.history(db, farm),
+            "saeson": year,
+            "estimates": udbyttemodel.per_field(db, farm, year) if year else [],
             "farm": farm,
             "area": farm.statistik_omraade or udbytte.WHOLE_COUNTRY,
             "areas": AREAS,
@@ -61,8 +66,8 @@ def _page(request, db, error=None, status=200, message=None):
 
 
 @router.get("/bedrift/udbytte", response_class=HTMLResponse)
-def page(request: Request, db: DbDep, besked: str | None = None):
-    return _page(request, db, message=besked)
+def page(request: Request, db: DbDep, besked: str | None = None, saeson: int | None = None):
+    return _page(request, db, message=besked, saeson=saeson)
 
 
 def _dec(text: str, label: str) -> Decimal | None:

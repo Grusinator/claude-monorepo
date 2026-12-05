@@ -31,7 +31,12 @@ def parse(text: str):
             continue
         kode, navn, forfrugt, indregn, rest = m.groups()
         tokens = rest.split()
-        values = [number(t) for t in tokens if not t.startswith("(")]
+        values, alts = [], {}  # alts: index in values -> the yield in parentheses after it
+        for t in tokens:
+            if t.startswith("("):
+                alts[len(values) - 1] = number(t.strip("()"))
+            else:
+                values.append(number(t))
         if len(values) == 15:  # (yield, norm) x 6, two corrections, phosphorus
             yields, norms = values[0:12:2], values[1:12:2]
         elif len(values) == 9:  # no yields given
@@ -47,6 +52,8 @@ def parse(text: str):
             "indregn_forfrugt": indregn == "Ja",
             **{f"norm_{c}": n for c, n in zip(COLUMNS, norms, strict=True)},
             **{f"udbytte_{c}": y for c, y in zip(COLUMNS, yields, strict=True)},
+            # the yield norm "in parentheses": when the preceding crop is not cereal (note 2)
+            **{f"udbytte_ikke_korn_{c}": alts.get(2 * i, "") for i, c in enumerate(COLUMNS)},
             "korr_salg": values[-3], "korr_opfodring": values[-2], "fosfor": values[-1],
         })  # fmt: skip
     return rows, skipped

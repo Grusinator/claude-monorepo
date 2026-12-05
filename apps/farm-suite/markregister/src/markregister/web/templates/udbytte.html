@@ -5,6 +5,34 @@
 <div class="pagehead"><h1>Udbytte</h1><a class="button secondary" href="/bedrift">Til Marker</a></div>
 {% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<section class="panel">
+  <h2>Forventet udbytte {{ saeson }}</h2>
+  {% if estimates %}
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Mark</th><th>Afgrøde</th><th class="num">Forventet t/ha</th><th class="num">Interval</th><th>Sådan er det regnet</th></tr></thead>
+    <tbody>
+    {% for nr, ha, e in estimates %}
+      <tr><td>{{ nr }}</td>
+      {% if e is none %}<td colspan="4" class="hint">Ingen afgrøde planlagt.</td>
+      {% elif e.forventet_t_ha is none %}<td>{{ e.afgroede }}</td><td colspan="3" class="hint">{{ e.note }}</td>
+      {% else %}
+        <td>{{ e.afgroede }}</td><td class="num"><strong>{{ tal(e.forventet_t_ha) }}</strong></td>
+        <td class="num">{{ tal(e.lav_t_ha) }}–{{ tal(e.hoej_t_ha) }}</td>
+        <td><details><summary>{% for f in e.faktorer %}{% if not loop.first %} × {% endif %}{{ f.navn }} {{ tal(f.vaerdi) }}{% endfor %}</summary>
+          <ul>{% for f in e.faktorer %}<li><strong>{{ f.navn }} {{ tal(f.vaerdi) }}</strong>: {{ f.forklaring }} <span class="hint">Kilde: {{ f.kilde }}.</span></li>{% endfor %}</ul>
+        </details></td>
+      {% endif %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">Grundtal (statistik for afgrøden, seneste 5 år) gange faktorer for jord, forfrugt og markens egne år. En faktor uden data er 1.
+    Intervallet er statistikkens udsving fra år til år. Et skøn, ikke et løfte.</p>
+  {% else %}
+  <p class="hint">Ingen marker i {{ saeson }}.</p>
+  {% endif %}
+</section>
 <div class="twocol">
 <section class="panel">
   <h2>Mark for mark, år for år</h2>
