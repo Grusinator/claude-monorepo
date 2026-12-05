@@ -277,7 +277,7 @@
     <tbody>
     {% for r in done %}
       <tr{% if r.annulleret %} class="annulleret"{% endif %}><td>{{ r.dato.strftime('%d.%m.%Y') }}</td>
-        <td>{{ r.label }}{% if r.rettet %} <span class="badge">rettet · {{ r.versioner }} versioner</span>{% endif %}
+        <td>{{ r.label }}{% if r.nummer and r.nummer > 1 %} <span class="badge">{{ r.nummer }}. kørsel</span>{% endif %}{% if r.rettet %} <span class="badge">rettet · {{ r.versioner }} versioner</span>{% endif %}
           {% if r.annulleret %} <span class="badge warn">annulleret</span>{% endif %}
           {% if r.detaljer %}<br><span class="muted small">{{ r.detaljer }}</span>{% endif %}
           {% if r.annulleret %}<br><span class="muted small">Annulleret: {{ r.annulleret }}</span>{% endif %}</td>

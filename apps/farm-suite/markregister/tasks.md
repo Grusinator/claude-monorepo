@@ -100,9 +100,11 @@ Domænelogikken fra `aktiviteter.py` (dosis/total, fordeling på områder, duble
       peger på den udførte. Udført med en tegnet del i Plan laver endnu ingen rest.)*
 - [ ] En registrering, der passer med en planlagt kørsel (samme arbejdstype og område i sæsonen), foreslår at udføre den i stedet.
 
-### D4 Gentag og kørselsnummer (S)
+### D4 Gentag og kørselsnummer (S) – færdig 2026-12-05
 **AC:**
-- [ ] Den tredje udførte ukrudtsharvning på 3a i sæson 2027 vises som "3. kørsel". Planlagte tælles ikke med.
+- [x] Den tredje udførte ukrudtsharvning på 3a i sæson 2027 vises som "3. kørsel". Planlagte tælles ikke med.
+      *(2026-12-05: samme slags arbejde på samme område; annullerede tælles ikke; en kørsel over flere områder får det
+      højeste nummer. Mærket vises fra 2. kørsel i Drift-loggen, Plan, I dag og marksiden. `tests/test_koerselsnummer.py`.)*
 - [x] "Gentag" åbner formularen med samme områder, arbejder og doser, dagens dato og et nyt klient-id.
       *(2026-12-05, D6: fra I dag, `/plan?gentag=<id>`; en ny række, hele områderne, markeret udført.)*
 

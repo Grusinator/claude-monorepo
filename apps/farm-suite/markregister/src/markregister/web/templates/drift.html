@@ -97,7 +97,7 @@
     {% for r in log %}
     <li class="workcard{% if r.annulleret %} annulleret{% endif %}">
       <div>
-        <strong>{{ r.label }}</strong> <span class="muted">{{ r.dato.strftime('%d.%m.%Y') }}</span>
+        <strong>{{ r.label }}</strong> <span class="muted">{{ r.dato.strftime('%d.%m.%Y') }}</span>{% if r.nummer and r.nummer > 1 %} <span class="badge">{{ r.nummer }}. kørsel</span>{% endif %}
         {% if r.rettet %} <span class="badge">rettet</span>{% endif %}{% if r.annulleret %} <span class="badge warn">annulleret</span>{% endif %}<br>
         <span class="small">{{ r.omraader }} · {{ ha(r.areal_ha) }} ha</span>
         {% if r.detaljer %}<br><span class="muted small">{{ r.detaljer }}</span>{% endif %}

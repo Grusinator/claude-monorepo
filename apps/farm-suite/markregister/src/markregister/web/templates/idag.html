@@ -49,7 +49,7 @@
     {% for r in latest %}
     <li class="workcard">
       <div>
-        <strong>{{ r.label }}</strong> <span class="muted">{{ r.dato.strftime('%d.%m') }}</span><br>
+        <strong>{{ r.label }}</strong> <span class="muted">{{ r.dato.strftime('%d.%m') }}</span>{% if r.nummer and r.nummer > 1 %} <span class="badge">{{ r.nummer }}. kørsel</span>{% endif %}<br>
         <span class="small">{{ r.omraader }} · {{ ha(r.areal_ha) }} ha</span>
         {% if r.detaljer %}<br><span class="muted small">{{ r.detaljer }}</span>{% endif %}
       </div>

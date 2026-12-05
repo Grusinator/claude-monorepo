@@ -282,6 +282,7 @@ class PlanRow:
     rettet: bool = False
     versioner: int = 1
     annulleret: str | None = None  # the reason, when cancelled
+    nummer: int | None = None  # D4: the n-th done pass of this kind on these areas in the season
 
 
 def _row(db: Session, a: Aktivitet) -> PlanRow:
@@ -377,7 +378,39 @@ def done(db: Session, saeson: int) -> list[PlanRow]:
         )
         .order_by(Aktivitet.dato.desc(), Aktivitet.id.desc())
     ).all()
-    return [_row(db, a) for a in acts]
+    rows = [_row(db, a) for a in acts]
+    numbers = pass_numbers(db, acts)
+    for r in rows:
+        r.nummer = numbers.get(r.id)
+    return rows
+
+
+def pass_numbers(db: Session, acts: list[Aktivitet]) -> dict[int, int]:
+    """D4: each done pass's number: the n-th done, not cancelled pass of its kind on its areas.
+
+    A pass over several areas gets the highest count among them (the third harrowing of 3a is
+    "3. kørsel" even when 3b has only had two). Cancelled passes get no number.
+    """
+    live = [a for a in acts if not a.annulleret]
+    if not live:
+        return {}
+    area_rows = db.execute(
+        select(AktivitetOmraade.aktivitet_id, AktivitetOmraade.omraade_id).where(
+            AktivitetOmraade.aktivitet_id.in_([a.id for a in live])
+        )
+    ).all()
+    areas = defaultdict(list)
+    for aid, oid in area_rows:
+        areas[aid].append(oid)
+    seen: dict[tuple[str, int], int] = defaultdict(int)
+    out = {}
+    for a in sorted(live, key=lambda a: (a.dato, a.id)):
+        counts = []
+        for oid in areas[a.id]:
+            seen[(a.type, oid)] += 1
+            counts.append(seen[(a.type, oid)])
+        out[a.id] = max(counts, default=1)
+    return out
 
 
 def delete_planned(db: Session, activity_id: int) -> Aktivitet:

@@ -8,6 +8,10 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Kørselsnummer (D4), 5.12., ingen migration**: Udførte kørsler får mærket "3. kørsel", når det er tredje gang, den
+  slags arbejde er kørt på området i sæsonen. Annullerede og planlagte kørsler tælles ikke med. En kørsel over flere
+  områder får det højeste nummer. Mærket vises fra 2. kørsel i Drift-loggen, Plan, I dag og på marksiden. D4 er dermed
+  færdig. Ingen ny side, så ingen nye screenshots.
 - **"I dag" som forside (D6) og rest af en delvist kørt opgave (D3/D4), 5.12., migration 0034**: Ny forside `/idag`
   (logoet og første punkt i menuen). Den viser forfaldne planlagte kørsler, kørsler de næste 14 dage, hvor mange der
   ligger senere, og de 5 senest udførte. Planlagte kørsler har "Kør" (åbner opgaven i Drift) og "Udført" (åbner Plan med

@@ -22,7 +22,7 @@
   <div class="tablewrap"><table class="table">
     <thead><tr><th>Dato</th><th>Arbejde</th><th>Områder</th><th class="num">ha</th><th>Detaljer</th></tr></thead>
     <tbody>{% for r in rows %}
-      <tr{% if r.annulleret %} class="muted"{% endif %}><td>{{ r.dato.strftime("%d.%m.%Y") }}</td><td>{{ r.label }}{% if r.annulleret %} <span class="badge">annulleret</span>{% endif %}</td>
+      <tr{% if r.annulleret %} class="muted"{% endif %}><td>{{ r.dato.strftime("%d.%m.%Y") }}</td><td>{{ r.label }}{% if r.nummer and r.nummer > 1 %} <span class="badge">{{ r.nummer }}. kørsel</span>{% endif %}{% if r.annulleret %} <span class="badge">annulleret</span>{% endif %}</td>
         <td>{{ r.omraader }}</td><td class="num">{{ ha(r.areal_ha) }}</td><td>{{ r.detaljer }}</td></tr>
     {% endfor %}</tbody>
   </table></div>
