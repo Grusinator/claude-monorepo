@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Markplan til traktoren {{ saeson }} · Markregister{% endblock %}
+{% block content %}
+<div class="pagehead noprint"><h1>Markplan til traktoren {{ saeson }}</h1>
+  <button type="button" class="primary" data-print>Udskriv</button></div>
+<p class="hint noprint">Én side pr. mark ved udskrift: kort over områderne, hvad der dyrkes, og de planlagte kørsler.
+  Gem som PDF i udskriftsvinduet for at have den på telefonen.</p>
+{% if not ark %}<p class="muted">Ingen marker i {{ saeson }}.</p>{% endif %}
+{% for s in ark %}
+<section class="panel printsheet">
+  <h2>Mark {{ s.marknr }}{% if s.navn %} · {{ s.navn }}{% endif %} <span class="muted small">{{ ha(s.areal_ha) }} ha · {{ saeson }}</span></h2>
+  <svg class="fieldmap" viewBox="{{ s.viewbox }}" role="img" aria-label="Kort over mark {{ s.marknr }}">
+    {% for a in s.omraader %}<path d="{{ a.sti }}" fill="{{ a.farve }}" stroke="#333" stroke-width="{{ s.streg }}" fill-rule="evenodd"/>{% endfor %}
+    {% for a in s.omraader %}<text x="{{ a.x }}" y="{{ a.y }}" font-size="{{ s.skrift }}" text-anchor="middle" dominant-baseline="middle">{{ a.navn }}</text>{% endfor %}
+  </svg>
+  <table class="table">
+    <thead><tr><th>Område</th><th class="num">ha</th><th>Afgrøde</th><th>Sort</th><th>Efterafgrøde</th></tr></thead>
+    <tbody>
+    {% for a in s.omraader %}
+      <tr><td><span class="swatch" data-colour="{{ a.farve }}"></span> {{ a.navn }}</td><td class="num">{{ ha(a.areal_ha) }}</td>
+        <td>{{ a.afgroede or ("ikke dyrket" if not a.dyrket else "–") }}</td><td>{{ a.sort or "–" }}</td><td>{{ a.efterafgroede or "–" }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <h3>Planlagte kørsler</h3>
+  {% if s.koersler %}
+  <table class="table">
+    <thead><tr><th>Dato</th><th>Arbejde</th><th>Områder</th><th class="num">ha</th><th>Detaljer</th><th class="printonly">Udført</th></tr></thead>
+    <tbody>
+    {% for k in s.koersler %}
+      <tr><td>{{ k.dato.strftime("%d.%m.%Y") }}</td><td>{{ k.label }}</td><td>{{ k.omraader.split(": ", 1)[1] }}</td>
+        <td class="num">{{ ha(k.areal_ha) }}</td><td>{{ k.detaljer or "–" }}</td><td class="printonly">☐</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">Ingen planlagte kørsler.</p>{% endif %}
+  <p class="printonly notes">Noter: ______________________________________________</p>
+</section>
+{% endfor %}
+{% endblock %}

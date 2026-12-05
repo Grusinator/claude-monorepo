@@ -43,3 +43,9 @@ window.mrKortvisning = {
     });
   },
 };
+
+// <button data-print>: open the print dialog (inline onclick is blocked by the CSP).
+document.addEventListener("click", (event) => {
+  const el = event.target;
+  if (el instanceof HTMLElement && el.closest("[data-print]")) window.print();
+});

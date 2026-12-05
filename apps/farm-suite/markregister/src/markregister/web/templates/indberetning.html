@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Fællesskema {{ saeson }} · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Fællesskema {{ saeson }}</h1>
+  <a class="button secondary" href="/bedrift/indberetning.csv?saeson={{ saeson }}" download>Hent som CSV</a></div>
+<p class="hint">Det, der skal indberettes pr. mark: områder, areal med 2 decimaler, afgrødekode og efterafgrøde.
+  Brug listen, når Fællesskemaet udfyldes; CSV-filen åbner i Excel. Ret afgrøder under
+  <a href="/plan?aar={{ saeson }}">Planlæg</a> og efterafgrøder i <a href="/bedrift/markplan?saeson={{ saeson }}">markplanen</a>.</p>
+
+{% if advarsler %}
+<section class="mapmsg warn" role="status">
+  <strong>{{ advarsler|length }} dyrket område{% if advarsler|length != 1 %}r{% endif %} uden afgrødekode</strong>
+  <ul>{% for a in advarsler %}<li>{{ a }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section class="panel">
+  {% if not marker %}<p class="muted">Ingen marker i {{ saeson }}.</p>{% else %}
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Mark</th><th>Markblok</th><th>Område</th><th class="num">Areal ha</th><th class="num">Kode</th><th>Afgrøde</th><th>Efterafgrøde</th></tr></thead>
+    <tbody>
+    {% for f in marker %}
+      {% set n = f.omraader|length or 1 %}
+      {% for a in (f.omraader or [None]) %}
+      <tr>
+        {% if loop.first %}<td rowspan="{{ n }}"><strong>{{ f.marknr }}</strong>{% if f.navn %}<br><span class="muted small">{{ f.navn }}</span>{% endif %}<br><span class="muted small">{{ ha(f.areal_ha) }} ha</span></td>
+        <td rowspan="{{ n }}">{{ f.markblok or "–" }}</td>{% endif %}
+        {% if a %}
+        <td>{{ a.navn }}{% if not a.dyrket %} <span class="badge">ikke dyrket</span>{% endif %}</td>
+        <td class="num">{{ ha(a.areal_ha) }}</td>
+        <td class="num">{% if a.kode is not none %}{{ a.kode }}{% elif a.dyrket %}<span class="badge warn">mangler</span>{% else %}–{% endif %}</td>
+        <td>{{ a.afgroede or "–" }}</td>
+        <td>{{ a.efterafgroede or ("ja" if f.efterafgroede else "–") }}</td>
+        {% else %}<td colspan="5" class="muted">ingen områder</td>{% endif %}
+      </tr>
+      {% endfor %}
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th colspan="3">I alt</th><th class="num">{{ ha(areal) }}</th><th colspan="3"></th></tr></tfoot>
+  </table>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -334,3 +334,17 @@ dialog.popup > form { padding: 1rem 1.1rem 1.2rem; margin: 0; }
 table.antagelser tr.aendret td { background: #fff6dc; }
 table.antagelser input { width: 6rem; text-align: right; }
 table.antagelser td button.small { margin-top: 0; }
+
+/* Field plan for the tractor (O5): a map per field, one printed page each. */
+.fieldmap { width: 100%; max-height: 50vh; display: block; margin: 0.5rem 0; }
+.fieldmap text { fill: #111; paint-order: stroke; stroke: #fff; stroke-width: 0.15em; }
+.printonly { display: none; }
+@media print {
+  .topbar, .footer, .noprint, .menu { display: none !important; }
+  .content { padding: 0; max-width: none; }
+  .printsheet { break-after: page; page-break-after: always; border: 0; box-shadow: none; margin: 0; }
+  .printsheet:last-of-type { break-after: auto; page-break-after: auto; }
+  .fieldmap { max-height: 11cm; }
+  .printonly { display: revert; }
+  .notes { margin-top: 1.5rem; }
+}

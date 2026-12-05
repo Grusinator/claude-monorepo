@@ -8,6 +8,10 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Fællesskema-liste og markplan til traktoren (O4, O5, 5.12., ingen migration)**: To nye knapper under Marker.
+  "Fællesskema-liste" viser pr. mark områder, areal med 2 decimaler, afgrødekode og efterafgrøde, advarer om dyrkede
+  områder uden kode og kan hentes som CSV til Excel. "Markplan til traktoren" udskriver én side pr. mark med kort over
+  områderne, afgrøde/sort og de planlagte kørsler med et afkrydsningsfelt. Prøv gerne en udskrift (eller "Gem som PDF").
 - **Økonomisk optimal N-mængde (V13, 5.12., ingen migration)**: "Næringsstoffer" har en ny kolonne "Økonomisk optimum" pr.
   mark med korn: normen flyttet efter bedriftens prisforhold (kr/kg N ÷ kr/kg korn, fra kontrakt-/salgspris og N-prisen
   under Antagelser), ca. 5 kg N/ha pr. enhed (SEGES, 58 vårbygforsøg 2012–21), og hvad normen i stedet koster i kr/ha.

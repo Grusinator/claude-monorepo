@@ -17,6 +17,7 @@ from markregister.web import (
     daekningsbidrag_routes,
     drift_routes,
     goedning_routes,
+    indberetning_routes,
     invitation_routes,
     jordproever_routes,
     kvaelstof_routes,
@@ -36,6 +37,7 @@ from markregister.web import (
     terraen_routes,
     tilskud_routes,
     udbytte_routes,
+    udskrift_routes,
     vanding_routes,
     vejr_routes,
     viden_routes,
@@ -84,6 +86,8 @@ app.include_router(tilskud_routes.router)
 app.include_router(terraen_routes.router)
 app.include_router(invitation_routes.router)
 app.include_router(kvaelstof_routes.router)
+app.include_router(indberetning_routes.router)
+app.include_router(udskrift_routes.router)
 app.include_router(markfakta_routes.router)
 app.include_router(midler_routes.router)
 app.include_router(bedrift_routes.router)

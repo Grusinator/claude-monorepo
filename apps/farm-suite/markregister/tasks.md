@@ -329,14 +329,20 @@ fx udlejet) ∪ marker inden for 1,5 km af adressen. Tryk på en mark lægger de
 - [ ] Lagene matrikler, marker, områder og notater kan slås til og fra.
 - [ ] Tryk på et område giver "Ny kørsel her", "Notat her" og "Åbn mark".
 
-### O4 Fællesskema-liste (S)
+### O4 Fællesskema-liste (S) – færdig 2026-12-05 (screenshots mangler)
+**Bygget:** `indberetning.py`, side `/bedrift/indberetning` (knap "Fællesskema-liste" under Marker), CSV med semikolon,
+decimalkomma og BOM, så dansk Excel åbner den.
 **AC:**
-- [ ] `/overblik/faellesskema?saeson=2028` viser pr. mark: områder, areal (2 decimaler), indberetningskode og efterafgrøde, og kan hentes som CSV.
-- [ ] Et dyrket område uden kode vises som en advarsel.
+- [x] `/overblik/faellesskema?saeson=2028` viser pr. mark: områder, areal (2 decimaler), indberetningskode og efterafgrøde, og kan hentes som CSV.
+      *(adressen er `/bedrift/indberetning`, da appen ikke har et /overblik-menupunkt; `test_indberetning.py`)*
+- [x] Et dyrket område uden kode vises som en advarsel.
 
-### O5 Markplan til traktoren (S)
+### O5 Markplan til traktoren (S) – færdig 2026-12-05 (screenshots og en prøveudskrift mangler)
+**Bygget:** `udskrift.py`, side `/bedrift/udskrift` (knap "Markplan til traktoren"): kortet er en SVG tegnet på serveren
+(ST_AsSVG), så den kan udskrives uden kortfliser; afkrydsningsfelt "Udført" og en linje til noter kun på papiret.
 **AC:**
-- [ ] `/overblik/markplan?saeson=2028` har én side pr. mark ved udskrift (print-CSS): kort over områderne, sammensætninger og planlagte kørsler.
+- [x] `/overblik/markplan?saeson=2028` har én side pr. mark ved udskrift (print-CSS): kort over områderne, sammensætninger og planlagte kørsler.
+      *(adresse `/bedrift/udskrift`; `test_udskrift.py`; selve sideskiftet er ikke tjekket på papir)*
 
 ---
 
