@@ -315,8 +315,11 @@ fx udlejet) ∪ marker inden for 1,5 km af adressen. Tryk på en mark lægger de
 
 ### O3 Sæsonopgørelse og udbyttehistorik (S)
 **AC:**
-- [ ] `/overblik?saeson=2027` viser pr. sammensætning: areal, høstet mængde og t/ha, samt antal kørsler pr. arbejdstype.
-- [ ] Marksiden viser udbytte pr. sæson for markens områder.
+- [x] `/overblik?saeson=2027` viser pr. sammensætning: areal, høstet mængde og t/ha, samt antal kørsler pr. arbejdstype.
+  Sammensætning = afgrøde + sort; t/ha også ved standardvand; planlagte kørsler i parentes. (`tests/test_overblik.py`)
+- [ ] Marksiden viser udbytte pr. sæson for markens områder. Venter på O1 (der er ingen markside endnu);
+  udbytte pr. mark og år står allerede på /bedrift/udbytte (V6).
+- Screenshots mangler.
 
 ---
 

@@ -20,6 +20,7 @@
   <a class="button secondary" href="/plan?aar={{ aar }}">Planlæg {{ aar }}</a>
   <a class="button secondary" href="/bedrift/tegn?saeson={{ aar }}">Tegn og ret marker</a>
   <a class="button secondary" href="/bedrift/aarshjul?saeson={{ aar }}">Årshjul</a>
+  <a class="button secondary" href="/overblik?saeson={{ aar }}">Sæsonopgørelse</a>
   <a class="button secondary" href="/bedrift/indberetning?saeson={{ aar }}">Fællesskema-liste</a>
   <a class="button secondary" href="/bedrift/udskrift?saeson={{ aar }}">Markplan til traktoren</a>{% endif %}
   {% if request.state.farm and request.state.farm.rolle == "ejer" %}<a class="button secondary" href="/bedrift/brugere">Brugere</a>{% endif %}

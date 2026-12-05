@@ -8,6 +8,9 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Sæsonopgørelse (O3, 5.12., ingen migration)**: Marker → "Sæsonopgørelse" viser pr. afgrøde og sort areal, høstet
+  mængde, t/ha (også ved standardvand) og antal kørsler pr. arbejde (planlagte i parentes). Udbytte på marksiden venter
+  på O1. Screenshots mangler.
 - **Høst pr. ha og halm i baller (D5, 5.12., migration 0032 deployet efter backup)**: Høstformularen i Plan tager enten t i alt
   eller t pr. ha (det andet regnes ud fra arealet), vand % og metode. Med vand % vises også mængden ved standardvand (korn 15 %,
   kan rettes under Viden → Antagelser, gruppen "Høst"). Halm: antal baller × t pr. balle eller t i alt, og om det er skøn,
