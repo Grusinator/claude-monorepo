@@ -303,11 +303,13 @@ fx udlejet) ∪ marker inden for 1,5 km af adressen. Tryk på en mark lægger de
 - [x] Halm: 40 baller à 0,25 t giver 10 t. Metoden (skøn, læs, vejet) gemmes, så vejning kan komme senere. (migration 0032)
 - Screenshots mangler.
 
-### D7 Notat med foto og position (M)
+### D7 Notat med foto og position (M) – færdig 2026-12-05 (screenshots mangler)
+**Bygget:** `notater.py`, `/notater` (tekst, foto fra kameraet, telefonens position med "Brug min position"), tabellen
+`notat` (migration 0033, RLS). Fotos skaleres med Pillow, drejes rigtigt og gemmes som JPEG uden EXIF.
 **AC:**
-- [ ] Et notat med et punkt inde i 3b kobles til 3b. Et punkt uden for alle marker gemmes uden område.
-- [ ] Et foto op til 10 MB gemmes nedskaleret til højst 2000 px og uden EXIF-position.
-- [ ] Notater vises som punkter på kortet og i loggen.
+- [x] Et notat med et punkt inde i 3b kobles til 3b. Et punkt uden for alle marker gemmes uden område. (`tests/test_notater.py`)
+- [x] Et foto op til 10 MB gemmes nedskaleret til højst 2000 px og uden EXIF-position.
+- [x] Notater vises som punkter på kortet og i loggen. Loggen: driftsloggen under Drift; kortet: `/api/notater` (GeoJSON), laget kommer med O2.
 
 ### D8 "Her": område ud fra telefonens position (S)
 **AC:**
