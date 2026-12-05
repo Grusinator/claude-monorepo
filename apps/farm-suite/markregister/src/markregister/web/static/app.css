@@ -348,3 +348,9 @@ table.antagelser td button.small { margin-top: 0; }
   .printonly { display: revert; }
   .notes { margin-top: 1.5rem; }
 }
+
+/* Tabs as links (field page, O1) */
+.tabs { display: flex; gap: 0.25rem; border-bottom: 2px solid var(--border); margin: 0.5rem 0 1rem; overflow-x: auto; }
+.tabs a { padding: 0.55rem 0.9rem; text-decoration: none; color: inherit; border-bottom: 3px solid transparent;
+  margin-bottom: -2px; white-space: nowrap; font-weight: 600; }
+.tabs a.active { border-bottom-color: var(--green); color: var(--green); }

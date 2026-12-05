@@ -423,8 +423,9 @@ def _field_page(
     error: tuple[int, str] | None = None,
     saved: int | None = None,
     status: int = 200,
+    tab: str = "oversigt",
 ):
-    from markregister import display, striber
+    from markregister import display, markside, striber
     from markregister.models import Afgroede, Afgroedevalg, Dyrkningsomraade
 
     try:
@@ -444,10 +445,21 @@ def _field_page(
         .order_by(Dyrkningsomraade.sortering)
     ).all()
     used, groups = striber.crops_for_picker(db)
+    tab = tab if tab in markside.TABS else "oversigt"
+    extra = {}
+    if tab == "koersler":
+        extra["planlagt"], extra["udfoert"] = markside.passes(db, mark.id, saeson)
+    elif tab == "historik":
+        extra["historik"] = markside.history(db, mark.id)
+    elif tab == "graense":
+        extra["kort"] = markside.boundary(db, mark.id, saeson)
     return auth.page(
         request,
         "marker_side.html",
         {
+            **extra,
+            "fane": tab,
+            "faner": markside.TABS,
             "mark": mark,
             "mv": version,
             "saeson": saeson,
@@ -466,9 +478,15 @@ def _field_page(
 
 @router.get("/marker/{mark_id}", response_class=HTMLResponse)
 def field_page(
-    mark_id: int, request: Request, db: DbDep, saeson: int | None = None, gemt: int | None = None
+    mark_id: int,
+    request: Request,
+    db: DbDep,
+    saeson: int | None = None,
+    gemt: int | None = None,
+    fane: str = "oversigt",
 ):
-    return _field_page(request, db, mark_id, saeson or marker.default_year(), saved=gemt)
+    year = saeson or marker.default_year()
+    return _field_page(request, db, mark_id, year, saved=gemt, tab=fane)
 
 
 def _part(db, mark_id, part_id):

@@ -8,8 +8,64 @@
     <a class="button secondary" href="/marker?saeson={{ saeson }}">Alle marker</a>
   </div>
 </div>
-<p class="hint">{{ saeson }} · {{ ha(mv.areal_ha|float) }} ha{% if parts|length > 1 %} · {{ parts|length }} områder{% endif %}</p>
+<p class="hint">{{ saeson }} · {{ ha(mv.areal_ha|float) }} ha{% if parts|length > 1 %} · {{ parts|length }} områder{% endif %}{% if mv.markblok %} · markblok {{ mv.markblok }}{% endif %}</p>
 
+<nav class="tabs" aria-label="Marksidens faner">
+  {% for key, label in faner.items() %}<a href="/marker/{{ mark.id }}?saeson={{ saeson }}&fane={{ key }}"{% if key == fane %} aria-current="page" class="active"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+
+{% if fane == "koersler" %}
+{% for title, rows, empty in (("Planlagt", planlagt, "Intet planlagt."), ("Udført", udfoert, "Intet udført endnu.")) %}
+<section class="panel">
+  <h2>{{ title }} {{ saeson }}</h2>
+  {% if not rows %}<p class="muted">{{ empty }}</p>{% else %}
+  <div class="tablewrap"><table class="table">
+    <thead><tr><th>Dato</th><th>Arbejde</th><th>Områder</th><th class="num">ha</th><th>Detaljer</th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr{% if r.annulleret %} class="muted"{% endif %}><td>{{ r.dato.strftime("%d.%m.%Y") }}</td><td>{{ r.label }}{% if r.annulleret %} <span class="badge">annulleret</span>{% endif %}</td>
+        <td>{{ r.omraader }}</td><td class="num">{{ ha(r.areal_ha) }}</td><td>{{ r.detaljer }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</section>
+{% endfor %}
+<p><a class="button secondary" href="/plan?aar={{ saeson }}">Planlæg og registrér i Plan</a></p>
+
+{% elif fane == "historik" %}
+<section class="panel">
+  <h2>Historik</h2>
+  <p>{{ historik.vendt_tekst }}</p>
+  <div class="tablewrap"><table class="table">
+    <thead><tr><th>Sæson</th><th>Sammensætning</th><th>Udbytte pr. område</th><th>Vendt</th></tr></thead>
+    <tbody>{% for s in historik.saesoner %}
+      <tr><td><a href="/marker/{{ mark.id }}?saeson={{ s.saeson }}&fane=historik">{{ s.saeson }}</a>{% if s.areal_ha %}<br><span class="muted small">{{ ha(s.areal_ha) }} ha</span>{% endif %}</td>
+        <td>{{ s.sammensaetning }}</td>
+        <td>{% for a in s.omraader if a.t_ha is not none %}{{ a.navn }}: {{ ("%.1f" % a.t_ha)|replace(".", ",") }} t/ha{% if not loop.last %}<br>{% endif %}{% endfor %}
+          {% for crop, t_ha in s.indtastet %}<br>{{ crop }}: {{ ("%.1f" % t_ha)|replace(".", ",") }} t/ha <span class="muted small">(indtastet)</span>{% endfor %}</td>
+        <td>{{ "pløjet" if s.vendt else "–" }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  <p class="hint">Udbytte fra udførte høstkørsler, fordelt på områderne efter de hektar, kørslen dækkede. Ældre år tastes ind under <a href="/bedrift/udbytte">Udbytte</a>.</p>
+</section>
+
+{% elif fane == "graense" %}
+<section class="panel">
+  <h2>Grænse {{ saeson }}</h2>
+  {% if kort %}
+  <svg class="fieldmap" viewBox="{{ kort.viewbox }}" role="img" aria-label="Kort over mark {{ mark.marknr }}">
+    {% for a in kort.omraader %}<path d="{{ a.sti }}" fill="{{ a.farve }}" stroke="#333" stroke-width="{{ kort.streg }}" fill-rule="evenodd"/>{% endfor %}
+    {% for a in kort.omraader %}<text x="{{ a.x }}" y="{{ a.y }}" font-size="{{ kort.skrift }}" text-anchor="middle" dominant-baseline="middle">{{ a.navn }}</text>{% endfor %}
+  </svg>
+  <table class="table">
+    <thead><tr><th>Område</th><th class="num">ha</th><th>Afgrøde</th></tr></thead>
+    <tbody>{% for a in kort.omraader %}<tr><td>{{ a.navn }}</td><td class="num">{{ ha(a.areal_ha) }}</td><td>{{ a.afgroede or "–" }}{% if a.sort %}, {{ a.sort }}{% endif %}</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><th>I alt</th><th class="num">{{ ha(kort.areal_ha) }}</th><th></th></tr></tfoot>
+  </table>
+  {% else %}<p class="muted">Ingen grænse i {{ saeson }}.</p>{% endif %}
+  <p><a class="button secondary" href="/bedrift/tegn?saeson={{ saeson }}">Ret grænse og del områder</a></p>
+</section>
+
+{% else %}
 {% for part, choice, crop in parts %}
 <section class="panel strip-card" id="stribe-{{ part.id }}">
   <div class="strip-head">
@@ -65,4 +121,5 @@
 <datalist id="efterafgroeder">
   {% for s in suggestions %}<option value="{{ s }}">{% endfor %}
 </datalist>
+{% endif %}
 {% endblock %}
