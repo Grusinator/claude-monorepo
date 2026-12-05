@@ -8,7 +8,18 @@ from fastapi import APIRouter, Body, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from markregister import aktiviteter, auth, drift, ejendom, marker, maskiner, omraader, plan, spor
+from markregister import (
+    aktiviteter,
+    auth,
+    drift,
+    ejendom,
+    marker,
+    maskiner,
+    notater,
+    omraader,
+    plan,
+    spor,
+)
 from markregister.config import get_settings
 from markregister.db import get_session
 from markregister.models import Aktivitet
@@ -70,6 +81,7 @@ def page(
             "log_kinds": kinds,
             "log_mark": mark,
             "log_arbejde": arbejde,
+            "log_notes": [] if arbejde else notater.notes(db, year, mark),
             "today": date.today(),
             "layers": json.dumps(get_settings().map_layers()),
             "view": json.dumps(ejendom.map_view(db)),

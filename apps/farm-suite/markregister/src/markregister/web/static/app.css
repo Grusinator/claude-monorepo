@@ -354,3 +354,6 @@ table.antagelser td button.small { margin-top: 0; }
 .tabs a { padding: 0.55rem 0.9rem; text-decoration: none; color: inherit; border-bottom: 3px solid transparent;
   margin-bottom: -2px; white-space: nowrap; font-weight: 600; }
 .tabs a.active { border-bottom-color: var(--green); color: var(--green); }
+
+/* Notes (D7) */
+.notefoto { max-width: 220px; max-height: 160px; border-radius: 6px; margin-top: .4rem; display: block; }

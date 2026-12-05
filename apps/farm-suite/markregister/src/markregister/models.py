@@ -18,6 +18,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     Numeric,
     String,
     Text,
@@ -1045,3 +1046,32 @@ class Antagelse(Base):
     begrundelse: Mapped[str | None] = mapped_column(String(300))
     aendret_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
     aendret: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Notat(Base):
+    """A note from a field walk (D7): text, the date, maybe a point and a photo.
+
+    The point decides the area: a point inside an area of the season links the note to it and its
+    field; a point outside every field is kept without an area. The photo is stored scaled down
+    (at most 2000 px) as JPEG without EXIF, so no position or camera data leaves with it.
+    """
+
+    __tablename__ = "notat"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
+    saeson: Mapped[int] = mapped_column(Integer, index=True)
+    dato: Mapped[date] = mapped_column(Date)
+    tekst: Mapped[str] = mapped_column(Text)
+    punkt = mapped_column(Geometry("POINT", srid=SRID, spatial_index=False), nullable=True)
+    mark_id: Mapped[int | None] = mapped_column(
+        ForeignKey("mark.id", ondelete="SET NULL"), index=True
+    )
+    omraade_id: Mapped[int | None] = mapped_column(
+        ForeignKey("dyrkningsomraade.id", ondelete="SET NULL")
+    )
+    foto: Mapped[bytes | None] = mapped_column(LargeBinary)
+    oprettet_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
+    oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

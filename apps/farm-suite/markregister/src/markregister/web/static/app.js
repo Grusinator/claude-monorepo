@@ -59,3 +59,34 @@ document.addEventListener("input", (e) => {
     if (other) other.value = "";
   }
 });
+
+// <button data-geo>: put the phone's position in the form's lat/lon fields (D7 notes, D8 "Her").
+// A [data-geo-status] element in the form says what happened. data-geo-auto: ask when the page opens.
+function mrPosition(form, done) {
+  const status = form.querySelector("[data-geo-status]");
+  const say = (t) => { if (status) status.textContent = t; };
+  if (!("geolocation" in navigator)) { say("Telefonen kan ikke give en position."); return; }
+  say("Finder position …");
+  navigator.geolocation.getCurrentPosition(
+    (p) => {
+      form.elements.lat.value = p.coords.latitude.toFixed(6);
+      form.elements.lon.value = p.coords.longitude.toFixed(6);
+      say(`Position fundet (± ${Math.round(p.coords.accuracy)} m).`);
+      if (done) done(p);
+    },
+    (err) => say(err.code === 1 ? "Position er ikke tilladt i browseren." : "Ingen position lige nu."),
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 },
+  );
+}
+window.mrPosition = mrPosition;
+document.addEventListener("click", (event) => {
+  const b = event.target instanceof HTMLElement ? event.target.closest("[data-geo]") : null;
+  if (b && b.form) { event.preventDefault(); mrPosition(b.form); }
+});
+document.querySelectorAll("[data-geo-auto]").forEach((b) => { if (b.form) mrPosition(b.form); });
+
+// <form data-confirm="Slet notatet?">: ask before sending.
+document.addEventListener("submit", (event) => {
+  const msg = event.target.dataset ? event.target.dataset.confirm : null;
+  if (msg && !window.confirm(msg)) event.preventDefault();
+});

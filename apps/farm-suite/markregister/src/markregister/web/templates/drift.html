@@ -109,6 +109,17 @@
   {% else %}
   <p class="hint">Intet udført {{ aar }}{% if log_mark or log_arbejde %} med det filter{% endif %}.</p>
   {% endif %}
+  <h3>Notater</h3>
+  {% if log_notes %}
+  <ul class="worklist">
+    {% for n in log_notes %}
+    <li class="workcard"><div><strong>Notat · {{ n.sted }}</strong> <span class="muted">{{ n.dato.strftime('%d.%m.%Y') }}</span>{% if n.har_foto %} <span class="badge">foto</span>{% endif %}<br><span class="small">{{ n.tekst }}</span></div></li>
+    {% endfor %}
+  </ul>
+  {% elif not log_arbejde %}
+  <p class="hint">Ingen notater{% if log_mark %} for marken{% endif %}.</p>
+  {% endif %}
+  <p><a class="button secondary small" href="/notater?aar={{ aar }}">Nyt notat</a></p>
 </section>
 
 {% if today_done %}

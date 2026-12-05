@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Notater {{ aar }} · Markregister{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Notater {{ aar }}</h1><a class="button secondary" href="/drift?aar={{ aar }}">Til Drift</a></div>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+<section class="panel">
+  <h2>Nyt notat</h2>
+  <form method="post" action="/notater" enctype="multipart/form-data" class="form">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+    <input type="hidden" name="aar" value="{{ aar }}">
+    <label>Notat <textarea name="tekst" rows="3" maxlength="4000" placeholder="Fx ukrudt i hjørnet, vandskade, god fremspiring"></textarea></label>
+    <label>Foto <input type="file" name="foto" accept="image/*" capture="environment"></label>
+    <label>Dato <input type="date" name="dato" value="{{ today.isoformat() }}"></label>
+    <input type="hidden" name="lat"><input type="hidden" name="lon">
+    <p class="small"><button type="button" class="secondary small" data-geo data-geo-auto>Brug min position</button>
+      <span data-geo-status class="muted">Uden position kobles notatet ikke til en mark.</span></p>
+    <div class="actions"><button type="submit" class="primary">Gem notat</button></div>
+  </form>
+  <p class="hint">Positionen vælger området, du står i. Fotoet gemmes nedskaleret og uden GPS-data fra kameraet.</p>
+</section>
+
+<section class="panel">
+  <h2>Notater i {{ aar }}{% if mark %} for marken{% endif %}</h2>
+  {% if mark %}<p class="small"><a href="/notater?aar={{ aar }}">Vis alle</a></p>{% endif %}
+  {% if notes %}
+  <ul class="worklist">
+    {% for n in notes %}
+    <li class="workcard">
+      <div>
+        <strong>{{ n.sted }}</strong> <span class="muted">{{ n.dato.strftime('%d.%m.%Y') }}</span><br>
+        {% if n.tekst %}<span class="small">{{ n.tekst }}</span>{% endif %}
+        {% if n.har_foto %}<br><a href="/notater/{{ n.id }}/foto"><img class="notefoto" src="/notater/{{ n.id }}/foto" alt="Foto til notatet" loading="lazy"></a>{% endif %}
+      </div>
+      <div class="actions">
+        {% if n.mark_id %}<a class="button secondary small" href="/marker/{{ n.mark_id }}?saeson={{ aar }}">Åbn mark</a>{% endif %}
+        <form method="post" action="/notater/{{ n.id }}/slet" data-confirm="Slet notatet?">
+          <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}"><input type="hidden" name="aar" value="{{ aar }}">
+          <button type="submit" class="link">Slet</button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="hint">Ingen notater i {{ aar }}.</p>
+  {% endif %}
+</section>
+{% endblock %}
