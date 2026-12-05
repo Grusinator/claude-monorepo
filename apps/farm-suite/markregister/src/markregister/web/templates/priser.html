@@ -54,6 +54,20 @@
   <label class="wide">Note <input name="note" maxlength="500"></label>
   <div class="actions wide"><button type="submit" class="primary">Gem</button></div>
 </form>
+<form method="post" action="/priser/offentlige" class="panel form">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2>Offentlige priser</h2>
+  {% if public.konv %}
+  <table class="table">
+    <thead><tr><th>Produkt</th><th class="num">Konv. kr./t</th><th class="num">Øko. kr./t</th></tr></thead>
+    <tbody>{% for p, (kr, first, last) in public.konv|dictsort %}<tr><td>{{ p }}</td><td class="num">{{ tal(kr, 0) }}</td>
+      <td class="num">{{ tal(public.oeko[p][0], 0) if p in public.oeko else "–" }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+  <p class="hint">Danmarks Statistik, salgspriser (LPRIS11), snit af de seneste 12 måneder. Bruges i dækningsbidraget, når der ikke
+    er en egen pris.{% if not public.konv %} Ikke hentet endnu.{% endif %}</p>
+  <div class="actions"><button type="submit" class="secondary">Hent priser</button></div>
+</form>
 <form method="post" action="/priser/aftager" class="panel form">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
   <h2>Ny aftager</h2>

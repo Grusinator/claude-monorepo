@@ -3,6 +3,7 @@
 from datetime import date
 from decimal import Decimal
 
+import httpx
 import pytest
 from sqlalchemy.orm import Session
 
@@ -79,3 +80,52 @@ def test_prices_page(client, user, app_db):
     bad = client.post("/priser", data={"csrf_token": token, "afgroede": "1", "dato": "x"})
     assert bad.status_code == 422
     assert 'href="/priser"' in client.get("/lager").text
+
+
+def dst_mock():
+    info = {
+        "variables": [
+            {"id": "PRODUKT", "values": [
+                {"id": "1046", "text": "Byg, konventionel"},
+                {"id": "1082", "text": "Byg, økologisk"},
+                {"id": "1012", "text": "Byg, konventionel og økologisk"},
+                {"id": "1186", "text": "Slagtesvin, notering, konventionel"},
+            ]},
+            {"id": "ENHED", "values": [{"id": "320", "text": "Løbende priser"}]},
+            {"id": "Tid", "values": [{"id": "2026M09", "text": "2026M09"}]},
+        ]
+    }  # fmt: skip
+    months = [f"2025M{m:02d}" for m in range(1, 13)] + ["2026M01"]
+    lines = ["PRODUKT;ENHED;TID;INDHOLD"]
+    lines += [f"Byg, konventionel;Løbende priser;{m};{140 + i}" for i, m in enumerate(months)]
+    lines += [
+        "Byg, økologisk;Løbende priser;2026M01;210,5",
+        "Byg, økologisk;Løbende priser;2026M02;..",
+    ]
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/tableinfo"):
+            return httpx.Response(200, json=info)
+        seen["body"] = request.content.decode()
+        return httpx.Response(200, content=("\ufeff" + "\n".join(lines)).encode("utf-8"))
+
+    return httpx.Client(transport=httpx.MockTransport(handler)), seen
+
+
+def test_public_prices_stand_in(crops):
+    db = crops
+    http, seen = dst_mock()
+    assert priser.fetch_public(db, http) == 14
+    assert (
+        '"1046"' in seen["body"] and '"1012"' not in seen["body"] and '"1186"' not in seen["body"]
+    )
+    konv = priser.public_prices(db, "konv")["Byg"]
+    assert konv[0] == 1465  # the newest 12 months: (141..152) / 12 x 10, rounded
+    assert priser.public_prices(db, "oeko")["Byg"][0] == 2105
+    own = priser.plan_prices(db)
+    vb = priser.price_for(db, 1, own)  # spring barley: no own price
+    assert vb.offentlig and vb.kr_pr_t == 1465 and "LPRIS11" in vb.grundlag
+    priser.add_price(db, 1, date.today(), Decimal(1500), "kontrakt", None, None, None, None)
+    assert not priser.price_for(db, 1, priser.plan_prices(db)).offentlig
+    assert priser.price_for(db, 151, own) is None  # potatoes: not in the table

@@ -15,6 +15,7 @@ SHARED = {
     "afgroede",
     "vejr_doegn",
     "statistik_udbytte",
+    "statistik_pris",
     "faellesskema_mark",
     "bruger",
     "bruger_session",

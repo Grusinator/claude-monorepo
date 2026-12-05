@@ -49,6 +49,7 @@ class FieldMargin:
     db_lav_kr: Decimal | None = None
     db_hoej_kr: Decimal | None = None
     mangler: list = field(default_factory=list)
+    pris_offentlig: bool = False
 
     @property
     def db_kr_ha(self) -> Decimal | None:
@@ -88,6 +89,7 @@ def _kr(x: Decimal) -> Decimal:
 def per_field(db: Session, saeson: int) -> list[FieldMargin]:
     farm = marker.default_farm(db)
     prices = priser.plan_prices(db)
+    public = priser.public_prices(db)
     unit_prices: dict[int, Decimal | None] = {}
     out = []
     for v, nr, navn in db.execute(
@@ -104,7 +106,7 @@ def per_field(db: Session, saeson: int) -> list[FieldMargin]:
             out.append(fm)
             continue
         est = udbyttemodel.estimate(db, farm, v, saeson, crop)
-        price = prices.get(crop)
+        price = priser.price_for(db, crop, prices, public=public)
         if est.forventet_t_ha is None:
             fm.mangler.append(f"udbytte ({est.note})")
         else:
@@ -113,6 +115,7 @@ def per_field(db: Session, saeson: int) -> list[FieldMargin]:
             fm.mangler.append("pris for afgrøden (Salg og priser)")
         else:
             fm.pris_kr_t, fm.pris_grundlag = price.kr_pr_t, price.grundlag
+            fm.pris_offentlig = price.offentlig
         for item, amount in _inputs(db, v.mark_id, saeson):
             if item.id not in unit_prices:
                 unit_prices[item.id] = goedning.unit_price(db, item.id)

@@ -571,7 +571,9 @@ Hver faktor er en koefficienttabel med kilde, gyldighed og usikkerhed; manglende
 - [x] DB = udbytte × pris − udsæd, gødning, kalk og midler; med interval og forklaring (omkostninger pr. vare).
 - [ ] Tilskud (V8) og maskiner (V17) i DB. *(venter på de opgaver)*
 - [x] Mangler en pris, markeres det ("mangler: pris for afgrøden", "købspris for X"), og DB vises kun med alle tal.
-- [ ] Offentligt gennemsnit som reservepris, med kilde. *(kræver en prisserie, fx Danmarks Statistik PRIS-tabeller)*
+- [x] Offentligt gennemsnit som reservepris, med kilde: Danmarks Statistik LPRIS11 (konventionel og økologisk, snit af de
+      seneste 12 måneder; migration 0026 `statistik_pris`, fælles), markeret "offentlig". Hentes på "Salg og priser" eller
+      med `markregister hent-priser`. *(DB bruger konventionel; valg af økologisk pr. bedrift mangler)*
 
 ### Fase 6 – scenarier og optimering
 

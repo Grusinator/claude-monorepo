@@ -115,6 +115,7 @@ def main(argv: list[str] | None = None) -> int:
     iv.add_argument("--bedrift-id", type=int, required=True)
     iv.add_argument("--email", required=True)
     iv.add_argument("--rolle", default="ejer", choices=["ejer", "medarbejder", "konsulent"])
+    sub.add_parser("hent-priser", help="Hent Danmarks Statistiks salgspriser på afgrøder (LPRIS11)")
     sub.add_parser(
         "hent-vejr", help="Hent vejrdata fra DMI for hver bedrift (første gang fra 2000)"
     )
@@ -154,6 +155,12 @@ def main(argv: list[str] | None = None) -> int:
                     f"{result.rows} afgrødekoder importeret "
                     f"({result.created} nye, {result.updated} opdateret)."
                 )
+            elif args.cmd == "hent-priser":
+                from markregister import priser
+
+                n = priser.fetch_public(db)
+                db.commit()
+                print(f"{n} månedspriser fra Danmarks Statistik er hentet.")
             elif args.cmd == "importer-forsoeg":
                 from markregister import viden
 

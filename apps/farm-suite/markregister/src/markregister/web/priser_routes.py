@@ -25,6 +25,7 @@ def _page(request, db, error=None, status=200, message=None):
         {
             "prices": priser.history(db),
             "plan_prices": sorted(priser.plan_prices(db).values(), key=lambda p: p.afgroede),
+            "public": {f: priser.public_prices(db, f) for f in priser.FORM_NAMES},
             "buyers": priser.buyers(db),
             "forms": priser.FORM_LABELS,
             "used_crops": used,
@@ -102,3 +103,17 @@ def delete_price(request: Request, db: DbDep, price_id: int):
     auth.audit(db, request, "pris_slettet", request.state.user.id, {"salgspris": price_id})
     db.commit()
     return RedirectResponse("/priser?besked=Prisen er slettet.", status_code=303)
+
+
+@router.post("/priser/offentlige", response_class=HTMLResponse)
+def fetch_public(request: Request, db: DbDep):
+    try:
+        n = priser.fetch_public(db)
+    except priser.PriceError as e:
+        db.rollback()
+        return _page(request, db, error=f"Danmarks Statistik svarede ikke: {e}", status=502)
+    auth.audit(db, request, "priser_hentet", request.state.user.id, {"tal": n})
+    db.commit()
+    return RedirectResponse(
+        f"/priser?besked={n} månedspriser fra Danmarks Statistik er hentet.", status_code=303
+    )

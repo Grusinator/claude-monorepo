@@ -830,6 +830,19 @@ class ForsoegUdbytte(Base):
 PRICE_FORMS = ("frit", "kontrakt", "tilbud")
 
 
+class StatistikPris(Base):
+    """Danmarks Statistik's monthly sales price for a crop (V18), shared by all farms."""
+
+    __tablename__ = "statistik_pris"
+
+    kilde: Mapped[str] = mapped_column(String(20), primary_key=True)
+    produkt: Mapped[str] = mapped_column(String(100), primary_key=True)
+    dyrkningsform: Mapped[str] = mapped_column(String(10), primary_key=True)  # konv / oeko
+    maaned: Mapped[date] = mapped_column(Date, primary_key=True)  # the first of the month
+    kr_pr_t: Mapped[float] = mapped_column(Numeric(10, 2))
+    hentet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Aftager(Base):
     """A buyer of the farm's crops (V17): a mill, a feed company, a neighbour."""
 
