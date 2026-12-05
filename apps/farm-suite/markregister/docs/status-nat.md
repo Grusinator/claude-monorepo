@@ -8,6 +8,12 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Antagelser kan rettes (V25, 5.12., migration 0030)**: Viden → "Antagelser" er nu en tabel, hvor bedriften kan rette
+  57 tal, der indgår i modellerne: udvaskning, priser og omkostninger, og vanding. For hvert tal står standarden, enheden og
+  en note. Rettede tal markeres med dato og begrundelse, og "Nulstil" sætter et tal tilbage til standarden. Markplan,
+  N-udledning og vandbalance regner med bedriftens egne tal. Hver bedrift har sine egne, og ændringerne står i
+  revisionsloggen. Tal uden for et fornuftigt interval afvises. Afgrødekoefficienter og efterafgrødegrupper vises, men kan
+  ikke rettes endnu.
 - **Vanding (V24, 5.12.)**: Marker → "Vanding". Vandbalance i rodzonen pr. mark dag for dag fra 1. april til 30. september.
   Nedbør og fordampning (Makkink) kommer fra DMI's 10 km-gitter for markens celle, ganget med en afgrødekoefficient. Vandet,
   rodzonen kan holde, regnes ud fra jordtype og roddybde. Grænsen for at vande er halvdelen af det. Siden viser:
@@ -88,6 +94,9 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
 - **Screenshots** tages ikke i nat: PC'en har for lidt hukommelse til en browser (se Problemer). Siderne er testet med pytest.
 
 ## Spørgsmål til PO
+- **Antagelser (V25):** Hvilke tal vil du rette først? Gødningspris (kr./kg N), vandingspris (kr./mm/ha) og
+  direkte omkostninger pr. afgrøde er de vigtigste for dækningsbidraget. Skal afgrødekoefficienterne (Kc) også kunne
+  rettes?
 - **Vandingssiden (V24)** bygger på antagede tal (`antagelser.py`, Viden → "Antagelser"):
   - vand pr. dm jord pr. jordtype;
   - roddybde og afgrødekoefficient pr. afgrødetype;
