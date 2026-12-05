@@ -748,3 +748,11 @@ Fuld suite: 343 passed, 8 skipped. Screenshots er ikke taget i nat (PC'ens hukom
 - Browsertjek på demo-databasen uden JS-fejl. Screenshots: `docs/screenshots/p8-behov-mobil.png`, `p8-behov-desktop.png`.
 
 Fuld suite: 445 passed, 8 skipped.
+
+## V25 Antagelser: screenshots og mobil-layout (2026-12-05)
+
+- Siden gennemgået som demo-bruger i 390 px og 1280 px bredde: ingen vandret overflow, ingen JS-fejl.
+- CSS: `.form > * { min-width: 0 }` og stablet `table.antagelser` under 640 px.
+- Fuld testkørsel: 441 bestået, 8 sprunget over, 1 ustabil (`test_auth::test_the_front_page_is_i_dag`, består alene).
+
+![mobil](screenshots/v25-antagelser-mobil.png) ![desktop](screenshots/v25-antagelser-desktop.png)

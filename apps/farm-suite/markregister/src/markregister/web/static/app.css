@@ -116,7 +116,7 @@ td.indent { padding-left: 1.6rem; }
 .legend .swatch { width: 14px; height: 14px; }
 /* Grid and flex items may shrink below their content (long crop names in selects otherwise
    make the page wider than a phone). */
-.form label, .form .actions { min-width: 0; }
+.form label, .form .actions, .form > * { min-width: 0; }  /* a wide table scrolls inside, not the page */
 .form input, .form select { width: 100%; max-width: 100%; min-width: 0; }
 .form.inline input, .form.inline select { width: auto; }
 .badge { white-space: nowrap; }
@@ -340,6 +340,17 @@ dialog.popup > form { padding: 1rem 1.1rem 1.2rem; margin: 0; }
 table.antagelser tr.aendret td { background: #fff6dc; }
 table.antagelser input { width: 6rem; text-align: right; }
 table.antagelser td button.small { margin-top: 0; }
+/* On a phone each assumption is a small block: name, value and unit on a line, standard and note below. */
+@media (max-width: 640px) {
+  table.antagelser thead { display: none; }
+  table.antagelser tr { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(3rem, auto);
+    gap: 0.2rem 0.5rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+  table.antagelser td { border: 0; padding: 0; }
+  table.antagelser td:nth-child(4), table.antagelser td:nth-child(5) { grid-column: 1 / -1; }
+  table.antagelser td:nth-child(4):has(.muted) { display: none; }
+  table.antagelser td.num { white-space: normal; }
+  .tablewrap:has(table.antagelser) { overflow-x: visible; }
+}
 
 /* Field plan for the tractor (O5): a map per field, one printed page each. */
 .fieldmap { width: 100%; max-height: 50vh; display: block; margin: 0.5rem 0; }

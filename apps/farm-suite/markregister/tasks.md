@@ -614,7 +614,7 @@ Forenklinger: ingen interception, fast roddybde, ingen kapillær opstigning. Tes
 - [ ] Sammenlignet med en kendt kilde (fx SEGES' Vandregnskab Online eller Markvand) for mindst én mark og sæson.
       *(mangler: kræver adgang til Markvand/Vandregnskab; PO bedes sammenligne én mark i sæson 2027)*
 
-### V25 Antagelser bedriften selv kan rette (S) *(ønske fra PO 2026-12-05)* – færdig 2026-12-05 (screenshots mangler)
+### V25 Antagelser bedriften selv kan rette (S) *(ønske fra PO 2026-12-05)* – færdig 2026-12-05
 Tallene bag modellerne (udvaskning, økonomi, vanding) som en tabel, bedriften kan justere på `/viden/antagelser`.
 **Bygget:** Migration 0030 (`antagelse`, adskilt pr. bedrift: kun afvigelser fra standarden gemmes), `antagelser.py`
 (57 justérbare tal med enhed, grænser og standard; `antagelser.of(db)` giver bedriftens værdier), brugt i markplan,

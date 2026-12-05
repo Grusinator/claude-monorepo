@@ -8,6 +8,11 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Antagelser på telefon (V25 screenshots), 5.12.**: `/viden/antagelser` gjorde hele siden bredere end skærmen på
+  mobil. Rettet generelt: felter i en `.form` må nu krympe (`min-width: 0`), så en bred tabel ruller inde i sig selv i
+  stedet for at skubbe siden. Antagelsestabellen stables på smal skærm (navn, tal og enhed på én linje, forklaring
+  under). Screenshots `v25-antagelser-mobil.png`, `v25-antagelser-desktop.png`.
+  Bemærk: `test_the_front_page_is_i_dag` fejlede én gang i en fuld kørsel men består alene (ustabil, holdes øje med).
 - **Behov (P8), 5.12., ingen migration**: `/plan/behov` (knap "Behov" i Plan) summerer sæsonens planlagte kørsler pr.
   input, grupperet efter type, med lager nu og hvad der mangler (fed). Udsæd pr. afgrøde og sort i kg (udsæd i kg/ha
   gange kørslens areal); såninger uden udsæd i kg/ha tælles op for sig. Slettede og erstattede kørsler tælles ikke.
