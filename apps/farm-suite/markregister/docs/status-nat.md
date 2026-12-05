@@ -14,6 +14,8 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
   med indeks mod Danmarks Statistiks gennemsnit for afgrøden i et valgt område. Migration 0020 er deployet.
 - **V3** Terræn (delvist): Marker → "Terræn" → "Beregn fra højdemodellen". Pr. mark højde, hældning og lavninger, hvor vand samles.
   Lavbund og oversvømmelse mangler (SGAV nede / ingen maskinel kilde). Migration 0021 er deployet.
+- **V20 Sædskifte (første del)**: Marker → "Sædskifte". Pr. mark afgrødefølgen (historik + plan), point og bemærkninger:
+  pauser mod sygdomme (raps 4 år, ærter 5 …), hvede efter korn, lange kornperioder og vinterafgrøder i træk.
 - **V12 Udbyttemodel (første del)**: Marker → "Udbytte" viser nu "Forventet udbytte" pr. mark for markåret: statistikkens
   grundtal × jordtype × forfrugt × markens egne år, med interval, forklaring og kilde til hver faktor. Tryk på faktorrækken.
 - **V11 Vidensbase (første del)**: menu Marker → "Viden". De økologiske sortsforsøg fra Landsforsøgene 1992–2024 (Zenodo,
@@ -41,6 +43,9 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
 - **Screenshots** tages ikke i nat: PC'en har for lidt hukommelse til en browser (se Problemer). Siderne er testet med pytest.
 
 ## Spørgsmål til PO
+
+- **Sædskiftepauser (V20)**: pauserne (raps 4, ærter 5, bælgsæd 4, kartofler 4, roer 4, havre 4 år) er almindelig
+  rådgivning skrevet ud fra min viden, ikke tjekket mod en skriftlig kilde. Har du/konsulenten en tabel, I bruger?
 - Kalkbehov og anbefalet P/K ud fra jordprøver kræver vejledende tal (fx mål-Rt pr. jordtype). Dem har jeg ikke en officiel
   kilde til i appen endnu. Har I en konsulent-tabel, I plejer at bruge, eller skal jeg finde SEGES' vejledning?
 - **Gennemse gerne normtallene**: `src/markregister/data/kvaelstofnormer_2026_27.csv` (140 afgrøder, udtrukket af

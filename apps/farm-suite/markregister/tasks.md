@@ -572,9 +572,15 @@ Hver faktor er en koefficienttabel med kilde, gyldighed og usikkerhed; manglende
 - [ ] En plan kan kopieres til et scenarie; scenarier sammenlignes side om side: DB, tilskud, N-udledning mod kvote,
       arbejdstimer, kalk og CO₂, konventionel mod økologisk.
 
-### V20 Sædskifteregler (M)
+### V20 Sædskifteregler (M) – første del færdig 2026-12-05
+**Bygget:** `saedskifte.py` (regeltabel med pause, årsag og alvor), siden Marker → "Sædskifte". Følgen = Markdata-historikken
+med planens afgrøder ovenpå; point 100 − 30 pr. alvorlig − 10 pr. advarsel + 5 for godt forfrugtsskifte til korn.
 **AC:**
-- [ ] Tjek og score: intervaller (fx ærter, raps), sygdomspauser, vinter-/vårsæd, ukrudtsstrategi uden sprøjtning; vist i planen og scenarier.
+- [x] Tjek og score: pauser (korsblomstrede 4, ærter 5, bælgsæd 4, kartofler 4, roer 4, havre 4 år), hvede efter korn,
+      4+ år korn og 3+ vinterafgrøder i træk (ukrudt uden sprøjtning).
+- [ ] Vist i planen og scenarier. *(egen side nu; i planen ved lejlighed, scenarier med V19)*
+- [ ] Pauserne efterset mod en skriftlig kilde (SEGES/Landbrugsinfo). *(spørgsmål i status-nat.md)*
+- [ ] GLM7 (sædskiftekravet i konditionaliteten) tjekkes. *(kræver reglerne for 2027)*
 
 ### V21 Optimering (L)
 **AC:**
