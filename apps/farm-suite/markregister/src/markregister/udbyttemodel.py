@@ -134,9 +134,12 @@ def estimate(db: Session, farm: Bedrift, version: MarkVersion, saeson: int, kode
         area = udbytte.WHOLE_COUNTRY
         base = _base(db, kode, area, saeson)
     if base is None:
-        return Estimate(
-            kode, name, None, note="Ingen statistik for afgrøden: hent den under Udbytte."
+        why = (
+            "Ingen statistik for afgrøden: hent den herunder."
+            if kode in udbytte.CROPS_OF_CODE
+            else "Danmarks Statistik har ikke udbytter for afgrøden (fx græs og brak)."
         )
+        return Estimate(kode, name, None, note=why)
     mean, cv, years = base
     facts = db.get(MarkFakta, version.id)
     jb = facts.dominerende_jb if facts else None
