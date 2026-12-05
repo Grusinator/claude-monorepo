@@ -244,6 +244,26 @@ def stock(db: Session, saeson: int | None = None, types=inputs.FERTILISERS) -> l
     return rows
 
 
+@dataclass
+class ToBuy:
+    input: Input
+    maengde: Decimal  # missing for the planned work
+    kr: (
+        Decimal | None
+    )  # at the weighted price of earlier purchases; None: never bought with a price
+
+
+def shopping_list(db: Session, rows: list[StockRow]) -> list[ToBuy]:
+    """What the planned work needs beyond the stock (V17), with an estimated price."""
+    out = []
+    for r in rows:
+        if r.rest < 0:
+            unit = unit_price(db, r.input.id)
+            kr = (-r.rest * unit).quantize(Decimal("1")) if unit is not None else None
+            out.append(ToBuy(r.input, -r.rest, kr))
+    return out
+
+
 def on_stock(db: Session, input_id: int) -> Decimal:
     ins = db.scalar(select(func.sum(Lagerpost.maengde)).where(Lagerpost.input_id == input_id))
     return Decimal(str(ins or 0)) - _used(db, "udfoert").get(input_id, Decimal(0))

@@ -8,6 +8,11 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Maskinomkostning og indkøbsliste (V17, 5.12., migration 0031)**: Maskiner har "Pris pr. time" (traktor, diesel,
+  slid) og viser ha/time og kr./ha; markeffektiviteten 0,75 kan rettes under Antagelser. Kørsler med et redskab koster
+  timer × timepris i dækningsbidraget (timer fra GPS-sporet, ellers areal / kapacitet). Lager har en indkøbsliste: det,
+  planlagte kørsler bruger ud over beholdningen. **Spørgsmål:** skal egen arbejdstid med i timeprisen? Nu er det op til
+  jer, hvad I skriver.
 - **Tilskud i dækningsbidrag (V18, 5.12., ingen migration)**: Dækningsbidrag-siden viser markplanens opfyldte
   arealordninger og "Dækningsbidrag med tilskud". Tilskud fordeles ikke pr. mark.
 - **Tilskud (V8, 5.12., ingen migration)**: Markplan → "Tilskud" viser for markplanen eller et scenarie, konventionelt eller

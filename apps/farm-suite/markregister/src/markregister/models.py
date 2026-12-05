@@ -426,6 +426,9 @@ class Maskine(Base):
     __table_args__ = (
         CheckConstraint(_in("kategori", MACHINE_KINDS), name="maskine_kategori_kendt"),
         CheckConstraint("dybde_cm IS NULL OR dybde_cm BETWEEN 0 AND 100", name="maskine_dybde"),
+        CheckConstraint(
+            "pris_kr_time IS NULL OR pris_kr_time BETWEEN 0 AND 100000", name="maskine_pris"
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -439,6 +442,8 @@ class Maskine(Base):
     dybde_cm: Mapped[int | None] = mapped_column(Integer)  # usual working depth
     vender_jord: Mapped[bool | None] = mapped_column(Boolean)
     hastighed_kmt: Mapped[float | None] = mapped_column(Numeric(4, 1))  # usual driving speed
+    # kr per hour for a pass with it: tractor, diesel, wear (and own time, if the farm counts it)
+    pris_kr_time: Mapped[float | None] = mapped_column(Numeric(7, 0))
     note: Mapped[str | None] = mapped_column(Text)
     aktiv: Mapped[bool] = mapped_column(Boolean, default=True)
     oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

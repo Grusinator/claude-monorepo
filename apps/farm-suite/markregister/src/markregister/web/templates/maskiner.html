@@ -11,13 +11,17 @@
   {% if machines %}
   <div class="tablewrap">
   <table class="table">
-    <thead><tr><th>Maskine</th><th>Hvad</th><th>Normalt</th><th></th></tr></thead>
+    <thead><tr><th>Maskine</th><th>Hvad</th><th>Normalt</th><th class="num">ha/time</th><th class="num">kr./time</th><th class="num">kr./ha</th><th></th></tr></thead>
     <tbody>
     {% for m in machines %}
       <tr{% if edit and edit.id == m.id %} class="valgt"{% endif %}>
         <td><strong>{{ m.navn }}</strong>{% if m.note %}<br><span class="muted small">{{ m.note }}</span>{% endif %}</td>
         <td>{{ kinds[m.kategori] }}</td>
         <td class="small">{{ summary(m) or "–" }}</td>
+        {% set c = capacity(m, eff) %}{% set k = cost_ha(m, eff) %}
+        <td class="num">{{ tal(c) if c else "–" }}</td>
+        <td class="num">{{ tal(m.pris_kr_time, 0) if m.pris_kr_time is not none else "–" }}</td>
+        <td class="num">{{ tal(k, 0) if k is not none else "–" }}</td>
         <td class="rowactions">
           <a class="button secondary small" href="/maskiner?ret={{ m.id }}">Ret</a>
           <form method="post" action="/maskiner/{{ m.id }}/fjern">
@@ -32,6 +36,8 @@
   </div>
   <p class="hint">Når du vælger en maskine på en kørsel, udfyldes dybde og "vender jorden" herfra. Du kan stadig rette dem på kørslen.
     Ændrer du en maskine her, beholder tidligere kørsler det, de blev registreret med.</p>
+  <p class="hint">ha/time = bredde × hastighed / 10 × markeffektivitet {{ tal(eff) }} (<a href="/viden/antagelser">Antagelser</a>).
+    Prisen pr. time kommer med i dækningsbidraget for kørsler med maskinen: timer fra GPS-sporet, ellers areal / ha pr. time.</p>
   {% else %}
   <p class="hint">Ingen maskiner endnu. Tilføj fx plov, harve og såmaskine, så kan du vælge dem på kørslerne i planen.</p>
   {% endif %}
@@ -52,6 +58,7 @@
   <label>Arbejdsbredde (m) <input name="bredde" inputmode="decimal" maxlength="6" value="{{ v.arbejdsbredde_m }}"></label>
   <label>Dybde (cm) <input name="dybde" inputmode="numeric" maxlength="3" value="{{ v.dybde_cm }}"></label>
   <label>Kørehastighed (km/t) <input name="hastighed" inputmode="decimal" maxlength="5" value="{{ v.hastighed_kmt }}"></label>
+  <label>Pris pr. time (kr.) <input name="pris" inputmode="numeric" maxlength="7" value="{{ v.pris_kr_time }}" placeholder="traktor, diesel, slid"></label>
   <fieldset class="wide choice">
     <legend>Vender jorden</legend>
     <label class="check"><input type="radio" name="vender_jord" value="" {% if v.vender_jord is none %}checked{% endif %}> Ved ikke / ikke relevant</label>

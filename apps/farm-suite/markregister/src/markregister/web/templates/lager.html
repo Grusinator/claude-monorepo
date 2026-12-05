@@ -47,7 +47,27 @@
 {% if error and not open_dialog %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <nav class="actions toolbar" aria-label="Lagerets dele">
   {% for key, s in sections.items() %}<a class="button link" href="#{{ key }}">{{ s.title }}</a>{% endfor %}
+  {% if to_buy %}<a class="button link" href="#indkoeb">Indkøbsliste</a>{% endif %}
 </nav>
+
+{% if to_buy %}
+<section class="panel" id="indkoeb">
+  <h2>Indkøbsliste</h2>
+  <p class="hint">Det, de planlagte kørsler bruger ud over beholdningen. Prisen er et skøn ud fra tidligere køb.</p>
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Vare</th><th class="num">Mangler</th><th class="num">Ca. pris</th></tr></thead>
+    <tbody>
+    {% for b in to_buy %}
+      <tr><td>{{ b.input.navn }}</td><td class="num">{{ tal(b.maengde) }} {{ b.input.enhed|replace('m3', 'm³') }}</td>
+        <td class="num">{% if b.kr is not none %}{{ tal(b.kr, 0) }} kr.{% else %}ukendt{% endif %}</td></tr>
+    {% endfor %}
+    <tr><th>I alt</th><td></td><td class="num"><strong>{{ tal(to_buy_kr, 0) }} kr.</strong>{% if to_buy|selectattr("kr", "none")|list %} + varer uden pris{% endif %}</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
 
 {% for key, s in sections.items() %}
 <section class="panel" id="{{ key }}">

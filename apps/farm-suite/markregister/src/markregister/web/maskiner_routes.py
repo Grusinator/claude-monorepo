@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from markregister import auth, maskiner
+from markregister import antagelser, auth, maskiner
 from markregister.db import get_session
 from markregister.display import number
 
@@ -23,6 +23,9 @@ def _page(request, db, edit=None, error=None, status=200, message=None, values=N
             "machines": maskiner.active(db),
             "kinds": maskiner.KIND_LABELS,
             "summary": maskiner.summary,
+            "eff": antagelser.of(db).FIELD_EFFICIENCY,
+            "capacity": maskiner.capacity_ha_t,
+            "cost_ha": maskiner.cost_kr_ha,
             "edit": edit,
             "v": values or _shown(edit),
             "error": error,
@@ -38,10 +41,12 @@ def _shown(m) -> dict:
     """A machine's values as the form shows them (Danish decimal comma, empty for none)."""
     if m is None:
         return {"navn": "", "kategori": "", "arbejdsbredde_m": "", "dybde_cm": "",
-                "vender_jord": None, "hastighed_kmt": "", "note": ""}  # fmt: skip
+                "vender_jord": None, "hastighed_kmt": "", "note": "",
+                "pris_kr_time": ""}  # fmt: skip
     d = maskiner.as_dict(m)
     for k in ("arbejdsbredde_m", "hastighed_kmt", "dybde_cm"):
         d[k] = number(d[k]) if d[k] is not None else ""
+    d["pris_kr_time"] = int(d["pris_kr_time"]) if d["pris_kr_time"] is not None else ""
     return d
 
 
@@ -62,11 +67,11 @@ def page(
     return _page(request, db, edit, message=besked, new=bool(ny))
 
 
-def _form(navn, kategori, bredde, dybde, vender_jord, hastighed, note):
-    return maskiner.parse_form(navn, kategori, bredde, dybde, vender_jord, hastighed, note)
+def _form(navn, kategori, bredde, dybde, vender_jord, hastighed, note, pris):
+    return maskiner.parse_form(navn, kategori, bredde, dybde, vender_jord, hastighed, note, pris)
 
 
-def _raw(navn, kategori, bredde, dybde, vender_jord, hastighed, note) -> dict:
+def _raw(navn, kategori, bredde, dybde, vender_jord, hastighed, note, pris) -> dict:
     """What the user typed, to show again with an error."""
     return {
         "navn": navn,
@@ -76,6 +81,7 @@ def _raw(navn, kategori, bredde, dybde, vender_jord, hastighed, note) -> dict:
         "vender_jord": {"ja": True, "nej": False}.get(vender_jord),
         "hastighed_kmt": hastighed,
         "note": note,
+        "pris_kr_time": pris,
     }
 
 
@@ -90,8 +96,9 @@ def create(
     vender_jord: Text = "",
     hastighed: Text = "",
     note: Text = "",
+    pris: Text = "",
 ):
-    args = (navn, kategori, bredde, dybde, vender_jord, hastighed, note)
+    args = (navn, kategori, bredde, dybde, vender_jord, hastighed, note, pris)
     try:
         m = maskiner.create(db, _form(*args))
     except maskiner.MachineError as e:
@@ -114,8 +121,9 @@ def update(
     vender_jord: Text = "",
     hastighed: Text = "",
     note: Text = "",
+    pris: Text = "",
 ):
-    args = (navn, kategori, bredde, dybde, vender_jord, hastighed, note)
+    args = (navn, kategori, bredde, dybde, vender_jord, hastighed, note, pris)
     try:
         before, after = maskiner.update(db, machine_id, _form(*args))
     except maskiner.MachineError as e:

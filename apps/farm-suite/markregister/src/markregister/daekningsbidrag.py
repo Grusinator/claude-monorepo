@@ -1,11 +1,13 @@
 """Gross margin per field (V18): expected yield x price - seed, fertiliser, lime and products.
 
     DB = yield (V12) x the price to plan with (V17) - the season's passes' inputs x their unit price
+         - the passes' machine hours x the implement's price per hour (V17, maskiner.pass_costs)
 
 The inputs are the passes on the field, planned and done (dose per ha x the area worked), each at
 the weighted price of its purchases on stock. What is missing (no yield estimate, no price, an
-input bought without a price) is listed, so a figure is never better than its parts. Subsidies
-(V8) and machines are not in yet. The range comes from the yield's range.
+input bought without a price, an implement without a price per hour) is listed, so a figure is
+never better than its parts. Passes without an implement cost nothing here. Subsidies (V8) are
+added for the farm as a whole on the page, not per field. The range comes from the yield's range.
 """
 
 from dataclasses import dataclass, field
@@ -14,7 +16,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from markregister import goedning, kvaelstof, marker, priser, udbyttemodel
+from markregister import antagelser, goedning, kvaelstof, marker, maskiner, priser, udbyttemodel
 from markregister.models import (
     Aktivitet,
     AktivitetInput,
@@ -91,6 +93,7 @@ def per_field(db: Session, saeson: int) -> list[FieldMargin]:
     prices = priser.plan_prices(db)
     public = priser.public_prices(db)
     unit_prices: dict[int, Decimal | None] = {}
+    efficiency = antagelser.of(db).FIELD_EFFICIENCY
     out = []
     for v, nr, navn in db.execute(
         select(MarkVersion, Mark.marknr, Mark.navn)
@@ -126,6 +129,14 @@ def per_field(db: Session, saeson: int) -> list[FieldMargin]:
                 fm.mangler.append(f"købspris for {item.navn} (Lager)")
             else:
                 fm.omkostning_kr += kr
+        for pc in maskiner.pass_costs(db, v.mark_id, saeson, efficiency):
+            hours = pc.timer if pc.timer is not None else Decimal(0)
+            source = "spor" if pc.fra_spor else f"{pc.areal_ha.quantize(Decimal('0.01'))} ha"
+            fm.omkostninger.append(Cost(f"{pc.maskine} ({source})", hours, "timer", pc.kr))
+            if pc.mangler:
+                fm.mangler.append(f"{pc.mangler} (Maskiner)")
+            else:
+                fm.omkostning_kr += pc.kr
         if fm.udbytte_t_ha is not None and fm.pris_kr_t is not None:
 
             def margin(t_ha, fm=fm, ha=ha):

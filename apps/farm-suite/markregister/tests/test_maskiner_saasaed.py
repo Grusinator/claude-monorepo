@@ -214,8 +214,14 @@ def test_machines_page_add_edit_remove(web, app_db):
     with Session(app_db) as db:
         mid = db.scalar(select(Maskine.id))
     assert 'value="22"' in web.get(f"/maskiner?ret={mid}").text
-    r = post(web, f"/maskiner/{mid}", navn="Kverneland", kategori="plov", bredde="1,2", dybde="25")
-    assert r.status_code == 303 and "25 cm" in web.get("/maskiner").text
+    r = post(
+        web, f"/maskiner/{mid}", navn="Kverneland", kategori="plov", bredde="1,2", dybde="25",
+        hastighed="6", pris="540",
+    )  # fmt: skip
+    page = web.get("/maskiner").text
+    assert r.status_code == 303 and "25 cm" in page
+    assert "0,54" in page and ">540<" in page and ">1.000<" in page  # 1,2 x 6 / 10 x 0,75 ha/t
+    assert 'value="540"' in web.get(f"/maskiner?ret={mid}").text
     with Session(app_db) as db:
         changed = db.scalar(select(AuditLog).where(AuditLog.handling == "maskine_rettet"))
         assert (changed.foer["dybde_cm"], changed.efter["dybde_cm"]) == (22, 25)

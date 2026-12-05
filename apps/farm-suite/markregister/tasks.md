@@ -596,22 +596,24 @@ udvaskning og vanding. Tests: `tests/test_antagelser.py`.
 
 ### Fase 5 – økonomi
 
-### V17 Afsætning, priser og omkostninger (M) – første del færdig 2026-12-05
+### V17 Afsætning, priser og omkostninger (M) – færdig 2026-12-05 (screenshots mangler)
 **Bygget:** Migration 0025 (`lagerpost.pris_kr`, `aftager`, `salgspris`, begge adskilt pr. bedrift), `priser.py`, siden
 "Salg og priser" (`/priser`, knap på Lager). Pris at planlægge med = nyeste kontrakt, ellers snit af det seneste års priser.
 **AC:**
 - [x] Afsætningskanaler: aftager, afgrøde, pris, kvalitetskrav, kontrakt/frit salg/tilbud; prishistorik.
       *(prisformel, fx "Matif minus 150 kr.", mangler)*
 - [x] Lagerposter får pris (købets samlede pris; vægtet enhedspris `goedning.unit_price`).
-- [ ] Maskinomkostning pr. time og pr. ha (egne maskiner, spor og timer); indkøbsliste ud fra planen.
+- [x] Maskinomkostning pr. time og pr. ha (egne maskiner, spor og timer); indkøbsliste ud fra planen.
+      *(migration 0031 `maskine.pris_kr_time`; ha/time = bredde × hastighed / 10 × markeffektivitet (antagelse 0,75);
+      timer fra sporets køretid, ellers areal / kapacitet; indkøbsliste øverst på Lager. Kørsler uden redskab koster 0)*
 
 ### V18 Dækningsbidrag pr. mark og plan (M) – første del færdig 2026-12-05
 **Bygget:** `daekningsbidrag.py`, siden Marker → "Dækningsbidrag". Forventet udbytte (V12) × pris at planlægge med (V17)
 − planlagte og udførte kørslers input × lagerets vægtede købspris; interval fra udbyttets interval.
 **AC:**
 - [x] DB = udbytte × pris − udsæd, gødning, kalk og midler; med interval og forklaring (omkostninger pr. vare).
-- [ ] Tilskud (V8) og maskiner (V17) i DB. *(tilskud: bedriftens opfyldte ordninger lægges til DB i alt; pr. mark og
-      maskiner mangler)*
+- [x] Tilskud (V8) og maskiner (V17) i DB. *(tilskud: bedriftens opfyldte ordninger lægges til DB i alt, ikke pr. mark;
+      maskiner pr. kørsel med redskab)*
 - [x] Mangler en pris, markeres det ("mangler: pris for afgrøden", "købspris for X"), og DB vises kun med alle tal.
 - [x] Offentligt gennemsnit som reservepris, med kilde: Danmarks Statistik LPRIS11 (konventionel og økologisk, snit af de
       seneste 12 måneder; migration 0026 `statistik_pris`, fælles), markeret "offentlig". Hentes på "Salg og priser" eller

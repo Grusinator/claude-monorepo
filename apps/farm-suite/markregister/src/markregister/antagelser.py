@@ -70,6 +70,7 @@ DIRECT_COSTS = {
 CATCH_CROP_KR_HA = 600  # seed and sowing
 IRRIGATION_KR_PER_MM_HA = 10  # energy, labour, wear
 IRRIGATION_MM = 100  # a normal season on sand
+FIELD_EFFICIENCY = 0.75  # share of the time in the field spent working (turns, filling, stops)
 
 
 # --- irrigation need (V24, vanding.py): a daily water balance of the root zone ---
@@ -199,6 +200,17 @@ def _items() -> list[Item]:
             500,
             True,
         ),
+    ]
+    out += [
+        Item(
+            "FIELD_EFFICIENCY",
+            ECON,
+            "Markeffektivitet",
+            "andel",
+            "Af tiden i marken, hvor redskabet arbejder (vendinger, påfyldning, stop).",
+            0.1,
+            1,
+        )
     ]
     out += [
         Item(

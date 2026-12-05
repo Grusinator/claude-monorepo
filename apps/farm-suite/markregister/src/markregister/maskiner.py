@@ -1,6 +1,8 @@
 """Machines: the farm's tractors and implements, with what a pass with each usually is like
-(working width, depth, whether it turns the soil, driving speed). A pass can name its
-implement (aktivitet.redskab_id); its depth and soil turning are then filled in from it.
+(working width, depth, whether it turns the soil, driving speed) and what an hour with it costs.
+A pass can name its implement (aktivitet.redskab_id); its depth and soil turning are then filled
+in from it, and its cost goes into the gross margin (V17): hours from the GPS track when there is
+one, else area / capacity, capacity = width x speed / 10 x the field efficiency (an assumption).
 
 Machines are never deleted once a pass uses them: they are hidden (aktiv = False) instead.
 """
@@ -8,10 +10,16 @@ Machines are never deleted once a pass uses them: they are hidden (aktiv = False
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from markregister.models import MACHINE_KINDS, Aktivitet, Maskine
+from markregister.models import (
+    MACHINE_KINDS,
+    Aktivitet,
+    AktivitetOmraade,
+    AktivitetSpor,
+    Maskine,
+)
 
 KIND_LABELS = {
     "traktor": "Traktor",
@@ -64,6 +72,7 @@ class MachineForm:
     vender_jord: bool | None = None
     hastighed_kmt: Decimal | None = None
     note: str | None = None
+    pris_kr_time: Decimal | None = None
 
 
 def _num(value: str | None, label: str, low: float, high: float) -> Decimal | None:
@@ -87,6 +96,7 @@ def parse_form(
     vender_jord: str = "",
     hastighed: str = "",
     note: str = "",
+    pris: str = "",
 ) -> MachineForm:
     navn = " ".join((navn or "").split())
     if not navn:
@@ -107,7 +117,13 @@ def parse_form(
         vender_jord=turns,
         hastighed_kmt=_num(hastighed, "Hastigheden (km/t)", 0.5, 40),
         note=" ".join((note or "").split())[:500] or None,
+        pris_kr_time=_whole(pris),
     )
+
+
+def _whole(pris: str) -> Decimal | None:
+    v = _num((pris or "").replace(".", "").replace(" ", ""), "Prisen pr. time", 0, 100000)
+    return v.quantize(Decimal("1")) if v is not None else None
 
 
 def create(db: Session, form: MachineForm) -> Maskine:
@@ -184,6 +200,7 @@ def as_dict(m: Maskine) -> dict:
         "dybde_cm": m.dybde_cm,
         "vender_jord": m.vender_jord,
         "hastighed_kmt": plain(m.hastighed_kmt),
+        "pris_kr_time": plain(m.pris_kr_time),
         "note": m.note,
     }
 
@@ -204,3 +221,80 @@ def summary(m: Maskine) -> str:
     if m.hastighed_kmt is not None:
         parts.append(f"{number(m.hastighed_kmt)} km/t")
     return " · ".join(parts)
+
+
+# --- cost (V17) ---
+
+
+def capacity_ha_t(m: Maskine, efficiency) -> Decimal | None:
+    """Hectares per hour: width (m) x speed (km/h) / 10 x the share of the time spent working."""
+    if not m.arbejdsbredde_m or not m.hastighed_kmt:
+        return None
+    ha = D(m.arbejdsbredde_m) * D(m.hastighed_kmt) / 10 * D(efficiency)
+    return ha.quantize(Decimal("0.01"))
+
+
+def cost_kr_ha(m: Maskine, efficiency) -> Decimal | None:
+    cap = capacity_ha_t(m, efficiency)
+    if not cap or m.pris_kr_time is None:
+        return None
+    return (D(m.pris_kr_time) / cap).quantize(Decimal("1"))
+
+
+def D(x) -> Decimal:
+    return x if isinstance(x, Decimal) else Decimal(str(x))
+
+
+@dataclass
+class PassCost:
+    maskine: str
+    areal_ha: Decimal
+    timer: Decimal | None
+    fra_spor: bool
+    kr: Decimal | None
+    mangler: str | None = None
+
+
+def pass_costs(db: Session, mark_id: int, saeson: int, efficiency) -> list[PassCost]:
+    """Machine cost of a field's passes in a season (planned and done) that name an implement."""
+    rows = db.execute(
+        select(Aktivitet.id, Maskine, func.sum(AktivitetOmraade.areal_ha))
+        .join(Maskine, Maskine.id == Aktivitet.redskab_id)
+        .join(AktivitetOmraade, AktivitetOmraade.aktivitet_id == Aktivitet.id)
+        .where(
+            Aktivitet.mark_id == mark_id,
+            Aktivitet.saeson == saeson,
+            Aktivitet.slettet.is_(None),
+            Aktivitet.erstattet.is_(None),
+            Aktivitet.annulleret.is_(None),
+        )
+        .group_by(Aktivitet.id, Maskine.id)
+        .order_by(Aktivitet.id)
+    ).all()
+    if not rows:
+        return []
+    seconds = dict(
+        db.execute(
+            select(AktivitetSpor.aktivitet_id, func.sum(AktivitetSpor.koerselstid_s))
+            .where(AktivitetSpor.aktivitet_id.in_([r[0] for r in rows]))
+            .group_by(AktivitetSpor.aktivitet_id)
+        ).all()
+    )
+    out = []
+    for aktivitet_id, m, ha in rows:
+        ha = D(ha or 0)
+        secs = seconds.get(aktivitet_id)
+        cap = capacity_ha_t(m, efficiency)
+        if secs:
+            hours = (Decimal(secs) / 3600).quantize(Decimal("0.01"))
+        elif cap:
+            hours = (ha / cap).quantize(Decimal("0.01"))
+        else:
+            out.append(PassCost(m.navn, ha, None, False, None, f"bredde og hastighed for {m.navn}"))
+            continue
+        if m.pris_kr_time is None:
+            out.append(PassCost(m.navn, ha, hours, bool(secs), None, f"timepris for {m.navn}"))
+            continue
+        kr = (hours * D(m.pris_kr_time)).quantize(Decimal("1"))
+        out.append(PassCost(m.navn, ha, hours, bool(secs), kr))
+    return out

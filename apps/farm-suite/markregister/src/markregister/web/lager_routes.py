@@ -44,12 +44,15 @@ def render(
         for key, (title, types, content) in KINDS.items()
     }
     all_types = tuple(t for _, types, _ in KINDS.values() for t in types)
+    to_buy = goedning.shopping_list(db, [r for s in sections.values() for r in s["rows"]])
     return auth.page(
         request,
         "lager.html",
         {
             "saeson": year,
             "sections": sections,
+            "to_buy": to_buy,
+            "to_buy_kr": sum(b.kr for b in to_buy if b.kr is not None),
             "movements": goedning.movements(db, types=all_types),
             "kinds": goedning.KIND_LABELS,
             "seed_kinds": {**goedning.KIND_LABELS, "produceret": "Egen udsæd"},
