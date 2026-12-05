@@ -8,6 +8,10 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Behov (P8), 5.12., ingen migration**: `/plan/behov` (knap "Behov" i Plan) summerer sæsonens planlagte kørsler pr.
+  input, grupperet efter type, med lager nu og hvad der mangler (fed). Udsæd pr. afgrøde og sort i kg (udsæd i kg/ha
+  gange kørslens areal); såninger uden udsæd i kg/ha tælles op for sig. Slettede og erstattede kørsler tælles ikke.
+  Screenshots `p8-behov-mobil.png`, `p8-behov-desktop.png`.
 - **Kørselsnummer (D4), 5.12., ingen migration**: Udførte kørsler får mærket "3. kørsel", når det er tredje gang, den
   slags arbejde er kørt på området i sæsonen. Annullerede og planlagte kørsler tælles ikke med. En kørsel over flere
   områder får det højeste nummer. Mærket vises fra 2. kørsel i Drift-loggen, Plan, I dag og på marksiden. D4 er dermed

@@ -738,3 +738,13 @@ hører til, så skiftet virker.
   `test_the_soil_sample_page`.
 
 Fuld suite: 343 passed, 8 skipped. Screenshots er ikke taget i nat (PC'ens hukommelse).
+
+## P8 Behov (2026-12-05)
+
+- `/plan/behov?saeson=` (og `?aar=`) summerer sæsonens planlagte mængder pr. input med lager og mangel, og udsæd pr. afgrøde
+  og sort i kg, med 0 decimaler. Knap fra Plan. Tests: `test_planned_amounts_stock_and_seed` (to felter i én kørsel, udført
+  arbejde trukket fra lager men ikke med i behov, slettet kørsel ikke talt, sort med mellemrum samlet, såning uden kg/ha talt
+  for sig), `test_no_planned_work_says_so`.
+- Browsertjek på demo-databasen uden JS-fejl. Screenshots: `docs/screenshots/p8-behov-mobil.png`, `p8-behov-desktop.png`.
+
+Fuld suite: 445 passed, 8 skipped.

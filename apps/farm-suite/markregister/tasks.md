@@ -148,9 +148,9 @@ Vis. Migration 0034 (`aktivitet.rest_af_id`). Test: `tests/test_idag.py`, `tests
 - [ ] `/plan/saedskifte` viser denne sæsons områder som rækker og de seneste 5 sæsoner som kolonner. Hver celle er sammensætningen på det
       område i den sæson, der overlapper mest, farvet efter afgrødegruppe.
 
-### P8 Behov (S)
+### P8 Behov (S) – færdig 2026-12-05
 **AC:**
-- [ ] `/plan/behov?saeson=2028` summerer de planlagte mængder pr. input og udsæd pr. sammensætning og sort (kg) med 0 decimaler.
+- [x] `/plan/behov?saeson=2028` summerer de planlagte mængder pr. input og udsæd pr. sammensætning og sort (kg) med 0 decimaler.
 
 ---
 

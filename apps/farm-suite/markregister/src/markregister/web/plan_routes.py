@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from markregister import (
     aktiviteter,
     auth,
+    behov,
     display,
     ejendom,
     goedning,
@@ -58,6 +59,26 @@ def _ids(body: dict, key: str = "omraader") -> list[int]:
         return [int(i) for i in body.get(key) or []]
     except (TypeError, ValueError) as e:
         raise plan.PlanError("Ugyldigt valg af områder.") from e
+
+
+@router.get("/plan/behov", response_class=HTMLResponse)
+def behov_page(request: Request, db: DbDep, aar: int | None = None, saeson: int | None = None):
+    """P8: what the season's planned work needs, per input and per crop and variety."""
+    years = marker.years_with_fields(db)
+    if not years:
+        return RedirectResponse("/bedrift", status_code=303)
+    wanted = aar if aar is not None else saeson
+    year = wanted if wanted in years else aar_valg.pick(request, years, years[0])
+    return auth.page(
+        request,
+        "behov.html",
+        {
+            "aar": year,
+            "years": years,
+            "groups": behov.per_input(db, year),
+            "seed": behov.per_crop(db, year),
+        },
+    )
 
 
 @router.get("/plan", response_class=HTMLResponse)
