@@ -559,6 +559,19 @@ udbytte, DB med standardomkostninger, N-kvote og udledning mod grænsen; bedrift
 **AC:**
 - [x] Beregnet udledning mod kvote (V10, V14), de marker der bidrager mest, og effekten af virkemidler (efterafgrøder, mindre N).
 
+### V24 Vandingsbehov pr. mark gennem sæsonen (M) *(ønske fra PO 2026-12-05)*
+Side "Vanding" under Marker: en vandbalance pr. mark, dag for dag gennem sæsonen, der viser hvornår og hvor der skal vandes.
+**AC:**
+- [ ] Daglig vandbalance pr. mark: nedbør (DMI, V5) − fordampning (potentiel fordampning fra DMI eller beregnet, fx
+      Makkink, gange en afgrødekoefficient efter afgrøde og vækststadie) + udført vanding; metoden og kilderne dokumenteret.
+- [ ] Rodzonens vandkapacitet ud fra jordtype (JB) og afgrødens roddybde, så underskuddet kan vises mod det, afgrøden
+      tåler, før den lider (vandingsgrænse, fx halvdelen af den plantetilgængelige vand).
+- [ ] Oversigt over alle marker, der kan vandes: dagens underskud, dage til vandingsgrænsen med prognosen (V5), og
+      forslag til rækkefølge ("vand mark 3 først, derefter 7").
+- [ ] Udført vanding kan registreres (dato, mm, mark) og tælles med i balancen og i markplanens vandingsomkostning.
+- [ ] Graf pr. mark over sæsonen: nedbør, fordampning, vanding og underskud.
+- [ ] Sammenlignet med en kendt kilde (fx SEGES' Vandregnskab Online eller Markvand) for mindst én mark og sæson.
+
 ### Fase 5 – økonomi
 
 ### V17 Afsætning, priser og omkostninger (M) – første del færdig 2026-12-05
