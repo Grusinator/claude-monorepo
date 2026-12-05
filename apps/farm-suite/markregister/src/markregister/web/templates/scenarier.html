@@ -3,7 +3,8 @@
 {% block title %}Scenarier · Markregister{% endblock %}
 {% block mainclass %}wide{% endblock %}
 {% block content %}
-<div class="pagehead"><h1>Scenarier {{ saeson }}</h1><a class="button secondary" href="/bedrift/daekningsbidrag?saeson={{ saeson }}">Dækningsbidrag</a></div>
+<div class="pagehead"><h1>Scenarier {{ saeson }}</h1><div class="actions"><a class="button primary" href="/bedrift/optimering?saeson={{ saeson }}">Foreslå afgrøder</a>
+  <a class="button secondary" href="/bedrift/daekningsbidrag?saeson={{ saeson }}">Dækningsbidrag</a></div></div>
 {% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <section class="panel">

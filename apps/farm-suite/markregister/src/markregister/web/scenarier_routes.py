@@ -115,3 +115,45 @@ def delete(request: Request, db: DbDep, scenarie_id: int):
     return RedirectResponse(
         f"/bedrift/scenarier?saeson={year or ''}&besked=Scenariet er slettet.", status_code=303
     )
+
+
+def _ceiling(text: str | None):
+    from decimal import Decimal, InvalidOperation
+
+    try:
+        value = Decimal((text or "").replace(".", "").replace(",", "."))
+    except InvalidOperation:
+        return None
+    return value if value >= 0 else None
+
+
+@router.get("/bedrift/optimering", response_class=HTMLResponse)
+def optimise(request: Request, db: DbDep, saeson: int | None = None, loft: str | None = None):
+    from markregister import optimering
+
+    year = _year(request, db, saeson)
+    plan = scenarier.evaluate(db, year, scenarier.plan_crops(db, year), "Planen")
+    s = optimering.suggest(db, year, _ceiling(loft) if loft else None)
+    return auth.page(
+        request,
+        "optimering.html",
+        {"saeson": year, "plan": plan, "s": s, "plan_crops": scenarier.plan_crops(db, year)},
+    )
+
+
+@router.post("/bedrift/optimering", response_class=HTMLResponse)
+def save_suggestion(
+    request: Request, db: DbDep, saeson: Text = "", loft: Text = "", navn: Text = ""
+):
+    from markregister import optimering
+
+    year = int(saeson) if saeson.isdigit() else _year(request, db, None)
+    s = optimering.suggest(db, year, _ceiling(loft))
+    try:
+        sc = optimering.save_as_scenario(db, year, s, navn or f"Forslag, loft {loft} kg N")
+    except scenarier.ScenarioError as e:
+        db.rollback()
+        return _list(request, db, year, error=str(e), status=422)
+    auth.audit(db, request, "scenarie_oprettet", request.state.user.id, {"scenarie": sc.id})
+    db.commit()
+    return RedirectResponse(f"/bedrift/scenarier/{sc.id}", status_code=303)

@@ -596,10 +596,14 @@ med planens afgrøder ovenpå; point 100 − 30 pr. alvorlig − 10 pr. advarsel
 - [ ] Pauserne efterset mod en skriftlig kilde (SEGES/Landbrugsinfo). *(spørgsmål i status-nat.md)*
 - [ ] GLM7 (sædskiftekravet i konditionaliteten) tjekkes. *(kræver reglerne for 2027)*
 
-### V21 Optimering (L)
+### V21 Optimering (L) – første del færdig 2026-12-05
+**Bygget:** `optimering.py`, siden Scenarier → "Foreslå afgrøder" (`/bedrift/optimering`). Eksakt "multiple-choice knapsack"
+(dynamisk programmering over hele kg N med Pareto-beskæring, ingen ekstern solver); kandidater: korn, raps, ærter,
+hestebønner og brak med udbytte og pris; alvorlige sædskiftebrud udelukkes.
 **AC:**
-- [ ] En solver (heltalsprogram) foreslår afgrøde pr. mark, der maksimerer DB under kvote, sædskifteregler, tilskudskrav og arbejdstid.
-- [ ] Afvejningen vises (fx "+8.000 kr. koster 40 kg N mere"); forslaget kan tages over som et scenarie, aldrig automatisk.
+- [x] Forslag til afgrøde pr. mark, der maksimerer forventet indtægt under et N-loft (standard: planens egen N-kvote) og
+      sædskiftereglerne. *(DB med omkostninger, tilskudskrav og arbejdstid mangler: V8, maskiner)*
+- [x] Afvejningen vises ("+X kr. for +Y kg N" mod planen); forslaget gemmes som scenarie, aldrig i planen.
 
 ### Fase 7 – konsulent-laget
 
