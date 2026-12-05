@@ -89,3 +89,16 @@ def test_note_page_map_and_log(client, app_db, field):  # noqa: F811
     assert fc["features"][0]["properties"]["sted"] == "3b"
     log = client.get(f"/drift?aar=2027&mark={mark_id}").text
     assert "Notat · 3b" in log and "Snegle i 3b" in log
+
+
+def test_here_finds_the_area_at_the_position(client, field):  # noqa: F811
+    """D8: a position inside 3b picks 3b; outside every field gives a message."""
+    lat, lon = _latlon(70, 500)
+    r = client.get(f"/api/her?saeson=2027&lat={lat}&lon={lon}")
+    assert r.status_code == 200 and r.json()["navn"] == "3b" and r.json()["marknr"] == "3"
+    lat, lon = _latlon(500, 500)
+    r = client.get(f"/api/her?saeson=2027&lat={lat}&lon={lon}")
+    assert r.status_code == 404 and "ikke i nogen" in r.json()["fejl"]
+    assert client.get("/api/her?saeson=2027&lat=200&lon=0").status_code == 422
+    page = client.get("/plan?aar=2027").text
+    assert 'data-action="her"' in page

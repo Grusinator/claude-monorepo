@@ -100,3 +100,22 @@ def photo(db: DbDep, note_id: int) -> Response:
 @router.get("/api/notater")
 def notes_geojson(db: DbDep, saeson: int) -> JSONResponse:
     return JSONResponse(notater.geojson(db, saeson))
+
+
+@router.get("/api/her")
+def here(db: DbDep, saeson: int, lat: float, lon: float) -> JSONResponse:
+    """D8: the season's area at the phone's position, for "Her" in the planning page."""
+    try:
+        found = notater.area_at(db, saeson, notater.point_from_wgs84(lat, lon))
+    except notater.NoteError as e:
+        return JSONResponse({"fejl": str(e)}, status_code=422)
+    if found is None:
+        return JSONResponse({"fejl": "Du står ikke i nogen af sæsonens marker."}, status_code=404)
+    return JSONResponse(
+        {
+            "omraade_id": found.omraade_id,
+            "mark_id": found.mark_id,
+            "marknr": found.marknr,
+            "navn": found.navn or f"Mark {found.marknr}",
+        }
+    )

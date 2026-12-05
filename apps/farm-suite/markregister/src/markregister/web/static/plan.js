@@ -144,6 +144,23 @@
   document.querySelectorAll('[data-action="luk"]').forEach((b) => b.addEventListener("click", closePanels));
   document.querySelector('[data-action="ryd"]').addEventListener("click", () => { selected.clear(); closePanels(); refresh(); });
 
+  // "Her" (D8): select the area at the phone's position.
+  document.querySelector('[data-action="her"]').addEventListener("click", () => {
+    if (!("geolocation" in navigator)) { say("Telefonen kan ikke give en position.", "error"); return; }
+    say("Finder position …");
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const { latitude: lat, longitude: lon } = pos.coords;
+      const r = await fetch(`/api/her?saeson=${aar}&lat=${lat}&lon=${lon}`);
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !areas.has(data.omraade_id)) { say(data.fejl || "Ingen område her.", "error"); return; }
+      selected.add(data.omraade_id);
+      refresh();
+      map.fitBounds(areas.get(data.omraade_id).layer.getBounds(), { padding: [20, 20], maxZoom: 17 });
+      say(`Du står i ${data.navn} (± ${Math.round(pos.coords.accuracy)} m). Området er valgt.`);
+    }, (err) => say(err.code === 1 ? "Position er ikke tilladt i browseren." : "Ingen position lige nu.", "error"),
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  });
+
   // --- a pass: one form per kind of work ---
   let editing = null; // { form, mode: "ny" | "ret" | "udfoer" | "rettelse", id, areaIds, type }
   const today = () => new Date().toISOString().slice(0, 10);
