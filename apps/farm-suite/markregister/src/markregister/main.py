@@ -12,6 +12,7 @@ from markregister.config import get_settings
 from markregister.db import db_is_up, get_engine
 from markregister.web import (
     aar_valg,
+    aarshjul_routes,
     bedrift_routes,
     daekningsbidrag_routes,
     drift_routes,
@@ -73,6 +74,7 @@ app.include_router(saedskifte_routes.router)
 app.include_router(priser_routes.router)
 app.include_router(daekningsbidrag_routes.router)
 app.include_router(scenarier_routes.router)
+app.include_router(aarshjul_routes.router)
 app.include_router(terraen_routes.router)
 app.include_router(invitation_routes.router)
 app.include_router(kvaelstof_routes.router)

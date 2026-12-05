@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Årshjul · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Årshjul {{ saeson - 1 }}/{{ saeson }}</h1><a class="button secondary" href="/plan?aar={{ saeson }}">Planlæg {{ saeson }}</a></div>
+<section class="panel">
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Måned</th><th>Frister</th><th>Kørsler (planlagt / udført)</th></tr></thead>
+    <tbody>
+    {% for m in months %}
+      <tr{% if (m.aar, m.maaned) == now %} class="current"{% endif %}><td><strong>{{ names[m.maaned - 1]|capitalize }} {{ m.aar }}</strong>{% if (m.aar, m.maaned) == now %} <span class="badge">nu</span>{% endif %}</td>
+        <td>{% for d in m.frister %}<p><strong>{{ d.dato.day }}. {{ names[d.dato.month - 1] }}: {{ d.titel }}</strong>{% if d.dato < today %} <span class="hint">(overstået)</span>{% endif %}{% if not d.bekraeftet %} <span class="badge warn" title="Datoen er sidste års; den er ikke offentliggjort for dette år endnu">ikke bekræftet</span>{% endif %}<br>
+          <span class="small">{{ d.tekst }} <a href="{{ d.kilde }}" rel="noopener noreferrer" target="_blank">Kilde</a></span></p>{% endfor %}</td>
+        <td class="small">{% for label, (planned, done) in m.koersler|dictsort %}{{ label }} {{ planned }} / {{ done }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">Planåret går fra august til juli. Fra 2027 erstatter den udledningsbaserede markregulering (UMR) reglerne for
+    efterafgrøder; frister for kvote og udledning tilføjes, når reglerne er offentliggjort. Tjek altid datoerne hos SGAV.</p>
+</section>
+{% endblock %}

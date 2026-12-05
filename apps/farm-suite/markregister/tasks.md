@@ -607,9 +607,13 @@ hestebønner og brak med udbytte og pris; alvorlige sædskiftebrud udelukkes.
 
 ### Fase 7 – konsulent-laget
 
-### V22 Forklaringer, årshjul og frister (M)
+### V22 Forklaringer, årshjul og frister (M) – årshjulet færdigt 2026-12-05
+**Bygget:** `aarshjul.py`, siden Marker → "Årshjul": planåret august–juli, måned for måned med frister (kilde-link, "ikke
+bekræftet" når datoen er sidste års) og planlagte/udførte kørsler pr. slags.
 **AC:**
-- [ ] Hvert nøgletal har en "hvorfor"-forklaring med kilde; et årshjul med frister (fællesskema, kvote, kalkafgift, efterafgrøder).
+- [x] Årshjul med frister: GKEA (nedskrivning 31.1., rettelser 31.3., indberetning 10.9.) og fællesskema (22.4. i 2026).
+- [ ] Frister for UMR-kvote og udledning fra 2027 og kalkafgift. *(reglerne/datoerne er ikke offentliggjort; status-nat.md)*
+- [ ] Hvert nøgletal har en "hvorfor"-forklaring med kilde. *(udbytte, DB, sædskifte og kvælstof har det; resten mangler)*
 
 ### V23 Assistent (L, senere)
 **AC:**

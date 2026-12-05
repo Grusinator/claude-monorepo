@@ -14,6 +14,8 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
   med indeks mod Danmarks Statistiks gennemsnit for afgrøden i et valgt område. Migration 0020 er deployet.
 - **V3** Terræn (delvist): Marker → "Terræn" → "Beregn fra højdemodellen". Pr. mark højde, hældning og lavninger, hvor vand samles.
   Lavbund og oversvømmelse mangler (SGAV nede / ingen maskinel kilde). Migration 0021 er deployet.
+- **V22 Årshjul**: Marker → "Årshjul". Frister (GKEA, fællesskema) med kilde og planens kørsler måned for måned.
+  Fællesskemafristen for 2027 er ikke offentliggjort; den står som 22. april (2026-datoen) og er markeret "ikke bekræftet".
 - **V21 Forslag (første del)**: Scenarier → "Foreslå afgrøder". Finder den afgrøde pr. mark, der giver mest forventet
   indtægt med N-kvoten under et loft, uden alvorlige sædskiftebrud; viser afvejningen mod planen og kan gemmes som scenarie.
 - **V19 Scenarier (første del)**: Marker → "Scenarier". Kopiér planens afgrøder, skift afgrøde pr. mark, og se
@@ -53,6 +55,10 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
 - **Screenshots** tages ikke i nat: PC'en har for lidt hukommelse til en browser (se Problemer). Siderne er testet med pytest.
 
 ## Spørgsmål til PO
+
+- **Årshjul (V22)**: Fra 2027 erstatter UMR (udledningsbaseret markregulering) efterafgrødereglerne, men Landbrugsstyrelsens
+  vejledninger er ikke enige om, om GKEA-skemaet fortsætter i 2027. Jeg har kun sat de bekræftede GKEA-frister ind. Kender du
+  fristerne for kvote/udledning 2027 (og kalkafgift)?
 
 - **Sædskiftepauser (V20)**: pauserne (raps 4, ærter 5, bælgsæd 4, kartofler 4, roer 4, havre 4 år) er almindelig
   rådgivning skrevet ud fra min viden, ikke tjekket mod en skriftlig kilde. Har du/konsulenten en tabel, I bruger?
