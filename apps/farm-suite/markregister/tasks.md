@@ -317,17 +317,20 @@ fx udlejet) ∪ marker inden for 1,5 km af adressen. Tryk på en mark lægger de
 **AC:**
 - [x] `/overblik?saeson=2027` viser pr. sammensætning: areal, høstet mængde og t/ha, samt antal kørsler pr. arbejdstype.
   Sammensætning = afgrøde + sort; t/ha også ved standardvand; planlagte kørsler i parentes. (`tests/test_overblik.py`)
-- [ ] Marksiden viser udbytte pr. sæson for markens områder. Venter på O1 (der er ingen markside endnu);
-  udbytte pr. mark og år står allerede på /bedrift/udbytte (V6).
+- [x] Marksiden viser udbytte pr. sæson for markens områder: fanen Historik på marksiden (O1), også indtastede
+  udbytter fra tidligere år (V6). (`tests/test_markside_faner.py`)
 - Screenshots mangler.
 
 ---
 
 ## M8 – Overblik
 
-### O1 Markside med faner (S)
+### O1 Markside med faner (S) – færdig 2026-12-05 (screenshots mangler)
+**Bygget:** `markside.py`; fanerne vælges med `?fane=` (ingen JS). Kørsler: planlagte og udførte i sæsonen. Historik:
+sammensætning, høst pr. område (delt efter ha) og t/ha pr. sæson, indtastede udbytter, og "Pløjet i x af y sæsoner"
+(redskab Plov tæller som vendt). Grænse: kortskitse og arealer pr. område.
 **AC:**
-- [ ] Marksiden har fanerne Oversigt, Kørsler, Historik og Grænse. Historik viser sammensætning og udbytte pr. sæson og hvor ofte jorden er vendt.
+- [x] Marksiden har fanerne Oversigt, Kørsler, Historik og Grænse. Historik viser sammensætning og udbytte pr. sæson og hvor ofte jorden er vendt.
 
 ### O2 Kort med lag og handlinger (S)
 **AC:**

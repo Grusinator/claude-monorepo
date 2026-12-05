@@ -8,6 +8,9 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Markside med faner (O1, 5.12., ingen migration)**: Marksiden har fanerne Oversigt (som før), Kørsler (sæsonens
+  planlagte og udførte), Historik (afgrøde og sort, høst og t/ha pr. sæson, indtastede udbytter, hvor ofte der er pløjet)
+  og Grænse (kortskitse og arealer). Dermed er også O3's sidste punkt (udbytte på marksiden) klaret. Screenshots mangler.
 - **Sæsonopgørelse (O3, 5.12., ingen migration)**: Marker → "Sæsonopgørelse" viser pr. afgrøde og sort areal, høstet
   mængde, t/ha (også ved standardvand) og antal kørsler pr. arbejde (planlagte i parentes). Udbytte på marksiden venter
   på O1. Screenshots mangler.
