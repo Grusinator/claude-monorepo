@@ -491,11 +491,12 @@ tjekkes ud fra planen (afgrødekode, areal, dyrkningsform, lavbund), kodes som r
 - [ ] Satser og regler er versioneret pr. år med link til bekendtgørelse eller faktaark; et forældet år advarer.
 - [ ] Både konventionel og økologisk drift kan vælges pr. plan (til scenarier).
 
-### V9 Kvælstofregler og normer (M)
+### V9 Kvælstofregler og normer (M) – færdig 2026-12-05 (krav til husdyrgødningens udnyttelse mangler)
 **AC:**
-- [ ] Afgrødenormer (afgrøde × jordtype × vanding), forfrugtsværdier og krav til udnyttelse af husdyrgødning fra
-      gødskningsbekendtgørelsen, versioneret pr. planår med kilde.
-- [ ] Test med kendte eksempler fra bekendtgørelsens tabeller.
+- [x] Afgrødenormer (afgrøde × jordtype × vanding) og forfrugtsværdier fra gødskningsbekendtgørelsen 2026/27 (BEK nr. 654,
+      bilag 1, tabel 1), udtrukket af den officielle PDF til `data/kvaelstofnormer_2026_27.csv`, versioneret pr. planperiode.
+- [ ] Krav til udnyttelse af husdyrgødning fra bekendtgørelsen. *(i dag bruges gødningstypens egen udnyttelse %)*
+- [x] Test med kendte eksempler fra bekendtgørelsens tabel (vårbyg, vinterhvede, vinterraps, kartofler, ærter; forfrugt).
 
 ### V10 Udledningsgrænser og kvote (M) – færdig 2026-12-05
 **AC:**
@@ -533,7 +534,7 @@ Hver faktor er en koefficienttabel med kilde, gyldighed og usikkerhed; manglende
 
 ### Fase 4 – næringsstoffer i planen
 
-### V15 N-, P- og K-budget pr. mark og kalkbehov (M)
+### V15 N-, P- og K-budget pr. mark og kalkbehov (M) – N-delen påbegyndt 2026-12-05
 **AC:**
 - [ ] I planen: norm og optimum (V9, V13), forfrugtsværdi, planlagt tilført (handels- og husdyrgødning med udnyttelse),
       balance og advarsler; P og K mod jordprøverne; kalkbehov ud fra Rt og jordtype, med kalkafgift fra 2028.

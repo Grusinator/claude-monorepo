@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Kvælstof · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Kvælstof {{ saeson }}</h1><a class="button secondary" href="/bedrift/markdata?saeson={{ saeson }}">Markdata</a></div>
+{% if not eksakt %}<p class="mapmsg warn">Der er ingen normer for {{ saeson }} endnu; tallene bruger planperioden {{ periode }}.</p>{% endif %}
+<section class="panel">
+  <h2>Bedriften</h2>
+  <dl class="facts">
+    <dt>Kvote efter normerne</dt><dd><strong>{{ tal(kvote, 0) }} kg N</strong></dd>
+    <dt>Planlagt og tilført (virkning)</dt><dd>{{ tal(tilfoert, 0) }} kg N</dd>
+    <dt>Tilbage</dt><dd>{{ tal(kvote - tilfoert, 0) }} kg N</dd>
+    {% if udledning %}<dt>Udledningsgrænser 2027 (estimat)</dt><dd>{{ tal(udledning, 0) }} kg N <span class="muted">(fra Markdata)</span></dd>{% endif %}
+  </dl>
+  <p class="hint">Normerne er gødskningsbekendtgørelsens økonomisk optimale mængder ({{ periode }}, bilag 1, tabel 1), minus forfrugtsværdien
+    af sidste års afgrøde. Fra 2027 er det udledningskvoten, der binder; den officielle står i SGAV's planlægningsværktøj.
+    Husdyrgødning tæller med sin udnyttelse. Udbyttekorrektion og vanding er ikke regnet med endnu (uvandet antages).</p>
+</section>
+<section class="panel">
+  {% if rows %}
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Mark</th><th>Afgrøde</th><th>Jord</th><th class="num">Norm</th><th class="num">Forfrugt</th><th class="num">Kvote</th><th class="num">Tilført</th><th class="num">Balance</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr{% if r.balance_kg is not none and r.balance_kg < 0 %} class="mangler"{% endif %}>
+        <td><strong>{{ r.marknr }}</strong>{% if r.navn %} {{ r.navn }}{% endif %}<br><span class="muted small">{{ ha(r.areal_ha) }} ha</span></td>
+        <td>{% if r.norm %}{{ r.norm.afgroede }}{% else %}<span class="muted">ingen afgrøde</span>{% endif %}</td>
+        <td class="small">{% if r.jb %}JB {{ r.jb }}{% if r.norm and r.norm.kolonne %}<br><span class="muted">{{ labels[r.norm.kolonne] }}</span>{% endif %}{% else %}–{% endif %}</td>
+        {% if r.norm and r.norm.norm_kg_ha is not none %}
+        <td class="num">{{ tal(r.norm.norm_kg_ha, 0) }} kg/ha</td>
+        <td class="num">{% if r.norm.forfrugt_kg_ha %}−{{ tal(r.norm.forfrugt_kg_ha, 0) }}<br><span class="muted small">{{ crop_name(r.norm.forfrugt_kode) }}</span>{% else %}0{% endif %}</td>
+        <td class="num">{{ tal(r.kvote_kg, 0) }} kg</td>
+        {% else %}<td colspan="3" class="small muted">{{ r.norm.note if r.norm else "Sæt en afgrøde på marken i Plan." }}</td>{% endif %}
+        <td class="num">{{ tal(r.tilfoert_kg, 0) }} kg<br><span class="muted small">{{ tal(r.tilfoert_kg_ha, 0) }} kg/ha</span></td>
+        <td class="num">{% if r.balance_kg is not none %}<strong>{{ tal(r.balance_kg, 0) }}</strong> kg{% else %}–{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="hint">Ingen marker i {{ saeson }}.</p>{% endif %}
+</section>
+{% endblock %}

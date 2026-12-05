@@ -9,3 +9,8 @@ Crop codes: made with `scripts/afgroedekoder_fra_pdf.py` from SGAV's PDF. The of
 with slightly different names; the first is kept. The section → group mapping is in that script. Each year: convert the
 new PDF to `afgroedekoder-<year>.csv`, point `afgroeder.BUNDLED` at it, and run the tests.
 Catch crops (efterafgrøder) are not in this list; they are declared separately in the fællesskema (see T2.1).
+
+- `kvaelstofnormer_2026_27.csv`: gødskningsbekendtgørelsen 2026/27 (BEK nr. 654 af 8. juli 2026), Bilag 1, Tabel 1:
+  kvælstofnormer pr. afgrødekode og jordtype-kolonne, forfrugtsværdi, udbyttekorrektion og fosfor. Udtrukket af den officielle
+  PDF med `scripts/udtraek_kvaelstofnormer.py` (2 rækker uden norm sprunget over: græs uden norm, paludikultur).
+  En ny planperiode = en ny fil + en linje i `kvaelstof.PERIODS`.

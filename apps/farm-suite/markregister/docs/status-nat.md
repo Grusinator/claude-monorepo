@@ -14,6 +14,9 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
   med indeks mod Danmarks Statistiks gennemsnit for afgrøden i et valgt område. Migration 0020 er deployet.
 - **V3** Terræn (delvist): Marker → "Terræn" → "Beregn fra højdemodellen". Pr. mark højde, hældning og lavninger, hvor vand samles.
   Lavbund og oversvømmelse mangler (SGAV nede / ingen maskinel kilde). Migration 0021 er deployet.
+- **V9** Kvælstofnormer + begyndelsen af V15: Marker → "Kvælstof". Normen pr. mark (afgrøde × JB × vanding) minus
+  forfrugtsværdien, kvote efter normerne, planlagt/tilført N (husdyrgødning med udnyttelse) og balance; bedriftens tal
+  sammen med udledningsgrænserne. Normerne er udtrukket maskinelt af den officielle PDF (BEK 654/2026, bilag 1, tabel 1).
 - **V1, V2, V10 (og lavbund til V3)** – SGAV var oppe igen: Marker → "Markdata" → "Hent fra Landbrugsstyrelsen". Pr. mark:
   jordtype (JB-fordeling, kan rettes i hånden), tørverig lavbund, udledningsgrænse 2027 (kg N/ha, kvote, kystvandopland) og
   afgrøderne de seneste 10 år; bedriftens samlede kvote-estimat øverst. Migration 0023 er deployet.
@@ -32,6 +35,9 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
 - **Screenshots** tages ikke i nat: PC'en har for lidt hukommelse til en browser (se Problemer). Siderne er testet med pytest.
 
 ## Spørgsmål til PO
+- **Gennemse gerne normtallene**: `src/markregister/data/kvaelstofnormer_2026_27.csv` (140 afgrøder, udtrukket af
+  Lovtidendes PDF; stikprøver for vårbyg, vinterhvede, vinterraps, kartofler og ærter passer). Siden antager uvandet jord.
+  Vander I nogen marker?
 - Vejret opdateres, når nogen trykker "Hent vejrdata" (eller kører `markregister hent-vejr`). Skal jeg sætte en daglig
   kørsel op i Windows' Opgavestyring? Det er en ændring på din PC, så jeg har ikke gjort det.
 - Har du en eksempelfil fra jeres jordbundslaboratorium? Importen gætter kolonnerne ud fra almindelige navne; en rigtig fil
