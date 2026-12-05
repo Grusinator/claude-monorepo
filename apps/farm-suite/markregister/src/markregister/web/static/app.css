@@ -89,7 +89,13 @@ button.small { min-height: 36px; padding: 0.3rem 0.7rem; margin-top: 0.5rem; }
 .leaflet-pm-toolbar .leaflet-buttons-control-button { width: 40px; height: 40px; }
 .marklabel.strip { background: rgba(47, 93, 52, 0.85); color: #fff; white-space: pre; text-align: center; }
 .popup-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
-.popup-actions button.small { margin-top: 0; }
+.popup-actions button.small, .popup-actions .button.small { margin-top: 0; }
+/* Map popup on a phone: two buttons per row, so the whole popup fits above the tapped point. */
+.leaflet-popup .popup { min-width: 230px; }
+.leaflet-popup .popup-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; }
+.leaflet-popup .popup-actions button.small, .leaflet-popup .popup-actions .button.small {
+  min-height: 34px; padding: 0.25rem 0.4rem; font-size: 0.85rem; line-height: 1.2; }
+.leaflet-popup .notefoto { max-width: 220px; display: block; margin-top: 0.4rem; }
 .striber { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-weight: 600; }
 
 .strip-card { margin-bottom: 1rem; }

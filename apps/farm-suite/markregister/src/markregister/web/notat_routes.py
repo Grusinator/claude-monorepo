@@ -35,8 +35,19 @@ def page(
     mark: int | None = None,
     besked: str | None = None,
     fejl: str | None = None,
+    lat: float | None = None,
+    lon: float | None = None,
 ):
     year = _year(request, db, aar)
+    sted = None  # "Notat her" from the map (O2): the tapped point instead of the phone's position
+    if lat is not None and lon is not None:
+        try:
+            found = notater.area_at(db, year, notater.point_from_wgs84(lat, lon))
+        except notater.NoteError:
+            lat = lon = None
+        else:
+            sted = (found.navn or f"Mark {found.marknr}") if found else "uden for markerne"
+
     return auth.page(request, "notater.html", {
         "aar": year,
         "notes": notater.notes(db, year, mark),
@@ -44,6 +55,9 @@ def page(
         "today": date.today(),
         "message": besked,
         "error": fejl,
+        "lat": lat,
+        "lon": lon,
+        "sted": sted,
     })  # fmt: skip
 
 

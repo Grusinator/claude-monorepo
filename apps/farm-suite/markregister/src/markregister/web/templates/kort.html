@@ -67,7 +67,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-  <script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}"></script>
-  <script src="{{ url_for('static', path='vendor/geoman/leaflet-geoman.min.js') }}"></script>
-  <script src="{{ url_for('static', path='kort.js') }}"></script>
+  <script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
+  <script src="{{ url_for('static', path='vendor/geoman/leaflet-geoman.min.js') }}" defer></script>
+  <script src="{{ url_for('static', path='kort.js') }}" defer></script>
 {% endblock %}

@@ -13,9 +13,15 @@
     <label>Notat <textarea name="tekst" rows="3" maxlength="4000" placeholder="Fx ukrudt i hjørnet, vandskade, god fremspiring"></textarea></label>
     <label>Foto <input type="file" name="foto" accept="image/*" capture="environment"></label>
     <label>Dato <input type="date" name="dato" value="{{ today.isoformat() }}"></label>
+    {% if lat is not none %}
+    <input type="hidden" name="lat" value="{{ '%.6f' % lat }}"><input type="hidden" name="lon" value="{{ '%.6f' % lon }}">
+    <p class="small"><span data-geo-status>Sted fra kortet: {{ sted }}.</span>
+      <button type="button" class="link" data-geo>Brug min position i stedet</button></p>
+    {% else %}
     <input type="hidden" name="lat"><input type="hidden" name="lon">
     <p class="small"><button type="button" class="secondary small" data-geo data-geo-auto>Brug min position</button>
       <span data-geo-status class="muted">Uden position kobles notatet ikke til en mark.</span></p>
+    {% endif %}
     <div class="actions"><button type="submit" class="primary">Gem notat</button></div>
   </form>
   <p class="hint">Positionen vælger området, du står i. Fotoet gemmes nedskaleret og uden GPS-data fra kameraet.</p>

@@ -102,3 +102,13 @@ def test_here_finds_the_area_at_the_position(client, field):  # noqa: F811
     assert client.get("/api/her?saeson=2027&lat=200&lon=0").status_code == 422
     page = client.get("/plan?aar=2027").text
     assert 'data-action="her"' in page
+
+
+def test_note_here_from_the_map_keeps_the_tapped_place(client, field):  # noqa: F811
+    """O2: "Notat her" opens the note form with the tapped point and its area."""
+    lat, lon = _latlon(10, 500)
+    page = client.get(f"/notater?aar=2027&lat={lat}&lon={lon}").text
+    assert "Sted fra kortet: 3a." in page and f'value="{lat:.6f}"' in page
+    assert "data-geo-auto" not in page
+    page = client.get("/notater?aar=2027").text
+    assert "data-geo-auto" in page

@@ -32,7 +32,6 @@
     bases[l.navn] = t;
     if (i === 0) t.addTo(map);
   });
-  if (layers.length > 1) L.control.layers(bases, null, { collapsed: true }).addTo(map);
 
   try { map.pm.setLang("da"); } catch (e) { /* language not bundled: English */ }
   map.pm.addControls({
@@ -60,7 +59,7 @@
       if (!(splitCounts[f.id] > 1)) {
         layer.bindTooltip(String(f.properties.marknr), { permanent: true, direction: "center", className: "marklabel" });
       }
-      layer.on("click", () => openField(f, layer));
+      layer.on("click", (e) => openField(f, layer, e.latlng));
     },
   }).addTo(map);
 
@@ -73,6 +72,49 @@
     },
   }).addTo(map);
   strips.bringToBack();
+
+  // Overlays (O2): parcels and notes can be shown or hidden next to fields and areas.
+  const parcels = L.geoJSON(null, {
+    style: (f) => ({
+      color: f.properties.valgt ? "#c0392b" : "#999999", weight: 1.5, dashArray: "2 4", fill: false, interactive: false,
+    }),
+  });
+  const noteLayer = L.geoJSON(null, {
+    pointToLayer: (f, latlng) => L.circleMarker(latlng, {
+      radius: 7, color: "#ffffff", weight: 2, fillColor: "#8e44ad", fillOpacity: 0.9,
+    }),
+    onEachFeature: (f, layer) => {
+      const p = f.properties;
+      const box = document.createElement("div");
+      box.className = "popup";
+      const head = document.createElement("strong");
+      head.textContent = `${p.dato.split("-").reverse().join(".")} · ${p.sted}`;
+      const text = document.createElement("div");
+      text.textContent = p.tekst;
+      box.append(head, text);
+      if (p.foto) {
+        const img = document.createElement("img");
+        img.src = p.foto;
+        img.alt = "Foto";
+        img.className = "notefoto";
+        img.loading = "lazy";
+        box.append(img);
+      }
+      layer.bindPopup(box);
+    },
+  });
+  fetch("/api/jordstykker").then((r) => r.json()).then((fc) => {
+    parcels.addData(fc);
+    el.dataset.matrikler = String(fc.features.length);
+  });
+  fetch(`/api/notater?saeson=${saeson}`).then((r) => r.json()).then((fc) => {
+    noteLayer.addData(fc);
+    noteLayer.addTo(map);
+    el.dataset.notater = String(fc.features.length);
+  });
+  L.control.layers(layers.length > 1 ? bases : {}, {
+    Matrikler: parcels, Marker: fields, "Områder": strips, Notater: noteLayer,
+  }, { collapsed: true }).addTo(map);
 
   const msgBox = $("besked");
   function message(text, kind) {
@@ -120,7 +162,15 @@
     return b;
   }
 
-  function openField(f, layer) {
+  function link(text, href) {
+    const a = document.createElement("a");
+    a.className = "button secondary small";
+    a.textContent = text;
+    a.href = href;
+    return a;
+  }
+
+  function openField(f, layer, latlng) {
     if (busy()) return;
     const box = document.createElement("div");
     box.className = "popup";
@@ -136,8 +186,25 @@
       button("Ret grænse", () => startEdit(f, layer)),
     );
     if (n > 1) actions.append(button("Flet områder", () => startMerge(f)));
-    box.append(title, area, actions);
-    layer.bindPopup(box).openPopup();
+    // Work on the tapped area (O2): find it from the tapped point.
+    const work = document.createElement("div");
+    work.className = "popup-actions";
+    const lat = latlng ? latlng.lat.toFixed(6) : "";
+    const lon = latlng ? latlng.lng.toFixed(6) : "";
+    work.append(
+      link("Notat her", `/notater?aar=${saeson}&lat=${lat}&lon=${lon}`),
+      link("Åbn mark", `/marker/${f.id}?saeson=${saeson}`),
+    );
+    box.append(title, area, work, actions);
+    layer.unbindPopup();
+    layer.bindPopup(box, { autoPan: true }).openPopup(latlng);
+    if (latlng) {
+      fetch(`/api/her?saeson=${saeson}&lat=${lat}&lon=${lon}`).then((r) => (r.ok ? r.json() : null)).then((h) => {
+        if (!h) return;
+        if (n > 1) title.textContent += ` · ${h.navn}`;
+        work.prepend(link("Ny kørsel her", `/plan?aar=${saeson}&omraade=${h.omraade_id}`));
+      });
+    }
   }
 
   // --- draw a new field ---

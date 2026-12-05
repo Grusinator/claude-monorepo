@@ -95,6 +95,13 @@
     layer.addData(fc);
     if (!restored && layer.getLayers().length) map.fitBounds(layer.getBounds(), { padding: [20, 20] });
     el.dataset.antal = String(areas.size);
+    // "Ny kørsel her" from the map (O2): /plan?aar=…&omraade=<id> starts with that area chosen.
+    const pre = Number(new URLSearchParams(location.search).get("omraade"));
+    if (areas.has(pre)) {
+      selected.add(pre);
+      map.fitBounds(areas.get(pre).layer.getBounds(), { padding: [20, 20], maxZoom: 17 });
+      say(`${areas.get(pre).p.navn} er valgt. Vælg arbejdet under Kørsel.`);
+    }
     refresh();
   });
 
@@ -158,7 +165,7 @@
       map.fitBounds(areas.get(data.omraade_id).layer.getBounds(), { padding: [20, 20], maxZoom: 17 });
       say(`Du står i ${data.navn} (± ${Math.round(pos.coords.accuracy)} m). Området er valgt.`);
     }, (err) => say(err.code === 1 ? "Position er ikke tilladt i browseren." : "Ingen position lige nu.", "error"),
-    { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
   });
 
   // --- a pass: one form per kind of work ---
