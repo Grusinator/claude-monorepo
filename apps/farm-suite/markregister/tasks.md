@@ -309,11 +309,13 @@ fx udlejet) ∪ marker inden for 1,5 km af adressen. Tryk på en mark lægger de
 **AC:**
 - [x] Et notat med et punkt inde i 3b kobles til 3b. Et punkt uden for alle marker gemmes uden område. (`tests/test_notater.py`)
 - [x] Et foto op til 10 MB gemmes nedskaleret til højst 2000 px og uden EXIF-position.
-- [x] Notater vises som punkter på kortet og i loggen. Loggen: driftsloggen under Drift; kortet: `/api/notater` (GeoJSON), laget kommer med O2.
+- [x] Notater vises som punkter på kortet og i loggen. Loggen: driftsloggen under Drift; kortet: `/api/notater` (GeoJSON), laget Notater på kortet (O2).
 
-### D8 "Her": område ud fra telefonens position (S)
+### D8 "Her": område ud fra telefonens position (S) – færdig 2026-12-05
+**Bygget:** `GET /api/her` (`notater.area_at`) og knappen "Her" på Plan. Den henter en frisk position og vælger området.
 **AC:**
-- [ ] En position inde i 3b vælger 3b i kørselsformularen. En position uden for alle marker giver en besked (Playwright med geolocation).
+- [x] En position inde i 3b vælger 3b i kørselsformularen. En position uden for alle marker giver en besked. API: `tests/test_notater.py`;
+      Playwright med geolocation kørt mod demo-databasen ("Du står i 3b", "Du står ikke i nogen af sæsonens marker"). `docs/screenshots/d8-her-mobil.png`.
 
 ### O3 Sæsonopgørelse og udbyttehistorik (S)
 **AC:**
@@ -334,10 +336,13 @@ sammensætning, høst pr. område (delt efter ha) og t/ha pr. sæson, indtastede
 **AC:**
 - [x] Marksiden har fanerne Oversigt, Kørsler, Historik og Grænse. Historik viser sammensætning og udbytte pr. sæson og hvor ofte jorden er vendt.
 
-### O2 Kort med lag og handlinger (S)
+### O2 Kort med lag og handlinger (S) – færdig 2026-12-05
+**Bygget:** lagvælger på `/bedrift/tegn` (`kort.js`). "Ny kørsel her" åbner Plan med området valgt (`?omraade=`); "Notat her" åbner
+notatet med det trykkede punkt.
 **AC:**
-- [ ] Lagene matrikler, marker, områder og notater kan slås til og fra.
-- [ ] Tryk på et område giver "Ny kørsel her", "Notat her" og "Åbn mark".
+- [x] Lagene matrikler, marker, områder og notater kan slås til og fra. (Playwright mod demo-databasen)
+- [x] Tryk på et område giver "Ny kørsel her", "Notat her" og "Åbn mark". (Playwright; `tests/test_notater.py` for notatet;
+      `docs/screenshots/o2-kort-popup-mobil.png`)
 
 ### O4 Fællesskema-liste (S) – færdig 2026-12-05 (screenshots mangler)
 **Bygget:** `indberetning.py`, side `/bedrift/indberetning` (knap "Fællesskema-liste" under Marker), CSV med semikolon,

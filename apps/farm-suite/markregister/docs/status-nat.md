@@ -8,10 +8,17 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Kort med lag og handlinger (O2) og "Her" (D8), 5.12., ingen migration**: Kortet (Marker → Tegn) har en lagvælger
+  med Matrikler, Marker, Områder og Notater. Tryk på en mark giver "Ny kørsel her" (åbner Plan med området valgt), "Notat
+  her" (notat på det trykkede sted) og "Åbn mark". Plan har knappen "Her", der vælger området, du står i, ud fra
+  telefonens position. Begge dele er prøvet i en browser med falsk GPS på en demo-database (screenshots
+  `d8-her-mobil.png`, `o2-kort-popup-mobil.png`). **Rettet fejl:** kortsiden gik i stå med en JavaScript-fejl, fordi dens
+  scripts kørte før app.js (siden commit 2cef482). Nu kører de efter, og en test kræver det for alle sider. Kortets
+  popup var for høj til en telefon; knapperne står nu to og to.
 - **Notater med foto og position (D7, 5.12., migration 0033 deployet efter backup)**: Drift → "Nyt notat" (eller
   `/notater`): skriv, tag et foto og tryk "Brug min position". Notatet kobles til det område, punktet ligger i (eller
   "uden for markerne"). Fotos gemmes nedskaleret til 2000 px uden EXIF (ingen GPS i filen). Notaterne står i driftsloggen
-  og kommer på kortet med O2. Ny afhængighed: Pillow. Screenshots mangler.
+  og på kortet (laget Notater). Ny afhængighed: Pillow. Screenshots mangler.
 - **Markside med faner (O1, 5.12., ingen migration)**: Marksiden har fanerne Oversigt (som før), Kørsler (sæsonens
   planlagte og udførte), Historik (afgrøde og sort, høst og t/ha pr. sæson, indtastede udbytter, hvor ofte der er pløjet)
   og Grænse (kortskitse og arealer). Dermed er også O3's sidste punkt (udbytte på marksiden) klaret. Screenshots mangler.
