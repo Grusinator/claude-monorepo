@@ -5,10 +5,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from markregister import auth, kvaelstof, marker, markfakta
+from markregister import antagelser, auth, kvaelstof, marker, markfakta, noptimum, priser
 from markregister.db import get_session
+from markregister.models import Afgroede
 from markregister.web import aar_valg
 
 router = APIRouter()
@@ -28,12 +30,26 @@ def page(request: Request, db: DbDep, saeson: int | None = None):
         Decimal(0),
     )
     period, exact = kvaelstof.period_for(year)
+    a = antagelser.of(db)
+    own, public = priser.plan_prices(db), priser.public_prices(db)
+    optima = {}
+    for r in rows:
+        if r.norm is None or r.norm.norm_kg_ha is None:
+            continue
+        kode = r.norm.afgroede_kode
+        gruppe = db.scalar(select(Afgroede.gruppe).where(Afgroede.kode == kode))
+        price = priser.price_for(db, kode, own, public=public)
+        optima[r.version_id] = noptimum.optimum(
+            r.norm.norm_kg_ha - r.norm.forfrugt_kg_ha, gruppe, price.kr_pr_t if price else None,
+            a.N_KR_PER_KG, a.NORM_PRICE_RATIO, a.N_RESPONSE_SHIFT,
+        )  # fmt: skip
     return auth.page(
         request,
         "kvaelstof.html",
         {
             "saeson": year,
             "rows": rows,
+            "optima": optima,
             "labels": kvaelstof.COLUMN_LABELS,
             "kvote": quota,
             "tilfoert": applied,

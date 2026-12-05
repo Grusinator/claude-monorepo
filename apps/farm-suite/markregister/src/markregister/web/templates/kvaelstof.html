@@ -14,13 +14,15 @@
   </dl>
   <p class="hint">Normerne er gødskningsbekendtgørelsens økonomisk optimale mængder ({{ periode }}, bilag 1, tabel 1), minus forfrugtsværdien
     af sidste års afgrøde. Fra 2027 er det udledningskvoten, der binder; den officielle står i SGAV's planlægningsværktøj.
-    Husdyrgødning tæller med sin udnyttelse. Udbyttekorrektion og vanding er ikke regnet med endnu (uvandet antages).</p>
+    Husdyrgødning tæller med sin udnyttelse. Udbyttekorrektion og vanding er ikke regnet med endnu (uvandet antages).
+    "Økonomisk optimum" (korn) flytter normen efter jeres eget prisforhold mellem kvælstof og afgrøde (pris fra Salg og priser,
+    kvælstofpris og prisforholdet bag normen under <a href="/viden/antagelser">Antagelser</a>). Kvoten gælder stadig.</p>
 </section>
 <section class="panel">
   {% if rows %}
   <div class="tablewrap">
   <table class="table">
-    <thead><tr><th>Mark</th><th>Afgrøde</th><th>Jord</th><th class="num">Norm</th><th class="num">Forfrugt</th><th class="num">Kvote</th><th class="num">Tilført</th><th class="num">Balance</th><th class="num">Fosfor</th><th>Jordprøve</th></tr></thead>
+    <thead><tr><th>Mark</th><th>Afgrøde</th><th>Jord</th><th class="num">Norm</th><th class="num">Forfrugt</th><th class="num">Kvote</th><th class="num">Økonomisk optimum</th><th class="num">Tilført</th><th class="num">Balance</th><th class="num">Fosfor</th><th>Jordprøve</th></tr></thead>
     <tbody>
     {% for r in rows %}
       <tr{% if r.balance_kg is not none and r.balance_kg < 0 %} class="mangler"{% endif %}>
@@ -31,7 +33,9 @@
         <td class="num">{{ tal(r.norm.norm_kg_ha, 0) }} kg/ha</td>
         <td class="num">{% if r.norm.forfrugt_kg_ha %}−{{ tal(r.norm.forfrugt_kg_ha, 0) }}<br><span class="muted small">{{ crop_name(r.norm.forfrugt_kode) }}</span>{% else %}0{% endif %}</td>
         <td class="num">{{ tal(r.kvote_kg, 0) }} kg</td>
-        {% else %}<td colspan="3" class="small muted">{{ r.norm.note if r.norm else "Sæt en afgrøde på marken i Plan." }}</td>{% endif %}
+        {% set o = optima.get(r.version_id) %}
+        <td class="num">{% if o %}<details><summary>{{ tal(o.kg_ha, 0) }} kg/ha</summary><ul class="small">{% for t in o.forklaring %}<li>{{ t }}</li>{% endfor %}<li>Normen i stedet koster ca. {{ tal(o.tab_kr_ha, 0) }} kr/ha.</li></ul></details>{% if o.afvigelse_kg_ha %}<span class="muted small">{{ "+" if o.afvigelse_kg_ha > 0 else "−" }}{{ tal(o.afvigelse_kg_ha|abs, 0) }} mod normen</span>{% endif %}{% else %}<span class="muted small">normen</span>{% endif %}</td>
+        {% else %}<td colspan="4" class="small muted">{{ r.norm.note if r.norm else "Sæt en afgrøde på marken i Plan." }}</td>{% endif %}
         <td class="num">{{ tal(r.tilfoert_kg, 0) }} kg<br><span class="muted small">{{ tal(r.tilfoert_kg_ha, 0) }} kg/ha</span></td>
         <td class="num">{% if r.balance_kg is not none %}<strong>{{ tal(r.balance_kg, 0) }}</strong> kg{% else %}–{% endif %}</td>
         <td class="num small">{% if r.norm and r.norm.fosfor_kg_ha is not none %}norm {{ tal(r.norm.fosfor_kg_ha, 0) }}<br>{% endif %}tilført {{ tal(r.fosfor_tilfoert_kg_ha, 0) }} kg P/ha

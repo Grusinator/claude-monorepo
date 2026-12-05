@@ -8,6 +8,10 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Økonomisk optimal N-mængde (V13, 5.12., ingen migration)**: "Næringsstoffer" har en ny kolonne "Økonomisk optimum" pr.
+  mark med korn: normen flyttet efter bedriftens prisforhold (kr/kg N ÷ kr/kg korn, fra kontrakt-/salgspris og N-prisen
+  under Antagelser), ca. 5 kg N/ha pr. enhed (SEGES, 58 vårbygforsøg 2012–21), og hvad normen i stedet koster i kr/ha.
+  Andre afgrøder viser "normen". Kurver tilpasset egne forsøg (V11) mangler endnu.
 - **Tilskud i scenarier (V19, 5.12., ingen migration)**: Scenarier viser nu opfyldte arealtilskud og "Dækningsbidrag med
   tilskud" ved siden af planen, så et skift af afgrøde, der vælter fx varieret plantedække, kan ses i kroner.
 - **Maskinomkostning og indkøbsliste (V17, 5.12., migration 0031)**: Maskiner har "Pris pr. time" (traktor, diesel,
@@ -113,6 +117,9 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
 - **Screenshots** tages ikke i nat: PC'en har for lidt hukommelse til en browser (se Problemer). Siderne er testet med pytest.
 
 ## Spørgsmål til PO
+
+- **Prisforholdet bag normen (V13)**: normerne er økonomisk optimum ved Normudvalgets priser, men jeg fandt ikke det
+  prisforhold, de bruger. Jeg har sat 6,0 (skøn) under Antagelser. Kender du/konsulenten tallet? Kun korn har en kurve.
 - **Antagelser (V25):** Hvilke tal vil du rette først? Gødningspris (kr./kg N), vandingspris (kr./mm/ha) og
   direkte omkostninger pr. afgrøde er de vigtigste for dækningsbidraget. Skal afgrødekoefficienterne (Kc) også kunne
   rettes?

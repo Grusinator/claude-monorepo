@@ -534,10 +534,13 @@ Hver faktor er en koefficienttabel med kilde, gyldighed og usikkerhed; manglende
 - [ ] N, sort, såtid og vejr som faktorer. *(V13, V11, V5)*
 - [ ] Interpolation mellem forsøgspunkter er testet (lineært og kurvetilpasning); uden for forsøgenes område advares der.
 
-### V13 N-respons og økonomisk optimal N-mængde (M)
+### V13 N-respons og økonomisk optimal N-mængde (M) – første del færdig 2026-12-05
+**Bygget:** `noptimum.py`: normen er ankeret (normerne er det økonomiske optimum ved Normudvalgets priser);
+optimum flyttes ca. 5 kg N/ha pr. enhed prisforhold (SEGES, 58 vårbygforsøg). Kun korn. Vist på "Næringsstoffer".
 **AC:**
 - [ ] N-responskurver pr. afgrøde og jordtype tilpasset forsøgsdata fra V11 (fx kvadratisk med plateau).
-- [ ] Optimal N-mængde ud fra prisforholdet kg N / kg afgrøde; vist sammen med normen og kvoten.
+- [x] Optimal N-mængde ud fra prisforholdet kg N / kg afgrøde; vist sammen med normen og kvoten.
+      *(normforankret model, kun korn; prisforholdet bag normen (6,0) er et skøn, kan rettes under Antagelser)*
 
 ### V14 Udvaskning og udledning pr. mark (M) – første del færdig 2026-12-05
 **Bygget:** `udvaskning.py` (åben faktormodel), `antagelser.py` (alle antagelser ét sted, siden Viden → "Antagelser"),
@@ -555,7 +558,7 @@ Udledning til kysten = rodzoneudvaskning × (1 − retention), sammenholdt med m
 - [x] Norm (V9), forfrugtsværdi, planlagt tilført (handels- og husdyrgødning med udnyttelse) og balance pr. mark; over normen
       markeres (side "Næringsstoffer", `/bedrift/kvaelstof`).
 - [x] Fosfornorm (tabel 1, kolonne 19) og tilført P og K pr. mark, med seneste jordprøve (Rt, Pt, Kt, Mgt) ved siden af.
-- [ ] Økonomisk optimum (V13), anbefalet P/K ud fra jordprøvetal og kalkbehov ud fra Rt og jordtype med kalkafgift.
+- [ ] ~~Økonomisk optimum (V13)~~ *(færdig, kolonne på siden)*, anbefalet P/K ud fra jordprøvetal og kalkbehov ud fra Rt og jordtype med kalkafgift.
       *(kræver vejledende tal med kilde; se spørgsmål i status-nat.md)*
 
 ### V16 Bedriftens kvælstofoverblik (M) – første del færdig 2026-12-05

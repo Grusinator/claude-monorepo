@@ -53,6 +53,9 @@ RETENTION_PCT = 60.0  # when the SGAV map has no retention for the field
 
 # --- economy (V18, markplan) ---
 N_KR_PER_KG = 12  # bought N (NS 27-4 at about 3.200 kr/t)
+# V13: the norm is the optimum at about this price ratio (kr/kg N / kr/kg grain); an estimate
+NORM_PRICE_RATIO = 6.0
+N_RESPONSE_SHIFT = 5.0  # kg N/ha the cereal optimum moves per unit of price ratio (SEGES)
 # seed, P, K, lime, other direct costs, kr per ha, without N and machines
 DIRECT_COSTS = {
     "korn": 2200,
@@ -180,6 +183,24 @@ def _items() -> list[Item]:
             "RETENTION_PCT", LEACH, "Retention uden kort", "%", "Når SGAV-kortet mangler.", 0, 100
         ),
         Item("N_KR_PER_KG", ECON, "Kvælstofpris", "kr/kg N", "Handelsgødning, fx NS 27-4.", 0, 100),
+        Item(
+            "NORM_PRICE_RATIO",
+            ECON,
+            "Prisforhold bag normen",
+            "kr/kg N ÷ kr/kg korn",
+            "Skøn: normerne er økonomisk optimum ved Normudvalgets priser.",
+            1,
+            30,
+        ),  # fmt: skip
+        Item(
+            "N_RESPONSE_SHIFT",
+            ECON,
+            "N-optimum pr. prisforhold",
+            "kg N/ha",
+            "Korn: optimum flytter så meget pr. enhed prisforhold (SEGES, 58 forsøg i vårbyg).",
+            0,
+            30,
+        ),  # fmt: skip
         Item("CATCH_CROP_KR_HA", ECON, "Efterafgrøde", "kr/ha", "Frø og såning.", 0, 10000),
         Item(
             "IRRIGATION_KR_PER_MM_HA",
