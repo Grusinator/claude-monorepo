@@ -44,6 +44,7 @@ OWN = {
     "salgspris",
     "scenarie",
     "vanding",
+    "antagelse",
 }
 # The farm's own data, visible through a parent row.
 THROUGH_PARENT = {

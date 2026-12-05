@@ -577,6 +577,18 @@ Forenklinger: ingen interception, fast roddybde, ingen kapillær opstigning. Tes
 - [ ] Sammenlignet med en kendt kilde (fx SEGES' Vandregnskab Online eller Markvand) for mindst én mark og sæson.
       *(mangler: kræver adgang til Markvand/Vandregnskab; PO bedes sammenligne én mark i sæson 2027)*
 
+### V25 Antagelser bedriften selv kan rette (S) *(ønske fra PO 2026-12-05)* – færdig 2026-12-05 (screenshots mangler)
+Tallene bag modellerne (udvaskning, økonomi, vanding) som en tabel, bedriften kan justere på `/viden/antagelser`.
+**Bygget:** Migration 0030 (`antagelse`, adskilt pr. bedrift: kun afvigelser fra standarden gemmes), `antagelser.py`
+(57 justérbare tal med enhed, grænser og standard; `antagelser.of(db)` giver bedriftens værdier), brugt i markplan,
+udvaskning og vanding. Tests: `tests/test_antagelser.py`.
+**AC:**
+- [x] Hvert justérbart tal vises med standard, enhed, note og bedriftens værdi; rettede tal er markeret med dato og begrundelse.
+- [x] Ret flere tal på én gang (komma som decimaltegn); tal uden for grænserne afvises uden at noget gemmes.
+- [x] "Nulstil" sætter et tal tilbage til standarden; alle ændringer står i revisionsloggen.
+- [x] Markplan, N-udledning og vandbalance regner med bedriftens egne værdier; hver bedrift har sine egne.
+- [x] Faste tabeller (efterafgrødegrupper, afgrødekoefficienter, vandingssæson) vises, men kan ikke rettes.
+
 ### Fase 5 – økonomi
 
 ### V17 Afsætning, priser og omkostninger (M) – første del færdig 2026-12-05

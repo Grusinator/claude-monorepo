@@ -106,6 +106,10 @@ class Result:
         return self.udledning_kvote_kg - self.udledning_kg
 
 
+def _d(x) -> Decimal:
+    return Decimal(str(x))
+
+
 class Context:
     """What every field's calculation needs, read once per page."""
 
@@ -123,6 +127,7 @@ class Context:
         ).all()
         self.facts = {v.id: db.get(MarkFakta, v.id) for v, _ in self.fields}
         self.vandet = vanding.totals(db, saeson)  # mm registered (V24)
+        self.a = A.of(db)  # the farm's assumptions (V25)
         self._estimates: dict = {}
 
     def estimate(self, v: MarkVersion, kode: int):
@@ -190,19 +195,20 @@ def field_plan(ctx: Context, v: MarkVersion, mark: Mark, choice: Choice) -> Fiel
     fp.n_kg_ha = n_ha
     fp.n_kvote_kg = _kr(n_ha * ha)
     # costs (standard, see antagelser)
-    per_ha = Decimal(A.DIRECT_COSTS.get(group or "andet", 1500)) + n_ha * A.N_KR_PER_KG
-    if choice.efterafgroede and group in A.CATCH_CROP_GROUPS:
-        per_ha += A.CATCH_CROP_KR_HA
+    a = ctx.a
+    per_ha = _d(a.DIRECT_COSTS.get(group or "andet", 1500)) + n_ha * _d(a.N_KR_PER_KG)
+    if choice.efterafgroede and group in a.CATCH_CROP_GROUPS:
+        per_ha += _d(a.CATCH_CROP_KR_HA)
     if choice.vandes:
-        mm = max(v.vanding_mm or A.IRRIGATION_MM, ctx.vandet.get(v.mark_id, 0))  # given counts
-        per_ha += Decimal(str(mm)) * A.IRRIGATION_KR_PER_MM_HA
+        mm = max(v.vanding_mm or a.IRRIGATION_MM, ctx.vandet.get(v.mark_id, 0))  # given counts
+        per_ha += _d(mm) * _d(a.IRRIGATION_KR_PER_MM_HA)
     fp.omkostning_kr = _kr(per_ha * ha)
     if fp.indtaegt_kr is not None:
         fp.db_kr = fp.indtaegt_kr - fp.omkostning_kr
     # leaching and emission (N applied = the quota: fertilised to the norm)
     lea = udvaskning.leaching(
         col, fp.afgroede or str(kode), group, choice.efterafgroede,
-        float(n_ha), float(n_ha), retention_pct=retention, code=kode,
+        float(n_ha), float(n_ha), retention_pct=retention, code=kode, a=a,
     )  # fmt: skip
     fp.udvaskning_kg_ha = lea.rodzone_kg_ha
     fp.udledning_kg = _kr(Decimal(str(lea.udledning_kg_ha)) * ha)

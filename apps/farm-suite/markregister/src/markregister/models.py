@@ -1015,3 +1015,20 @@ class Vanding(Base):
     mm: Mapped[Decimal] = mapped_column(Numeric(5, 1))
     note: Mapped[str | None] = mapped_column(String(200))
     oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Antagelse(Base):
+    """A model assumption the farm has changed (V25); others are antagelser.py's standards."""
+
+    __tablename__ = "antagelse"
+    __table_args__ = (UniqueConstraint("bedrift_id", "noegle", name="antagelse_en_pr_noegle"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
+    noegle: Mapped[str] = mapped_column(String(60))
+    vaerdi: Mapped[Decimal] = mapped_column(Numeric(12, 3))
+    begrundelse: Mapped[str | None] = mapped_column(String(300))
+    aendret_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
+    aendret: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

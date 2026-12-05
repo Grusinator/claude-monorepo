@@ -329,3 +329,8 @@ dialog.popup > form { padding: 1rem 1.1rem 1.2rem; margin: 0; }
 .vandgraf .regn { fill: #5b8fd6; }
 .vandgraf .vanding { fill: #e08a1e; }
 .vandgraf .axis { stroke: #bbb; stroke-width: 1; }
+
+/* V25: assumptions the farm has changed */
+table.antagelser tr.aendret td { background: #fff6dc; }
+table.antagelser input { width: 6rem; text-align: right; }
+table.antagelser td button.small { margin-top: 0; }

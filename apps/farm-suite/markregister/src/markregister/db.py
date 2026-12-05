@@ -50,6 +50,7 @@ def use_farm(db: Session, farm_id: int, bruger_id: int | None = None) -> None:
     the other farms the user belongs to, to switch)."""
     db.info["bedrift_id"] = farm_id
     db.info["bruger_id"] = bruger_id
+    db.info.pop("antagelser", None)  # the farm's assumptions (V25) are read again
     if db.in_transaction():
         db.execute(_SET, {"b": str(farm_id), "u": str(bruger_id or "")})
 

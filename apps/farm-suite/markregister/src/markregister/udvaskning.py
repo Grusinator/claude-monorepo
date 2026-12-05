@@ -35,36 +35,38 @@ def leaching(
     winter_normal: float | None = None,
     retention_pct: float | None = None,
     code: int | None = None,
+    a: A.Values | None = None,
 ) -> Leaching:
-    base = A.LEACH_BASE.get(column, A.LEACH_BASE_UNKNOWN) if column else A.LEACH_BASE_UNKNOWN
+    a = a or A.DEFAULT  # the farm's assumptions when the caller has them (V25)
+    base = a.LEACH_BASE.get(column, a.LEACH_BASE_UNKNOWN) if column else a.LEACH_BASE_UNKNOWN
     why = [
         f"Grundudvaskning {base} kg N/ha ({column.replace('_', ' ') if column else 'jord ukendt'})."
     ]
-    crop = A.LEACH_CROP.get(group or "andet", 1.0)
+    crop = a.LEACH_CROP.get(group or "andet", 1.0)
     if group == "korn" and crop_name.lower().startswith("vinter"):
-        crop = A.LEACH_WINTER_CEREAL
+        crop = a.LEACH_WINTER_CEREAL
     if code in (5, 216):  # maize
-        crop = A.LEACH_MAIZE
+        crop = a.LEACH_MAIZE
     why.append(f"{crop_name}: × {crop}.")
     value = base * crop
-    if catch_crop and group in A.CATCH_CROP_GROUPS:
-        value *= A.CATCH_CROP_FACTOR
-        why.append(f"Efterafgrøde: × {A.CATCH_CROP_FACTOR}.")
+    if catch_crop and group in a.CATCH_CROP_GROUPS:
+        value *= a.CATCH_CROP_FACTOR
+        why.append(f"Efterafgrøde: × {a.CATCH_CROP_FACTOR}.")
     if winter_rain and winter_normal:
-        rain = (winter_rain / winter_normal) ** A.RAIN_EXPONENT
+        rain = (winter_rain / winter_normal) ** a.RAIN_EXPONENT
         value *= rain
         why.append(
             f"Vinternedbør {winter_rain:.0f} mm mod normalt {winter_normal:.0f}: × {rain:.2f}."
         )
     if n_applied is not None and n_norm is not None:
         diff = n_applied - n_norm
-        extra = diff * (A.N_SURPLUS_SHARE if diff > 0 else A.N_DEFICIT_SHARE)
+        extra = diff * (a.N_SURPLUS_SHARE if diff > 0 else a.N_DEFICIT_SHARE)
         if round(extra):
             value += extra
             why.append(f"N {n_applied:.0f} mod normen {n_norm:.0f}: {extra:+.0f} kg.")
     value = max(0.0, value)
     if retention_pct is None:
-        ret, source = A.RETENTION_PCT, "antaget"
+        ret, source = a.RETENTION_PCT, "antaget"
     else:
         ret, source = float(retention_pct), "SGAV, kvælstofretention UMR 2027"
     emission = value * (1 - ret / 100)

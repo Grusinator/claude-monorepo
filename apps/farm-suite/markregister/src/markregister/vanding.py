@@ -236,6 +236,7 @@ def balance(
     groups = dict(db.execute(select(Afgroede.kode, Afgroede.gruppe)).all())
     where = cells(db, saeson)
     irrigations = given(db, saeson)
+    a = A.of(db)  # the farm's assumptions (V25)
     rows = db.execute(
         select(MarkVersion, Mark)
         .join(Mark, Mark.id == MarkVersion.mark_id)
@@ -248,10 +249,10 @@ def balance(
         facts = db.get(MarkFakta, v.id)
         col = kvaelstof.column(facts.dominerende_jb if facts else None)
         prof = profile(groups.get(kode), names.get(kode))
-        taw = float(A.AWC_MM_PER_DM.get(col, A.AWC_UNKNOWN) * A.ROOT_DM[prof])
+        taw = float(a.AWC_MM_PER_DM.get(col, a.AWC_UNKNOWN) * a.ROOT_DM[prof])
         fw = FieldWater(
             v.mark_id, mark.marknr, mark.navn, Decimal(str(v.areal_ha or 0)), mark.kan_vandes,
-            v.vandes, names.get(kode), prof, col, taw, round(taw * A.IRRIGATION_THRESHOLD, 1),
+            v.vandes, names.get(kode), prof, col, taw, round(taw * a.IRRIGATION_THRESHOLD, 1),
             where[v.mark_id], vandinger=irrigations.get(v.mark_id, []),
         )  # fmt: skip
         out.append(fw)
@@ -280,7 +281,7 @@ def balance(
         if deficit >= fw.taerskel_mm:
             fw.dage_til_taerskel = 0
         if last < stop and (today - last).days <= 4:
-            recent = [x for x in fw.dage[-A.FORECAST_ET_DAYS :]]
+            recent = [x for x in fw.dage[-a.FORECAST_ET_DAYS :]]
             ref = sum(et.get(x.dato, 0.0) for x in recent) / len(recent)
             rain_ahead = {f.dato: f.nedboer_mm for f in (forecast or [])}
             for n in range(1, HORIZON + 1):

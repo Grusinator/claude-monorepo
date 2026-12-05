@@ -1,4 +1,4 @@
-"""The field plan (markplan): every field worked out with the models; irrigation and catch crops."""
+"""The field plan (markplan) and the assumptions the farm can change (V25)."""
 
 from typing import Annotated
 
@@ -30,7 +30,7 @@ def _page(request, db, year, error=None, status=200, message=None):
             "saeson": year,
             "result": result,
             "mm": mm,
-            "standard_mm": antagelser.IRRIGATION_MM,
+            "standard_mm": antagelser.of(db).IRRIGATION_MM,
             "error": error,
             "message": message,
         },
@@ -76,6 +76,58 @@ async def save(request: Request, db: DbDep):
     )
 
 
+def _assumptions(request, db, error=None, status=200, message=None, entered=None):
+    return auth.page(
+        request,
+        "antagelser.html",
+        {
+            "groups": antagelser.listing(db),
+            "error": error,
+            "message": message,
+            "entered": entered or {},
+        },
+        status,
+    )
+
+
 @router.get("/viden/antagelser", response_class=HTMLResponse)
-def assumptions(request: Request):
-    return auth.page(request, "antagelser.html", {"groups": antagelser.listing()})
+def assumptions(request: Request, db: DbDep, besked: str | None = None):
+    return _assumptions(request, db, message=besked)
+
+
+@router.post("/viden/antagelser", response_class=HTMLResponse)
+async def save_assumptions(request: Request, db: DbDep):
+    """Changed numbers are saved with the reason; a value equal to the standard removes the
+    change, and the reset button puts one value back."""
+    form = await request.form()
+    user_id = request.state.user.id
+    key = form.get("nulstil")
+    if key:
+        before = antagelser.reset(db, key)
+        if before is not None:
+            auth.audit(db, request, "antagelse_nulstillet", user_id, {key: None}, {key: before})
+            db.commit()
+        return RedirectResponse(
+            "/viden/antagelser?besked=Sat tilbage til standard.", status_code=303
+        )
+    reason = form.get("begrundelse")
+    entered = {i.key: form.get(f"v_{i.key}") for i in antagelser.ITEMS if f"v_{i.key}" in form}
+    before, after = {}, {}
+    try:
+        for k, text in entered.items():
+            if text is None or not str(text).strip():
+                continue
+            done = antagelser.change(db, k, str(text), reason, user_id)
+            if done:
+                before[k], after[k] = done
+    except antagelser.AssumptionError as e:
+        db.rollback()
+        db.info.pop("antagelser", None)
+        return _assumptions(request, db, error=str(e), status=422, entered=entered)
+    if not after:
+        return RedirectResponse("/viden/antagelser?besked=Ingen ændringer.", status_code=303)
+    auth.audit(db, request, "antagelse_aendret", user_id, after | {"begrundelse": reason}, before)
+    db.commit()
+    n = len(after)
+    text = "1 antagelse er ændret." if n == 1 else f"{n} antagelser er ændret."
+    return RedirectResponse(f"/viden/antagelser?besked={text}", status_code=303)

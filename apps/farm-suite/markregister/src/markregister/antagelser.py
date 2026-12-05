@@ -1,21 +1,21 @@
-"""Assumptions the field plan's models use, in one place (shown on Viden → "Antagelser").
+"""Assumptions the field plan's models use, in one place (shown and edited on Viden → "Antagelser").
 
-These are reasonable round figures chosen to get the model working, not measured or official
-values. Each has a note on what it stands for, so it can be checked and replaced one at a time
-when better figures come (a consultant, SEGES, the farm's own accounts). Change a number here
-and every page that uses it follows.
+The constants below are the standards: reasonable round figures chosen to get the models working,
+not measured or official values. A farm can change each number (V25, table `antagelse`) when it
+knows better (a consultant, SEGES, its own accounts): code that has a database session reads the
+farm's values with `of(db)`, which returns the standards with the farm's changes on top. The crop
+coefficient curves, the season and which crops a catch crop follows are fixed here.
 """
 
+import copy
 from dataclasses import dataclass
+from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
 
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
-@dataclass(frozen=True)
-class Assumption:
-    navn: str
-    vaerdi: object
-    enhed: str
-    note: str
-
+from markregister.models import Antagelse
 
 # --- nitrogen leaching from the root zone (V14) ---
 # kg N per ha per year under a spring cereal at the norm, a normal winter, no catch crop
@@ -112,91 +112,304 @@ WATER_SEASON = ((4, 1), (9, 30))  # the balance starts at field capacity on the 
 FORECAST_ET_DAYS = 7  # evaporation ahead = the mean of the last days
 
 
-def listing() -> list[tuple[str, list[Assumption]]]:
-    """The assumptions grouped for the page."""
-    return [
-        (
-            "Udvaskning fra rodzonen",
-            [
-                Assumption(
-                    f"Grundudvaskning, {k.replace('_', ' ')}",
-                    v,
-                    "kg N/ha/år",
-                    "Under vårsæd ved normen, normal vinter, uden efterafgrøde.",
-                )
-                for k, v in LEACH_BASE.items()
-            ]
-            + [
-                Assumption(f"Afgrødefaktor, {k}", v, "×", "Ganges på grundudvaskningen.")
-                for k, v in LEACH_CROP.items()
-            ]
-            + [
-                Assumption("Vintersæd", LEACH_WINTER_CEREAL, "×", "I stedet for korns 1,0."),
-                Assumption("Majs", LEACH_MAIZE, "×", "Sen etablering, lidt dække om efteråret."),
-                Assumption(
-                    "Efterafgrøde", CATCH_CROP_FACTOR, "×", "Efter korn, raps, bælgsæd, kartofler."
-                ),
-                Assumption(
-                    "N over normen", N_SURPLUS_SHARE, "kg pr. kg", "Udvaskes ekstra pr. kg."
-                ),
-                Assumption("N under normen", N_DEFICIT_SHARE, "kg pr. kg", "Mindre pr. kg under."),
-                Assumption("Vinternedbør", RAIN_EXPONENT, "eksponent", "(nedbør/normal)^e."),
-                Assumption("Retention uden kort", RETENTION_PCT, "%", "Når kortet mangler."),
-            ],
+class AssumptionError(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class Item:
+    """One number a farm can change: `key` is NAME or NAME.entry for a table."""
+
+    key: str
+    gruppe: str
+    navn: str
+    enhed: str
+    note: str
+    lo: float
+    hi: float
+    heltal: bool = False
+
+
+LEACH, ECON, WATER = "Udvaskning fra rodzonen", "Økonomi", "Vandbalance og vanding"
+
+
+def _label(k: str) -> str:
+    return k.replace("_", " ")
+
+
+def _items() -> list[Item]:
+    n = "Under vårsæd ved normen, normal vinter, uden efterafgrøde."
+    out = [
+        Item(f"LEACH_BASE.{k}", LEACH, f"Grundudvaskning, {_label(k)}", "kg N/ha/år", n, 0, 300)
+        for k in LEACH_BASE
+    ]
+    out += [
+        Item("LEACH_BASE_UNKNOWN", LEACH, "Grundudvaskning, jord ukendt", "kg N/ha/år", n, 0, 300)
+    ]
+    out += [
+        Item(
+            f"LEACH_CROP.{k}",
+            LEACH,
+            f"Afgrødefaktor, {k}",
+            "×",
+            "Ganges på grundudvaskningen.",
+            0,
+            3,
+        )
+        for k in LEACH_CROP
+    ]
+    out += [
+        Item("LEACH_WINTER_CEREAL", LEACH, "Vintersæd", "×", "I stedet for korns faktor.", 0, 3),
+        Item("LEACH_MAIZE", LEACH, "Majs", "×", "Sen etablering, lidt dække om efteråret.", 0, 3),
+        Item(
+            "CATCH_CROP_FACTOR",
+            LEACH,
+            "Efterafgrøde",
+            "×",
+            "Efter korn, raps, bælgsæd, kartofler.",
+            0,
+            1,
         ),
-        (
-            "Økonomi",
-            [
-                Assumption("Kvælstofpris", N_KR_PER_KG, "kr/kg N", "Handelsgødning, fx NS 27-4."),
-                Assumption("Efterafgrøde", CATCH_CROP_KR_HA, "kr/ha", "Frø og såning."),
-                Assumption(
-                    "Vanding", IRRIGATION_KR_PER_MM_HA, "kr/mm/ha", "Energi, arbejde og slid."
-                ),
-                Assumption(
-                    "Vandmængde", IRRIGATION_MM, "mm", "Standard, når der ikke er skrevet andet."
-                ),
-            ]
-            + [
-                Assumption(f"Direkte omkostninger, {k}", v, "kr/ha", "Uden N og maskiner.")
-                for k, v in DIRECT_COSTS.items()
-            ],
+        Item(
+            "N_SURPLUS_SHARE", LEACH, "N over normen", "kg pr. kg", "Udvaskes ekstra pr. kg.", 0, 1
         ),
-        (
-            "Vandbalance og vanding",
-            [
-                Assumption(
-                    f"Plantetilgængeligt vand, {k.replace('_', ' ')}",
-                    v,
-                    "mm/dm",
-                    "Pr. dm rodzone.",
-                )
-                for k, v in AWC_MM_PER_DM.items()
-            ]
-            + [Assumption("Jordtype ukendt", AWC_UNKNOWN, "mm/dm", "Når JB mangler.")]
-            + [Assumption(f"Roddybde, {k}", v, "dm", "Hele sæsonen.") for k, v in ROOT_DM.items()]
-            + [
-                Assumption(
-                    f"Afgrødekoefficient, {k}",
-                    " → ".join(f"{d}/{m}: {c}" for m, d, c in v),
-                    "Kc",
-                    "Ganges på DMI's referencefordampning (Makkink).",
-                )
-                for k, v in KC.items()
-            ]
-            + [
-                Assumption(
-                    "Vandingstærskel",
-                    IRRIGATION_THRESHOLD,
-                    "andel",
-                    "Af det plantetilgængelige vand brugt.",
-                ),
-                Assumption("Sæsonstart", "1/4", "dato", "Rodzonen antages fyldt (markkapacitet)."),
-                Assumption(
-                    "Fordampning frem",
-                    FORECAST_ET_DAYS,
-                    "dage",
-                    "Gennemsnit af de seneste dage bruges som prognose.",
-                ),
-            ],
+        Item("N_DEFICIT_SHARE", LEACH, "N under normen", "kg pr. kg", "Mindre pr. kg under.", 0, 1),
+        Item("RAIN_EXPONENT", LEACH, "Vinternedbør", "eksponent", "(nedbør/normal)^e.", 0, 3),
+        Item(
+            "RETENTION_PCT", LEACH, "Retention uden kort", "%", "Når SGAV-kortet mangler.", 0, 100
+        ),
+        Item("N_KR_PER_KG", ECON, "Kvælstofpris", "kr/kg N", "Handelsgødning, fx NS 27-4.", 0, 100),
+        Item("CATCH_CROP_KR_HA", ECON, "Efterafgrøde", "kr/ha", "Frø og såning.", 0, 10000),
+        Item(
+            "IRRIGATION_KR_PER_MM_HA",
+            ECON,
+            "Vanding",
+            "kr/mm/ha",
+            "Energi, arbejde og slid.",
+            0,
+            200,
+        ),
+        Item(
+            "IRRIGATION_MM",
+            ECON,
+            "Vandmængde",
+            "mm",
+            "Standard, når der ikke er skrevet andet.",
+            0,
+            500,
+            True,
         ),
     ]
+    out += [
+        Item(
+            f"DIRECT_COSTS.{k}",
+            ECON,
+            f"Direkte omkostninger, {k}",
+            "kr/ha",
+            "Uden N og maskiner.",
+            0,
+            100000,
+        )
+        for k in DIRECT_COSTS
+    ]
+    out += [
+        Item(
+            f"AWC_MM_PER_DM.{k}",
+            WATER,
+            f"Plantetilgængeligt vand, {_label(k)}",
+            "mm/dm",
+            "Pr. dm rodzone.",
+            1,
+            60,
+        )
+        for k in AWC_MM_PER_DM
+    ]
+    out += [Item("AWC_UNKNOWN", WATER, "Jordtype ukendt", "mm/dm", "Når JB mangler.", 1, 60)]
+    out += [
+        Item(f"ROOT_DM.{k}", WATER, f"Roddybde, {k}", "dm", "Hele sæsonen.", 1, 20) for k in ROOT_DM
+    ]
+    out += [
+        Item(
+            "IRRIGATION_THRESHOLD",
+            WATER,
+            "Vandingstærskel",
+            "andel",
+            "Af det plantetilgængelige vand brugt.",
+            0.1,
+            0.9,
+        ),
+        Item(
+            "FORECAST_ET_DAYS",
+            WATER,
+            "Fordampning frem",
+            "dage",
+            "Gennemsnit af de seneste dage bruges som prognose.",
+            1,
+            30,
+            True,
+        ),
+    ]
+    return out
+
+
+ITEMS = _items()
+BY_KEY = {i.key: i for i in ITEMS}
+NAMES = sorted({i.key.split(".")[0] for i in ITEMS} | {"CATCH_CROP_GROUPS", "KC", "WATER_SEASON"})
+
+
+def _number(v: Decimal | float, whole: bool = False):
+    """int when whole, so kr and mm stay whole numbers on the pages."""
+    if whole or v == int(v):
+        return int(v)
+    return float(v)
+
+
+def default(key: str):
+    name, _, entry = key.partition(".")
+    value = globals()[name]
+    return value[entry] if entry else value
+
+
+class Values:
+    """The standards with a farm's changes on top: the same names as the module's constants."""
+
+    def __init__(self, changes: dict[str, Decimal] | None = None):
+        for name in NAMES:
+            setattr(self, name, copy.deepcopy(globals()[name]))
+        self.changed: dict[str, object] = {}
+        for key, v in (changes or {}).items():
+            item = BY_KEY.get(key)
+            if item is None:
+                continue  # a key that is no longer used
+            value = _number(v, item.heltal)
+            name, _, entry = key.partition(".")
+            if entry:
+                getattr(self, name)[entry] = value
+            else:
+                setattr(self, name, value)
+            self.changed[key] = value
+
+    def get(self, key: str):
+        name, _, entry = key.partition(".")
+        value = getattr(self, name)
+        return value[entry] if entry else value
+
+
+DEFAULT = Values()
+_CACHE = "antagelser"
+
+
+def _rows(db: Session) -> list[Antagelse]:
+    # the farm's own rows; the owner (command line, tests) sees every farm, so name it
+    return list(
+        db.scalars(select(Antagelse).where(Antagelse.bedrift_id == func.aktuel_bedrift())).all()
+    )
+
+
+def of(db: Session) -> Values:
+    """The farm's values, read once per session (and again after a change)."""
+    if _CACHE not in db.info:
+        db.info[_CACHE] = Values({r.noegle: r.vaerdi for r in _rows(db)})
+    return db.info[_CACHE]
+
+
+def _parse(item: Item, text: str) -> Decimal:
+    t = (text or "").strip().replace(" ", "").replace(",", ".")
+    try:
+        v = Decimal(t)
+    except InvalidOperation as e:
+        raise AssumptionError(f"{item.navn}: skriv et tal.") from e
+    if not v.is_finite() or not item.lo <= v <= item.hi:
+        raise AssumptionError(
+            f"{item.navn}: skal være mellem {_number(Decimal(str(item.lo)))} "
+            f"og {_number(Decimal(str(item.hi)))} {item.enhed}."
+        )
+    if item.heltal and v != int(v):
+        raise AssumptionError(f"{item.navn}: skal være et helt tal.")
+    return v.quantize(Decimal("0.001"))
+
+
+def change(
+    db: Session, key: str, text: str, reason: str | None, user_id: int | None
+) -> tuple[object, object] | None:
+    """Set a value; the same as the standard removes the change. Returns (before, after)
+    when something changed."""
+    item = BY_KEY.get(key)
+    if item is None:
+        raise AssumptionError("Ukendt antagelse.")
+    v = _parse(item, text)
+    before = of(db).get(key)
+    row = next((r for r in _rows(db) if r.noegle == key), None)
+    if _number(v, item.heltal) == before and (row is not None or before == default(key)):
+        return None
+    if Decimal(str(default(key))) == v:
+        if row is not None:
+            db.delete(row)
+    else:
+        if row is None:
+            row = Antagelse(noegle=key)
+            db.add(row)
+        row.vaerdi, row.aendret_af, row.aendret = v, user_id, datetime.now(UTC)
+        row.begrundelse = (reason or "").strip()[:300] or None
+    db.flush()
+    db.info.pop(_CACHE, None)
+    return before, _number(v, item.heltal)
+
+
+def reset(db: Session, key: str) -> object | None:
+    """Back to the standard; returns the value it had, or None when it was not changed."""
+    row = next((r for r in _rows(db) if r.noegle == key), None)
+    if row is None:
+        return None
+    before = of(db).get(key)
+    db.delete(row)
+    db.flush()
+    db.info.pop(_CACHE, None)
+    return before
+
+
+@dataclass
+class Row:
+    item: Item
+    vaerdi: object
+    standard: object
+    begrundelse: str | None = None
+    aendret: datetime | None = None
+
+    @property
+    def aendret_fra_standard(self) -> bool:
+        return self.vaerdi != self.standard
+
+
+def listing(db: Session | None = None) -> list[tuple[str, list[Row], list[tuple[str, str, str]]]]:
+    """Per group: the numbers (the farm's value, the standard, why it was changed) and the
+    fixed assumptions as (name, value, note)."""
+    rows = {r.noegle: r for r in _rows(db)} if db is not None else {}
+    values = of(db) if db is not None else DEFAULT
+    fixed = {
+        LEACH: [
+            ("Efterafgrøde kan følge", ", ".join(sorted(CATCH_CROP_GROUPS)), "Afgrødegrupper.")
+        ],
+        ECON: [],
+        WATER: [
+            (
+                f"Afgrødekoefficient, {k}",
+                " → ".join(f"{d}/{m}: {c}" for m, d, c in v),
+                "Ganges på DMI's referencefordampning (Makkink).",
+            )
+            for k, v in KC.items()
+        ]
+        + [("Sæsonstart", "1/4", "Rodzonen antages fyldt (markkapacitet).")],
+    }
+    out = []
+    for group in (LEACH, ECON, WATER):
+        items = []
+        for i in ITEMS:
+            if i.gruppe != group:
+                continue
+            r = rows.get(i.key)
+            items.append(
+                Row(i, values.get(i.key), default(i.key), r and r.begrundelse, r and r.aendret)
+            )
+        out.append((group, items, fixed[group]))
+    return out

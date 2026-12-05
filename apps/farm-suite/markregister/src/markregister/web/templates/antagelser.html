@@ -1,13 +1,46 @@
 {% extends "base.html" %}
 {% block title %}Antagelser · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
 {% block content %}
 <div class="pagehead"><h1>Antagelser i modellerne</h1><a class="button secondary" href="/viden">Viden</a></div>
-<p class="mapmsg warn">Tallene er runde antagelser, valgt for at få markplanen til at virke. De er ikke målte eller officielle tal
-  og skal efterses (konsulent, SEGES, egne regnskaber). De står ét sted i koden (<code>antagelser.py</code>).</p>
-{% for title, items in groups %}
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<p class="mapmsg warn">Standardtallene er runde antagelser, valgt for at få markplan, udvaskning og vanding til at virke. De er ikke
+  målte eller officielle tal. Ret dem til bedriftens egne tal, når I ved bedre (konsulent, SEGES, egne regnskaber):
+  markplanen, scenarierne, optimeringen og vandingssiden bruger straks de nye tal. Skriv hvorfor, så andre kan se, hvor tallet kommer fra.</p>
+<form method="post" action="/viden/antagelser" class="form">
+<input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+{% for title, rows, fixed in groups %}
 <section class="panel">
   <h2>{{ title }}</h2>
-  <table class="table"><tbody>{% for a in items %}<tr><td>{{ a.navn }}</td><td class="num">{{ a.vaerdi }} {{ a.enhed }}</td><td class="small">{{ a.note }}</td></tr>{% endfor %}</tbody></table>
+  <div class="tablewrap">
+  <table class="table antagelser">
+    <thead><tr><th>Antagelse</th><th class="num">Værdi</th><th>Enhed</th><th>Standard</th><th>Note</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      {% set k = r.item.key %}
+      <tr{% if r.aendret_fra_standard %} class="aendret"{% endif %}>
+        <td><label for="v_{{ k }}">{{ r.item.navn }}</label></td>
+        <td class="num"><input id="v_{{ k }}" name="v_{{ k }}" type="text" inputmode="decimal" size="7" value="{{ entered.get(k) if k in entered else r.vaerdi }}"></td>
+        <td>{{ r.item.enhed }}</td>
+        <td>{% if r.aendret_fra_standard %}{{ r.standard }}
+          <button type="submit" name="nulstil" value="{{ k }}" class="secondary small" formnovalidate>Nulstil</button>{% else %}<span class="muted">standard</span>{% endif %}</td>
+        <td class="small">{{ r.item.note }}{% if r.aendret_fra_standard and r.begrundelse %}<br><strong>Rettet{% if r.aendret %} {{ local_time(r.aendret) }}{% endif %}:</strong> {{ r.begrundelse }}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    {% for navn, vaerdi, note in fixed %}
+      <tr><td>{{ navn }}</td><td class="num">{{ vaerdi }}</td><td></td><td><span class="muted">fast</span></td><td class="small">{{ note }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
 </section>
 {% endfor %}
+<section class="panel">
+  <label>Begrundelse for ændringerne <input type="text" name="begrundelse" maxlength="300" placeholder="fx Konsulentens tal 2027, egne regnskaber 2025"></label>
+  <div class="actions"><button type="submit" class="primary">Gem ændringer</button></div>
+  <p class="hint">Kun de tal, du ændrer, gemmes. Skriv standardværdien igen eller tryk Nulstil for at gå tilbage til standard.
+    Ændringer står i revisionsloggen.</p>
+</section>
+</form>
 {% endblock %}

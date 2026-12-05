@@ -98,7 +98,7 @@ AUTH_TABLES = (
     "bruger, bruger_session, gendannelseskode, login_fejl, audit_log, "
     "mark_import, aktivitet, input, afgroedevalg, dyrkningsomraade, mark_version, mark, "
     "faellesskema_mark, jordstykke, bedrift, maskine, spor, statistik_udbytte, aftager, salgspris, "
-    "statistik_pris, scenarie, vanding, vejr_doegn, afgroede"
+    "statistik_pris, scenarie, vanding, vejr_doegn, afgroede, antagelse"
 )
 
 
