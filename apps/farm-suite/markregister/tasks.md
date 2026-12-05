@@ -482,14 +482,19 @@ område), `adapters/dst.py` (Danmarks Statistik HST77 2006–2024 + HST88 2025-)
 
 ### Fase 2 – regler og tilskud
 
-### V8 Tilskudskatalog (L)
+### V8 Tilskudskatalog (L) – færdig 2026-12-05 (screenshots mangler; lavbund og kortlag ikke tjekket)
 **Løsning:** Alle arealordninger (grundbetaling, bio- og økoordninger, koblet støtte, varieret planteproduktion, miljø- og
 klimavenligt græs, ekstensivering, økologisk arealstøtte m.fl.) med satser pr. år, kilde og betingelser. Betingelser, der kan
 tjekkes ud fra planen (afgrødekode, areal, dyrkningsform, lavbund), kodes som regler.
 **AC:**
-- [ ] Pr. planår: liste over ordninger, bedriften opfylder eller næsten opfylder, med kroner og "hvad mangler".
-- [ ] Satser og regler er versioneret pr. år med link til bekendtgørelse eller faktaark; et forældet år advarer.
-- [ ] Både konventionel og økologisk drift kan vælges pr. plan (til scenarier).
+- [x] Pr. planår: liste over ordninger, bedriften opfylder eller næsten opfylder, med kroner og "hvad mangler"
+      (`/bedrift/tilskud`, `tilskud.py`): grundbetaling, varieret planteproduktion, økologisk arealstøtte, midlertidig
+      ekstensivering, stivelseskartofler, miljø- og klimavenligt græs. Betingelser, appen ikke kan tjekke (aktiv landbruger,
+      kortlag, sorter), står som noter.
+- [x] Satser og regler er versioneret pr. år med link til bekendtgørelse eller faktaark; et forældet år advarer
+      (`tilskud.RATES`, SGAV's endelige satser 2026).
+- [x] Både konventionel og økologisk drift kan vælges pr. plan (til scenarier): markplanen eller et scenarie og drift vælges
+      på siden. *(valget gemmes ikke på scenariet)*
 
 ### V9 Kvælstofregler og normer (M) – færdig 2026-12-05 (krav til husdyrgødningens udnyttelse mangler)
 **AC:**
@@ -605,7 +610,7 @@ udvaskning og vanding. Tests: `tests/test_antagelser.py`.
 − planlagte og udførte kørslers input × lagerets vægtede købspris; interval fra udbyttets interval.
 **AC:**
 - [x] DB = udbytte × pris − udsæd, gødning, kalk og midler; med interval og forklaring (omkostninger pr. vare).
-- [ ] Tilskud (V8) og maskiner (V17) i DB. *(venter på de opgaver)*
+- [ ] Tilskud (V8) og maskiner (V17) i DB. *(V8 har en egen side; maskiner venter på V17)*
 - [x] Mangler en pris, markeres det ("mangler: pris for afgrøden", "købspris for X"), og DB vises kun med alle tal.
 - [x] Offentligt gennemsnit som reservepris, med kilde: Danmarks Statistik LPRIS11 (konventionel og økologisk, snit af de
       seneste 12 måneder; migration 0026 `statistik_pris`, fælles), markeret "offentlig". Hentes på "Salg og priser" eller

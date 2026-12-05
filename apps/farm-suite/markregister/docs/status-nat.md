@@ -8,6 +8,17 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Tilskud (V8, 5.12., ingen migration)**: Markplan → "Tilskud" viser for markplanen eller et scenarie, konventionelt eller
+  økologisk, hvilke arealordninger der er opfyldt, næsten opfyldt (præcis én ting mangler) eller ikke, med kr. og "hvad
+  mangler". Ordningerne er grundbetaling, varieret planteproduktion, økologisk arealstøtte, midlertidig ekstensivering,
+  stivelseskartofler og miljø- og klimavenligt græs. Satserne er SGAV's endelige for 2026 (6.11.2026), fx grundbetaling
+  1.577,41 kr./ha. For 2027 vises en advarsel, indtil satserne kommer. Betingelser, der kræver kortlag (lavbund,
+  miljøgræs), sortsliste eller status som aktiv landbruger, står som noter.
+  Ny viden: der er **ingen koblet støtte til bælgsæd** i 2026. De 615 kr./ha i `research/03-oekonomi.md` var varieret
+  planteproduktion (endelig sats 771,40 kr./ha). Listen over afgrøder, der giver tilskud under varieret planteproduktion,
+  er forenklet (bælgsæd, kartofler, roer, grøntsager, spinatfrø, ærtehelsæd).
+- **Fejl rettet:** tal uden decimaler blev vist forkert overalt (fx 1.230 som "1,23" og 100 som "1"), når en side bad om
+  0 decimaler (47 steder, fx kg N og kr.). Nu vises de rigtigt.
 - **Antagelser kan rettes (V25, 5.12., migration 0030)**: Viden → "Antagelser" er nu en tabel, hvor bedriften kan rette
   57 tal, der indgår i modellerne: udvaskning, priser og omkostninger, og vanding. For hvert tal står standarden, enheden og
   en note. Rettede tal markeres med dato og begrundelse, og "Nulstil" sætter et tal tilbage til standarden. Markplan,
@@ -87,7 +98,6 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
 - **Venter på en kilde eller en beslutning** (derfor ikke startet):
   - V13 N-respons: forsøgsdata med N-trin (Landsforsøgene har dem, men ikke i den åbne Zenodo-fil).
   - V14 udvaskning og V16 kvælstofoverblik: kræver en dokumenteret model (fx N-LES5) og UMR-reglerne for 2027.
-  - V8 tilskudskatalog: satser og krav for 2027 skal researches (grundbetaling, øko-ordninger, brak/GLM).
   - V15-rest (P/K-anbefaling, kalkbehov): vejledende tabel med kilde (spørgsmål nedenfor).
   - V3-rest (oversvømmelse, kortlag), V7 satellit, V11-rest (konventionelle forsøg), V23 assistent.
   - Maskinomkostninger (V17) og omkostninger/tilskud i scenarier og forslag (V19, V21).

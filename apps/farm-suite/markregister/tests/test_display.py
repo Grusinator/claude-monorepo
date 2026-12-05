@@ -44,6 +44,8 @@ def test_local_time_is_danish_winter_and_summer_time():
         (0.5, 2, "0,5"),
         (2.25, 2, "2,25"),
         (None, 2, "–"),
+        (1230, 0, "1.230"),
+        (100.4, 0, "100"),
     ],
 )
 def test_danish_numbers(value, decimals, text):

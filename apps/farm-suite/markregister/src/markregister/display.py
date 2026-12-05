@@ -73,5 +73,7 @@ def number(value, max_decimals: int = 2) -> str:
     """Danish number without needless decimals: 220, 1.980, 0,5, 2,25."""
     if value is None:
         return "–"
-    text = f"{float(value):,.{max_decimals}f}".rstrip("0").rstrip(".")
+    text = f"{float(value):,.{max_decimals}f}"
+    if "." in text:  # never strip the zeros of a whole number (1230 with 0 decimals)
+        text = text.rstrip("0").rstrip(".")
     return text.replace(",", " ").replace(".", ",").replace(" ", ".")
