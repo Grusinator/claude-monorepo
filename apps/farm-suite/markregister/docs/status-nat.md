@@ -8,6 +8,17 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Vanding (V24, 5.12.)**: Marker → "Vanding". Vandbalance i rodzonen pr. mark dag for dag fra 1. april til 30. september.
+  Nedbør og fordampning (Makkink) kommer fra DMI's 10 km-gitter for markens celle, ganget med en afgrødekoefficient. Vandet,
+  rodzonen kan holde, regnes ud fra jordtype og roddybde. Grænsen for at vande er halvdelen af det. Siden viser:
+  - dage til grænsen med DMI's prognose, og rækkefølgen for marker, der kan vandes;
+  - en graf pr. mark;
+  - registreret vanding, som også tælles med i markplanens vandingsomkostning.
+
+  Migration 0029, deployet kl. 9.08 efter backup `markregister-20261205-090815`; 400 tests grønne. Gitterdata for 2026
+  er hentet: mark 1 (permanent græs, jordtype ukendt, 70 mm i rodzonen) fik 392 mm regn mod 525 mm fordampning og lå
+  under grænsen 124 af sæsonens 183 dage. Det er realistisk for 2026, men tallene er antagelser. Skal stadig sammenlignes
+  med Markvand (se spørgsmål).
 - **Markplan med udledning og vanding (5.12., efter PO's svar)**: Marker → "Markplan {år}". Pr. mark afgrøde,
   vanding (ja/nej, mm, "kan vandes"), efterafgrøde, forventet udbytte (vandet sand får forordningens udbytteforhold),
   DB med standardomkostninger, N-kvote og N-udledning til kysten mod markens grænse; summen mod bedriftens UMR-kvote.
@@ -77,6 +88,13 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
 - **Screenshots** tages ikke i nat: PC'en har for lidt hukommelse til en browser (se Problemer). Siderne er testet med pytest.
 
 ## Spørgsmål til PO
+- **Vandingssiden (V24)** bygger på antagede tal (`antagelser.py`, Viden → "Antagelser"):
+  - vand pr. dm jord pr. jordtype;
+  - roddybde og afgrødekoefficient pr. afgrødetype;
+  - grænsen for at vande ved halvdelen af det plantetilgængelige vand.
+
+  Kan du eller konsulenten sammenligne én mark med Markvand eller SEGES' Vandregnskab i næste sæson? Mark 1 mangler også
+  jordtype (JB), så siden bruger en middelværdi.
 - **Markplanens udvaskningstal er antagelser.** På grovsand (JB 1) giver modellen vårbyg ca. 57 kg N/ha til kysten på
   mark 1, mens grænsen er ca. 30 kg/ha. Kvoten tillader altså kun en salgsafgrøde på den ene mark. Det kan være rigtigt
   (lav retention, sandjord), men tallene bør tjekkes mod SGAV's planlægningsværktøj eller en konsulent. Ret dem på
