@@ -756,3 +756,19 @@ Fuld suite: 445 passed, 8 skipped.
 - Fuld testkørsel: 441 bestået, 8 sprunget over, 1 ustabil (`test_auth::test_the_front_page_is_i_dag`, består alene).
 
 ![mobil](screenshots/v25-antagelser-mobil.png) ![desktop](screenshots/v25-antagelser-desktop.png)
+
+## Rundtur i GUI'en: brugbarhed på telefon og PC (2026-12-05)
+
+- Alle hovedsider (I dag, Marker, Plan, Drift, Lager, Maskiner, Notater, Priser, Tilskud, Markside, Fællesskema, Viden m.fl.)
+  åbnet som demo-bruger i 390 px og 1280 px bredde med Playwright: ingen vandret overflow, ingen JS-fejl.
+- Rettet: Plans værktøjslinje brydes over flere linjer; bedriftssidens links i fire grupper; `table.stack` (rækker som kort på
+  telefon) på Lager (beholdning og lagerposter), Tilskud og Markside (Kørsler, Historik); ens knapper på I dag.
+- Fuld testkørsel: 445 bestået, 8 sprunget over. ruff grøn.
+- Manglende screenshots taget: D7 notater, O1 markside (4 faner), O4 fællesskema, V8 tilskud, V17 priser, U1 lager.
+
+![I dag mobil](screenshots/u-gui-idag-mobil.png) ![Marker mobil](screenshots/u-gui-bedrift-mobil.png)
+![Marker desktop](screenshots/u-gui-bedrift-desktop.png) ![Plan mobil](screenshots/u-gui-plan-mobil.png)
+![Lager mobil](screenshots/u-gui-lager-mobil.png) ![Tilskud mobil](screenshots/u-gui-tilskud-mobil.png)
+![Markside kørsler mobil](screenshots/o1-markside-koersler-mobil.png) ![Markside historik mobil](screenshots/o1-markside-historik-mobil.png)
+![Notater mobil](screenshots/d7-notater-mobil.png) ![Priser mobil](screenshots/v17-priser-mobil.png)
+![Fællesskema mobil](screenshots/o4-faellesskema-mobil.png)

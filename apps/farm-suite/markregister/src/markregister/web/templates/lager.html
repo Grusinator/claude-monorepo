@@ -74,7 +74,7 @@
   <h2>{{ s.title }}</h2>
   {% if s.rows %}
   <div class="tablewrap">
-  <table class="table stocktable">
+  <table class="table stocktable stack">
     <thead><tr><th>Vare</th><th class="num">På lager</th><th class="num">Planlagt</th><th class="num">Efter plan</th><th class="num">Brugt {{ saeson }}</th><th></th></tr></thead>
     <tbody>
     {% for r in s.rows %}
@@ -83,10 +83,10 @@
         <td><strong>{{ r.input.navn }}</strong>{% if r.input.type == "husdyrgoedning" %} <span class="badge">husdyr</span>{% elif key == "midler" %} <span class="badge">{{ product_types[r.input.type]|lower }}</span>{% endif %}
           {% set c = s.content(r.input) %}{% if c %}<br><span class="muted small">{{ c }}</span>{% endif %}
           {% if r.input.beskrivelse %}<br><span class="muted small">{{ r.input.beskrivelse }}</span>{% endif %}</td>
-        <td class="num">{{ tal(r.beholdning) }} {{ u }}</td>
-        <td class="num">{{ tal(r.planlagt) }} {{ u }}</td>
-        <td class="num">{{ tal(r.rest) }} {{ u }}</td>
-        <td class="num">{{ tal(r.spredt_saeson) }} {{ u }}</td>
+        <td class="num" data-label="På lager">{{ tal(r.beholdning) }} {{ u }}</td>
+        <td class="num" data-label="Planlagt">{{ tal(r.planlagt) }} {{ u }}</td>
+        <td class="num" data-label="Efter plan">{{ tal(r.rest) }} {{ u }}</td>
+        <td class="num" data-label="Brugt {{ saeson }}">{{ tal(r.spredt_saeson) }} {{ u }}</td>
         <td class="rowactions">
           <button type="button" class="primary small" data-dialog="lager-{{ key }}" data-input="{{ r.input.id }}">Tilføj til lager</button>
           <form method="post" action="/{{ key }}/typer/{{ r.input.id }}/fjern">
@@ -111,16 +111,16 @@
 <section class="panel">
   <h2>Seneste lagerposter</h2>
   <div class="tablewrap">
-  <table class="table">
+  <table class="table stack">
     <thead><tr><th>Dato</th><th>Vare</th><th>Hvad</th><th class="num">Mængde</th><th class="num">Pris</th><th>Note</th><th></th></tr></thead>
     <tbody>
     {% for post, item in movements %}
       {% set key = "goedning" if item.type in ("goedning", "husdyrgoedning") else ("saasaed" if item.type == "froe" else "midler") %}
       <tr><td>{{ post.dato.strftime('%d.%m.%Y') }}</td><td>{{ item.navn }}</td><td>{{ kinds[post.art] }}</td>
-        <td class="num">{{ "+" if post.maengde > 0 else "" }}{{ tal(post.maengde) }} {{ item.enhed|replace('m3', 'm³') }}</td>
-        <td class="num">{% if post.pris_kr is not none %}{{ tal(post.pris_kr, 0) }} kr.{% endif %}</td>
-        <td class="small">{{ post.note or "" }}</td>
-        <td><form method="post" action="/{{ key }}/lager/{{ post.id }}/slet"><input type="hidden" name="csrf_token" value="{{ request.state.csrf }}"><button type="submit" class="link small">Slet</button></form></td></tr>
+        <td class="num" data-label="Mængde">{{ "+" if post.maengde > 0 else "" }}{{ tal(post.maengde) }} {{ item.enhed|replace('m3', 'm³') }}</td>
+        <td class="num"{% if post.pris_kr is not none %} data-label="Pris"{% endif %}>{% if post.pris_kr is not none %}{{ tal(post.pris_kr, 0) }} kr.{% endif %}</td>
+        <td class="small wide">{{ post.note or "" }}</td>
+        <td class="rowactions"><form method="post" action="/{{ key }}/lager/{{ post.id }}/slet"><input type="hidden" name="csrf_token" value="{{ request.state.csrf }}"><button type="submit" class="link small">Slet</button></form></td></tr>
     {% endfor %}
     </tbody>
   </table>

@@ -9,7 +9,7 @@
   </div>
   <div class="rowactions">
     <a class="button small primary" href="/drift?aar={{ aar }}#opgave-{{ r.id }}">Kør</a>
-    <a class="button small" href="/plan?aar={{ aar }}&amp;udfoer={{ r.id }}">Udført</a>
+    <a class="button small secondary" href="/plan?aar={{ aar }}&amp;udfoer={{ r.id }}">Udført</a>
   </div>
 </li>
 {% endmacro %}
@@ -20,9 +20,9 @@
 </div>
 
 <p class="actions">
-  <a class="button" href="/plan?aar={{ aar }}">Ny kørsel</a>
-  <a class="button" href="/notater?aar={{ aar }}">Notat</a>
-  <a class="button" href="/kort?saeson={{ aar }}">Kort</a>
+  <a class="button secondary" href="/plan?aar={{ aar }}">Ny kørsel</a>
+  <a class="button secondary" href="/notater?aar={{ aar }}">Notat</a>
+  <a class="button secondary" href="/kort?saeson={{ aar }}">Kort</a>
 </p>
 
 {% if overdue %}
@@ -54,8 +54,8 @@
         {% if r.detaljer %}<br><span class="muted small">{{ r.detaljer }}</span>{% endif %}
       </div>
       <div class="rowactions">
-        <a class="button small" href="/plan?aar={{ aar }}&amp;gentag={{ r.id }}">Gentag</a>
-        <a class="button small" href="/plan?aar={{ aar }}&amp;vis={{ r.id }}">Vis</a>
+        <a class="button small secondary" href="/plan?aar={{ aar }}&amp;gentag={{ r.id }}">Gentag</a>
+        <a class="button small secondary" href="/plan?aar={{ aar }}&amp;vis={{ r.id }}">Vis</a>
       </div>
     </li>
     {% endfor %}

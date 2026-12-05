@@ -8,6 +8,18 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Rundtur i GUI'en, 5.12.**: Jeg gik alle hovedsider igennem som demo-bruger på telefon (390 px) og PC (1280 px) og
+  rettede det, der var svært at bruge i marken:
+  - **Plan**: knapperne i værktøjslinjen løb ud over skærmen på telefonen ("Ryd valg" var væk); de brydes nu over flere linjer.
+  - **Marker (bedriftssiden)**: de ca. 20 links står nu i fire grupper med overskrift (Sæson, Mark og jord, Økonomi og viden,
+    Marker og markår) i stedet for én lang række.
+  - **Lager, Tilskud, Markside (Kørsler/Historik)**: tabellerne skulle rulles sidelæns på telefonen, og kolonner som ha, Detaljer
+    og "Mangler" var skjult. På telefonen vises hver række nu som et lille kort med feltnavne (`table.stack`).
+  - **I dag**: knapperne har samme stil og størrelse; afstand mellem paneler ensartet på alle sider.
+  - Screenshots taget for D7, O1, O4, V8, V17 og U1, som manglede dem.
+  - Ingen side har vandret overflow længere.
+  - Forslag til senere (ikke lavet): Priser-siden har mange små formularer, som kunne samles. Når vi konsoliderer, bør menuen
+    måske samle Marker, Plan og I dag mere.
 - **Antagelser på telefon (V25 screenshots), 5.12.**: `/viden/antagelser` gjorde hele siden bredere end skærmen på
   mobil. Rettet generelt: felter i en `.form` må nu krympe (`min-width: 0`), så en bred tabel ruller inde i sig selv i
   stedet for at skubbe siden. Antagelsestabellen stables på smal skærm (navn, tal og enhed på én linje, forklaring

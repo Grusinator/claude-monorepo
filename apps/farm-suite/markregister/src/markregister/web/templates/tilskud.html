@@ -32,16 +32,16 @@
 
 <section class="panel">
   <div class="tablewrap">
-  <table class="table">
-    <thead><tr><th>Ordning</th><th>Status</th><th class="num">ha</th><th class="num">kr./ha</th><th class="num">kr.</th><th>Hvad mangler</th></tr></thead>
+  <table class="table stack">
+    <thead><tr><th>Ordning</th><th>Status</th><th class="num">Areal</th><th class="num">kr./ha</th><th class="num">I alt</th><th>Hvad mangler</th></tr></thead>
     <tbody>
     {% for s in o.ordninger %}
       <tr><td>{{ s.navn }}{% if s.kilde %}<br><a class="hint" href="{{ s.kilde[1] }}" rel="noopener" target="_blank">{{ s.kilde[0] }}</a>{% endif %}</td>
         <td><span class="badge{% if s.status != MET %} warn{% endif %}">{{ s.status }}</span></td>
-        <td class="num">{{ ha(s.ha) }}</td>
-        <td class="num">{{ tal(s.kr_ha) }}</td>
-        <td class="num">{{ tal(s.kr, 0) }}</td>
-        <td>{% if s.mangler %}<ul>{% for m in s.mangler %}<li>{{ m }}</li>{% endfor %}</ul>{% else %}–{% endif %}
+        <td class="num" data-label="Areal">{{ ha(s.ha) }} ha</td>
+        <td class="num" data-label="kr./ha">{{ tal(s.kr_ha) }}</td>
+        <td class="num" data-label="I alt">{{ tal(s.kr, 0) }} kr.</td>
+        <td class="wide">{% if s.mangler %}<strong class="onlysmall">Mangler:</strong><ul>{% for m in s.mangler %}<li>{{ m }}</li>{% endfor %}</ul>{% else %}–{% endif %}
           {% if s.noter %}<details><summary class="hint">Betingelser, appen ikke tjekker</summary><ul>{% for n in s.noter %}<li class="hint">{{ n }}</li>{% endfor %}</ul></details>{% endif %}</td></tr>
     {% endfor %}
     </tbody>

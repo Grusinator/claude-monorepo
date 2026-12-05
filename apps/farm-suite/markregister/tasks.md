@@ -311,7 +311,7 @@ fx udlejet) ∪ marker inden for 1,5 km af adressen. Tryk på en mark lægger de
 - [x] Halm: 40 baller à 0,25 t giver 10 t. Metoden (skøn, læs, vejet) gemmes, så vejning kan komme senere. (migration 0032)
 - Screenshots mangler.
 
-### D7 Notat med foto og position (M) – færdig 2026-12-05 (screenshots mangler)
+### D7 Notat med foto og position (M) – færdig 2026-12-05
 **Bygget:** `notater.py`, `/notater` (tekst, foto fra kameraet, telefonens position med "Brug min position"), tabellen
 `notat` (migration 0033, RLS). Fotos skaleres med Pillow, drejes rigtigt og gemmes som JPEG uden EXIF.
 **AC:**
@@ -337,7 +337,7 @@ fx udlejet) ∪ marker inden for 1,5 km af adressen. Tryk på en mark lægger de
 
 ## M8 – Overblik
 
-### O1 Markside med faner (S) – færdig 2026-12-05 (screenshots mangler)
+### O1 Markside med faner (S) – færdig 2026-12-05
 **Bygget:** `markside.py`; fanerne vælges med `?fane=` (ingen JS). Kørsler: planlagte og udførte i sæsonen. Historik:
 sammensætning, høst pr. område (delt efter ha) og t/ha pr. sæson, indtastede udbytter, og "Pløjet i x af y sæsoner"
 (redskab Plov tæller som vendt). Grænse: kortskitse og arealer pr. område.
@@ -352,7 +352,7 @@ notatet med det trykkede punkt.
 - [x] Tryk på et område giver "Ny kørsel her", "Notat her" og "Åbn mark". (Playwright; `tests/test_notater.py` for notatet;
       `docs/screenshots/o2-kort-popup-mobil.png`)
 
-### O4 Fællesskema-liste (S) – færdig 2026-12-05 (screenshots mangler)
+### O4 Fællesskema-liste (S) – færdig 2026-12-05
 **Bygget:** `indberetning.py`, side `/bedrift/indberetning` (knap "Fællesskema-liste" under Marker), CSV med semikolon,
 decimalkomma og BOM, så dansk Excel åbner den.
 **AC:**
@@ -511,7 +511,7 @@ område), `adapters/dst.py` (Danmarks Statistik HST77 2006–2024 + HST88 2025-)
 
 ### Fase 2 – regler og tilskud
 
-### V8 Tilskudskatalog (L) – færdig 2026-12-05 (screenshots mangler; lavbund og kortlag ikke tjekket)
+### V8 Tilskudskatalog (L) – færdig 2026-12-05 (lavbund og kortlag ikke tjekket)
 **Løsning:** Alle arealordninger (grundbetaling, bio- og økoordninger, koblet støtte, varieret planteproduktion, miljø- og
 klimavenligt græs, ekstensivering, økologisk arealstøtte m.fl.) med satser pr. år, kilde og betingelser. Betingelser, der kan
 tjekkes ud fra planen (afgrødekode, areal, dyrkningsform, lavbund), kodes som regler.
@@ -628,7 +628,7 @@ udvaskning og vanding. Tests: `tests/test_antagelser.py`.
 
 ### Fase 5 – økonomi
 
-### V17 Afsætning, priser og omkostninger (M) – færdig 2026-12-05 (screenshots mangler)
+### V17 Afsætning, priser og omkostninger (M) – færdig 2026-12-05
 **Bygget:** Migration 0025 (`lagerpost.pris_kr`, `aftager`, `salgspris`, begge adskilt pr. bedrift), `priser.py`, siden
 "Salg og priser" (`/priser`, knap på Lager). Pris at planlægge med = nyeste kontrakt, ellers snit af det seneste års priser.
 **AC:**
@@ -702,7 +702,7 @@ bekræftet" når datoen er sidste års) og planlagte/udførte kørsler pr. slags
 
 ## M11 – GUI-oprydning *(ønsker fra PO 2026-12-04, tages ved lejlighed)*
 
-### U1 Én lagerside med popup-formularer; maskiner i samme stil (M) – færdig 2026-12-05 (screenshots mangler)
+### U1 Én lagerside med popup-formularer; maskiner i samme stil (M) – færdig 2026-12-05
 **Løsning:** Gødning, Såsæd og Andre midler samles på én side "Lager" (menuen får ét punkt i stedet for tre), med en sektion
 eller fane pr. slags. Hver række har knappen "Tilføj til lager", der åbner registreringen som en popup-formular med varen
 valgt. "Registrér på lager" er ikke længere en fast formular på siden. Øverst er der knapper til nye typer ("Ny gødningstype",
