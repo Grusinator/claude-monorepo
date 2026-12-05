@@ -610,7 +610,8 @@ udvaskning og vanding. Tests: `tests/test_antagelser.py`.
 − planlagte og udførte kørslers input × lagerets vægtede købspris; interval fra udbyttets interval.
 **AC:**
 - [x] DB = udbytte × pris − udsæd, gødning, kalk og midler; med interval og forklaring (omkostninger pr. vare).
-- [ ] Tilskud (V8) og maskiner (V17) i DB. *(V8 har en egen side; maskiner venter på V17)*
+- [ ] Tilskud (V8) og maskiner (V17) i DB. *(tilskud: bedriftens opfyldte ordninger lægges til DB i alt; pr. mark og
+      maskiner mangler)*
 - [x] Mangler en pris, markeres det ("mangler: pris for afgrøden", "købspris for X"), og DB vises kun med alle tal.
 - [x] Offentligt gennemsnit som reservepris, med kilde: Danmarks Statistik LPRIS11 (konventionel og økologisk, snit af de
       seneste 12 måneder; migration 0026 `statistik_pris`, fælles), markeret "offentlig". Hentes på "Salg og priser" eller

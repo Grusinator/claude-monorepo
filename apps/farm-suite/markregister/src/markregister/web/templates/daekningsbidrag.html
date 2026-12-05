@@ -7,6 +7,8 @@
 <section class="panel">
   <dl class="facts">
     <dt>Dækningsbidrag i alt</dt><dd><strong>{{ tal(total, 0) }} kr.</strong> på {{ ha(total_ha) }} ha{% if not complete %} (kun marker med alle tal){% endif %}</dd>
+    <dt>Arealtilskud, opfyldte ordninger</dt><dd>{{ tal(tilskud.kr_opfyldt, 0) }} kr.{% if tilskud.foraeldet %} (satser fra {{ tilskud.rates.aar }}){% endif %} · <a href="/bedrift/tilskud?saeson={{ saeson }}">se ordningerne</a></dd>
+    <dt>Dækningsbidrag med tilskud</dt><dd><strong>{{ tal(total + tilskud.kr_opfyldt, 0) }} kr.</strong></dd>
   </dl>
 </section>
 {% endif %}

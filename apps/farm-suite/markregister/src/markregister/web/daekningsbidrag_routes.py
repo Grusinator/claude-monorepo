@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
-from markregister import auth, daekningsbidrag, marker
+from markregister import auth, daekningsbidrag, marker, markplan, tilskud
 from markregister.db import get_session
 from markregister.web import aar_valg
 
@@ -21,6 +21,7 @@ def page(request: Request, db: DbDep, saeson: int | None = None):
     year = saeson or aar_valg.pick(request, years, years[0] if years else marker.default_year())
     rows = daekningsbidrag.per_field(db, year)
     known = [r for r in rows if r.db_kr is not None]
+    plan = markplan.evaluate(db, year, markplan.plan_choices(db, year), "Planen")
     return auth.page(
         request,
         "daekningsbidrag.html",
@@ -30,5 +31,6 @@ def page(request: Request, db: DbDep, saeson: int | None = None):
             "total": sum((r.db_kr for r in known), Decimal(0)) if known else None,
             "total_ha": sum((r.areal_ha for r in known), Decimal(0)),
             "complete": len(known) == len(rows),
+            "tilskud": tilskud.overview(db, year, plan.marker),
         },
     )

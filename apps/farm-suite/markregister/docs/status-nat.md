@@ -8,6 +8,8 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Tilskud i dækningsbidrag (V18, 5.12., ingen migration)**: Dækningsbidrag-siden viser markplanens opfyldte
+  arealordninger og "Dækningsbidrag med tilskud". Tilskud fordeles ikke pr. mark.
 - **Tilskud (V8, 5.12., ingen migration)**: Markplan → "Tilskud" viser for markplanen eller et scenarie, konventionelt eller
   økologisk, hvilke arealordninger der er opfyldt, næsten opfyldt (præcis én ting mangler) eller ikke, med kr. og "hvad
   mangler". Ordningerne er grundbetaling, varieret planteproduktion, økologisk arealstøtte, midlertidig ekstensivering,
