@@ -14,6 +14,9 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
   Udvaskningen er en åben faktormodel; retention fra SGAV's kort (UMR 2027). Alle antagede tal står på Viden →
   "Antagelser" og kan rettes ét sted (`antagelser.py`). "Foreslå markplan" maksimerer nu DB under udledningsloftet
   og vælger selv vanding og efterafgrøder; et scenarie kan overføres til planen med ét tryk. Migration 0028.
+  Deployet 5.12. kl. 8.31 efter backup `markregister-20261205-083100`; Markdata er hentet igen (retention 29 % på mark 1,
+  51 % på mark 901). Planen (blomsterbrak + brak) udleder ca. 120 kg N mod en kvote på 226 kg. Forslaget beholder
+  blomsterbrak på mark 1 og sætter vinterraps med efterafgrøde på mark 901: DB ca. 30.000 kr., 164 kg N.
 - **U2** Forsiden og login går direkte til Marker. Menusiden er slettet.
 - **U3** Kort-fanen er væk. Tegn ny mark, ret grænse, del og flet ligger under Marker → "Tegn og ret marker" (`/kort` sender videre).
 - **V4** Jordprøver: Marker → "Jordprøver". Indlæs laboratoriets CSV eller tast prøver; prøverne lægges på marken ud fra punktet;
@@ -74,6 +77,10 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
 - **Screenshots** tages ikke i nat: PC'en har for lidt hukommelse til en browser (se Problemer). Siderne er testet med pytest.
 
 ## Spørgsmål til PO
+- **Markplanens udvaskningstal er antagelser.** På grovsand (JB 1) giver modellen vårbyg ca. 57 kg N/ha til kysten på
+  mark 1, mens grænsen er ca. 30 kg/ha. Kvoten tillader altså kun en salgsafgrøde på den ene mark. Det kan være rigtigt
+  (lav retention, sandjord), men tallene bør tjekkes mod SGAV's planlægningsværktøj eller en konsulent. Ret dem på
+  Viden → "Antagelser" (`antagelser.py`).
 
 - **Årshjul (V22)**: Fra 2027 erstatter UMR (udledningsbaseret markregulering) efterafgrødereglerne, men Landbrugsstyrelsens
   vejledninger er ikke enige om, om GKEA-skemaet fortsætter i 2027. Jeg har kun sat de bekræftede GKEA-frister ind. Kender du
