@@ -564,10 +564,14 @@ Hver faktor er en koefficienttabel med kilde, gyldighed og usikkerhed; manglende
 - [x] Lagerposter får pris (købets samlede pris; vægtet enhedspris `goedning.unit_price`).
 - [ ] Maskinomkostning pr. time og pr. ha (egne maskiner, spor og timer); indkøbsliste ud fra planen.
 
-### V18 Dækningsbidrag pr. mark og plan (M)
+### V18 Dækningsbidrag pr. mark og plan (M) – første del færdig 2026-12-05
+**Bygget:** `daekningsbidrag.py`, siden Marker → "Dækningsbidrag". Forventet udbytte (V12) × pris at planlægge med (V17)
+− planlagte og udførte kørslers input × lagerets vægtede købspris; interval fra udbyttets interval.
 **AC:**
-- [ ] DB = udbytte (V12) × pris (V17) + tilskud (V8) − udsæd, gødning, kalk, maskiner; med interval og forklaring.
-- [ ] Mangler en pris, bruges et offentligt gennemsnit med kilde, og det markeres.
+- [x] DB = udbytte × pris − udsæd, gødning, kalk og midler; med interval og forklaring (omkostninger pr. vare).
+- [ ] Tilskud (V8) og maskiner (V17) i DB. *(venter på de opgaver)*
+- [x] Mangler en pris, markeres det ("mangler: pris for afgrøden", "købspris for X"), og DB vises kun med alle tal.
+- [ ] Offentligt gennemsnit som reservepris, med kilde. *(kræver en prisserie, fx Danmarks Statistik PRIS-tabeller)*
 
 ### Fase 6 – scenarier og optimering
 

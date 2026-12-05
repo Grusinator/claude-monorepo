@@ -13,6 +13,7 @@ from markregister.db import db_is_up, get_engine
 from markregister.web import (
     aar_valg,
     bedrift_routes,
+    daekningsbidrag_routes,
     drift_routes,
     goedning_routes,
     invitation_routes,
@@ -69,6 +70,7 @@ app.include_router(udbytte_routes.router)
 app.include_router(viden_routes.router)
 app.include_router(saedskifte_routes.router)
 app.include_router(priser_routes.router)
+app.include_router(daekningsbidrag_routes.router)
 app.include_router(terraen_routes.router)
 app.include_router(invitation_routes.router)
 app.include_router(kvaelstof_routes.router)

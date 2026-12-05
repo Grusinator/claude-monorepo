@@ -14,6 +14,8 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
   med indeks mod Danmarks Statistiks gennemsnit for afgrøden i et valgt område. Migration 0020 er deployet.
 - **V3** Terræn (delvist): Marker → "Terræn" → "Beregn fra højdemodellen". Pr. mark højde, hældning og lavninger, hvor vand samles.
   Lavbund og oversvømmelse mangler (SGAV nede / ingen maskinel kilde). Migration 0021 er deployet.
+- **V18 Dækningsbidrag (første del)**: Marker → "Dækningsbidrag". Pr. mark forventet udbytte × planpris − planlagte
+  input til købspris, med interval; det, der mangler (pris, købspris), står ved marken. Tilskud og maskiner mangler.
 - **V17 Salg og priser (første del)**: Lager → "Salg og priser". Aftagere, priser pr. afgrøde (frit salg, kontrakt,
   tilbud) med historik og "pris at planlægge med". Køb på lager kan få en pris. Migration 0025 er deployet.
 - **V20 Sædskifte (første del)**: Marker → "Sædskifte". Pr. mark afgrødefølgen (historik + plan), point og bemærkninger:
