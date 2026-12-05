@@ -80,6 +80,7 @@ class Mark(Base):
     marknr: Mapped[str] = mapped_column(String(20))
     navn: Mapped[str | None] = mapped_column(String(200))
     aktiv: Mapped[bool] = mapped_column(default=True)
+    kan_vandes: Mapped[bool] = mapped_column(server_default=text("false"))  # water and equipment
 
     versioner: Mapped[list["MarkVersion"]] = relationship(back_populates="mark")
 
@@ -92,6 +93,9 @@ class MarkVersion(Base):
         UniqueConstraint("mark_id", "saeson"),
         CheckConstraint("ST_IsValid(geometri)", name="mark_version_geometri_gyldig"),
         CheckConstraint("saeson BETWEEN 1990 AND 2100", name="mark_version_saeson_rimeligt"),
+        CheckConstraint(
+            "vanding_mm IS NULL OR vanding_mm BETWEEN 0 AND 500", name="mark_version_vanding_mm"
+        ),
         Index("ix_mark_version_geometri", "geometri", postgresql_using="gist"),
     )
 
@@ -103,6 +107,10 @@ class MarkVersion(Base):
     )
     areal_ha: Mapped[float] = mapped_column(Numeric(10, 4), Computed(AREA_HA, persisted=True))
     markblok: Mapped[str | None] = mapped_column(String(20))
+    # the plan for the season's field as a whole (markplan): irrigation, a catch crop after harvest
+    vandes: Mapped[bool] = mapped_column(server_default=text("false"))
+    vanding_mm: Mapped[int | None] = mapped_column(Integer)
+    efterafgroede: Mapped[bool] = mapped_column(server_default=text("false"))
 
     mark: Mapped[Mark] = relationship(back_populates="versioner")
     omraader: Mapped[list["Dyrkningsomraade"]] = relationship(
@@ -786,6 +794,9 @@ class MarkFakta(Base):
     jb_kilde: Mapped[str | None] = mapped_column(String(60))
     lavbund_pct: Mapped[float | None] = mapped_column(Numeric(5, 1))
     udledgr_kg_ha: Mapped[float | None] = mapped_column(Numeric(6, 1))
+    retention_pct: Mapped[float | None] = mapped_column(
+        Numeric(5, 1)
+    )  # N retained before the coast
     kvote_kg: Mapped[float | None] = mapped_column(Numeric(10, 1))
     kystvand: Mapped[str | None] = mapped_column(String(120))
     historik: Mapped[list | None] = mapped_column(JSONB)
@@ -855,6 +866,8 @@ class ScenarieMark(Base):
         ForeignKey("mark.id", ondelete="CASCADE"), primary_key=True
     )
     afgroede_kode: Mapped[int | None] = mapped_column(ForeignKey("afgroede.kode"))
+    vandes: Mapped[bool] = mapped_column(server_default=text("false"))
+    efterafgroede: Mapped[bool] = mapped_column(server_default=text("false"))
 
 
 class StatistikPris(Base):

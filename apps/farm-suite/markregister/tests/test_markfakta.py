@@ -41,6 +41,10 @@ def fake_sgav(request: httpx.Request) -> httpx.Response:
         body = fc([({"TOERV_PROC": "6-12"}, rect(0, 0, 50, 50))])
     elif layer == sgav.LIMIT_LAYER:
         body = fc([({"Udledgr": 15.8, "KystvandNa": "Ringkøbing Fjord"}, rect(-10, -10, 120, 120))])
+    elif layer == sgav.RETENTION_LAYER:  # 80 % on the west half, 60 % on the east half
+        body = fc(
+            [({"RetTot": 80.0}, rect(0, 0, 50, 100)), ({"RetTot": 60.0}, rect(50, 0, 50, 100))]
+        )
     elif layer == "Marker:Marker_2025":
         body = fc([({"Marknr": "1", "Afgkode": 1, "Afgroede": "Vårbyg"}, rect(0, 0, 100, 100))])
     elif layer == "Marker:Marker_2024":
@@ -73,6 +77,7 @@ def test_facts_are_laid_on_the_field_and_a_hand_set_jb_stays(db, fake):
     assert [(j["jb"], j["pct"]) for j in f.jordbund] == [(4, 60.0), (1, 40.0)]
     assert (f.dominerende_jb, f.jb_kilde) == (4, markfakta.SOIL_SOURCE)
     assert float(f.lavbund_pct) == 25.0
+    assert float(f.retention_pct) == 70.0
     assert (float(f.udledgr_kg_ha), float(f.kvote_kg), f.kystvand) == (
         15.8,
         15.8,

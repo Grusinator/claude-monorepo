@@ -1,7 +1,8 @@
 """Facts about each field from SGAV's open maps (V1, V2, V3 lavbund, V10).
 
 For a season's fields: the soil map (JB number per area, 2024), peaty lowland (2024), the N limits
-of the 2027 regulation (kg N per ha in 1 ha cells, with the coastal catchment), and the crops
+of the 2027 regulation (kg N per ha in 1 ha cells, with the coastal catchment), the N retention
+between root zone and coast (UMR 2027, % per area), and the crops
 reported on the land in the ten years before. Each layer is fetched once for all the fields' box
 and laid on each field. A JB set by hand (after a soil analysis) is kept when fetched again.
 """
@@ -51,7 +52,18 @@ def _shares(shape, features, key) -> dict:
     return out
 
 
-def facts_for(shape, soil, peat, limits, history_by_year) -> dict:
+def _weighted(shape, features, key) -> float | None:
+    """The area-weighted mean of a number over the field."""
+    total, covered = 0.0, 0.0
+    for props, geom in features:
+        a = shape.intersection(geom).area if shape.intersects(geom) else 0.0
+        if a > 0 and props.get(key) is not None:
+            total += float(props[key]) * a
+            covered += a
+    return round(total / covered, 1) if covered else None
+
+
+def facts_for(shape, soil, peat, limits, history_by_year, retention=()) -> dict:
     area = shape.area
     soil_area = _shares(shape, soil, "JB_kode")
     names = {p.get("JB_kode"): p.get("Jordtype") for p, _ in soil}
@@ -98,6 +110,7 @@ def facts_for(shape, soil, peat, limits, history_by_year) -> dict:
         "udledgr_kg_ha": round(quota / (covered / 10_000), 1) if covered else None,
         "kvote_kg": round(quota, 1) if covered else None,
         "kystvand": max(catch, key=catch.get) if catch else None,
+        "retention_pct": _weighted(shape, retention, "RetTot"),
         "historik": history,
     }
 
@@ -115,6 +128,10 @@ def fetch(db: Session, saeson: int, http=None) -> int:
         limits = sgav.layer_in_bbox(sgav.LIMIT_LAYER, box, http)
     except sgav.SgavError as e:
         raise FactsError(str(e)) from e
+    try:
+        retention = sgav.layer_in_bbox(sgav.RETENTION_LAYER, box, http)
+    except sgav.SgavError:
+        retention = []  # the model then assumes a retention (antagelser.RETENTION_PCT)
     history = {}
     for year in range(saeson - 1, max(sgav.FIRST_YEAR, saeson - YEARS_BACK) - 1, -1):
         try:
@@ -122,7 +139,7 @@ def fetch(db: Session, saeson: int, http=None) -> int:
         except (sgav.SgavError, ValueError):
             continue  # a missing year is no reason to stop
     for v in versions:
-        facts = facts_for(shapes[v.id], soil, peat, limits, history)
+        facts = facts_for(shapes[v.id], soil, peat, limits, history, retention)
         # read from the database, not the session's copy: a hand-set JB stays
         old = db.execute(
             select(MarkFakta.jb_kilde, MarkFakta.dominerende_jb).where(

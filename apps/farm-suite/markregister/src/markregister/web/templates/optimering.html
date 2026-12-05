@@ -1,44 +1,49 @@
 {% extends "base.html" %}
-{% block title %}Forslag · Scenarier · Markregister{% endblock %}
+{% block title %}Forslag · Markplan · Markregister{% endblock %}
 {% block mainclass %}wide{% endblock %}
 {% block content %}
-<div class="pagehead"><h1>Forslag til afgrøder {{ saeson }}</h1><a class="button secondary" href="/bedrift/scenarier?saeson={{ saeson }}">Scenarier</a></div>
+<div class="pagehead"><h1>Forslag til markplan {{ saeson }}</h1><div class="actions"><a class="button secondary" href="/bedrift/markplan?saeson={{ saeson }}">Markplan</a>
+  <a class="button secondary" href="/bedrift/scenarier?saeson={{ saeson }}">Scenarier</a></div></div>
 <form method="get" action="/bedrift/optimering" class="panel form inline">
   <input type="hidden" name="saeson" value="{{ saeson }}">
-  <label>Loft for N-kvoten, kg <input name="loft" inputmode="numeric" value="{{ s.loft_kg|int }}"></label>
+  <label>Højst N-udledning til kysten, kg <input name="loft" inputmode="numeric" value="{{ s.loft_kg|int }}"></label>
   <button type="submit" class="secondary">Regn igen</button>
+  <span class="hint">Nu: {{ s.loft_kilde }}.</span>
 </form>
 <section class="panel">
+  {% if not s.muligt %}<p class="error" role="alert">Ingen plan holder udledningen under {{ tal(s.loft_kg, 0) }} kg med de kandidater, der er. Hæv loftet,
+    eller sæt efterafgrøder/brak på flere marker.</p>{% endif %}
   <dl class="facts">
-    <dt>Forslaget</dt><dd><strong>{{ tal(s.indtaegt_kr, 0) }} kr.</strong> forventet indtægt, {{ tal(s.n_kg, 0) }} kg N-kvote</dd>
-    <dt>Planen</dt><dd>{{ tal(plan.indtaegt_kr, 0) }} kr., {{ tal(plan.n_kvote_kg, 0) }} kg N-kvote</dd>
-    {% set dkr = s.indtaegt_kr - plan.indtaegt_kr %}{% set dn = s.n_kg - plan.n_kvote_kg %}
-    <dt>Afvejning</dt><dd>{{ "+" if dkr >= 0 else "−" }}{{ tal(dkr|abs, 0) }} kr. for {{ "+" if dn >= 0 else "−" }}{{ tal(dn|abs, 0) }} kg N</dd>
+    <dt>Forslaget</dt><dd><strong>{{ tal(s.db_kr, 0) }} kr.</strong> dækningsbidrag, {{ tal(s.udledning_kg, 0) }} kg N-udledning, {{ tal(s.n_kg, 0) }} kg N-kvote</dd>
+    <dt>Planen</dt><dd>{{ tal(plan.db_kr, 0) }} kr., {{ tal(plan.udledning_kg, 0) }} kg N-udledning{% if plan.udledning_kvote_kg is not none %} (kvote {{ tal(plan.udledning_kvote_kg, 0) }} kg){% endif %}</dd>
+    {% set dkr = s.db_kr - plan.db_kr %}{% set dn = s.udledning_kg - plan.udledning_kg %}
+    <dt>Afvejning</dt><dd>{{ "+" if dkr >= 0 else "−" }}{{ tal(dkr|abs, 0) }} kr. for {{ "+" if dn >= 0 else "−" }}{{ tal(dn|abs, 0) }} kg N-udledning</dd>
   </dl>
   {% if s.valg %}
   <div class="tablewrap">
   <table class="table">
-    <thead><tr><th>Mark</th><th>Planen</th><th>Forslag</th><th class="num">Indtægt</th><th class="num">N-kvote</th><th>Udeladt</th></tr></thead>
+    <thead><tr><th>Mark</th><th>Planen</th><th>Forslag</th><th class="num">DB, kr.</th><th class="num">Udledning, kg N</th><th>Udeladt</th></tr></thead>
     <tbody>
-    {% for mark_id, nr in s.marknr.items() %}{% set o = s.valg.get(mark_id) %}
-      <tr><td>{{ nr }}</td><td class="small">{{ (plan.marker|selectattr("mark_id", "equalto", mark_id)|first).afgroede or "–" }}</td>
-        <td>{% if o %}{% if o.kode != plan_crops.get(mark_id) %}<strong>{{ o.navn }}</strong>{% else %}{{ o.navn }}{% endif %}{% else %}<span class="hint">ingen kandidater</span>{% endif %}</td>
-        <td class="num">{{ tal(o.indtaegt_kr, 0) if o else "–" }}</td><td class="num">{{ tal(o.n_kg, 0) if o else "–" }}</td>
+    {% for mark_id, nr in s.marknr.items() %}{% set o = s.valg.get(mark_id) %}{% set p = plan.marker|selectattr("mark_id", "equalto", mark_id)|first %}
+      <tr><td>{{ nr }}</td><td class="small">{{ p.afgroede or "–" }}{% if p.vandes %} · vandes{% endif %}{% if p.efterafgroede %} · efterafgrøde{% endif %}</td>
+        <td>{% if o %}{% if o.choice != plan_choices.get(mark_id) %}<strong>{{ o.label }}</strong>{% else %}{{ o.label }}{% endif %}{% else %}<span class="hint">ingen kandidater</span>{% endif %}</td>
+        <td class="num">{{ tal(o.db_kr, 0) if o else "–" }}</td><td class="num">{{ tal(o.udledning_kg, 0) if o else "–" }}</td>
         <td class="small">{{ s.udeladt.get(mark_id, [])|join(", ") }}</td></tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
-  {% else %}<p class="hint">Intet forslag: ingen afgrøder har både udbytte og pris, eller loftet er for lavt.</p>{% endif %}
-  <p class="hint">Kandidater: korn, raps, ærter, hestebønner og brak, der har forventet udbytte og pris; afgrøder med en alvorlig
-    sædskiftebemærkning på marken er udeladt. Forslaget giver størst indtægt med N-kvoten under loftet. Omkostninger og tilskud er
-    ikke med endnu. Det er kun et forslag: gem det som scenarie og ret det til; planen ændres ikke.</p>
+  {% endif %}
+  <p class="hint">Kandidater: korn, raps, ærter, hestebønner, brak og planens egen afgrøde, med og uden efterafgrøde og med og uden
+    vanding (på marker, der kan vandes). Afgrøder med en alvorlig sædskiftebemærkning er udeladt. Forslaget giver størst
+    dækningsbidrag med udledningen under loftet. Tallene bygger på <a href="/viden/antagelser">antagelser</a>. Gem forslaget som
+    scenarie, ret det til, og overfør det til planen derfra.</p>
 </section>
 {% if s.valg %}
 <form method="post" action="/bedrift/optimering" class="panel form inline">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
   <input type="hidden" name="saeson" value="{{ saeson }}"><input type="hidden" name="loft" value="{{ s.loft_kg|int }}">
-  <label>Navn <input name="navn" maxlength="200" value="Forslag, loft {{ s.loft_kg|int }} kg N"></label>
+  <label>Navn <input name="navn" maxlength="200" value="Forslag, udledning højst {{ s.loft_kg|int }} kg N"></label>
   <button type="submit" class="primary">Gem som scenarie</button>
 </form>
 {% endif %}

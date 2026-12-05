@@ -25,6 +25,7 @@ from markregister.web import (
     markaar_routes,
     marker_routes,
     markfakta_routes,
+    markplan_routes,
     maskiner_routes,
     midler_routes,
     plan_routes,
@@ -75,6 +76,7 @@ app.include_router(priser_routes.router)
 app.include_router(daekningsbidrag_routes.router)
 app.include_router(scenarier_routes.router)
 app.include_router(aarshjul_routes.router)
+app.include_router(markplan_routes.router)
 app.include_router(terraen_routes.router)
 app.include_router(invitation_routes.router)
 app.include_router(kvaelstof_routes.router)

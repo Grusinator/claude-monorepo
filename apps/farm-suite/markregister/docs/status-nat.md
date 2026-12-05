@@ -8,6 +8,12 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Markplan med udledning og vanding (5.12., efter PO's svar)**: Marker → "Markplan {år}". Pr. mark afgrøde,
+  vanding (ja/nej, mm, "kan vandes"), efterafgrøde, forventet udbytte (vandet sand får forordningens udbytteforhold),
+  DB med standardomkostninger, N-kvote og N-udledning til kysten mod markens grænse; summen mod bedriftens UMR-kvote.
+  Udvaskningen er en åben faktormodel; retention fra SGAV's kort (UMR 2027). Alle antagede tal står på Viden →
+  "Antagelser" og kan rettes ét sted (`antagelser.py`). "Foreslå markplan" maksimerer nu DB under udledningsloftet
+  og vælger selv vanding og efterafgrøder; et scenarie kan overføres til planen med ét tryk. Migration 0028.
 - **U2** Forsiden og login går direkte til Marker. Menusiden er slettet.
 - **U3** Kort-fanen er væk. Tegn ny mark, ret grænse, del og flet ligger under Marker → "Tegn og ret marker" (`/kort` sender videre).
 - **V4** Jordprøver: Marker → "Jordprøver". Indlæs laboratoriets CSV eller tast prøver; prøverne lægges på marken ud fra punktet;

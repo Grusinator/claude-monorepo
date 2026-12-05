@@ -128,6 +128,7 @@ def latest_year(today: date | None = None) -> int:
 
 SOIL_LAYER = "Jordbunds_og_terraenforhold:Jordbundskort_2024"
 PEAT_LAYER = "Jordbunds_og_terraenforhold:Toerverig_lavbund_2024"
+RETENTION_LAYER = "Udledningsbaseret_mark_regulering:Kvaelstofretention_UMR_2027"  # RetTot, %
 LIMIT_LAYER = (
     "Udledningsbaseret_mark_regulering:Udledningsgraenser_til_Udledningsbaseret_Markregulering_2027"
 )

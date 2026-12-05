@@ -534,9 +534,13 @@ Hver faktor er en koefficienttabel med kilde, gyldighed og usikkerhed; manglende
 - [ ] N-responskurver pr. afgrøde og jordtype tilpasset forsøgsdata fra V11 (fx kvadratisk med plateau).
 - [ ] Optimal N-mængde ud fra prisforholdet kg N / kg afgrøde; vist sammen med normen og kvoten.
 
-### V14 Udvaskning og udledning pr. mark (M)
+### V14 Udvaskning og udledning pr. mark (M) – første del færdig 2026-12-05
+**Bygget:** `udvaskning.py` (åben faktormodel), `antagelser.py` (alle antagelser ét sted, siden Viden → "Antagelser"),
+migration 0028 (`mark_fakta.retention_pct` fra SGAV's retentionskort UMR 2027, vanding og efterafgrøde pr. mark).
+Udledning til kysten = rodzoneudvaskning × (1 − retention), sammenholdt med markens udledningsgrænse (Markdata).
 **AC:**
-- [ ] Estimat pr. mark ud fra afgrøde, efterafgrøde, jordtype, N-tilførsel og vinternedbør; metoden og kilderne dokumenteret.
+- [x] Estimat pr. mark ud fra afgrøde, efterafgrøde, jordtype, N-tilførsel og vinternedbør; metoden og kilderne dokumenteret.
+      *(tallene er antagelser, ikke målte; vinternedbør bruges endnu ikke i markplanen)*
 - [ ] Sammenlignet med SGAV's værktøj for mindst én mark; forskellen forklaret.
 
 ### Fase 4 – næringsstoffer i planen
@@ -549,9 +553,11 @@ Hver faktor er en koefficienttabel med kilde, gyldighed og usikkerhed; manglende
 - [ ] Økonomisk optimum (V13), anbefalet P/K ud fra jordprøvetal og kalkbehov ud fra Rt og jordtype med kalkafgift.
       *(kræver vejledende tal med kilde; se spørgsmål i status-nat.md)*
 
-### V16 Bedriftens kvælstofoverblik (M)
+### V16 Bedriftens kvælstofoverblik (M) – første del færdig 2026-12-05
+**Bygget:** Siden Marker → "Markplan" (`/bedrift/markplan`, `markplan.py`): pr. mark afgrøde, vanding, efterafgrøde,
+udbytte, DB med standardomkostninger, N-kvote og udledning mod grænsen; bedriftens sum mod udledningskvoten.
 **AC:**
-- [ ] Beregnet udledning mod kvote (V10, V14), de marker der bidrager mest, og effekten af virkemidler (efterafgrøder, mindre N).
+- [x] Beregnet udledning mod kvote (V10, V14), de marker der bidrager mest, og effekten af virkemidler (efterafgrøder, mindre N).
 
 ### Fase 5 – økonomi
 
@@ -584,7 +590,8 @@ Marker → "Scenarier". Et scenarie starter som kopi af planens hovedafgrøder o
 - [x] En plan kan kopieres til et scenarie; scenarier sammenlignes side om side med planen: forventet indtægt (V12 × V17/V18),
       N-kvote efter normerne (V9), sædskiftepoint og alvorlige fund (V20), areal pr. afgrøde.
 - [ ] DB med omkostninger, tilskud, udledning mod kvote (V14), arbejdstimer, kalk og CO₂, konventionel mod økologisk.
-      *(scenarier har ingen kørsler endnu; venter på V8, V14 og maskinomkostninger)*
+      *(DB med standardomkostninger, vanding, efterafgrøde og udledning mod kvote er med fra 2026-12-05;
+      et scenarie kan overføres til planen. Tilskud, arbejdstimer, kalk og CO₂ mangler)*
 
 ### V20 Sædskifteregler (M) – første del færdig 2026-12-05
 **Bygget:** `saedskifte.py` (regeltabel med pause, årsag og alvor), siden Marker → "Sædskifte". Følgen = Markdata-historikken
@@ -601,8 +608,9 @@ med planens afgrøder ovenpå; point 100 − 30 pr. alvorlig − 10 pr. advarsel
 (dynamisk programmering over hele kg N med Pareto-beskæring, ingen ekstern solver); kandidater: korn, raps, ærter,
 hestebønner og brak med udbytte og pris; alvorlige sædskiftebrud udelukkes.
 **AC:**
-- [x] Forslag til afgrøde pr. mark, der maksimerer forventet indtægt under et N-loft (standard: planens egen N-kvote) og
-      sædskiftereglerne. *(DB med omkostninger, tilskudskrav og arbejdstid mangler: V8, maskiner)*
+- [x] Forslag til afgrøde pr. mark, der maksimerer DB under et loft for N-udledning til kysten (standard: bedriftens
+      UMR-kvote, ellers planens egen udledning) og sædskiftereglerne; kandidaterne er også med/uden vanding (marker der
+      kan vandes) og efterafgrøde. *(DB med omkostninger, tilskudskrav og arbejdstid mangler: V8, maskiner)*
 - [x] Afvejningen vises ("+X kr. for +Y kg N" mod planen); forslaget gemmes som scenarie, aldrig i planen.
 
 ### Fase 7 – konsulent-laget

@@ -16,13 +16,13 @@
       {% for f in plan.marker %}
       <tr><td>Mark {{ f.marknr }} <span class="hint">{{ ha(f.areal_ha) }} ha</span></td><td class="small">{{ f.afgroede or "–" }}</td>
         {% for s, r in results %}{% set g = r.marker|selectattr("mark_id", "equalto", f.mark_id)|first %}
-        <td class="small">{% if g and g.afgroede_kode != f.afgroede_kode %}<strong>{{ g.afgroede or "–" }}</strong>{% else %}{{ g.afgroede if g and g.afgroede else "–" }}{% endif %}</td>{% endfor %}</tr>
+        <td class="small">{% if g and g.afgroede_kode != f.afgroede_kode %}<strong>{{ g.afgroede or "–" }}</strong>{% else %}{{ g.afgroede if g and g.afgroede else "–" }}{% endif %}{% if g and g.vandes %} · vandes{% endif %}{% if g and g.efterafgroede %} · efterafgrøde{% endif %}</td>{% endfor %}</tr>
       {% endfor %}
     </tbody>
   </table>
   </div>
-  <p class="hint">Indtægt = forventet udbytte × pris at planlægge med (egen eller offentlig). Omkostninger er ikke med i
-    sammenligningen endnu. Fed: en anden afgrøde end planen. Planen ændres aldrig af et scenarie.</p>
+  <p class="hint">DB = forventet udbytte × pris − standardomkostninger (se <a href="/viden/antagelser">Antagelser</a>).
+    Udledning = udvaskning × (1 − retention). Fed: en anden afgrøde end planen. Et scenarie ændrer kun planen, når du overfører det.</p>
 </section>
 <form method="post" action="/bedrift/scenarier" class="panel form">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">

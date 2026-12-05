@@ -1,6 +1,16 @@
 {% macro tal_raekker(cols) %}
-<tr><th>Forventet indtægt</th>{% for r in cols %}<td class="num"><strong>{{ tal(r.indtaegt_kr, 0) }} kr.</strong>{% if r.mangler %}<br><span class="badge warn">{{ r.mangler }} mark(er) uden tal</span>{% endif %}</td>{% endfor %}</tr>
+<tr><th>Dækningsbidrag</th>{% for r in cols %}<td class="num"><strong>{{ tal(r.db_kr, 0) }} kr.</strong>{% if r.mangler %}<br><span class="badge warn">{{ r.mangler }} mark(er) uden tal</span>{% endif %}</td>{% endfor %}</tr>
+<tr><th>Indtægt / omkostninger</th>{% for r in cols %}<td class="num small">{{ tal(r.indtaegt_kr, 0) }} / {{ tal(r.omkostning_kr, 0) }}</td>{% endfor %}</tr>
+<tr><th>N-udledning til kysten</th>{% for r in cols %}<td class="num">{{ tal(r.udledning_kg, 0) }} kg{% if r.udledning_kvote_kg is not none %}<br><span class="small {% if r.udledning_rest_kg < 0 %}error{% else %}hint{% endif %}">kvote {{ tal(r.udledning_kvote_kg, 0) }} kg, {% if r.udledning_rest_kg < 0 %}{{ tal(-r.udledning_rest_kg, 0) }} kg over{% else %}{{ tal(r.udledning_rest_kg, 0) }} kg tilbage{% endif %}</span>{% endif %}</td>{% endfor %}</tr>
 <tr><th>N-kvote efter normerne</th>{% for r in cols %}<td class="num">{{ tal(r.n_kvote_kg, 0) }} kg</td>{% endfor %}</tr>
 <tr><th>Sædskifte, point</th>{% for r in cols %}<td class="num">{{ r.saedskifte_point if r.saedskifte_point is not none else "–" }}{% if r.alvorlige %} <span class="badge warn">{{ r.alvorlige }} alvorlig(e)</span>{% endif %}</td>{% endfor %}</tr>
 <tr><th>Afgrøder</th>{% for r in cols %}<td class="small">{% for navn, areal in r.afgroeder|dictsort %}{{ navn }} {{ ha(areal) }} ha{% if not loop.last %}<br>{% endif %}{% endfor %}</td>{% endfor %}</tr>
+{% endmacro %}
+
+{% macro mark_raekke(f) %}
+<td class="num">{{ tal(f.udbytte_t_ha) if f.udbytte_t_ha is not none else "–" }}{% if f.vanding_faktor != 1 %}<br><span class="hint">vanding × {{ tal(f.vanding_faktor, 2) }}</span>{% endif %}</td>
+<td class="num">{{ tal(f.db_kr, 0) if f.db_kr is not none else "–" }}{% if f.pris_offentlig %}<br><span class="badge" title="Offentlig pris">offentlig pris</span>{% endif %}</td>
+<td class="num">{{ tal(f.n_kg_ha, 0) if f.n_kg_ha is not none else "–" }}</td>
+<td class="num">{% if f.udledning_kg is not none %}<details><summary>{{ tal(f.udledning_kg, 0) }}{% if f.udledning_graense_kg is not none %} / {{ tal(f.udledning_graense_kg, 0) }}{% endif %}</summary><ul class="small">{% for t in f.udvaskning_forklaring %}<li>{{ t }}</li>{% endfor %}</ul></details>{% if f.over_graensen %}<span class="badge warn">over</span>{% endif %}{% else %}–{% endif %}</td>
+<td class="small">{% if f.saedskifte_point is not none %}{{ f.saedskifte_point }}{% for x in f.saedskifte_fund %}<br>{{ x.tekst }}{% endfor %}{% endif %}</td>
 {% endmacro %}

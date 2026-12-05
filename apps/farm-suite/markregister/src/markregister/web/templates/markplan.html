@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_scenarie_tal.html" import tal_raekker, mark_raekke with context %}
+{% block title %}Markplan · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Markplan {{ saeson }}</h1>
+  <div class="actions"><a class="button primary" href="/bedrift/optimering?saeson={{ saeson }}">Foreslå en bedre plan</a>
+  <a class="button secondary" href="/bedrift/scenarier?saeson={{ saeson }}">Scenarier</a>
+  <a class="button secondary" href="/plan?aar={{ saeson }}">Planlæg kørsler</a></div></div>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if result.udledning_kvote_kg is none %}<p class="mapmsg warn">Markerne har ingen udledningsgrænse endnu: hent dem under <a href="/bedrift/markdata?saeson={{ saeson }}">Markdata</a>.</p>{% endif %}
+<section class="panel">
+  <table class="table"><tbody>{{ tal_raekker([result]) }}</tbody></table>
+</section>
+<form method="post" action="/bedrift/markplan" class="panel form">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <input type="hidden" name="saeson" value="{{ saeson }}">
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Mark</th><th>Afgrøde (fra planen)</th><th>Kan vandes</th><th>Vandes, mm</th><th>Efterafgrøde</th><th class="num">t/ha</th><th class="num">DB, kr.</th><th class="num">N kg/ha</th><th class="num">Udledning / grænse, kg N</th><th>Sædskifte</th></tr></thead>
+    <tbody>
+    {% for f in result.marker %}
+      <tr><td>{{ f.marknr }} <span class="hint">{{ ha(f.areal_ha) }} ha</span></td>
+        <td>{{ f.afgroede or "–" }}</td>
+        <td><input type="checkbox" name="kan_{{ f.mark_id }}" value="1" {% if f.kan_vandes %}checked{% endif %} aria-label="Mark {{ f.marknr }} kan vandes"></td>
+        <td><input type="checkbox" name="vandes_{{ f.mark_id }}" value="1" {% if f.vandes %}checked{% endif %} aria-label="Mark {{ f.marknr }} vandes">
+          <input name="mm_{{ f.mark_id }}" inputmode="numeric" size="4" value="{{ mm.get(f.mark_id) or '' }}" placeholder="{{ standard_mm }}" aria-label="mm på mark {{ f.marknr }}"></td>
+        <td><input type="checkbox" name="efter_{{ f.mark_id }}" value="1" {% if f.efterafgroede %}checked{% endif %} aria-label="Efterafgrøde på mark {{ f.marknr }}"></td>
+        {{ mark_raekke(f) }}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="actions"><button type="submit" class="primary">Gem og regn igen</button></div>
+  <p class="hint">Afgrøderne ændres under Planlæg (eller via et scenarie). DB her bruger standardomkostninger (se
+    <a href="/viden/antagelser">Antagelser</a>); siden Dækningsbidrag bruger planens faktiske kørsler. Udledning = udvaskning fra
+    rodzonen × (1 − retention); tryk på tallet for udregningen. Grænsen er markens andel af bedriftens udledningskvote (UMR 2027).</p>
+</form>
+{% endblock %}
