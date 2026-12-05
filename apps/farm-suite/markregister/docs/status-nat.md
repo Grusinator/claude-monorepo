@@ -14,6 +14,8 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
   med indeks mod Danmarks Statistiks gennemsnit for afgrøden i et valgt område. Migration 0020 er deployet.
 - **V3** Terræn (delvist): Marker → "Terræn" → "Beregn fra højdemodellen". Pr. mark højde, hældning og lavninger, hvor vand samles.
   Lavbund og oversvømmelse mangler (SGAV nede / ingen maskinel kilde). Migration 0021 er deployet.
+- **V17 Salg og priser (første del)**: Lager → "Salg og priser". Aftagere, priser pr. afgrøde (frit salg, kontrakt,
+  tilbud) med historik og "pris at planlægge med". Køb på lager kan få en pris. Migration 0025 er deployet.
 - **V20 Sædskifte (første del)**: Marker → "Sædskifte". Pr. mark afgrødefølgen (historik + plan), point og bemærkninger:
   pauser mod sygdomme (raps 4 år, ærter 5 …), hvede efter korn, lange kornperioder og vinterafgrøder i træk.
 - **V12 Udbyttemodel (første del)**: Marker → "Udbytte" viser nu "Forventet udbytte" pr. mark for markåret: statistikkens
@@ -57,6 +59,12 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
   vil vise, om der mangler en variant.
 
 ## Problemer
+
+- **Migration 0025 kørt på den rigtige database uden backup først (min fejl, 01:30).** Jeg kørte `alembic upgrade head`
+  lokalt for at tjekke migrationen, men `.env` peger på produktionsdatabasen. Migrationen tilføjer kun (en tom kolonne
+  `lagerpost.pris_kr`, de tomme tabeller `aftager` og `salgspris`), så intet er ændret eller tabt, og appen kørte videre.
+  Backup taget straks efter: `markregister-20261205-013008`. Fremover tjekker jeg migrationer mod testdatabasen
+  (`MARKREGISTER_DATABASE_URL` sat til `markregister_test`) og deployer først efter backup.
 - I nat løb PC'en tør for hukommelse igen (Docker/WSL 16 GB). En midlertidig løsning, der virkede (16 → 7 GB):
   `docker run --rm --privileged postgis/postgis:16-3.5 sh -c 'sync; echo 3 > /proc/sys/vm/drop_caches'`
   (tømmer kun Linux' filcache). Den varige løsning er stadig `.wslconfig` med en memory-grænse.

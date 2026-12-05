@@ -120,11 +120,13 @@ def add_movement(
     dato: Annotated[str, Form()] = "",
     maengde: Annotated[str, Form()] = "",
     note: Annotated[str, Form()] = "",
+    pris: Annotated[str, Form()] = "",
 ):
     try:
         try:
             day = date.fromisoformat(dato)
             amount = danish_number(maengde)
+            price = danish_number(pris) if pris.strip() else None
             item_id = int(input_id)
         except (ValueError, InvalidOperation) as e:
             raise goedning.FertiliserError("Udfyld gødning, dato og mængde (et tal).") from e
@@ -136,6 +138,7 @@ def add_movement(
             amount,
             " ".join(note.split())[:500] or None,
             request.state.user.id,
+            price,
         )
     except goedning.FertiliserError as e:
         db.rollback()

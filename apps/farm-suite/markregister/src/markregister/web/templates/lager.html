@@ -25,8 +25,9 @@
     </label>
     <label>Dato <input type="date" name="dato" value="{{ today }}" required></label>
     <label>Mængde <input name="maengde" inputmode="decimal" required placeholder="fx 1.500"></label>
+    <label>Pris i alt, kr <input name="pris" inputmode="decimal" placeholder="ved køb, valgfri"></label>
     <label>Note <input name="note" maxlength="500" placeholder="fx leverandør, faktura"></label>
-    <p class="hint wide">Optælling: skriv hvad der står på lageret nu; forskellen gemmes som en rettelse.</p>
+    <p class="hint wide">Pris: hvad købet kostede i alt (uden moms); den bruges til dækningsbidrag. Optælling: skriv hvad der står på lageret nu; forskellen gemmes som en rettelse.</p>
     <div class="actions wide"><button type="submit" class="primary">Gem</button>{{ close() }}</div>
   </form>
 </dialog>
@@ -39,6 +40,7 @@
     <button type="button" class="secondary small" data-dialog="ny-goedning">Ny gødningstype</button>
     <button type="button" class="secondary small" data-dialog="ny-saasaed">Ny såsæd</button>
     <button type="button" class="secondary small" data-dialog="ny-midler">Nyt middel</button>
+    <a class="button secondary small" href="/priser">Salg og priser</a>
   </div>
 </div>
 {% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
@@ -90,12 +92,13 @@
   <h2>Seneste lagerposter</h2>
   <div class="tablewrap">
   <table class="table">
-    <thead><tr><th>Dato</th><th>Vare</th><th>Hvad</th><th class="num">Mængde</th><th>Note</th><th></th></tr></thead>
+    <thead><tr><th>Dato</th><th>Vare</th><th>Hvad</th><th class="num">Mængde</th><th class="num">Pris</th><th>Note</th><th></th></tr></thead>
     <tbody>
     {% for post, item in movements %}
       {% set key = "goedning" if item.type in ("goedning", "husdyrgoedning") else ("saasaed" if item.type == "froe" else "midler") %}
       <tr><td>{{ post.dato.strftime('%d.%m.%Y') }}</td><td>{{ item.navn }}</td><td>{{ kinds[post.art] }}</td>
         <td class="num">{{ "+" if post.maengde > 0 else "" }}{{ tal(post.maengde) }} {{ item.enhed|replace('m3', 'm³') }}</td>
+        <td class="num">{% if post.pris_kr is not none %}{{ tal(post.pris_kr, 0) }} kr.{% endif %}</td>
         <td class="small">{{ post.note or "" }}</td>
         <td><form method="post" action="/{{ key }}/lager/{{ post.id }}/slet"><input type="hidden" name="csrf_token" value="{{ request.state.csrf }}"><button type="submit" class="link small">Slet</button></form></td></tr>
     {% endfor %}

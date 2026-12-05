@@ -555,10 +555,14 @@ Hver faktor er en koefficienttabel med kilde, gyldighed og usikkerhed; manglende
 
 ### Fase 5 – økonomi
 
-### V17 Afsætning, priser og omkostninger (M)
+### V17 Afsætning, priser og omkostninger (M) – første del færdig 2026-12-05
+**Bygget:** Migration 0025 (`lagerpost.pris_kr`, `aftager`, `salgspris`, begge adskilt pr. bedrift), `priser.py`, siden
+"Salg og priser" (`/priser`, knap på Lager). Pris at planlægge med = nyeste kontrakt, ellers snit af det seneste års priser.
 **AC:**
-- [ ] Afsætningskanaler: aftager, afgrøde, pris eller prisformel, kvalitetskrav, kontrakt/frit salg; prishistorik.
-- [ ] Lagerposter får pris; maskinomkostning pr. time og pr. ha (egne maskiner, spor og timer); indkøbsliste ud fra planen.
+- [x] Afsætningskanaler: aftager, afgrøde, pris, kvalitetskrav, kontrakt/frit salg/tilbud; prishistorik.
+      *(prisformel, fx "Matif minus 150 kr.", mangler)*
+- [x] Lagerposter får pris (købets samlede pris; vægtet enhedspris `goedning.unit_price`).
+- [ ] Maskinomkostning pr. time og pr. ha (egne maskiner, spor og timer); indkøbsliste ud fra planen.
 
 ### V18 Dækningsbidrag pr. mark og plan (M)
 **AC:**

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Salg og priser · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Salg og priser</h1><a class="button secondary" href="/lager">Til Lager</a></div>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<div class="twocol">
+<div>
+<section class="panel">
+  <h2>Pris at planlægge med</h2>
+  {% if plan_prices %}
+  <table class="table">
+    <thead><tr><th>Afgrøde</th><th class="num">kr./t</th><th>Grundlag</th></tr></thead>
+    <tbody>{% for p in plan_prices %}<tr><td>{{ p.afgroede }}</td><td class="num"><strong>{{ tal(p.kr_pr_t, 0) }}</strong></td><td class="small">{{ p.grundlag }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="hint">Nyeste kontrakt; ellers gennemsnittet af det seneste års priser. Bruges til dækningsbidrag.</p>
+  {% else %}<p class="hint">Ingen priser endnu.</p>{% endif %}
+</section>
+<section class="panel">
+  <h2>Prishistorik</h2>
+  {% if prices %}
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Dato</th><th>Afgrøde</th><th class="num">kr./t</th><th>Form</th><th>Aftager</th><th>Kvalitet</th><th></th></tr></thead>
+    <tbody>
+    {% for p, crop, buyer in prices %}
+      <tr><td>{{ p.dato.strftime('%d.%m.%Y') }}</td><td>{{ crop }}</td><td class="num">{{ tal(p.kr_pr_t, 0) }}</td><td>{{ forms[p.form] }}</td>
+        <td>{{ buyer or "–" }}</td><td class="small">{{ p.kvalitet or "" }}{% if p.note %} {{ p.note }}{% endif %}</td>
+        <td><form method="post" action="/priser/{{ p.id }}/slet"><input type="hidden" name="csrf_token" value="{{ request.state.csrf }}"><button type="submit" class="link small">Slet</button></form></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="hint">Ingen priser endnu.</p>{% endif %}
+</section>
+</div>
+<div>
+<form method="post" action="/priser" class="panel form grid2">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2 class="wide">Ny pris</h2>
+  <label class="wide">Afgrøde
+    <select name="afgroede" required>
+      <option value="">–</option>
+      {% if used_crops %}<optgroup label="Brugt før">{% for c in used_crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endif %}
+      {% for g, crops in crop_groups.items() %}<optgroup label="{{ group_labels.get(g, g) }}">{% for c in crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endfor %}
+    </select>
+  </label>
+  <label>Dato <input type="date" name="dato" value="{{ today }}" required></label>
+  <label>kr. pr. ton <input name="kr_pr_t" inputmode="decimal" required placeholder="fx 1.450"></label>
+  <label>Form <select name="form">{% for k, label in forms.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
+  <label>Aftager <select name="aftager_id"><option value="">–</option>{% for b in buyers %}<option value="{{ b.id }}">{{ b.navn }}</option>{% endfor %}</select></label>
+  <label class="wide">Kvalitet <input name="kvalitet" maxlength="200" placeholder="fx maltbyg, protein min. 9,5 %, vand max 15 %"></label>
+  <label class="wide">Note <input name="note" maxlength="500"></label>
+  <div class="actions wide"><button type="submit" class="primary">Gem</button></div>
+</form>
+<form method="post" action="/priser/aftager" class="panel form">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2>Ny aftager</h2>
+  <label>Navn <input name="navn" maxlength="200" required placeholder="fx foderstof, mølle, nabo"></label>
+  <label>Note <input name="note" maxlength="500" placeholder="fx kontaktperson, betingelser"></label>
+  <div class="actions"><button type="submit" class="secondary">Opret</button></div>
+  {% if buyers %}<p class="hint">{% for b in buyers %}{{ b.navn }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+</form>
+</div>
+</div>
+{% endblock %}

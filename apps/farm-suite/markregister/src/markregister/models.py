@@ -443,7 +443,10 @@ class Lagerpost(Base):
     """
 
     __tablename__ = "lagerpost"
-    __table_args__ = (CheckConstraint(_in("art", STOCK_KINDS), name="lagerpost_art_kendt"),)
+    __table_args__ = (
+        CheckConstraint(_in("art", STOCK_KINDS), name="lagerpost_art_kendt"),
+        CheckConstraint("pris_kr IS NULL OR pris_kr >= 0", name="lagerpost_pris"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     # the farm it belongs to: the active farm by default (migration 0017, row-level security)
@@ -454,6 +457,7 @@ class Lagerpost(Base):
     dato: Mapped[date] = mapped_column(Date)
     art: Mapped[str] = mapped_column(String(20))
     maengde: Mapped[float] = mapped_column(Numeric(12, 3))  # + in, - out, in the input's unit
+    pris_kr: Mapped[float | None] = mapped_column(Numeric(12, 2))  # what the purchase cost (V17)
     note: Mapped[str | None] = mapped_column(Text)
     registreret_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
     oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -821,6 +825,48 @@ class ForsoegUdbytte(Base):
     udbytte_t_ha: Mapped[float] = mapped_column(Numeric(7, 2))
     vand_pct: Mapped[float | None] = mapped_column(Numeric(5, 1))
     jord: Mapped[str | None] = mapped_column(String(200))
+
+
+PRICE_FORMS = ("frit", "kontrakt", "tilbud")
+
+
+class Aftager(Base):
+    """A buyer of the farm's crops (V17): a mill, a feed company, a neighbour."""
+
+    __tablename__ = "aftager"
+    __table_args__ = (UniqueConstraint("bedrift_id", "navn", name="aftager_navn_en_gang"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
+    navn: Mapped[str] = mapped_column(String(200))
+    note: Mapped[str | None] = mapped_column(Text)
+    oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Salgspris(Base):
+    """A price for a crop on a day (V17): free sale, a contract or an offer, from a buyer or not."""
+
+    __tablename__ = "salgspris"
+    __table_args__ = (
+        CheckConstraint("kr_pr_t > 0", name="salgspris_positiv"),
+        CheckConstraint(_in("form", PRICE_FORMS), name="salgspris_form_kendt"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
+    afgroede_kode: Mapped[int] = mapped_column(ForeignKey("afgroede.kode"), index=True)
+    aftager_id: Mapped[int | None] = mapped_column(ForeignKey("aftager.id", ondelete="SET NULL"))
+    dato: Mapped[date] = mapped_column(Date)
+    kr_pr_t: Mapped[float] = mapped_column(Numeric(10, 2))
+    form: Mapped[str] = mapped_column(String(20), server_default="frit")
+    kvalitet: Mapped[str | None] = mapped_column(String(200))
+    note: Mapped[str | None] = mapped_column(Text)
+    registreret_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
+    oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 SPOR_KILDER = ("app", "gpx", "aog_fil", "aog_live")

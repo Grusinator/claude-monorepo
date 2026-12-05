@@ -257,8 +257,10 @@ def register(
     maengde: Decimal,
     note: str | None,
     bruger_id: int | None,
+    pris_kr: Decimal | None = None,
 ) -> Lagerpost:
-    """A purchase, own production or other movement; a count is stored as the difference."""
+    """A purchase, own production or other movement; a count is stored as the difference.
+    A purchase can carry what it cost in total (V17)."""
     item = db.get(Input, input_id)
     if item is None or item.arkiveret:
         raise FertiliserError("Vælg en type fra listen.")
@@ -266,6 +268,8 @@ def register(
         raise FertiliserError("Vælg hvad det er (køb, egen produktion, optælling).")
     if art in ("koeb", "produceret") and maengde <= 0:
         raise FertiliserError("Mængden skal være større end 0.")
+    if pris_kr is not None and (pris_kr < 0 or art != "koeb"):
+        raise FertiliserError("En pris kan kun stå på et køb og kan ikke være negativ.")
     if art == "optaelling":
         if maengde < 0:
             raise FertiliserError("En optælling kan ikke være negativ.")
@@ -279,10 +283,25 @@ def register(
         maengde=_q(maengde),
         note=note,
         registreret_af=bruger_id,
+        pris_kr=pris_kr.quantize(Decimal("0.01")) if pris_kr is not None else None,
     )
     db.add(post)
     db.flush()
     return post
+
+
+def unit_price(db: Session, input_id: int) -> Decimal | None:
+    """kr per unit: the purchases with a price, weighted by amount (V17)."""
+    kr, amount = db.execute(
+        select(func.sum(Lagerpost.pris_kr), func.sum(Lagerpost.maengde)).where(
+            Lagerpost.input_id == input_id,
+            Lagerpost.art == "koeb",
+            Lagerpost.pris_kr.is_not(None),
+        )
+    ).one()
+    if not kr or not amount:
+        return None
+    return (Decimal(str(kr)) / Decimal(str(amount))).quantize(Decimal("0.01"))
 
 
 def movements(
