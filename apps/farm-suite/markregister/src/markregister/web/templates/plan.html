@@ -184,10 +184,18 @@
 <form id="form-hoest" class="panel form grid2 planpanel koersel" data-type="hoest" hidden>
   {{ common_top("hoest", "Høst") }}
   {{ machine_field("hoest") }}
-  <label>Mængde i alt (t) <input name="maengde_t" inputmode="decimal" maxlength="8"></label>
+  <label>Mængde i alt (t) <input name="maengde_t" inputmode="decimal" maxlength="8" data-clears="maengde_t_ha"></label>
+  <label>eller t pr. ha <input name="maengde_t_ha" inputmode="decimal" maxlength="6" data-clears="maengde_t"></label>
   <label>Vand % <input name="vand_pct" inputmode="decimal" maxlength="5"></label>
   <label>Målt som
     <select name="metode"><option value="skoen">Skøn</option><option value="laes">Antal læs</option><option value="vejet">Vejet</option></select>
+  </label>
+  <p class="hint wide">Skriv enten mængden i alt eller t pr. ha; den anden regnes ud fra arealet. Med vand % vises også mængden ved standardvand (korn 15 %, kan rettes under Viden → Antagelser).</p>
+  <label>Halm: antal baller <input name="halm_baller" inputmode="numeric" maxlength="5" data-clears="halm_t"></label>
+  <label>t pr. balle <input name="halm_t_balle" inputmode="decimal" maxlength="6" data-clears="halm_t"></label>
+  <label>eller halm i alt (t) <input name="halm_t" inputmode="decimal" maxlength="8" data-clears="halm_baller halm_t_balle"></label>
+  <label>Halm målt som
+    <select name="halm_metode"><option value="skoen">Skøn</option><option value="laes">Antal læs</option><option value="vejet">Vejet</option></select>
   </label>
   {{ common_bottom("Gem") }}
 </form>

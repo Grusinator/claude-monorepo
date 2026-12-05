@@ -16,7 +16,8 @@
   const msg = $("planbesked");
   const KEEP = "plankort-besked";
   const DETAIL_FIELDS = ["redskab", "dybde_cm", "vender_jord", "afgroede_kode", "sort", "udsaed_maengde",
-    "udsaed_enhed", "parti", "raekkeafstand_cm", "formaal", "vand_l_ha", "maengde_t", "vand_pct", "metode"];
+    "udsaed_enhed", "parti", "raekkeafstand_cm", "formaal", "vand_l_ha", "maengde_t", "maengde_t_ha", "vand_pct", "metode",
+    "halm_baller", "halm_t_balle", "halm_t", "halm_metode"];
   const LABELS = { jordbearbejdning: "Jordbearbejdning", goedskning: "Gødning", kalkning: "Kalk og andre midler", sproejtning: "Sprøjtning",
     saaning: "Såning", hoest: "Høst", andet: "Andet arbejde" };
   const FORM_OF = (type) => $(`form-${type}`) || $("form-andet");

@@ -143,6 +143,10 @@ NUMBERS = {
     "raekkeafstand_cm": ("Rækkeafstand", True),
     "vand_l_ha": ("Vandmængde", False),
     "maengde_t": ("Mængde", False),
+    "maengde_t_ha": ("Mængde pr. ha", False),
+    "halm_baller": ("Antal baller", True),
+    "halm_t_balle": ("t pr. balle", False),
+    "halm_t": ("Halm i alt", False),
     "vand_pct": ("Vand %", False),
 }
 

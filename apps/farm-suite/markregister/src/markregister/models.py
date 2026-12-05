@@ -676,7 +676,10 @@ class AktivitetSproejtning(Base):
 
 class AktivitetHoest(Base):
     __tablename__ = "aktivitet_hoest"
-    __table_args__ = (CheckConstraint(_in("metode", HARVEST_METHODS), name="hoest_metode_kendt"),)
+    __table_args__ = (
+        CheckConstraint(_in("metode", HARVEST_METHODS), name="hoest_metode_kendt"),
+        CheckConstraint(_in("halm_metode", HARVEST_METHODS), name="hoest_halm_metode_kendt"),
+    )
 
     aktivitet_id: Mapped[int] = mapped_column(
         ForeignKey("aktivitet.id", ondelete="CASCADE"), primary_key=True
@@ -684,6 +687,11 @@ class AktivitetHoest(Base):
     maengde_t: Mapped[float | None] = mapped_column(Numeric(10, 2))
     vand_pct: Mapped[float | None] = mapped_column(Numeric(4, 1))
     metode: Mapped[str] = mapped_column(String(10), default="skoen")
+    # straw (D5): bales x tonnes per bale, or tonnes in all; the method kept for a later weighing
+    halm_baller: Mapped[int | None] = mapped_column(Integer)
+    halm_t_balle: Mapped[float | None] = mapped_column(Numeric(6, 3))
+    halm_t: Mapped[float | None] = mapped_column(Numeric(10, 2))
+    halm_metode: Mapped[str | None] = mapped_column(String(10))
 
 
 class Jordproeve(Base):

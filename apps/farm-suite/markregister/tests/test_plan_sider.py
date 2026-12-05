@@ -291,4 +291,4 @@ def test_details_of_each_kind_are_saved(web, app_db):
         )
         assert r.status_code == 200, (body, r.text)
     page = web.get(f"/plan?aar={S}").text
-    assert "Plov, 22 cm" in page and "sort Laureate" in page and "36.5 t" in page
+    assert "Plov, 22 cm" in page and "sort Laureate" in page and "36,5 t" in page

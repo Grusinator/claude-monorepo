@@ -73,6 +73,9 @@ DIRECT_COSTS = {
 CATCH_CROP_KR_HA = 600  # seed and sowing
 IRRIGATION_KR_PER_MM_HA = 10  # energy, labour, wear
 IRRIGATION_MM = 100  # a normal season on sand
+# --- harvest (D5): the water % an amount is converted to, per crop group (only those sold dry)
+STANDARD_WATER = {"korn": 15, "baelgsaed": 15, "olie": 9}
+
 FIELD_EFFICIENCY = 0.75  # share of the time in the field spent working (turns, filling, stops)
 
 
@@ -135,6 +138,7 @@ class Item:
 
 
 LEACH, ECON, WATER = "Udvaskning fra rodzonen", "Økonomi", "Vandbalance og vanding"
+HARVEST = "Høst"
 
 
 def _label(k: str) -> str:
@@ -281,6 +285,18 @@ def _items() -> list[Item]:
             30,
             True,
         ),
+    ]
+    out += [
+        Item(
+            f"STANDARD_WATER.{k}",
+            HARVEST,
+            f"Standardvand, {k}",
+            "%",
+            "Høstet mængde omregnes til denne vandprocent.",
+            0,
+            50,
+        )
+        for k in STANDARD_WATER
     ]
     return out
 

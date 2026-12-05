@@ -49,3 +49,13 @@ document.addEventListener("click", (event) => {
   const el = event.target;
   if (el instanceof HTMLElement && el.closest("[data-print]")) window.print();
 });
+
+// Fields that are each other's alternative (D5: t in all or t per ha): typing in one empties the others.
+document.addEventListener("input", (e) => {
+  const names = e.target.dataset ? e.target.dataset.clears : null;
+  if (!names || !e.target.form || !e.target.value) return;
+  for (const name of names.split(" ")) {
+    const other = e.target.form.elements[name];
+    if (other) other.value = "";
+  }
+});

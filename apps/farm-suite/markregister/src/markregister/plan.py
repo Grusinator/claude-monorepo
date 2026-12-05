@@ -15,7 +15,7 @@ from shapely.ops import unary_union
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
-from markregister import aktiviteter, goedning, omraader, striber
+from markregister import aktiviteter, goedning, hoest, omraader, striber
 from markregister.models import (
     Afgroedevalg,
     Aktivitet,
@@ -305,8 +305,10 @@ def _row(db: Session, a: Aktivitet) -> PlanRow:
         details.append(f"sort {d['sort']}")
     if d.get("formaal"):
         details.append(d["formaal"])
-    if d.get("maengde_t"):
-        details.append(f"{d['maengde_t']:g} t")
+    if a.type == "hoest":
+        area_ha = sum((Decimal(str(h)) for _, h in areas), Decimal(0))
+        group = hoest.crop_group(db, a.id)
+        details += hoest.summary(d, area_ha, hoest.standard_water(db, group))
     for input_id, name, dose, unit in db.execute(
         select(Input.id, Input.navn, AktivitetInput.dosis_pr_ha, Input.enhed)
         .join(AktivitetInput, AktivitetInput.input_id == Input.id)

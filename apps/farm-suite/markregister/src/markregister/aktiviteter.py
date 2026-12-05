@@ -22,7 +22,7 @@ from shapely.validation import make_valid
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from markregister import omraader, striber
+from markregister import hoest, omraader, striber
 from markregister.models import (
     ACTIVITY_TYPES,
     DETAIL_MODELS,
@@ -144,7 +144,16 @@ DETAIL_FIELDS = {
         "raekkeafstand_cm",
     ),
     "sproejtning": ("formaal", "vand_l_ha"),
-    "hoest": ("maengde_t", "vand_pct", "metode"),
+    "hoest": (
+        "maengde_t",
+        "maengde_t_ha",  # instead of the total: worked out from the pass's area, not stored
+        "vand_pct",
+        "metode",
+        "halm_baller",
+        "halm_t_balle",
+        "halm_t",
+        "halm_metode",
+    ),
 }
 
 
@@ -269,6 +278,21 @@ def _details(db: Session, type_: str, values: dict) -> dict:
             raise ActivityError("Vælg om mængden er skønnet, talt i læs eller vejet.")
         if v["vand_pct"] is not None and not 0 <= Decimal(str(v["vand_pct"])) < 100:
             raise ActivityError("Vand % skal være mellem 0 og 100.")
+        if v["maengde_t"] is not None:
+            v["maengde_t_ha"] = None  # the total wins
+        if v["halm_t"] is None:
+            v["halm_t"] = hoest.straw_total(v["halm_baller"], v["halm_t_balle"])
+        if v["halm_baller"] is not None and v["halm_t_balle"] is None and v["halm_t"] is not None:
+            if int(v["halm_baller"]) > 0:
+                v["halm_t_balle"] = (Decimal(str(v["halm_t"])) / int(v["halm_baller"])).quantize(
+                    Decimal("0.001")
+                )
+        if v["halm_t"] is None:
+            v["halm_metode"] = None
+        else:
+            v["halm_metode"] = v["halm_metode"] or "skoen"
+            if v["halm_metode"] not in HARVEST_METHODS:
+                raise ActivityError("Vælg om halmen er skønnet, talt i læs eller vejet.")
     return v
 
 
@@ -296,7 +320,12 @@ def _write_details(db: Session, a: Aktivitet, values: dict, lines) -> None:
     if a.type == "goedskning":
         row.n_kg_ha, row.p_kg_ha, row.k_kg_ha = nutrients(db, lines)
     else:
-        for k, val in _seed(a.type, values, lines).items():
+        values = dict(_seed(a.type, values, lines))
+        per_ha = values.pop("maengde_t_ha", None)
+        if a.type == "hoest" and values.get("maengde_t") is None and per_ha is not None:
+            db.flush()
+            values["maengde_t"] = hoest.total_from_per_ha(per_ha, _area_ha(db, a.id))
+        for k, val in values.items():
             setattr(row, k, val)
     db.add(row)
 
@@ -519,6 +548,15 @@ def _merged_details(db: Session, a: Aktivitet, rev: Revision) -> dict:
     if rev.redskab_id and rev.redskab_id != a.redskab_id:
         _check_machine(db, rev.redskab_id)
         given = _machine(db, a.type, rev.redskab_id, given)
+    if a.type == "hoest":  # a new per-ha figure or bale count replaces the old totals
+        if given.get("maengde_t_ha") is not None and given.get("maengde_t") is None:
+            current.pop("maengde_t", None)
+        if given.get("halm_t") is None and (
+            given.get("halm_baller") is not None or given.get("halm_t_balle") is not None
+        ):
+            current.pop("halm_t", None)
+        if given.get("halm_t") is not None and given.get("halm_t_balle") is None:
+            current.pop("halm_t_balle", None)
     return _details(db, a.type, {**current, **given})
 
 
