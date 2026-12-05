@@ -72,6 +72,46 @@ IRRIGATION_KR_PER_MM_HA = 10  # energy, labour, wear
 IRRIGATION_MM = 100  # a normal season on sand
 
 
+# --- irrigation need (V24, vanding.py): a daily water balance of the root zone ---
+# plant-available water per dm of root zone, mm, by soil column (kvaelstof.column)
+AWC_MM_PER_DM = {
+    "uvandet_grovsand": 10,
+    "uvandet_finsand": 14,
+    "sandblandet_ler": 18,
+    "ler": 18,
+    "humus": 25,
+}
+AWC_UNKNOWN = 14
+# effective root depth, dm, by crop profile (kept the same all season, which is generous in May)
+ROOT_DM = {
+    "vaarsaed": 6,
+    "vintersaed": 8,
+    "raps": 8,
+    "baelgsaed": 6,
+    "graes": 5,
+    "kartofler": 5,
+    "majs": 7,
+    "roer": 8,
+    "andet": 5,
+}
+# crop coefficient on Makkink's reference evaporation: (month, day, Kc), straight lines between,
+# the first value before and the last value after
+KC = {
+    "vaarsaed": ((4, 1, 0.2), (5, 15, 0.5), (6, 10, 1.0), (7, 20, 1.0), (8, 10, 0.3)),
+    "vintersaed": ((3, 15, 0.6), (4, 20, 1.0), (7, 10, 1.0), (8, 1, 0.3)),
+    "raps": ((3, 15, 0.7), (4, 10, 1.0), (6, 30, 1.0), (7, 20, 0.3)),
+    "baelgsaed": ((4, 10, 0.2), (5, 25, 0.5), (6, 15, 1.0), (7, 31, 1.0), (8, 20, 0.3)),
+    "graes": ((4, 1, 0.9), (4, 20, 1.0), (9, 30, 1.0)),
+    "kartofler": ((5, 1, 0.2), (6, 15, 1.0), (8, 31, 1.0), (9, 20, 0.3)),
+    "majs": ((5, 1, 0.2), (6, 20, 0.5), (7, 20, 1.0), (9, 20, 1.0), (10, 10, 0.3)),
+    "roer": ((4, 15, 0.2), (6, 20, 1.0), (10, 15, 1.0)),
+    "andet": ((4, 1, 0.8), (9, 30, 0.8)),
+}
+IRRIGATION_THRESHOLD = 0.5  # irrigate when half of the plant-available water is used
+WATER_SEASON = ((4, 1), (9, 30))  # the balance starts at field capacity on the first day
+FORECAST_ET_DAYS = 7  # evaporation ahead = the mean of the last days
+
+
 def listing() -> list[tuple[str, list[Assumption]]]:
     """The assumptions grouped for the page."""
     return [
@@ -119,6 +159,44 @@ def listing() -> list[tuple[str, list[Assumption]]]:
             + [
                 Assumption(f"Direkte omkostninger, {k}", v, "kr/ha", "Uden N og maskiner.")
                 for k, v in DIRECT_COSTS.items()
+            ],
+        ),
+        (
+            "Vandbalance og vanding",
+            [
+                Assumption(
+                    f"Plantetilgængeligt vand, {k.replace('_', ' ')}",
+                    v,
+                    "mm/dm",
+                    "Pr. dm rodzone.",
+                )
+                for k, v in AWC_MM_PER_DM.items()
+            ]
+            + [Assumption("Jordtype ukendt", AWC_UNKNOWN, "mm/dm", "Når JB mangler.")]
+            + [Assumption(f"Roddybde, {k}", v, "dm", "Hele sæsonen.") for k, v in ROOT_DM.items()]
+            + [
+                Assumption(
+                    f"Afgrødekoefficient, {k}",
+                    " → ".join(f"{d}/{m}: {c}" for m, d, c in v),
+                    "Kc",
+                    "Ganges på DMI's referencefordampning (Makkink).",
+                )
+                for k, v in KC.items()
+            ]
+            + [
+                Assumption(
+                    "Vandingstærskel",
+                    IRRIGATION_THRESHOLD,
+                    "andel",
+                    "Af det plantetilgængelige vand brugt.",
+                ),
+                Assumption("Sæsonstart", "1/4", "dato", "Rodzonen antages fyldt (markkapacitet)."),
+                Assumption(
+                    "Fordampning frem",
+                    FORECAST_ET_DAYS,
+                    "dage",
+                    "Gennemsnit af de seneste dage bruges som prognose.",
+                ),
             ],
         ),
     ]

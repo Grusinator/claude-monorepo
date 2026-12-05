@@ -318,3 +318,14 @@ dialog.popup > form { padding: 1rem 1.1rem 1.2rem; margin: 0; }
 /* Marker page: tools grouped by theme */
 .toolgroup { margin: 0.25rem 0; align-items: center; }
 .toolgroup-label { font-size: 0.85rem; color: var(--muted, #666); min-width: 9rem; }
+
+/* irrigation need (V24): the water graph per field */
+.vandgraf { width: 100%; height: auto; max-width: 44rem; display: block; }
+.vandgraf text { font-size: 11px; fill: #555; }
+.vandgraf .zone { fill: #eef5ee; }
+.vandgraf .line { fill: none; stroke: #2e7d32; stroke-width: 2; }
+.vandgraf .future { fill: none; stroke: #2e7d32; stroke-width: 2; stroke-dasharray: 4 3; }
+.vandgraf .threshold { stroke: #b3261e; stroke-width: 1; stroke-dasharray: 5 4; }
+.vandgraf .regn { fill: #5b8fd6; }
+.vandgraf .vanding { fill: #e08a1e; }
+.vandgraf .axis { stroke: #bbb; stroke-width: 1; }

@@ -5,6 +5,7 @@ are correct. Areas in hectares are computed by the database from the geometry.
 """
 
 from datetime import date, datetime
+from decimal import Decimal
 
 from geoalchemy2 import Geometry
 from sqlalchemy import (
@@ -997,3 +998,20 @@ DETAIL_MODELS = {
     "sproejtning": AktivitetSproejtning,
     "hoest": AktivitetHoest,
 }
+
+
+class Vanding(Base):
+    """An irrigation given to a field (V24): counted in the water balance and the plan's cost."""
+
+    __tablename__ = "vanding"
+    __table_args__ = (CheckConstraint("mm > 0 AND mm <= 200", name="vanding_mm_rimelig"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
+    mark_id: Mapped[int] = mapped_column(ForeignKey("mark.id", ondelete="CASCADE"), index=True)
+    dato: Mapped[date] = mapped_column(Date)
+    mm: Mapped[Decimal] = mapped_column(Numeric(5, 1))
+    note: Mapped[str | None] = mapped_column(String(200))
+    oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

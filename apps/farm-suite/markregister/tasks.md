@@ -559,18 +559,23 @@ udbytte, DB med standardomkostninger, N-kvote og udledning mod grænsen; bedrift
 **AC:**
 - [x] Beregnet udledning mod kvote (V10, V14), de marker der bidrager mest, og effekten af virkemidler (efterafgrøder, mindre N).
 
-### V24 Vandingsbehov pr. mark gennem sæsonen (M) *(ønske fra PO 2026-12-05)*
+### V24 Vandingsbehov pr. mark gennem sæsonen (M) *(ønske fra PO 2026-12-05)* – færdig 2026-12-05 undtagen sammenligning
 Side "Vanding" under Marker: en vandbalance pr. mark, dag for dag gennem sæsonen, der viser hvornår og hvor der skal vandes.
+**Bygget:** Migration 0029 (`vanding`, adskilt pr. bedrift), `vanding.py`, `web/vanding_routes.py`, siden `/bedrift/vanding`.
+Nedbør og Makkink-fordampning fra DMI's 10 km-gitter (markens celle, ingen nøgle), gemt i `vejr_doegn` som `g10_<N>_<E>`.
+Forenklinger: ingen interception, fast roddybde, ingen kapillær opstigning. Tests: `tests/test_vanding.py`.
 **AC:**
-- [ ] Daglig vandbalance pr. mark: nedbør (DMI, V5) − fordampning (potentiel fordampning fra DMI eller beregnet, fx
+- [x] Daglig vandbalance pr. mark: nedbør (DMI, V5) − fordampning (potentiel fordampning fra DMI eller beregnet, fx
       Makkink, gange en afgrødekoefficient efter afgrøde og vækststadie) + udført vanding; metoden og kilderne dokumenteret.
-- [ ] Rodzonens vandkapacitet ud fra jordtype (JB) og afgrødens roddybde, så underskuddet kan vises mod det, afgrøden
+      *(metoden i `vanding.py`'s docstring og på siden; tallene på /viden/antagelser)*
+- [x] Rodzonens vandkapacitet ud fra jordtype (JB) og afgrødens roddybde, så underskuddet kan vises mod det, afgrøden
       tåler, før den lider (vandingsgrænse, fx halvdelen af den plantetilgængelige vand).
-- [ ] Oversigt over alle marker, der kan vandes: dagens underskud, dage til vandingsgrænsen med prognosen (V5), og
+- [x] Oversigt over alle marker, der kan vandes: dagens underskud, dage til vandingsgrænsen med prognosen (V5), og
       forslag til rækkefølge ("vand mark 3 først, derefter 7").
-- [ ] Udført vanding kan registreres (dato, mm, mark) og tælles med i balancen og i markplanens vandingsomkostning.
-- [ ] Graf pr. mark over sæsonen: nedbør, fordampning, vanding og underskud.
+- [x] Udført vanding kan registreres (dato, mm, mark) og tælles med i balancen og i markplanens vandingsomkostning.
+- [x] Graf pr. mark over sæsonen: nedbør, fordampning, vanding og underskud.
 - [ ] Sammenlignet med en kendt kilde (fx SEGES' Vandregnskab Online eller Markvand) for mindst én mark og sæson.
+      *(mangler: kræver adgang til Markvand/Vandregnskab; PO bedes sammenligne én mark i sæson 2027)*
 
 ### Fase 5 – økonomi
 

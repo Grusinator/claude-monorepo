@@ -6,7 +6,8 @@ A choice per field is a crop, irrigation yes/no and a catch crop after harvest y
   when irrigated;
 - price: the farm's own or the public price (V17/V18);
 - costs: standard direct costs per crop group + the N quota at the N price + catch crop +
-  irrigation (antagelser.py), so choices can be compared before any pass is planned;
+  irrigation (antagelser.py; the planned mm, or the mm registered on the irrigation page when
+  more), so choices can be compared before any pass is planned;
 - N: the norm (irrigated column when irrigated) less the preceding crop (V9);
 - leaching and emission to the coast (V14, udvaskning.py) against the field's UMR limit;
 - rotation score (V20).
@@ -23,7 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from markregister import antagelser as A
-from markregister import kvaelstof, marker, priser, saedskifte, udbyttemodel, udvaskning
+from markregister import kvaelstof, marker, priser, saedskifte, udbyttemodel, udvaskning, vanding
 from markregister.models import (
     Afgroede,
     Afgroedevalg,
@@ -121,6 +122,7 @@ class Context:
             .order_by(Mark.marknr)
         ).all()
         self.facts = {v.id: db.get(MarkFakta, v.id) for v, _ in self.fields}
+        self.vandet = vanding.totals(db, saeson)  # mm registered (V24)
         self._estimates: dict = {}
 
     def estimate(self, v: MarkVersion, kode: int):
@@ -192,8 +194,8 @@ def field_plan(ctx: Context, v: MarkVersion, mark: Mark, choice: Choice) -> Fiel
     if choice.efterafgroede and group in A.CATCH_CROP_GROUPS:
         per_ha += A.CATCH_CROP_KR_HA
     if choice.vandes:
-        mm = v.vanding_mm or A.IRRIGATION_MM
-        per_ha += Decimal(mm * A.IRRIGATION_KR_PER_MM_HA)
+        mm = max(v.vanding_mm or A.IRRIGATION_MM, ctx.vandet.get(v.mark_id, 0))  # given counts
+        per_ha += Decimal(str(mm)) * A.IRRIGATION_KR_PER_MM_HA
     fp.omkostning_kr = _kr(per_ha * ha)
     if fp.indtaegt_kr is not None:
         fp.db_kr = fp.indtaegt_kr - fp.omkostning_kr

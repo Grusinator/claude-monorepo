@@ -1,4 +1,4 @@
-"""DMI's open data (no key): climate stations, daily station values, and the point forecast.
+"""DMI's open data (no key): climate stations, daily station and grid values, the point forecast.
 
 See decisions/004. The forecast service answers 429 when busy: callers get None and try later.
 """
@@ -88,6 +88,33 @@ def daily_values(
         for f in feats:
             p = f["properties"]
             if p.get("value") is None or p.get("validity") is False:
+                continue
+            out[datetime.fromisoformat(p["from"]).date()] = float(p["value"])
+        if len(feats) < PAGE:
+            return out
+        offset += PAGE
+
+
+def grid_daily_values(
+    cell_id: str, parameter: str, start: date, end: date, http: httpx.Client | None = None
+) -> dict[date, float]:
+    """One parameter's daily values for a 10 km grid cell (e.g. "10km_626_53"), all pages.
+    DMI interpolates the stations to the grid; Makkink's reference evaporation is only here."""
+    http = http or client()
+    out: dict[date, float] = {}
+    offset = 0
+    while True:
+        r = http.get(f"{CLIMATE}/10kmGridValue/items", params={
+            "cellId": cell_id, "parameterId": parameter, "timeResolution": "day",
+            "datetime": f"{start.isoformat()}T00:00:00Z/{end.isoformat()}T23:59:59Z",
+            "limit": PAGE, "offset": offset,
+        })  # fmt: skip
+        if r.status_code != 200:
+            raise DmiError(f"DMI svarer {r.status_code}")
+        feats = r.json().get("features", [])
+        for f in feats:
+            p = f["properties"]
+            if p.get("value") is None:
                 continue
             out[datetime.fromisoformat(p["from"]).date()] = float(p["value"])
         if len(feats) < PAGE:
