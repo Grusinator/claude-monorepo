@@ -15,10 +15,11 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/bedrift">Markregister</a>
+    <a class="brand" href="/idag">Markregister</a>
     {% if request.state.user %}
     {% set path = request.url.path %}
     {% macro links() %}
+      <a href="/idag" {% if path.startswith('/idag') %}aria-current="page"{% endif %}>I dag</a>
       <a href="/bedrift" {% if path.startswith('/bedrift') %}aria-current="page"{% endif %}>Marker</a>
       <a href="/plan" {% if path.startswith('/plan') %}aria-current="page"{% endif %}>Plan</a>
       <a href="/drift" {% if path.startswith('/drift') %}aria-current="page"{% endif %}>Drift</a>

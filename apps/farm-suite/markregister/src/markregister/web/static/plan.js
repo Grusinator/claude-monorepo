@@ -103,6 +103,7 @@
       say(`${areas.get(pre).p.navn} er valgt. Vælg arbejdet under Kørsel.`);
     }
     refresh();
+    fromUrl();
   });
 
   function toggle(id) {
@@ -204,20 +205,7 @@
     field(form, "knap").textContent = { ny: "Gem", ret: "Gem", udfoer: "Gem som udført", rettelse: "Gem rettelse" }[mode];
     form.elements.dato.value = mode === "udfoer" ? (data.dato > today() ? today() : data.dato) : (data ? data.dato : "");
     if (form.elements.type && data) form.elements.type.value = data.type;
-    if (data) {
-      form.elements.note.value = data.note || "";
-      for (const [k, v] of Object.entries(data.felter || {})) {
-        const input = form.elements[k];
-        if (!input || v === null || v === undefined) continue;
-        if (input.type === "checkbox") input.checked = Boolean(v); else input.value = String(v);
-      }
-      if (form.elements.redskab_id) form.elements.redskab_id.value = data.redskab_id ? String(data.redskab_id) : "";
-      if (data.doser && data.doser.length && form.elements.input_id) {
-        form.elements.input_id.value = String(data.doser[0].input_id);
-        form.elements.dosis.value = String(data.doser[0].dosis);
-        form.elements.maengde_type.value = "pr_ha";
-      }
-    }
+    if (data) fill(form, data);
     const versions = field(form, "versioner");
     versions.replaceChildren(...((data && data.versioner.length > 1 && mode !== "ret") ? data.versioner.map((v, i) => Object.assign(document.createElement("li"), {
       textContent: `${i === 0 ? "Nu" : "Før"}: dato ${v.dato}` + (v.registreret ? `, registreret ${v.registreret.slice(0, 16).replace("T", " ")}` : "") + (v.grund ? ` – ${v.grund}` : ""),
@@ -225,6 +213,53 @@
     nutrients(form);
     form.hidden = false;
     form.scrollIntoView({ block: "nearest" });
+  }
+
+  // The work of a pass (details, machine, dose, note) into a form.
+  function fill(form, data) {
+    form.elements.note.value = data.note || "";
+    for (const [k, v] of Object.entries(data.felter || {})) {
+      const input = form.elements[k];
+      if (!input || v === null || v === undefined) continue;
+      if (input.type === "checkbox") input.checked = Boolean(v); else input.value = String(v);
+    }
+    if (form.elements.redskab_id) form.elements.redskab_id.value = data.redskab_id ? String(data.redskab_id) : "";
+    if (data.doser && data.doser.length && form.elements.input_id) {
+      form.elements.input_id.value = String(data.doser[0].input_id);
+      form.elements.dosis.value = String(data.doser[0].dosis);
+      form.elements.maengde_type.value = "pr_ha";
+    }
+  }
+
+  // "Gentag" (D6, from I dag): a new pass on the same areas (those still there) with the same
+  // work, dated today and marked done; the surface is the whole areas, not the old track.
+  function repeat(data) {
+    selected.clear();
+    data.omraade_ids.filter((id) => areas.has(id)).forEach((id) => selected.add(id));
+    refresh();
+    if (!selected.size) { say("Områderne findes ikke længere. Vælg dem på kortet.", "error"); return; }
+    openForm(data.type, "ny");
+    const form = editing.form;
+    fill(form, data);
+    field(form, "titel").textContent = `Gentag: ${data.label}`;
+    form.elements.dato.value = today();
+    form.querySelector('input[name=status][value="udfoert"]').checked = true;
+    nutrients(form);
+    const missing = data.omraade_ids.length - selected.size;
+    if (missing) say(`${missing} af områderne findes ikke længere og er ikke valgt.`);
+  }
+
+  // Links from I dag: ?udfoer=<id> registers a planned pass as done, ?gentag=<id> repeats one.
+  function fromUrl() {
+    const q = new URLSearchParams(location.search);
+    const [mode, id] = q.get("udfoer") ? ["udfoer", q.get("udfoer")] : q.get("gentag") ? ["gentag", q.get("gentag")] : [];
+    if (!id) return;
+    fetch(`/api/plan/arbejde/${id}`).then((r) => (r.ok ? r.json() : null)).then((data) => {
+      if (!data || !data.id) { say("Kørslen findes ikke.", "error"); return; }
+      if (mode === "gentag") repeat(data);
+      else if (data.status === "planlagt") openForm(data.type, "udfoer", data);
+      else say("Kørslen er allerede udført.");
+    });
   }
 
   document.querySelectorAll("[data-koersel]").forEach((b) => b.addEventListener("click", () => openForm(b.dataset.koersel, "ny")));

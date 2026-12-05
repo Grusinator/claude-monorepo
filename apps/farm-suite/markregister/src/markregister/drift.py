@@ -1,17 +1,24 @@
 """Out in the field (Drift): planned work carried out with a GPS track from the phone.
 
 The covered surface is worked out from the track and the working width (the machine's, or one
-given), clipped to the pass's areas, and becomes the surface of the done pass.
+given), clipped to the pass's areas, and becomes the surface of the done pass. When the track
+covered only part of the planned surface, the rest becomes a new planned pass with the same work
+(`rest_af_id` points to the done one), so "I dag" can show "x ha tilbage".
 """
 
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 
 from shapely.ops import unary_union
 from sqlalchemy.orm import Session
 
 from markregister import aktiviteter, omraader, spor
-from markregister.models import Aktivitet, Maskine
+from markregister.models import Aktivitet, AktivitetInput, Maskine
+
+# The rest left by a partly done pass is planned again only when it is worth driving out for.
+MIN_REST_M2 = 1000  # 0.1 ha
+MIN_REST_SHARE = 0.05
 
 
 class FieldworkError(ValueError):
@@ -38,6 +45,7 @@ class Preview:
     planlagt_ha: float
     runs: spor.Runs
     bredde_m: float
+    rest_ha: float = 0.0  # left as a new planned pass (only set when carried out)
 
 
 def _planned(db: Session, activity_id: int) -> Aktivitet:
@@ -92,6 +100,14 @@ def carry_out(
     """The planned pass becomes done work with the track's covered surface (and the machine
     driven with, when one was chosen in the field)."""
     a = _planned(db, activity_id)
+    planned_surface = omraader.to_shape(a.geometri)
+    planned_on, planned_note, planned_tool = a.dato, a.note, a.redskab_id
+    area_ids = [x.id for x in aktiviteter._areas_of(db, a.id)]
+    inputs = [
+        aktiviteter.InputLine(ln.input_id, dosis_pr_ha=Decimal(str(ln.dosis_pr_ha)))
+        for ln in db.query(AktivitetInput).filter(AktivitetInput.aktivitet_id == a.id)
+    ]
+    details = aktiviteter.detail_dict(db, a)
     track = spor.get(db, klient_uuid)
     spor.finish(db, track)
     p = preview(db, activity_id, klient_uuid, width, redskab_id)
@@ -110,6 +126,28 @@ def carry_out(
         raise FieldworkError(str(e)) from e
     spor.link(db, a.id, track, p.bredde_m, p.runs)
     db.flush()
+    rest = planned_surface.difference(p.flade).buffer(-0.5).buffer(0.5)  # no slivers along edges
+    if rest.area >= MIN_REST_M2 and rest.area >= MIN_REST_SHARE * planned_surface.area:
+        saved = aktiviteter.save(
+            db,
+            aktiviteter.ActivityForm(
+                type=a.type,
+                mark_id=a.mark_id,
+                saeson=a.saeson,
+                dato=max(planned_on, date.today()),
+                omraader=area_ids,
+                flade=rest,
+                redskab_id=planned_tool,
+                note=planned_note,
+                detaljer=details,
+                inputs=inputs,
+                status="planlagt",
+            ),
+            bruger_id,
+        )
+        saved.aktivitet.rest_af_id = a.id
+        p.rest_ha = round(rest.area / 10_000, 2)
+        db.flush()
     return a, p
 
 

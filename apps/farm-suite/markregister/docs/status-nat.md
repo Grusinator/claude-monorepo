@@ -8,6 +8,14 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **"I dag" som forside (D6) og rest af en delvist kørt opgave (D3/D4), 5.12., migration 0034**: Ny forside `/idag`
+  (logoet og første punkt i menuen). Den viser forfaldne planlagte kørsler, kørsler de næste 14 dage, hvor mange der
+  ligger senere, og de 5 senest udførte. Planlagte kørsler har "Kør" (åbner opgaven i Drift) og "Udført" (åbner Plan med
+  kørslen klar til at blive meldt udført). Udførte kørsler har "Gentag" (samme type, redskab, mængder og områder, dato i
+  dag) og "Vis". En bedrift uden marker sendes stadig til Bedrift. Når en planlagt kørsel køres i Drift med GPS, og sporet
+  kun dækker en del, bliver resten (mindst 0,1 ha og 5 %) en ny planlagt kørsel med de samme detaljer. Den får mærket
+  "rest: X ha tilbage". Prøvet i en browser på demo-databasen (screenshots `d6-idag-mobil.png`, `d6-gentag-mobil.png`,
+  `d6-idag-desktop.png`). **Mangler:** en rest laves ikke, når en kørsel meldes udført i Plan med en tegnet del (kun med GPS).
 - **Kort med lag og handlinger (O2) og "Her" (D8), 5.12., ingen migration**: Kortet (Marker → Tegn) har en lagvælger
   med Matrikler, Marker, Områder og Notater. Tryk på en mark giver "Ny kørsel her" (åbner Plan med området valgt), "Notat
   her" (notat på det trykkede sted) og "Åbn mark". Plan har knappen "Her", der vælger området, du står i, ud fra

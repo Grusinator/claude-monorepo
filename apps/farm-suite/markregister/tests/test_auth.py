@@ -78,7 +78,7 @@ def test_correct_password_without_code_gives_no_session(client, user):
 
 def test_password_and_totp_logs_in(client, user):
     r = login(client, user)
-    assert r.status_code == 303 and r.headers["location"] == "/bedrift"
+    assert r.status_code == 303 and r.headers["location"] == "/idag"
     assert client.get("/api/mig").json()["email"] == user.email
 
 
@@ -366,9 +366,10 @@ def test_wrong_secret_key_refuses_login_without_a_server_error(
     assert user.secret not in caplog.text
 
 
-def test_the_front_page_is_the_fields(client, user):
-    """U2: a logged-in user starts on Marker; the old menu page is gone."""
+def test_the_front_page_is_i_dag(client, user):
+    """U2, D6: a logged-in user starts on I dag (which sends a farm without fields to Marker)."""
     login(client, user)
     r = client.get("/", headers={"accept": "text/html"})
-    assert r.status_code == 303 and r.headers["location"] == "/bedrift"
-    assert client.get("/login").headers["location"] == "/bedrift"
+    assert r.status_code == 303 and r.headers["location"] == "/idag"
+    assert client.get("/login").headers["location"] == "/idag"
+    assert client.get("/idag").headers["location"] == "/bedrift"

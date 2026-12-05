@@ -379,7 +379,8 @@
     catch (err) { field(fin, "resultat").textContent = "Ingen forbindelse. Prøv igen, når der er net."; field(fin, "resultat").className = "wide mapmsg warn"; return; }
     if (r.status !== 200) { field(fin, "resultat").textContent = r.data.detail || "Det lykkedes ikke."; field(fin, "resultat").className = "wide mapmsg error"; return; }
     clear();
-    sessionStorage.setItem("drift-besked", `Gemt som udført: ${fmt(r.data.areal_ha)} ha.`);
+    sessionStorage.setItem("drift-besked", `Gemt som udført: ${fmt(r.data.areal_ha)} ha.`
+      + (r.data.rest_ha ? ` Resten (${fmt(r.data.rest_ha)} ha) står som en ny planlagt opgave.` : ""));
     location.reload();
   });
   fin.querySelector('[data-action="fortsaet"]').addEventListener("click", () => {

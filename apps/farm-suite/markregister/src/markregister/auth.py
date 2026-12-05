@@ -41,7 +41,7 @@ PUBLIC_PATHS = {
     "/offline",
 }
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
-HOME = "/bedrift"  # where a logged-in user starts: the fields (Marker)
+HOME = "/idag"  # where a logged-in user starts: what is due (it sends a farm without fields on)
 
 USER_FAILURE_LIMIT = 5
 IP_FAILURE_LIMIT = 20  # several people may share the farm's IP

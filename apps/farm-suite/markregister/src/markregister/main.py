@@ -17,6 +17,7 @@ from markregister.web import (
     daekningsbidrag_routes,
     drift_routes,
     goedning_routes,
+    idag_routes,
     indberetning_routes,
     invitation_routes,
     jordproever_routes,
@@ -90,6 +91,7 @@ app.include_router(invitation_routes.router)
 app.include_router(kvaelstof_routes.router)
 app.include_router(indberetning_routes.router)
 app.include_router(overblik_routes.router)
+app.include_router(idag_routes.router)
 app.include_router(notat_routes.router)
 app.include_router(udskrift_routes.router)
 app.include_router(markfakta_routes.router)
@@ -108,7 +110,7 @@ def health(engine: EngineDep) -> JSONResponse:
 
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request) -> RedirectResponse:
-    """The front page is the fields (Marker); /login and the guard handle the logged-out."""
+    """The front page is "I dag" (D6); /login and the guard handle the logged-out."""
     return RedirectResponse(auth.HOME, status_code=303)
 
 

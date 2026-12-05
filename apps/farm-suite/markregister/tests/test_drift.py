@@ -234,3 +234,25 @@ def test_drift_log_with_filters(web, app_db):
     assert "02.04.2026" in web.get(f"/drift?aar={S}&mark={mark_id}").text
     assert "02.04.2026" not in web.get(f"/drift?aar={S}&arbejde=hoest").text
     assert "vis" in web.get("/static/plan.js").text  # Plan opens ?vis=<id>
+
+
+def test_a_partly_driven_pass_leaves_the_rest_as_planned_work(web, app_db):
+    """D6 / D3 AC3: half the field driven; the other half becomes a new planned pass."""
+    uuid = "a1b2c3d4-half"
+    web.post(
+        f"/api/spor/{uuid}/punkter", json={"aktivitet_id": web.task, "punkter": points(LANES[:4])}
+    )
+    r = web.post(f"/api/drift/arbejde/{web.task}/udfoer", json={"spor": uuid, "dato": "2026-04-02"})
+    assert r.status_code == 200, r.text
+    assert r.json()["areal_ha"] == 2.4 and r.json()["rest_ha"] == 2.4
+    with Session(app_db) as db:
+        rest = db.scalar(select(Aktivitet).where(Aktivitet.rest_af_id == web.task))
+        assert rest.status == "planlagt" and rest.type == "jordbearbejdning"
+        assert rest.redskab_id == db.get(Aktivitet, web.task).redskab_id
+        ha = db.scalar(
+            select(AktivitetOmraade.areal_ha).where(AktivitetOmraade.aktivitet_id == rest.id)
+        )
+        assert float(ha) == pytest.approx(2.4, abs=0.01)
+    # the rest is ready to drive in Drift
+    page = web.get(f"/drift?aar={S}").text
+    assert page.count("data-start=") == 1

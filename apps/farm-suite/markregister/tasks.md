@@ -95,13 +95,16 @@ Domænelogikken fra `aktiviteter.py` (dosis/total, fordeling på områder, duble
 **AC:**
 - [ ] En kørsel kan gemmes som planlagt med en uge i stedet for en dato. Planlagte kørsler tæller ikke med i opgørelser.
 - [ ] "Udfør" åbner formularen udfyldt fra den planlagte kørsel med dagens dato. Gem gør den til udført (samme række).
-- [ ] Udføres kun 12 af 20 ha, bliver kørslen udført med 12 ha, og en ny planlagt kørsel med de samme arbejder dækker de 8 ha.
+- [x] Udføres kun 12 af 20 ha, bliver kørslen udført med 12 ha, og en ny planlagt kørsel med de samme arbejder dækker de 8 ha.
+      *(2026-12-05, D6: når kørslen udføres med GPS-spor i Drift; resten skal være mindst 0,1 ha og 5 %. `rest_af_id`
+      peger på den udførte. Udført med en tegnet del i Plan laver endnu ingen rest.)*
 - [ ] En registrering, der passer med en planlagt kørsel (samme arbejdstype og område i sæsonen), foreslår at udføre den i stedet.
 
 ### D4 Gentag og kørselsnummer (S)
 **AC:**
 - [ ] Den tredje udførte ukrudtsharvning på 3a i sæson 2027 vises som "3. kørsel". Planlagte tælles ikke med.
-- [ ] "Gentag" åbner formularen med samme områder, arbejder og doser, dagens dato og et nyt klient-id.
+- [x] "Gentag" åbner formularen med samme områder, arbejder og doser, dagens dato og et nyt klient-id.
+      *(2026-12-05, D6: fra I dag, `/plan?gentag=<id>`; en ny række, hele områderne, markeret udført.)*
 
 ### D9 Log: filtre, ret og slet (M)
 **AC:**
@@ -109,11 +112,14 @@ Domænelogikken fra `aktiviteter.py` (dosis/total, fordeling på områder, duble
 - [ ] En rettelse gemmer før- og efterværdier i auditloggen.
 - [ ] Sletning er blød: kørslen skjules, men findes stadig i databasen og auditloggen.
 
-### D6 I dag (S)
+### D6 I dag (S) – færdig 2026-12-05
+**Bygget:** `/idag` er forsiden (`/` og efter login; uden marker sendes man til Marker). Forfaldne og de næste 14 dage
+med Kør (Drift) og Udført (Plan-formularen udfyldt), rester med "rest: x ha tilbage", de 5 seneste udførte med Gentag og
+Vis. Migration 0034 (`aktivitet.rest_af_id`). Test: `tests/test_idag.py`, `tests/test_drift.py`.
 **AC:**
-- [ ] Forsiden viser planlagte kørsler for de næste 14 dage og forfaldne, delvist udførte med "x ha tilbage" og de 5 seneste udførte
+- [x] Forsiden viser planlagte kørsler for de næste 14 dage og forfaldne, delvist udførte med "x ha tilbage" og de 5 seneste udførte
       med "Gentag".
-- [ ] Et tryk på en planlagt kørsel åbner "Udfør" (D3).
+- [x] Et tryk på en planlagt kørsel åbner "Udfør" (D3).
 
 ---
 

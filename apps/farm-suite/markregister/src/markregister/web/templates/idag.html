@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}I dag · Markregister{% endblock %}
+{% macro card(r, cls='') %}
+<li class="workcard {{ cls }}">
+  <div>
+    <strong>{{ r.label }}</strong> <span class="muted">{{ r.dato.strftime('%d.%m') }}</span><br>
+    <span class="small">{{ r.omraader }} · {{ ha(r.areal_ha) }} ha{% if r.id in rests %} <span class="badge">rest: {{ ha(r.areal_ha) }} ha tilbage</span>{% endif %}</span>
+    {% if r.detaljer %}<br><span class="muted small">{{ r.detaljer }}</span>{% endif %}
+  </div>
+  <div class="rowactions">
+    <a class="button small primary" href="/drift?aar={{ aar }}#opgave-{{ r.id }}">Kør</a>
+    <a class="button small" href="/plan?aar={{ aar }}&amp;udfoer={{ r.id }}">Udført</a>
+  </div>
+</li>
+{% endmacro %}
+{% block content %}
+<div class="pagehead">
+  <h1>I dag</h1>
+  <span class="muted">{{ today.strftime('%d.%m.%Y') }} · sæson {{ aar }}</span>
+</div>
+
+<p class="actions">
+  <a class="button" href="/plan?aar={{ aar }}">Ny kørsel</a>
+  <a class="button" href="/notater?aar={{ aar }}">Notat</a>
+  <a class="button" href="/kort?saeson={{ aar }}">Kort</a>
+</p>
+
+{% if overdue %}
+<section class="panel">
+  <h2>Forfaldent</h2>
+  <ul class="worklist">{% for r in overdue %}{{ card(r, 'forfalden') }}{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>De næste {{ ahead }} dage</h2>
+  {% if soon %}
+  <ul class="worklist">{% for r in soon %}{{ card(r, 'idag' if r.dato == today else '') }}{% endfor %}</ul>
+  {% else %}
+  <p class="muted">Intet planlagt de næste {{ ahead }} dage.</p>
+  {% endif %}
+  {% if later %}<p class="hint"><a href="/plan?aar={{ aar }}">{{ later }} planlagt senere</a></p>{% endif %}
+</section>
+
+<section class="panel">
+  <h2>Senest udført</h2>
+  {% if latest %}
+  <ul class="worklist">
+    {% for r in latest %}
+    <li class="workcard">
+      <div>
+        <strong>{{ r.label }}</strong> <span class="muted">{{ r.dato.strftime('%d.%m') }}</span><br>
+        <span class="small">{{ r.omraader }} · {{ ha(r.areal_ha) }} ha</span>
+        {% if r.detaljer %}<br><span class="muted small">{{ r.detaljer }}</span>{% endif %}
+      </div>
+      <div class="rowactions">
+        <a class="button small" href="/plan?aar={{ aar }}&amp;gentag={{ r.id }}">Gentag</a>
+        <a class="button small" href="/plan?aar={{ aar }}&amp;vis={{ r.id }}">Vis</a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Ingen udførte kørsler i {{ aar }} endnu.</p>
+  {% endif %}
+</section>
+{% endblock %}

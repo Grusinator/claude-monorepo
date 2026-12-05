@@ -186,7 +186,7 @@ def carry_out(request: Request, db: DbDep, activity_id: int, body: Annotated[dic
         {"aktivitet": a.id, "spor": str(body.get("spor")), **aktiviteter._snapshot(db, a)},
     )
     db.commit()
-    return {"id": a.id, **_numbers(p)}
+    return {"id": a.id, **_numbers(p), "rest_ha": p.rest_ha}
 
 
 @router.post("/api/spor/{klient_uuid}/kasser")
