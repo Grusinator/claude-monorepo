@@ -14,6 +14,7 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
   med indeks mod Danmarks Statistiks gennemsnit for afgrøden i et valgt område. Migration 0020 er deployet.
 - **V3** Terræn (delvist): Marker → "Terræn" → "Beregn fra højdemodellen". Pr. mark højde, hældning og lavninger, hvor vand samles.
   Lavbund og oversvømmelse mangler (SGAV nede / ingen maskinel kilde). Migration 0021 er deployet.
+- **Marker-siden ryddet**: værktøjerne er delt i tre rækker: markår/plan, "Mark og jord" og "Økonomi og viden".
 - **V22 Årshjul**: Marker → "Årshjul". Frister (GKEA, fællesskema) med kilde og planens kørsler måned for måned.
   Fællesskemafristen for 2027 er ikke offentliggjort; den står som 22. april (2026-datoen) og er markeret "ikke bekræftet".
 - **V21 Forslag (første del)**: Scenarier → "Foreslå afgrøder". Finder den afgrøde pr. mark, der giver mest forventet

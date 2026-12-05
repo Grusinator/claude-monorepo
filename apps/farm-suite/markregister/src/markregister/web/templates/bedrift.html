@@ -17,20 +17,28 @@
   <a class="button primary" href="/bedrift/markaar/ny">Opret nyt markår</a>
   {% if aar %}<a class="button secondary" href="/bedrift/markaar/{{ aar }}">Rediger markår {{ aar }}</a>
   <a class="button secondary" href="/plan?aar={{ aar }}">Planlæg {{ aar }}</a>
-  <a class="button secondary" href="/bedrift/aarshjul?saeson={{ aar }}">Årshjul</a>
   <a class="button secondary" href="/bedrift/tegn?saeson={{ aar }}">Tegn og ret marker</a>
-  <a class="button secondary" href="/bedrift/markdata?saeson={{ aar }}">Markdata</a>
-  <a class="button secondary" href="/bedrift/kvaelstof?saeson={{ aar }}">Kvælstof</a>
-  <a class="button secondary" href="/bedrift/saedskifte?saeson={{ aar }}">Sædskifte</a>
-  <a class="button secondary" href="/bedrift/jordproever?saeson={{ aar }}">Jordprøver</a>
-  <a class="button secondary" href="/bedrift/vejr?saeson={{ aar }}">Vejr</a>
-  <a class="button secondary" href="/bedrift/udbytte">Udbytte</a>
-  <a class="button secondary" href="/bedrift/daekningsbidrag?saeson={{ aar }}">Dækningsbidrag</a>
-  <a class="button secondary" href="/bedrift/scenarier?saeson={{ aar }}">Scenarier</a>
-  <a class="button secondary" href="/viden">Viden</a>
-  <a class="button secondary" href="/bedrift/terraen?saeson={{ aar }}">Terræn</a>{% endif %}
+  <a class="button secondary" href="/bedrift/aarshjul?saeson={{ aar }}">Årshjul</a>{% endif %}
   {% if request.state.farm and request.state.farm.rolle == "ejer" %}<a class="button secondary" href="/bedrift/brugere">Brugere</a>{% endif %}
 </nav>
+{% if aar %}
+<nav class="actions toolbar toolgroup" aria-label="Mark og jord">
+  <span class="toolgroup-label">Mark og jord</span>
+  <a class="button secondary small" href="/bedrift/markdata?saeson={{ aar }}">Markdata</a>
+  <a class="button secondary small" href="/bedrift/jordproever?saeson={{ aar }}">Jordprøver</a>
+  <a class="button secondary small" href="/bedrift/kvaelstof?saeson={{ aar }}">Kvælstof</a>
+  <a class="button secondary small" href="/bedrift/saedskifte?saeson={{ aar }}">Sædskifte</a>
+  <a class="button secondary small" href="/bedrift/terraen?saeson={{ aar }}">Terræn</a>
+  <a class="button secondary small" href="/bedrift/vejr?saeson={{ aar }}">Vejr</a>
+</nav>
+<nav class="actions toolbar toolgroup" aria-label="Økonomi og viden">
+  <span class="toolgroup-label">Økonomi og viden</span>
+  <a class="button secondary small" href="/bedrift/udbytte">Udbytte</a>
+  <a class="button secondary small" href="/bedrift/daekningsbidrag?saeson={{ aar }}">Dækningsbidrag</a>
+  <a class="button secondary small" href="/bedrift/scenarier?saeson={{ aar }}">Scenarier</a>
+  <a class="button secondary small" href="/viden">Viden</a>
+</nav>
+{% endif %}
 {% if aar %}<p class="hint">{{ antal }} marker · {{ ha(areal) }} ha</p>{% endif %}
 </div>
 {% if aar %}

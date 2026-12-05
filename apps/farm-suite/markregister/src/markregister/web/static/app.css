@@ -315,3 +315,6 @@ dialog.popup { border: none; border-radius: 14px; padding: 0; width: min(560px, 
 dialog.popup::backdrop { background: rgba(0,0,0,0.45); }
 dialog.popup > form { padding: 1rem 1.1rem 1.2rem; margin: 0; }
 .rowactions form { display: inline; }
+/* Marker page: tools grouped by theme */
+.toolgroup { margin: 0.25rem 0; align-items: center; }
+.toolgroup-label { font-size: 0.85rem; color: var(--muted, #666); min-width: 9rem; }
