@@ -1,5 +1,9 @@
 # Status fra natten 4.–5. december 2026
 
+**Kort fortalt:** Natten gav forventet udbytte pr. mark, priser og aftagere, dækningsbidrag, scenarier, et forslag til
+afgrøder under et N-loft, sædskiftetjek og et årshjul, alt under Marker. Én fejl undervejs: migration 0025 blev kørt på den
+rigtige database før backup (kun tilføjelser, intet tabt; se Problemer).
+
 Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M10, M11). Hver opgave committes for sig;
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
@@ -52,7 +56,15 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
 - **U5** Markår vælges i topbjælken (og mobilmenuen) og huskes; sidernes egne vælgere er fjernet. `?aar=` i adressen vinder.
 
 ## Sprunget over / venter
-- **Ikke nået endnu:** (terræn/lavbund), V7–V23, F2, F3.
+- **Status kl. ca. 02** (produktion på migration 0027, seneste backup `markregister-20261205-014911`, 388 tests grønne):
+  V12, V17, V18, V19, V20, V21 og V22 har en første del i drift; F2 og F3 er færdige.
+- **Venter på en kilde eller en beslutning** (derfor ikke startet):
+  - V13 N-respons: forsøgsdata med N-trin (Landsforsøgene har dem, men ikke i den åbne Zenodo-fil).
+  - V14 udvaskning og V16 kvælstofoverblik: kræver en dokumenteret model (fx N-LES5) og UMR-reglerne for 2027.
+  - V8 tilskudskatalog: satser og krav for 2027 skal researches (grundbetaling, øko-ordninger, brak/GLM).
+  - V15-rest (P/K-anbefaling, kalkbehov): vejledende tabel med kilde (spørgsmål nedenfor).
+  - V3-rest (oversvømmelse, kortlag), V7 satellit, V11-rest (konventionelle forsøg), V23 assistent.
+  - Maskinomkostninger (V17) og omkostninger/tilskud i scenarier og forslag (V19, V21).
 - **Screenshots** tages ikke i nat: PC'en har for lidt hukommelse til en browser (se Problemer). Siderne er testet med pytest.
 
 ## Spørgsmål til PO
