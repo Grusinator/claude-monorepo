@@ -88,3 +88,28 @@ def test_nitrogen_page(client, user, app_db):
     assert "Vårbyg" in text and "136 kg/ha" in text and "Vinterraps" in text and "472 kg" in text
     assert "-24" in text or "−24" in text
     assert 'href="/bedrift/kvaelstof?saeson=' in client.get("/bedrift?aar=2027").text
+
+
+def test_phosphorus_potassium_and_the_soil_sample(db):
+    """V15: the crop's P norm, P and K applied, and the latest soil sample beside them."""
+    from markregister import jordproever
+
+    v = field_with_plan(db)
+    jordproever.add_manual(
+        db, v.mark_id, date(2025, 3, 1), {"rt": "5,8", "pt": "2,1", "kt": "6"}, None, None
+    )
+    nk = inputs.create(db, inputs.parse_form("goedning", "NPK 21-3-10", "kg", "", "21", "3", "10"))
+    area = db.scalar(select(Dyrkningsomraade.id).where(Dyrkningsomraade.mark_version_id == v.id))
+    plan.plan_work(
+        db,
+        2027,
+        [area],
+        plan.PlannedWork("goedskning", date(2027, 4, 2), input_id=nk.id, dosis_pr_ha=Decimal(100)),
+        None,
+    )
+    (row,) = kvaelstof.per_field(db, 2027)
+    assert row.norm.fosfor_kg_ha == 22  # spring barley, column 19
+    assert row.fosfor_tilfoert_kg_ha == Decimal("3.0") and row.kalium_tilfoert_kg_ha == Decimal(
+        "10.0"
+    )
+    assert row.jordproeve["rt"] == 5.8 and row.jordproeve["dato"] == date(2025, 3, 1)

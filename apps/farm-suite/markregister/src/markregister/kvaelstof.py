@@ -89,6 +89,7 @@ class Norm:
     periode: str
     eksakt: bool  # the season's own plan period
     note: str | None = None
+    fosfor_kg_ha: Decimal | None = None  # the crop's phosphorus norm (column 19)
 
 
 def norm(
@@ -138,6 +139,7 @@ def norm(
         max(Decimal(0), value - deduct),
         period,
         exact,
+        fosfor_kg_ha=Decimal(row["fosfor"]) if row.get("fosfor") else None,
     )
 
 
@@ -153,6 +155,9 @@ class FieldN:
     tilfoert_kg: Decimal  # planned and done N, effective (manure at its utilisation)
     tilfoert_kg_ha: Decimal
     balance_kg: Decimal | None  # quota - applied (negative: over)
+    fosfor_tilfoert_kg_ha: Decimal = Decimal(0)
+    kalium_tilfoert_kg_ha: Decimal = Decimal(0)
+    jordproeve: dict | None = None  # the latest sampling's mean Rt, Pt, Kt, Mgt and its date
 
 
 def _main_crop(db: Session, version_id: int) -> int | None:
@@ -167,8 +172,9 @@ def _main_crop(db: Session, version_id: int) -> int | None:
     )
 
 
-def _applied(db: Session, mark_id: int, saeson: int) -> Decimal:
-    """kg effective N on the field from the season's fertiliser passes (planned and done)."""
+def _applied(db: Session, mark_id: int, saeson: int, nutrient: str = "n") -> Decimal:
+    """kg of a nutrient on the field from the season's fertiliser passes (planned and done);
+    N from manure counts with its utilisation, P and K in full."""
     rows = db.execute(
         select(
             AktivitetInput.dosis_pr_ha, AktivitetInput.input_id, func.sum(AktivitetOmraade.areal_ha)
@@ -187,9 +193,9 @@ def _applied(db: Session, mark_id: int, saeson: int) -> Decimal:
     total = Decimal(0)
     for dose, input_id, ha in rows:
         item = db.get(Input, input_id)
-        n = goedning.per_unit(item).get("n") or Decimal(0)
+        n = goedning.per_unit(item).get(nutrient) or Decimal(0)
         kg = Decimal(str(dose)) * n * Decimal(str(ha))
-        if item.type == "husdyrgoedning" and item.udnyttelse_pct is not None:
+        if nutrient == "n" and item.type == "husdyrgoedning" and item.udnyttelse_pct is not None:
             kg = kg * Decimal(str(item.udnyttelse_pct)) / 100
         total += kg
     return total.quantize(Decimal("0.1"))
@@ -203,6 +209,9 @@ def per_field(db: Session, saeson: int, vandet: bool = False) -> list[FieldN]:
         .where(MarkVersion.saeson == saeson)
         .order_by(Mark.marknr)
     ).all()
+    from markregister import jordproever
+
+    soils = {s.mark_id: s for s in jordproever.per_field(db, saeson)}
     for v, nr, navn in rows:
         facts = db.get(MarkFakta, v.id)
         jb = facts.dominerende_jb if facts else None
@@ -229,11 +238,24 @@ def per_field(db: Session, saeson: int, vandet: bool = False) -> list[FieldN]:
                 n,
                 quota,
                 applied,
-                (applied / ha).quantize(Decimal("0.1")) if ha else Decimal(0),
+                _per_ha(applied, ha),
                 (quota - applied) if quota is not None else None,
+                _per_ha(_applied(db, v.mark_id, saeson, "p"), ha),
+                _per_ha(_applied(db, v.mark_id, saeson, "k"), ha),
+                _soil(soils.get(v.mark_id)),
             )
         )
     return out
+
+
+def _per_ha(kg: Decimal, ha: Decimal) -> Decimal:
+    return (kg / ha).quantize(Decimal("0.1")) if ha else Decimal(0)
+
+
+def _soil(s) -> dict | None:
+    if s is None or not s.antal:
+        return None
+    return {k: float(x) for k, x in s.middel.items()} | {"dato": s.seneste}
 
 
 def crop_name(db: Session, kode: int | None) -> str | None:

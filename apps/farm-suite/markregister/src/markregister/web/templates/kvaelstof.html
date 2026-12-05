@@ -2,7 +2,7 @@
 {% block title %}Kvælstof · Markregister{% endblock %}
 {% block mainclass %}wide{% endblock %}
 {% block content %}
-<div class="pagehead"><h1>Kvælstof {{ saeson }}</h1><a class="button secondary" href="/bedrift/markdata?saeson={{ saeson }}">Markdata</a></div>
+<div class="pagehead"><h1>Næringsstoffer {{ saeson }}</h1><a class="button secondary" href="/bedrift/markdata?saeson={{ saeson }}">Markdata</a></div>
 {% if not eksakt %}<p class="mapmsg warn">Der er ingen normer for {{ saeson }} endnu; tallene bruger planperioden {{ periode }}.</p>{% endif %}
 <section class="panel">
   <h2>Bedriften</h2>
@@ -20,7 +20,7 @@
   {% if rows %}
   <div class="tablewrap">
   <table class="table">
-    <thead><tr><th>Mark</th><th>Afgrøde</th><th>Jord</th><th class="num">Norm</th><th class="num">Forfrugt</th><th class="num">Kvote</th><th class="num">Tilført</th><th class="num">Balance</th></tr></thead>
+    <thead><tr><th>Mark</th><th>Afgrøde</th><th>Jord</th><th class="num">Norm</th><th class="num">Forfrugt</th><th class="num">Kvote</th><th class="num">Tilført</th><th class="num">Balance</th><th class="num">Fosfor</th><th>Jordprøve</th></tr></thead>
     <tbody>
     {% for r in rows %}
       <tr{% if r.balance_kg is not none and r.balance_kg < 0 %} class="mangler"{% endif %}>
@@ -34,6 +34,9 @@
         {% else %}<td colspan="3" class="small muted">{{ r.norm.note if r.norm else "Sæt en afgrøde på marken i Plan." }}</td>{% endif %}
         <td class="num">{{ tal(r.tilfoert_kg, 0) }} kg<br><span class="muted small">{{ tal(r.tilfoert_kg_ha, 0) }} kg/ha</span></td>
         <td class="num">{% if r.balance_kg is not none %}<strong>{{ tal(r.balance_kg, 0) }}</strong> kg{% else %}–{% endif %}</td>
+        <td class="num small">{% if r.norm and r.norm.fosfor_kg_ha is not none %}norm {{ tal(r.norm.fosfor_kg_ha, 0) }}<br>{% endif %}tilført {{ tal(r.fosfor_tilfoert_kg_ha, 0) }} kg P/ha
+          {% if r.kalium_tilfoert_kg_ha %}<br>{{ tal(r.kalium_tilfoert_kg_ha, 0) }} kg K/ha{% endif %}</td>
+        <td class="small">{% if r.jordproeve %}{% for k in ("rt", "pt", "kt", "mgt") %}{% if k in r.jordproeve %}{{ k|capitalize }} {{ tal(r.jordproeve[k], 1) }} {% endif %}{% endfor %}<br><span class="muted">{{ r.jordproeve.dato.strftime('%Y') if r.jordproeve.dato else "" }}</span>{% else %}<a href="/bedrift/jordproever?saeson={{ saeson }}">ingen</a>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>

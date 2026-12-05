@@ -536,8 +536,11 @@ Hver faktor er en koefficienttabel med kilde, gyldighed og usikkerhed; manglende
 
 ### V15 N-, P- og K-budget pr. mark og kalkbehov (M) – N-delen påbegyndt 2026-12-05
 **AC:**
-- [ ] I planen: norm og optimum (V9, V13), forfrugtsværdi, planlagt tilført (handels- og husdyrgødning med udnyttelse),
-      balance og advarsler; P og K mod jordprøverne; kalkbehov ud fra Rt og jordtype, med kalkafgift fra 2028.
+- [x] Norm (V9), forfrugtsværdi, planlagt tilført (handels- og husdyrgødning med udnyttelse) og balance pr. mark; over normen
+      markeres (side "Næringsstoffer", `/bedrift/kvaelstof`).
+- [x] Fosfornorm (tabel 1, kolonne 19) og tilført P og K pr. mark, med seneste jordprøve (Rt, Pt, Kt, Mgt) ved siden af.
+- [ ] Økonomisk optimum (V13), anbefalet P/K ud fra jordprøvetal og kalkbehov ud fra Rt og jordtype med kalkafgift.
+      *(kræver vejledende tal med kilde; se spørgsmål i status-nat.md)*
 
 ### V16 Bedriftens kvælstofoverblik (M)
 **AC:**

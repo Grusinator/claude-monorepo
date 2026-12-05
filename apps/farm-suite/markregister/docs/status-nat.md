@@ -14,6 +14,7 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
   med indeks mod Danmarks Statistiks gennemsnit for afgrøden i et valgt område. Migration 0020 er deployet.
 - **V3** Terræn (delvist): Marker → "Terræn" → "Beregn fra højdemodellen". Pr. mark højde, hældning og lavninger, hvor vand samles.
   Lavbund og oversvømmelse mangler (SGAV nede / ingen maskinel kilde). Migration 0021 er deployet.
+- **V15 (delvist)** Siden hedder nu "Næringsstoffer": fosfornorm og tilført P/K pr. mark med seneste jordprøve ved siden af.
 - **V9** Kvælstofnormer + begyndelsen af V15: Marker → "Kvælstof". Normen pr. mark (afgrøde × JB × vanding) minus
   forfrugtsværdien, kvote efter normerne, planlagt/tilført N (husdyrgødning med udnyttelse) og balance; bedriftens tal
   sammen med udledningsgrænserne. Normerne er udtrukket maskinelt af den officielle PDF (BEK 654/2026, bilag 1, tabel 1).
@@ -35,6 +36,8 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
 - **Screenshots** tages ikke i nat: PC'en har for lidt hukommelse til en browser (se Problemer). Siderne er testet med pytest.
 
 ## Spørgsmål til PO
+- Kalkbehov og anbefalet P/K ud fra jordprøver kræver vejledende tal (fx mål-Rt pr. jordtype). Dem har jeg ikke en officiel
+  kilde til i appen endnu. Har I en konsulent-tabel, I plejer at bruge, eller skal jeg finde SEGES' vejledning?
 - **Gennemse gerne normtallene**: `src/markregister/data/kvaelstofnormer_2026_27.csv` (140 afgrøder, udtrukket af
   Lovtidendes PDF; stikprøver for vårbyg, vinterhvede, vinterraps, kartofler og ærter passer). Siden antager uvandet jord.
   Vander I nogen marker?
