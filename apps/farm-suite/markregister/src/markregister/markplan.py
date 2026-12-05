@@ -24,7 +24,16 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from markregister import antagelser as A
-from markregister import kvaelstof, marker, priser, saedskifte, udbyttemodel, udvaskning, vanding
+from markregister import (
+    kvaelstof,
+    marker,
+    priser,
+    saedskifte,
+    tilskud,
+    udbyttemodel,
+    udvaskning,
+    vanding,
+)
 from markregister.models import (
     Afgroede,
     Afgroedevalg,
@@ -98,6 +107,11 @@ class Result:
     alvorlige: int = 0
     mangler: int = 0  # fields without income figures
     afgroeder: dict = field(default_factory=dict)  # crop name -> ha
+    tilskud_kr: Decimal = Decimal(0)  # area subsidies the plan meets (conventional)
+
+    @property
+    def db_med_tilskud_kr(self) -> Decimal:
+        return self.db_kr + self.tilskud_kr
 
     @property
     def udledning_rest_kg(self) -> Decimal | None:
@@ -250,6 +264,7 @@ def evaluate(
             weight += fp.areal_ha
             out.alvorlige += sum(1 for f in rot.fund if f.alvor == saedskifte.SERIOUS)
     out.udledning_kvote_kg = quota
+    out.tilskud_kr = tilskud.overview(db, saeson, out.marker).kr_opfyldt
     if weight:
         out.saedskifte_point = int(round(points / weight))
     return out

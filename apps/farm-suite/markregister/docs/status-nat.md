@@ -8,6 +8,8 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Tilskud i scenarier (V19, 5.12., ingen migration)**: Scenarier viser nu opfyldte arealtilskud og "Dækningsbidrag med
+  tilskud" ved siden af planen, så et skift af afgrøde, der vælter fx varieret plantedække, kan ses i kroner.
 - **Maskinomkostning og indkøbsliste (V17, 5.12., migration 0031)**: Maskiner har "Pris pr. time" (traktor, diesel,
   slid) og viser ha/time og kr./ha; markeffektiviteten 0,75 kan rettes under Antagelser. Kørsler med et redskab koster
   timer × timepris i dækningsbidraget (timer fra GPS-sporet, ellers areal / kapacitet). Lager har en indkøbsliste: det,

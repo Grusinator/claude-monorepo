@@ -22,6 +22,7 @@ def test_a_scenario_against_the_plan(db):
     assert (
         plan.indtaegt_kr > 0 and plan.n_kvote_kg == (136 - 18) * 4 and plan.saedskifte_point == 100
     )
+    assert plan.tilskud_kr == 6310 and plan.db_med_tilskud_kr == plan.db_kr + 6310  # basic payment
     scenarier.set_crops(db, s.id, {v.mark_id: 22})  # winter rape right after rape
     alt = scenarier.evaluate(db, 2027, scenarier.crops_of(db, s.id), s.navn)
     assert alt.alvorlige == 1 and alt.saedskifte_point == 70
@@ -42,7 +43,7 @@ def test_scenario_pages(client, user, app_db):
         mark_id = v.mark_id
     login(client, user)
     page = client.get("/bedrift/scenarier?saeson=2027").text
-    assert "Scenarier 2027" in page and "Planen" in page
+    assert "Scenarier 2027" in page and "Planen" in page and "Dækningsbidrag med tilskud" in page
     token = page.split('name="csrf_token" value="')[1].split('"')[0]
     r = client.post(
         "/bedrift/scenarier", data={"csrf_token": token, "saeson": "2027", "navn": "Ærter"}

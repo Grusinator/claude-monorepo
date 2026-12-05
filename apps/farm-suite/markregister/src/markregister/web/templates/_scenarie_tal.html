@@ -1,5 +1,7 @@
 {% macro tal_raekker(cols) %}
 <tr><th>Dækningsbidrag</th>{% for r in cols %}<td class="num"><strong>{{ tal(r.db_kr, 0) }} kr.</strong>{% if r.mangler %}<br><span class="badge warn">{{ r.mangler }} mark(er) uden tal</span>{% endif %}</td>{% endfor %}</tr>
+<tr><th>Arealtilskud, opfyldte</th>{% for r in cols %}<td class="num">{{ tal(r.tilskud_kr, 0) }} kr.</td>{% endfor %}</tr>
+<tr><th>Dækningsbidrag med tilskud</th>{% for r in cols %}<td class="num"><strong>{{ tal(r.db_med_tilskud_kr, 0) }} kr.</strong></td>{% endfor %}</tr>
 <tr><th>Indtægt / omkostninger</th>{% for r in cols %}<td class="num small">{{ tal(r.indtaegt_kr, 0) }} / {{ tal(r.omkostning_kr, 0) }}</td>{% endfor %}</tr>
 <tr><th>N-udledning til kysten</th>{% for r in cols %}<td class="num">{{ tal(r.udledning_kg, 0) }} kg{% if r.udledning_kvote_kg is not none %}<br><span class="small {% if r.udledning_rest_kg < 0 %}error{% else %}hint{% endif %}">kvote {{ tal(r.udledning_kvote_kg, 0) }} kg, {% if r.udledning_rest_kg < 0 %}{{ tal(-r.udledning_rest_kg, 0) }} kg over{% else %}{{ tal(r.udledning_rest_kg, 0) }} kg tilbage{% endif %}</span>{% endif %}</td>{% endfor %}</tr>
 <tr><th>N-kvote efter normerne</th>{% for r in cols %}<td class="num">{{ tal(r.n_kvote_kg, 0) }} kg</td>{% endfor %}</tr>

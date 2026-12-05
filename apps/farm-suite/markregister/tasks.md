@@ -629,7 +629,8 @@ Marker → "Scenarier". Et scenarie starter som kopi af planens hovedafgrøder o
       N-kvote efter normerne (V9), sædskiftepoint og alvorlige fund (V20), areal pr. afgrøde.
 - [ ] DB med omkostninger, tilskud, udledning mod kvote (V14), arbejdstimer, kalk og CO₂, konventionel mod økologisk.
       *(DB med standardomkostninger, vanding, efterafgrøde og udledning mod kvote er med fra 2026-12-05;
-      et scenarie kan overføres til planen. Tilskud, arbejdstimer, kalk og CO₂ mangler)*
+      et scenarie kan overføres til planen. Opfyldte arealtilskud (konventionel) og DB med tilskud fra 2026-12-05.
+      Arbejdstimer, kalk og CO₂ mangler)*
 
 ### V20 Sædskifteregler (M) – første del færdig 2026-12-05
 **Bygget:** `saedskifte.py` (regeltabel med pause, årsag og alvor), siden Marker → "Sædskifte". Følgen = Markdata-historikken
