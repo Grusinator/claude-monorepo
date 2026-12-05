@@ -22,6 +22,8 @@ SHARED = {
     "login_fejl",
     "audit_log",
     "bruger_bedrift",
+    "videns_kilde",
+    "forsoeg_udbytte",
     "invitation",  # read before the user belongs to the farm; the owner's page filters on the farm
 }
 # The farm's own data with its own bedrift_id.

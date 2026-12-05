@@ -506,13 +506,15 @@ tjekkes ud fra planen (afgrødekode, areal, dyrkningsform, lavbund), kodes som r
 
 ### Fase 3 – vidensbase og modelkerne
 
-### V11 Vidensbase: forsøg, statistik og kilder (L)
+### V11 Vidensbase: forsøg, statistik og kilder (L) – første del færdig 2026-12-05 (økologiske sortsforsøg)
 **Løsning:** Fælles tabeller (F2) for kilder (forsøg, rapport, statistik, år, link) og datapunkter (afgrøde, sort, dyrkningsform,
 JB, region, forfrugt, N-mængde, såtid, år, udbytte, kvalitet). Import fra Landsforsøgene/SortInfo (PDF-tabeller eller
 manuelt), de økologiske sortsforsøg (Zenodo) og Danmarks Statistiks høststatistik.
 **AC:**
-- [ ] Hvert tal har en kilde; en side viser, hvad vidensbasen ved om en afgrøde (antal forsøg, år, spredning).
-- [ ] Import er gentagelig (samme fil to gange giver ikke dubletter) og testet med fixtures fra V0.
+- [x] Hvert tal har en kilde med licens (`videns_kilde`); siden "Viden" viser pr. afgrøde antal forsøg, år, middel, spredning
+      og de bedste sorter.
+- [x] Import er gentagelig (`markregister importer-forsoeg`, opdaterer i stedet for dubletter) og testet.
+- [ ] Konventionelle forsøg (Landsforsøgene/SortInfo) og Danmarks Statistik som kilde i samme base. *(senere)*
 
 ### V12 Modelkerne: faktormodel med forklaring (L)
 **Løsning:** `udbytte = grundtal(afgrøde, JB, region) × faktor(forfrugt) × faktor(N) × faktor(sort) × faktor(såtid) × faktor(vejr) × faktor(egen mark)`.

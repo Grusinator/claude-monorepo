@@ -105,6 +105,9 @@ def main(argv: list[str] | None = None) -> int:
         "import-afgroeder", help="Importér afgrødekoder (standard: SGAV's liste, der følger med)"
     )
     imp.add_argument("--fil", type=Path, help="CSV med kode;navn;gruppe;... (se data/)")
+    sub.add_parser(
+        "importer-forsoeg", help="Hent de økologiske sortsforsøg (Zenodo) ind i vidensbasen (V11)"
+    )
     ob = sub.add_parser("opret-bedrift", help="Opret en ny bedrift (til en ny kunde)")
     ob.add_argument("--navn", required=True)
     ob.add_argument("--cvr")
@@ -150,6 +153,15 @@ def main(argv: list[str] | None = None) -> int:
                 print(
                     f"{result.rows} afgrødekoder importeret "
                     f"({result.created} nye, {result.updated} opdateret)."
+                )
+            elif args.cmd == "importer-forsoeg":
+                from markregister import viden
+
+                n = viden.import_zenodo(db)
+                db.commit()
+                print(
+                    f"{n} forsøgsudbytter er i vidensbasen "
+                    "(CC BY-NC 4.0: ikke til kommerciel brug)."
                 )
             elif args.cmd == "opret-bedrift":
                 from markregister import invitationer

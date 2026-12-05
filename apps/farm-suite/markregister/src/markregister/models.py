@@ -788,6 +788,41 @@ class MarkFakta(Base):
     hentet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class VidensKilde(Base):
+    """A source in the knowledge base (V11): trials, statistics, reports, with their licence."""
+
+    __tablename__ = "videns_kilde"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    noegle: Mapped[str] = mapped_column(String(60), unique=True)
+    navn: Mapped[str] = mapped_column(String(300))
+    url: Mapped[str | None] = mapped_column(String(500))
+    licens: Mapped[str | None] = mapped_column(String(60))
+    kommerciel_brug: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    hentet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    note: Mapped[str | None] = mapped_column(Text)
+
+
+class ForsoegUdbytte(Base):
+    """One yield from a field trial (V11): crop, variety, year, place, organic or not, t per ha."""
+
+    __tablename__ = "forsoeg_udbytte"
+    __table_args__ = (UniqueConstraint("kilde_id", "ekstern_id", name="forsoeg_udbytte_en_gang"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kilde_id: Mapped[int] = mapped_column(ForeignKey("videns_kilde.id", ondelete="CASCADE"))
+    ekstern_id: Mapped[str] = mapped_column(String(60))
+    afgroede_kode: Mapped[int | None] = mapped_column(ForeignKey("afgroede.kode"), index=True)
+    afgroede_tekst: Mapped[str] = mapped_column(String(120))
+    sort: Mapped[str | None] = mapped_column(String(120))
+    aar: Mapped[int] = mapped_column(Integer)
+    sted: Mapped[str | None] = mapped_column(String(120))
+    dyrkningsform: Mapped[str | None] = mapped_column(String(10))  # oeko / konv
+    udbytte_t_ha: Mapped[float] = mapped_column(Numeric(7, 2))
+    vand_pct: Mapped[float | None] = mapped_column(Numeric(5, 1))
+    jord: Mapped[str | None] = mapped_column(String(200))
+
+
 SPOR_KILDER = ("app", "gpx", "aog_fil", "aog_live")
 
 

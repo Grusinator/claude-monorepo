@@ -14,6 +14,9 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
   med indeks mod Danmarks Statistiks gennemsnit for afgrøden i et valgt område. Migration 0020 er deployet.
 - **V3** Terræn (delvist): Marker → "Terræn" → "Beregn fra højdemodellen". Pr. mark højde, hældning og lavninger, hvor vand samles.
   Lavbund og oversvømmelse mangler (SGAV nede / ingen maskinel kilde). Migration 0021 er deployet.
+- **V11 Vidensbase (første del)**: menu Marker → "Viden". De økologiske sortsforsøg fra Landsforsøgene 1992–2024 (Zenodo,
+  5.800 udbytter) er hentet ind med `markregister importer-forsoeg`; pr. afgrøde: antal forsøg, år, middel, spredning og
+  bedste sorter. Licensen er CC BY-NC (ikke-kommerciel) og vises på siden. Migration 0024 er deployet.
 - **V15 (delvist)** Siden hedder nu "Næringsstoffer": fosfornorm og tilført P/K pr. mark med seneste jordprøve ved siden af.
 - **V9** Kvælstofnormer + begyndelsen af V15: Marker → "Kvælstof". Normen pr. mark (afgrøde × JB × vanding) minus
   forfrugtsværdien, kvote efter normerne, planlagt/tilført N (husdyrgødning med udnyttelse) og balance; bedriftens tal

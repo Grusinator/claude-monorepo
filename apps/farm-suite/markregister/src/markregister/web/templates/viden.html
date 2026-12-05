@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Viden · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Viden</h1><a class="button secondary" href="/bedrift/udbytte">Udbytte</a></div>
+<section class="panel">
+  <h2>Hvad vidensbasen ved pr. afgrøde</h2>
+  {% if crops %}
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Afgrøde</th><th class="num">Forsøg</th><th>År</th><th class="num">Middel</th><th class="num">Spredning</th><th>Bedste sorter (mindst 3 forsøg)</th></tr></thead>
+    <tbody>
+    {% for c in crops %}
+      <tr><td><strong>{{ c.afgroede }}</strong></td><td class="num">{{ c.antal }}</td><td>{{ c.fra_aar }}–{{ c.til_aar }}</td>
+        <td class="num">{{ tal(c.middel_t_ha) }} t/ha</td><td class="num">± {{ tal(c.spredning_t_ha) }}</td>
+        <td class="small">{% for v, m, n in c.bedste_sorter %}{{ v }} {{ tal(m) }} t/ha ({{ n }}){% if not loop.last %} · {% endif %}{% else %}–{% endfor %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">Udbyttet er som høstet (t/ha). Spredningen er standardafvigelsen over alle forsøg og år: den viser, hvor meget år, sted og sort betyder.
+    Forsøgene er økologiske; konventionelle forsøg (Landsforsøgene/SortInfo) kommer senere.</p>
+  {% else %}
+  <p class="hint">Vidensbasen er tom. Hent forsøgene med <code>markregister importer-forsoeg</code> på serveren.</p>
+  {% endif %}
+</section>
+<section class="panel">
+  <h2>Kilder</h2>
+  <ul>{% for s in sources %}<li><a href="{{ s.url }}">{{ s.navn }}</a> · {{ s.licens }}{% if not s.kommerciel_brug %} · <strong>ikke til kommerciel brug</strong>{% endif %}
+    · hentet {{ local_time(s.hentet) }}{% if s.note %}<br><span class="muted small">{{ s.note }}</span>{% endif %}</li>{% else %}<li class="muted">Ingen endnu.</li>{% endfor %}</ul>
+</section>
+{% endblock %}

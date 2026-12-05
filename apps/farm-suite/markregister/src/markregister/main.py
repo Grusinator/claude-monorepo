@@ -30,6 +30,7 @@ from markregister.web import (
     terraen_routes,
     udbytte_routes,
     vejr_routes,
+    viden_routes,
 )
 from markregister.web.headers import SecurityHeadersMiddleware
 
@@ -63,6 +64,7 @@ app.include_router(jordproever_routes.router)
 app.include_router(lager_routes.router)
 app.include_router(vejr_routes.router)
 app.include_router(udbytte_routes.router)
+app.include_router(viden_routes.router)
 app.include_router(terraen_routes.router)
 app.include_router(invitation_routes.router)
 app.include_router(kvaelstof_routes.router)
