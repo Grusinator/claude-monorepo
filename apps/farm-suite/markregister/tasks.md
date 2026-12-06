@@ -127,20 +127,20 @@ Vis. Migration 0034 (`aktivitet.rest_af_id`). Test: `tests/test_idag.py`, `tests
 
 ## M5 – Plan
 
-### P4 Sæsonplan (M)
+### P4 Sæsonplan (M) – færdig 2026-12-06
 **AC:**
-- [ ] `/plan?saeson=2028` viser alle marker med deres områder, areal, sammensætning (kan rettes direkte), indberetningskode og
-      planlagte kørsler.
-- [ ] Nederst står arealet pr. sammensætning i alt.
+- [x] `/plan?saeson=2028` viser alle marker med deres områder, areal, sammensætning (kan rettes direkte), indberetningskode og
+      planlagte kørsler. *(Tabellen ligger på `/plan/saeson?saeson=2028`; `/plan?saeson=2028` åbner kortplanen med knappen "Sæsonplan".)*
+- [x] Nederst står arealet pr. sammensætning i alt.
 
-### P5 Planlæg kørsler for flere områder (S)
+### P5 Planlæg kørsler for flere områder (S) – færdig 2026-12-06
 **AC:**
-- [ ] Områder vælges med afkrydsning i sæsonplanen → "Planlæg kørsel" åbner kørselsformularen som planlagt med de valgte områder.
+- [x] Områder vælges med afkrydsning i sæsonplanen → "Planlæg kørsel" åbner kørselsformularen som planlagt med de valgte områder.
 
-### P6 Kopiér plan (S)
+### P6 Kopiér plan (S) – færdig 2026-12-06
 **AC:**
-- [ ] De planlagte kørsler fra område 3a kan kopieres til 3b. Doser bevares, og mængder regnes om efter 3b's areal.
-- [ ] Kørslerne på et område i sidste sæson (udførte eller planlagte) kan kopieres som planlagte til et område i denne sæson,
+- [x] De planlagte kørsler fra område 3a kan kopieres til 3b. Doser bevares, og mængder regnes om efter 3b's areal.
+- [x] Kørslerne på et område i sidste sæson (udførte eller planlagte) kan kopieres som planlagte til et område i denne sæson,
       med ugen flyttet et år frem.
 
 ### P7 Sædskiftematrix (S) – færdig 2026-12-06

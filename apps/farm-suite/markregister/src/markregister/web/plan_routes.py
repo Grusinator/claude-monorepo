@@ -82,11 +82,12 @@ def behov_page(request: Request, db: DbDep, aar: int | None = None, saeson: int 
 
 
 @router.get("/plan", response_class=HTMLResponse)
-def plan_page(request: Request, db: DbDep, aar: int | None = None):
+def plan_page(request: Request, db: DbDep, aar: int | None = None, saeson: int | None = None):
     years = marker.years_with_fields(db)
     if not years:
         return RedirectResponse("/bedrift", status_code=303)
-    year = aar if aar in years else aar_valg.pick(request, years, years[0])
+    wanted = aar if aar is not None else saeson
+    year = wanted if wanted in years else aar_valg.pick(request, years, years[0])
     used, groups = striber.crops_for_picker(db)
     return auth.page(
         request,

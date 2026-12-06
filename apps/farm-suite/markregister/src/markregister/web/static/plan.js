@@ -40,8 +40,10 @@
   }
 
   // Reload to show the server's lists; the map view is kept by mrKortvisning.
+  // The address loses ?gentag=, ?omraade= and the like, so a saved form does not open again.
   function reload(text) {
     sessionStorage.setItem(KEEP, text);
+    history.replaceState(null, "", `/plan?aar=${aar}`);
     location.reload();
   }
 
@@ -96,13 +98,17 @@
     if (!restored && layer.getLayers().length) map.fitBounds(layer.getBounds(), { padding: [20, 20] });
     el.dataset.antal = String(areas.size);
     // "Ny kørsel her" from the map (O2): /plan?aar=…&omraade=<id> starts with that area chosen.
-    const pre = Number(new URLSearchParams(location.search).get("omraade"));
-    if (areas.has(pre)) {
-      selected.add(pre);
-      map.fitBounds(areas.get(pre).layer.getBounds(), { padding: [20, 20], maxZoom: 17 });
-      say(`${areas.get(pre).p.navn} er valgt. Vælg arbejdet under Kørsel.`);
-    }
+    // From the season plan (P5): several omraade=<id>, and koersel=<type> opens that form.
+    const q = new URLSearchParams(location.search);
+    const pre = q.getAll("omraade").map(Number).filter((id) => areas.has(id));
+    pre.forEach((id) => selected.add(id));
     refresh();
+    if (pre.length) {
+      map.fitBounds(L.featureGroup(pre.map((id) => areas.get(id).layer)).getBounds(), { padding: [20, 20], maxZoom: 17 });
+      const type = q.get("koersel");
+      if (type && $(`form-${type}`)) openForm(type, "ny");
+      else say(`${pre.map((id) => areas.get(id).p.navn).join(", ")} er valgt. Vælg arbejdet under Kørsel.`);
+    }
     fromUrl();
   });
 

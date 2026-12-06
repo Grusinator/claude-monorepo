@@ -89,8 +89,11 @@
 {% block content %}
 <div class="pagehead">
   <h1>Plan {{ aar }}</h1>
+  <div class="actions">
+  <a class="button secondary" href="/plan/saeson?saeson={{ aar }}">Sæsonplan</a>
   <a class="button secondary" href="/plan/behov?aar={{ aar }}">Behov</a>
   <a class="button secondary" href="/plan/saedskifte?saeson={{ aar }}">Sædskifte</a>
+  </div>
 </div>
 
 <div class="split">

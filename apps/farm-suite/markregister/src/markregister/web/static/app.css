@@ -409,3 +409,13 @@ table.antagelser td button.small { margin-top: 0; }
 .cropcell { display: block; padding: 0.3rem 0.45rem; border-radius: 6px; font-size: 0.9rem; line-height: 1.25;
   color: #1f2a1f; border: 1px solid rgba(0, 0, 0, 0.12); }
 .cropcell.reported { border: 1px dashed rgba(0, 0, 0, 0.55); opacity: 0.85; }
+
+/* P4 season plan: crops edited in the table */
+.saesonplan select, .saesonplan input:not([type="checkbox"]) { width: 100%; min-width: 0; margin: 0; padding: 0.4rem 0.5rem; }
+.saesonplan td { vertical-align: top; }
+.swatch.inline { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; }
+@media (max-width: 640px) {
+  #afgroedetotal th, #afgroedetotal td { padding-left: 0.25rem; padding-right: 0.25rem; }
+}
+table + .actions { margin-top: 1rem; }
+td p.warn { color: #8a1c0e; margin: 0.2rem 0; }

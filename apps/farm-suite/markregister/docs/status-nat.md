@@ -8,6 +8,11 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Sæsonplan (P4–P6), 6.12., ingen migration**: knappen "Sæsonplan" i Plan åbner `/plan/saeson`, en tabel med sæsonens områder.
+  Afgrøde, sort og efterafgrøde rettes direkte og gemmes med det samme; nederst står arealet pr. afgrøde og sort.
+  Sæt flueben ved flere områder for at planlægge en kørsel på dem alle, eller for at kopiere kørsler fra et andet område eller
+  fra sidste sæson (samme uge og ugedag, et år frem). Kopier er altid planlagte; dosis pr. ha bevares.
+  Kørsler, der allerede findes den dag eller ændrer afgrøden, vises med advarsel og er ikke valgt på forhånd.
 - **Sædskiftematrix (P7), 6.12., ingen migration**: `/plan/saedskifte` (knap "Sædskifte" i Plan, samme side som under
   Marker) viser sæsonens områder som rækker og de seneste 5 sæsoner som kolonner, farvet efter afgrødegruppe. År uden
   egne områder udfyldes med den indberettede afgrøde fra Markdata (stiplet kant).

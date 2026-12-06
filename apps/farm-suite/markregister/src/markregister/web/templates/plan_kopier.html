@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Kopiér kørsler {{ aar }} · Markregister{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Kopiér kørsler</h1><a class="button secondary" href="/plan/saeson?saeson={{ aar }}">Tilbage til sæsonplan</a></div>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<p>Til: <strong>{% for r in chosen %}{{ r.titel }}{% if not loop.last %}, {% endif %}{% endfor %}</strong> · {{ ha(chosen_ha) }} ha i {{ aar }}</p>
+
+<form class="panel form" method="get" action="/plan/kopier">
+  <input type="hidden" name="aar" value="{{ aar }}">
+  {% for r in chosen %}<input type="hidden" name="omraade" value="{{ r.id }}">{% endfor %}
+  <label>Kopiér fra
+    <select name="fra" required>
+      <option value="">– vælg område –</option>
+      {% for year, options in sources %}<optgroup label="{{ year }}{{ ' (udført og planlagt)' if year != aar else ' (planlagt)' }}">
+        {% for r, antal in options if antal or r.id == source %}<option value="{{ r.id }}"{% if r.id == source %} selected{% endif %}>{{ r.titel }}{% if r.afgroede %} · {{ r.afgroede }}{% endif %} · {{ antal }} {{ "kørsel" if antal == 1 else "kørsler" }}</option>{% endfor %}
+      </optgroup>{% endfor %}
+    </select>
+  </label>
+  <p class="hint">Kun områder med kørsler vises. Fra {{ aar - 1 }} flyttes datoen et år frem til samme uge og ugedag.</p>
+  <div class="actions"><button type="submit" class="{{ 'secondary' if found else 'primary' }}">Vis kørsler</button></div>
+</form>
+
+{% if found is not none %}
+{% if found %}
+<form class="panel" method="post" action="/plan/kopier">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <input type="hidden" name="aar" value="{{ aar }}">
+  <input type="hidden" name="fra" value="{{ source }}">
+  {% for r in chosen %}<input type="hidden" name="omraade" value="{{ r.id }}">{% endfor %}
+  <h2>Vælg kørsler</h2>
+  <p class="hint">De oprettes som planlagte på hele de valgte områder. Dosis pr. ha er den samme, og mængder regnes ud fra det nye areal.</p>
+  <table class="table stack">
+    <thead><tr><th>Arbejde</th><th>Dato før</th><th>Ny dato</th></tr></thead>
+    <tbody>
+    {% for c in found %}
+      <tr><td><label class="check"><input type="checkbox" name="koersel" value="{{ c.row.id }}"{% if not c.advarsler %} checked{% endif %}> <strong>{{ c.row.label }}</strong></label>
+          {% if c.row.detaljer %}<span class="muted small">{{ c.row.detaljer }}</span>{% endif %}
+          {% for a in c.advarsler %}<p class="small warn">{{ a }}</p>{% endfor %}</td>
+        <td data-label="Før">{{ c.row.dato.strftime('%d.%m.%Y') }}<br><span class="muted small">{{ "Udført" if c.status == "udfoert" else "Planlagt" }}</span></td>
+        <td data-label="Ny">{{ c.ny_dato.strftime('%d.%m.%Y') }}<br><span class="muted small">Uge {{ c.ny_dato.isocalendar().week }}</span></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="actions"><button type="submit" class="primary">Kopiér som planlagt</button></div>
+</form>
+{% else %}
+<section class="panel"><p>Området har ingen kørsler, der kan kopieres.</p></section>
+{% endif %}
+{% endif %}
+{% endblock %}

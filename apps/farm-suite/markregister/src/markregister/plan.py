@@ -6,7 +6,7 @@ Areas that only have a crop can be: the pieces keep the crop.
 """
 
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -148,8 +148,14 @@ def _label(db: Session, area: Dyrkningsomraade) -> str:
 def set_crop(db: Session, saeson: int, area_ids: list[int], crop: striber.CropInput) -> list[str]:
     names = []
     for area in _areas(db, saeson, area_ids):
+        before = db.scalar(select(Afgroedevalg).where(Afgroedevalg.omraade_id == area.id))
+        keep = before is not None and before.hovedafgroede_kode == crop.kode
+        if keep and crop.raekkeafstand_cm is None:  # not a field when planning
+            chosen = replace(crop, raekkeafstand_cm=before.raekkeafstand_cm)
+        else:
+            chosen = crop
         try:
-            striber.set_crop(db, area, crop)
+            striber.set_crop(db, area, chosen)
         except striber.StripError as e:
             raise PlanError(str(e)) from e
         names.append(_label(db, area))

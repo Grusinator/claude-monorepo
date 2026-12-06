@@ -780,3 +780,16 @@ Fuld suite: 445 passed, 8 skipped.
 - Fuld testkørsel: 447 bestået, 8 sprunget over.
 
 ![mobil](screenshots/p7-saedskifte-mobil.png) ![desktop](screenshots/p7-saedskifte-desktop.png)
+
+## P4–P6 Sæsonplan, planlæg for flere områder, kopiér plan (2026-12-06)
+
+- Tests i `tests/test_saesonplan.py`: tabel, koder, kørsler og totaler; rækkeafstand bevares ved samme afgrøde; samme uge og
+  ugedag et år frem (også uge 53); kopi i sæsonen med samme dosis og omregnet mængde; kopi fra sidste sæson; afviste kopier.
+- Browsertjek på demo-databasen i 390 px og 1280 px: afgrøde og sort rettet og bevaret efter genindlæsning, totaler opdateret,
+  to områder valgt og en kørsel planlagt på begge (P5, kun tjekket i browser), en kørsel kopieret fra 3a til 3b.
+  Ingen vandret overflow, ingen JS-fejl.
+- Fuld testkørsel: 455 bestået, 8 sprunget over. `alembic check`: ingen ændringer.
+
+![Sæsonplan mobil](screenshots/p4-saesonplan-mobil.png) ![Sæsonplan desktop](screenshots/p4-saesonplan-desktop.png)
+![Planlæg mobil](screenshots/p5-planlaeg-mobil.png) ![Planlæg desktop](screenshots/p5-planlaeg-desktop.png)
+![Kopiér mobil](screenshots/p6-kopier-mobil.png) ![Kopiér desktop](screenshots/p6-kopier-desktop.png)

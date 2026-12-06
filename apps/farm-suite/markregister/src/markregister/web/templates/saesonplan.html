@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Sæsonplan {{ aar }} · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Sæsonplan {{ aar }}</h1><a class="button secondary" href="/plan?aar={{ aar }}">Tilbage til Plan</a></div>
+{% if kopieret %}<p class="mapmsg" role="status">{{ kopieret }} {{ "kørsel" if kopieret == 1 else "kørsler" }} kopieret som planlagt.</p>{% endif %}
+{% if not rows %}
+<section class="panel"><p>Ingen marker i {{ aar }}.</p></section>
+{% else %}
+<p class="hint">Ret afgrøde, sort og efterafgrøde direkte i tabellen. Det gemmes med det samme. Sæt flueben ved områder for at planlægge eller kopiere kørsler.</p>
+
+<div class="savebar planbar" id="saesonbar">
+  <span id="saesonvalg" role="status">Ingen områder valgt.</span>
+  <div class="actions">
+    <details class="dropdown disabled" id="planlaeg">
+      <summary class="button primary small">Planlæg kørsel ▾</summary>
+      <div class="dropmenu">
+        {% for t, label in work_types %}<button type="button" class="link" data-koersel="{{ t }}">{{ label }}</button>{% endfor %}
+      </div>
+    </details>
+    <button type="button" class="secondary small" id="kopier" disabled>Kopiér kørsler hertil</button>
+    <button type="button" class="link" id="vaelgalle">Vælg alle</button>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="tablewrap">
+  <table class="table stack saesonplan" id="saesonplan" data-aar="{{ aar }}">
+    <thead><tr><th>Område</th><th class="num">Areal</th><th>Kode</th><th>Afgrøde</th><th>Sort</th><th>Efterafgrøde</th><th>Planlagte kørsler</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr data-omraade="{{ r.id }}" data-ha="{{ r.areal_ha }}">
+        <td><label class="check"><input type="checkbox" name="valgt" aria-label="Vælg {{ r.titel }}"> <strong>{{ r.titel }}</strong></label>
+          <a class="small" href="/marker/{{ r.mark_id }}?saeson={{ aar }}">Mark {{ r.marknr }}{% if r.marknavn %} · {{ r.marknavn }}{% endif %}</a></td>
+        <td class="num" data-label="Areal">{{ ha(r.areal_ha) }} ha</td>
+        <td data-label="Kode"><span data-field="kode">{{ r.kode or "–" }}</span></td>
+        <td class="wide"><select name="kode" aria-label="Afgrøde på {{ r.titel }}" data-valgt="{{ r.kode or '' }}">
+          <option value="{{ r.kode or '' }}" selected>{{ r.afgroede or "– ingen –" }}</option></select>
+          <span class="small" data-field="besked" role="status"></span></td>
+        <td><input name="sort" maxlength="100" value="{{ r.sort or '' }}" placeholder="Sort" aria-label="Sort på {{ r.titel }}"{% if not r.kode %} disabled{% endif %}></td>
+        <td><input name="efterafgroede" maxlength="100" value="{{ r.efterafgroede or '' }}" list="efterafgroeder" placeholder="Efterafgrøde" aria-label="Efterafgrøde på {{ r.titel }}"{% if not r.kode %} disabled{% endif %}></td>
+        <td class="wide small">{% for p in r.planlagt %}<a href="/plan?aar={{ aar }}&amp;vis={{ p.id }}">{{ p.dato.strftime('%d.%m.%Y') }} {{ p.label }}</a>{% if not loop.last %}<br>{% endif %}{% else %}<span class="muted">Ingen planlagt</span>{% endfor %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="panel" id="afgroedetotal">
+  <h2>Areal pr. afgrøde</h2>
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Afgrøde</th><th>Sort</th><th class="num">Områder</th><th class="num">Areal</th></tr></thead>
+    <tbody>
+    {% for t in totals %}
+      <tr><td><span class="swatch inline"{% if t.gruppe in groups %} data-colour="{{ groups[t.gruppe][1] }}"{% endif %}></span> {{ t.afgroede }}</td><td>{{ t.sort or "–" }}</td><td class="num">{{ t.omraader }}</td><td class="num">{{ ha(t.areal_ha) }} ha</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th>I alt</th><th></th><th class="num">{{ rows|length }}</th><th class="num">{{ ha(total_ha) }} ha</th></tr></tfoot>
+  </table>
+  </div>
+</section>
+
+<datalist id="efterafgroeder">{% for e in catch_crops %}<option value="{{ e }}">{% endfor %}</datalist>
+<template id="afgroeder">
+  <option value="">– ingen –</option>
+  {% if used_crops %}<optgroup label="Brugt før">{% for c in used_crops %}<option value="{{ c.kode }}">{{ c.navn }}</option>{% endfor %}</optgroup>{% endif %}
+  {% for g, crops in crop_groups.items() %}<optgroup label="{{ group_labels.get(g, g) }}">{% for c in crops %}<option value="{{ c.kode }}">{{ c.navn }}</option>{% endfor %}</optgroup>{% endfor %}
+</template>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='saesonplan.js') }}" defer></script>
+{% endblock %}
