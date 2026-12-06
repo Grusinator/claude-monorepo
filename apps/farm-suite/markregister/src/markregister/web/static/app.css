@@ -402,3 +402,10 @@ table.antagelser td button.small { margin-top: 0; }
 
 /* Notes (D7) */
 .notefoto { max-width: 220px; max-height: 160px; border-radius: 6px; margin-top: .4rem; display: block; }
+
+/* P7 rotation matrix: one coloured block per season (colour set from data-colour by app.js) */
+.rotmatrix td { padding: 0.3rem 0.25rem; min-width: 6.5rem; }
+.rotmatrix th[scope=row] { white-space: nowrap; }
+.cropcell { display: block; padding: 0.3rem 0.45rem; border-radius: 6px; font-size: 0.9rem; line-height: 1.25;
+  color: #1f2a1f; border: 1px solid rgba(0, 0, 0, 0.12); }
+.cropcell.reported { border: 1px dashed rgba(0, 0, 0, 0.55); opacity: 0.85; }

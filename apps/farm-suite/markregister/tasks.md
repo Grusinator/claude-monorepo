@@ -143,10 +143,11 @@ Vis. Migration 0034 (`aktivitet.rest_af_id`). Test: `tests/test_idag.py`, `tests
 - [ ] Kørslerne på et område i sidste sæson (udførte eller planlagte) kan kopieres som planlagte til et område i denne sæson,
       med ugen flyttet et år frem.
 
-### P7 Sædskiftematrix (S)
+### P7 Sædskiftematrix (S) – færdig 2026-12-06
 **AC:**
-- [ ] `/plan/saedskifte` viser denne sæsons områder som rækker og de seneste 5 sæsoner som kolonner. Hver celle er sammensætningen på det
-      område i den sæson, der overlapper mest, farvet efter afgrødegruppe.
+- [x] `/plan/saedskifte` viser denne sæsons områder som rækker og de seneste 5 sæsoner som kolonner. Hver celle er sammensætningen på det
+      område i den sæson, der overlapper mest, farvet efter afgrødegruppe. *(Uden afgrøde på et område det år bruges markens
+      indberettede afgrøde fra Markdata, vist med stiplet kant.)*
 
 ### P8 Behov (S) – færdig 2026-12-05
 **AC:**

@@ -70,3 +70,28 @@ def test_rotation_page(client, user, app_db):
     page = client.get("/bedrift/saedskifte?saeson=2027").text
     assert "Sædskifte 2027" in page and "korsblomstrede" in page and "<strong>70</strong>" in page
     assert "/bedrift/saedskifte?saeson=2027" in client.get("/bedrift?aar=2027").text
+
+
+def test_matrix_takes_the_most_overlapping_area_then_markdata(db):
+    """P7: a 2026 area under the 2027 one gives the 2026 cell; without areas, Markdata fills in."""
+    field(db)
+    old = marker.create_field(db, 2026, "1", "Mosen", rect(0, 0, 100, 300), confirm_overlap=True)
+    area = db.scalar(select(Dyrkningsomraade.id).where(Dyrkningsomraade.mark_version_id == old.id))
+    plan.set_crop(db, 2026, [area], striber.CropInput(11, None))  # winter wheat
+    db.flush()
+    cols, (row,) = saedskifte.matrix(db, 2027)
+    assert cols == [2023, 2024, 2025, 2026, 2027]
+    assert row.celler[2027].navn.startswith("Vinterraps") and row.celler[2027].gruppe == "olie"
+    assert row.celler[2026].navn.startswith("Vinterhvede") and row.celler[2026].kilde == "plan"
+    assert row.celler[2025].navn == "Vinterraps" and row.celler[2025].kilde == "Markdata"
+    assert row.celler[2023] is None
+
+
+def test_matrix_page(client, user, app_db):
+    with Session(app_db) as db:
+        field(db)
+        db.commit()
+    login(client, user)
+    page = client.get("/plan/saedskifte?saeson=2027")
+    assert page.status_code == 200 and "Sædskiftematrix" in page.text
+    assert 'data-colour="#f2e14c"' in page.text and "cropcell reported" in page.text

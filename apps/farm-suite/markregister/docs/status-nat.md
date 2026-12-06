@@ -8,6 +8,9 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Sædskiftematrix (P7), 6.12., ingen migration**: `/plan/saedskifte` (knap "Sædskifte" i Plan, samme side som under
+  Marker) viser sæsonens områder som rækker og de seneste 5 sæsoner som kolonner, farvet efter afgrødegruppe. År uden
+  egne områder udfyldes med den indberettede afgrøde fra Markdata (stiplet kant).
 - **Rundtur i GUI'en, 5.12.**: Jeg gik alle hovedsider igennem som demo-bruger på telefon (390 px) og PC (1280 px) og
   rettede det, der var svært at bruge i marken:
   - **Plan**: knapperne i værktøjslinjen løb ud over skærmen på telefonen ("Ryd valg" var væk); de brydes nu over flere linjer.

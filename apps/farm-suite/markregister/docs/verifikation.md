@@ -772,3 +772,11 @@ Fuld suite: 445 passed, 8 skipped.
 ![Markside kørsler mobil](screenshots/o1-markside-koersler-mobil.png) ![Markside historik mobil](screenshots/o1-markside-historik-mobil.png)
 ![Notater mobil](screenshots/d7-notater-mobil.png) ![Priser mobil](screenshots/v17-priser-mobil.png)
 ![Fællesskema mobil](screenshots/o4-faellesskema-mobil.png)
+
+## P7 Sædskiftematrix (2026-12-06)
+
+- Tests: `test_matrix_takes_the_most_overlapping_area_then_markdata`, `test_matrix_page` og link fra Plan i `test_notater.py`.
+- Browsertjek på demo-databasen i 390 px og 1280 px: ingen vandret overflow (matricen ruller i sig selv på telefon), ingen JS-fejl.
+- Fuld testkørsel: 447 bestået, 8 sprunget over.
+
+![mobil](screenshots/p7-saedskifte-mobil.png) ![desktop](screenshots/p7-saedskifte-desktop.png)

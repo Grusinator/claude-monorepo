@@ -147,3 +147,86 @@ def per_field(db: Session, saeson: int, crops: dict[int, int] | None = None) -> 
         found, score = check(seq, groups)
         out.append(Rotation(mark_id, nr, navn, seq, found, score))
     return out
+
+
+# --- P7: the rotation matrix, one row per area of the season ---
+
+YEARS = 5  # columns: the season and the four before it
+
+
+@dataclass
+class Cell:
+    navn: str  # crop (and variety)
+    gruppe: str | None
+    kilde: str  # "plan" (an area that season) or "Markdata" (the field's reported crop)
+
+
+@dataclass
+class MatrixRow:
+    omraade_id: int
+    mark_id: int
+    marknr: str
+    navn: str  # the area's name, e.g. "3b"
+    areal_ha: float
+    celler: dict  # year -> Cell | None
+
+
+def matrix(db: Session, saeson: int, years: int = YEARS) -> tuple[list[int], list[MatrixRow]]:
+    """The season's areas as rows and the last `years` seasons as columns. A cell is the crop of the
+    area that season overlapping it most; with no area that season, the field's reported crop from
+    Markdata (SGAV) for that year."""
+    from sqlalchemy import func
+    from sqlalchemy.orm import aliased
+
+    from markregister.models import Afgroedevalg, Dyrkningsomraade
+
+    cols = list(range(saeson - years + 1, saeson + 1))
+    names = dict(db.execute(select(Afgroede.kode, Afgroede.navn)).all())
+    groups = dict(db.execute(select(Afgroede.kode, Afgroede.gruppe)).all())
+    cur = db.execute(
+        select(Dyrkningsomraade, MarkVersion, Mark.marknr)
+        .join(MarkVersion, MarkVersion.id == Dyrkningsomraade.mark_version_id)
+        .join(Mark, Mark.id == MarkVersion.mark_id)
+        .where(MarkVersion.saeson == saeson)
+        .order_by(Mark.marknr, Dyrkningsomraade.navn)
+    ).all()
+    if not cur:
+        return cols, []
+    old, ov = aliased(Dyrkningsomraade), aliased(MarkVersion)
+    now = aliased(Dyrkningsomraade)
+    overlap = func.ST_Area(func.ST_Intersection(now.geometri, old.geometri))
+    pairs = db.execute(
+        select(now.id, ov.saeson, Afgroedevalg.hovedafgroede_kode, Afgroedevalg.sort, overlap)
+        .join(MarkVersion, MarkVersion.id == now.mark_version_id)
+        .join(old, func.ST_Intersects(now.geometri, old.geometri))
+        .join(ov, ov.id == old.mark_version_id)
+        .outerjoin(Afgroedevalg, Afgroedevalg.omraade_id == old.id)
+        .where(MarkVersion.saeson == saeson, ov.saeson.between(cols[0], saeson))
+    ).all()
+    best: dict[tuple[int, int], tuple[float, int | None, str | None]] = {}
+    for area_id, year, code, sort, m2 in pairs:
+        if m2 is None or m2 < 1:  # touching edges only
+            continue
+        key = (area_id, year)
+        if key not in best or m2 > best[key][0]:
+            best[key] = (m2, code, sort)
+    rows = []
+    for area, version, marknr in cur:
+        facts = db.get(MarkFakta, version.id)
+        reported = {h["aar"]: h for h in (facts.historik if facts and facts.historik else [])}
+        cells: dict[int, Cell | None] = {}
+        for y in cols:
+            hit = best.get((area.id, y))
+            if hit and hit[1] is not None:
+                _, code, sort = hit
+                label = names.get(code, str(code)) + (f" ({sort})" if sort else "")
+                cells[y] = Cell(label, groups.get(code), "plan")
+            elif y in reported and y < saeson:
+                h = reported[y]
+                cells[y] = Cell(h["afgroede"], groups.get(h["kode"]), "Markdata")
+            else:
+                cells[y] = None
+        rows.append(
+            MatrixRow(area.id, version.mark_id, marknr, area.navn, float(area.areal_ha or 0), cells)
+        )
+    return cols, rows
