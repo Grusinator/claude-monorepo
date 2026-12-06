@@ -55,7 +55,12 @@
       const body = { omraader: [Number(tr.dataset.omraade)], kode: crop.value, sort: variety.value, efterafgroede: catchCrop.value };
       queue = queue.then(() => save(body));
     };
-    crop.addEventListener("change", () => { variety.value = ""; changed(); }); // a variety belongs to its crop
+    crop.addEventListener("change", () => {
+      const own = crop.selectedOptions[0]; // own seed gives both code and variety
+      variety.value = (own && own.dataset.sort) || ""; // a variety belongs to its crop
+      if (own && own.dataset.kode) crop.value = own.dataset.kode;
+      changed();
+    });
     variety.addEventListener("change", changed);
     catchCrop.addEventListener("change", changed);
   });

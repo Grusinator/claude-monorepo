@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Form, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from markregister import auth, display, marker, plan, saesonplan, striber
+from markregister import auth, display, marker, plan, saasaed, saesonplan, striber
 from markregister.db import get_session
 from markregister.web import aar_valg
 from markregister.web.plan_routes import WORK_TYPES
@@ -30,6 +30,7 @@ def season_page(
     year = wanted if wanted in years else aar_valg.pick(request, years, years[0])
     rows = saesonplan.areas(db, year)
     used, groups = striber.crops_for_picker(db)
+    own_seed, own_catch = saasaed.for_crop_picker(db)
     return auth.page(
         request,
         "saesonplan.html",
@@ -43,7 +44,8 @@ def season_page(
             "crop_groups": groups,
             "groups": display.CROP_GROUPS,
             "group_labels": {g: label for g, (label, _) in display.CROP_GROUPS.items()},
-            "catch_crops": striber.CATCH_CROP_SUGGESTIONS,
+            "own_seed": own_seed,
+            "catch_crops": list(dict.fromkeys([*own_catch, *striber.CATCH_CROP_SUGGESTIONS])),
             "kopieret": kopieret,
         },
     )

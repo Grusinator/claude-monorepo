@@ -230,6 +230,9 @@ def candidates(db: Session, saeson: int, from_area: int, target_ids: list[int]) 
             c.advarsler.append(f"{', '.join(there)} har allerede den slags arbejde den dag.")
         if a.type == "saaning":
             code = (c.row.felter or {}).get("afgroede_kode")
+            seeds = [db.get(Input, d["input_id"]) for d in c.row.doser or []]
+            if any(i is not None and i.er_efterafgroede for i in seeds):
+                code = None  # catch crop seed leaves the main crop alone
             other = [r for r in rows if code and r.kode and r.kode != code]
             if other:
                 crop = db.get(Afgroede, code)

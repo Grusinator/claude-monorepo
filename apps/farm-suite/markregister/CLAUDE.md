@@ -29,7 +29,7 @@ src/markregister/inputs.py    input catalogue (seed, fertiliser, lime, products)
 src/markregister/aktiviteter.py passes (kørsler): own surface, details per kind of work, planned/done, versions
 src/markregister/plan.py      the planning page's rules: crops, passes on areas or a part, split/join (until sown)
 src/markregister/goedning.py   fertiliser types, stock (lagerpost, shared by seed and products), amounts per ha / in total / kg N / seeds per m²
-src/markregister/saasaed.py    seed types (crop, variety, TKV, germination); stock via goedning.stock
+src/markregister/saasaed.py    seed types (crop codes with a default, variety, TKV, germination, catch crop or not); stock via goedning.stock
 src/markregister/midler.py     other products (lime, compost, soil improvers): concentration, weight per unit, description
 src/markregister/maskiner.py   tractors and implements; a pass names its implement (aktivitet.redskab_id)
 src/markregister/spor.py       GPS tracks: points in (numbered batches, stored once), runs, covered surface = line buffered by width

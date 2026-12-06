@@ -166,12 +166,8 @@
     <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
     <h2 class="wide">Ny såsæd</h2>
     {% if error and open_dialog == "ny-saasaed" %}<p class="error wide" role="alert">{{ error }}</p>{% endif %}
-    <label class="wide">Afgrøde <select name="afgroede" data-soeg="kode">{{ crop_options() }}</select></label>
-    <label>Sort <input name="sort" maxlength="100"></label>
-    <label>Navn <span class="muted">(valgfrit)</span> <input name="navn" maxlength="200" placeholder="afgrøde + sort"></label>
-    <label>Tusindkornsvægt (g) <input name="tkv" inputmode="decimal" maxlength="7" placeholder="fx 48"></label>
-    <label>Spireevne (%) <input name="spireevne" inputmode="decimal" maxlength="5" placeholder="fx 95"></label>
-    <p class="hint wide">Med tusindkornsvægten kan udsæden angives i frø pr. m²: kg pr. ha = frø pr. m² × TKV / 100.</p>
+    <label class="wide">Afgrøde <select name="afgroede" data-soeg="kode" required>{{ crop_options() }}</select></label>
+    {% include "_saasaed_felter.html" %}
     <div class="actions wide"><button type="submit" class="primary">Tilføj</button>{{ close() }}</div>
   </form>
 </dialog>

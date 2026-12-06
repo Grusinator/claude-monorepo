@@ -304,8 +304,11 @@ def _seed(type_: str, values: dict, lines) -> dict:
         return values
     item, dose = seed
     out = dict(values)
-    if not out.get("afgroede_kode") and item.afgroede_kode:
-        out["afgroede_kode"] = item.afgroede_kode
+    if item.afgroede_kode:
+        code = int(out.get("afgroede_kode") or item.afgroede_kode)
+        if code != item.afgroede_kode and code not in item.andre_koder:
+            raise ActivityError(f"{item.navn} har ikke afgrødekode {code}.")
+        out["afgroede_kode"] = code
     if not out.get("sort") and item.sort:
         out["sort"] = item.sort
     out["udsaed_maengde"], out["udsaed_enhed"] = _q(dose, "0.01"), "kg/ha"
@@ -441,7 +444,12 @@ def save(db: Session, form: ActivityForm, bruger_id: int | None) -> Saved:
 
     # Sowing sets the crop of the areas it covers (no need to register it twice).
     # Only the fields the sowing gives are overwritten; e.g. a catch crop already set stays.
-    if form.type == "saaning" and details.get("afgroede_kode"):
+    # Catch crop seed (U7) leaves the main crop alone and only names the area's catch crop.
+    catch_seed = next((i for i, _, _ in lines if i.type == "froe" and i.er_efterafgroede), None)
+    if form.type == "saaning" and catch_seed is not None:
+        for choice in db.scalars(select(Afgroedevalg).where(Afgroedevalg.omraade_id.in_(per_area))):
+            choice.efterafgroede = choice.efterafgroede or catch_seed.navn[:100]
+    elif form.type == "saaning" and details.get("afgroede_kode"):
         for p in chosen:
             if p.id not in per_area:
                 continue

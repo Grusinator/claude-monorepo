@@ -4,8 +4,8 @@ from datetime import date
 from decimal import InvalidOperation
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import APIRouter, Body, Depends, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from markregister import auth, goedning, inputs, saasaed
@@ -35,21 +35,8 @@ def page(saeson: int | None = None):
     )
 
 
-@router.post("/saasaed/typer", response_class=HTMLResponse)
-def create_type(
-    request: Request,
-    db: DbDep,
-    navn: Text = "",
-    afgroede: Text = "",
-    sort: Text = "",
-    tkv: Text = "",
-    spireevne: Text = "",
-):
-    try:
-        item = saasaed.create(db, saasaed.parse_form(db, navn, afgroede, sort, tkv, spireevne))
-    except saasaed.SeedError as e:
-        db.rollback()
-        return _page(request, db, error=str(e), status=422, dialog="ny-saasaed")
+def _create(request: Request, db: Session, form: saasaed.SeedForm) -> Input:
+    item = saasaed.create(db, form)
     auth.audit(
         db,
         request,
@@ -63,6 +50,54 @@ def create_type(
         },
     )
     db.commit()
+    return item
+
+
+@router.post("/api/saasaed")
+def create_from_sowing(request: Request, db: DbDep, body: Annotated[dict, Body()]):
+    """New seed from the sowing form (U7). It need not be in stock."""
+    others = body.get("andre")
+    try:
+        form = saasaed.parse_form(
+            db,
+            *(str(body.get(k) or "") for k in ("navn", "afgroede", "sort", "tkv", "spireevne")),
+            andre=[str(a) for a in others] if isinstance(others, list) else [],
+            efterafgroede=bool(body.get("efterafgroede")),
+        )
+        item = _create(request, db, form)
+    except saasaed.SeedError as e:
+        db.rollback()
+        return JSONResponse({"detail": str(e)}, status_code=422)
+    return {
+        "id": item.id,
+        "navn": item.navn,
+        "koder": saasaed.codes(item),
+        "sort": item.sort,
+        "tkv": float(item.tkv_g) if item.tkv_g else None,
+        "efterafgroede": item.er_efterafgroede,
+    }
+
+
+@router.post("/saasaed/typer", response_class=HTMLResponse)
+def create_type(
+    request: Request,
+    db: DbDep,
+    navn: Text = "",
+    afgroede: Text = "",
+    sort: Text = "",
+    tkv: Text = "",
+    spireevne: Text = "",
+    andre: Annotated[list[str] | None, Form()] = None,
+    efterafgroede: Text = "",
+):
+    try:
+        form = saasaed.parse_form(
+            db, navn, afgroede, sort, tkv, spireevne, andre or [], efterafgroede == "1"
+        )
+        item = _create(request, db, form)
+    except saasaed.SeedError as e:
+        db.rollback()
+        return _page(request, db, error=str(e), status=422, dialog="ny-saasaed")
     return RedirectResponse(f"/lager?besked={item.navn} er tilføjet.#saasaed", status_code=303)
 
 

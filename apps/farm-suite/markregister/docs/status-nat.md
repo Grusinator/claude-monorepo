@@ -8,9 +8,12 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Såning ud fra såsæd (U7), 6.12., migration 0035**: ved såning vælges såsæden, og afgrøde, sort og kode følger med.
+  Mangler den, oprettes den med "Ny såsæd" uden at forlade såningen, og den behøver ikke være på lager. En såsæd kan have
+  flere koder (én er standard) og kan være efterafgrøde/udlæg; så bliver hovedafgrøden stående, og en tom efterafgrøde udfyldes.
+  I Plan og Sæsonplan står egen såsæd øverst i valget af afgrøde.
 - **Søgbare lister (U6), 6.12., ingen migration**: alle valg af afgrøde, såsæd, gødning og midler er nu felter, man kan skrive i.
   En del af navnet, sorten eller koden er nok ("byg vinter", "laur"), og dem, der er i brug på bedriften, står øverst.
-  Knappen "Ny såsæd", når intet findes ved såning, kommer med U7.
 - **Sæsonplan (P4–P6), 6.12., ingen migration**: knappen "Sæsonplan" i Plan åbner `/plan/saeson`, en tabel med sæsonens områder.
   Afgrøde, sort og efterafgrøde rettes direkte og gemmes med det samme; nederst står arealet pr. afgrøde og sort.
   Sæt flueben ved flere områder for at planlægge en kørsel på dem alle, eller for at kopiere kørsler fra et andet område eller
@@ -187,6 +190,8 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Spørgsmål til PO
 
+- **Såning uden såsæd (U7):** formularen i Plan kræver såsæd, men serveren tager stadig imod en såning uden. En regel på
+  serveren kræver, at syv ældre tests, som sår uden såsæd, får en såsæd med. Må jeg rette dem?
 - **Prisforholdet bag normen (V13)**: normerne er økonomisk optimum ved Normudvalgets priser, men jeg fandt ikke det
   prisforhold, de bruger. Jeg har sat 6,0 (skøn) under Antagelser. Kender du/konsulenten tallet? Kun korn har en kurve.
 - **Antagelser (V25):** Hvilke tal vil du rette først? Gødningspris (kr./kg N), vandingspris (kr./mm/ha) og

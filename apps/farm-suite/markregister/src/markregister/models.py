@@ -26,7 +26,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import INET, JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, INET, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 SRID = 25832
@@ -411,6 +411,13 @@ class Input(Base):
     sort: Mapped[str | None] = mapped_column(String(100))
     tkv_g: Mapped[float | None] = mapped_column(Numeric(6, 1))
     spireevne_pct: Mapped[float | None] = mapped_column(Numeric(4, 1))
+    # Other crop codes the seed can be sown as, and seed for catch crops/undersowing (U7)
+    andre_koder: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer), default=list, server_default="{}"
+    )
+    er_efterafgroede: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
     # Other products (lime, compost, soil improvers): content in % of what, weight of one unit
     koncentration_pct: Mapped[float | None] = mapped_column(Numeric(5, 2))
     koncentration_af: Mapped[str | None] = mapped_column(String(100))

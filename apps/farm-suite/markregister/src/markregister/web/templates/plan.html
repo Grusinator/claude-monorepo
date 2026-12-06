@@ -70,9 +70,9 @@
 
 {% macro seed_fields() %}
   <label class="wide">Såsæd
-    <select name="input_id" data-soeg>
-      <option value="">– ingen fra lageret –</option>
-      {% for label, items in input_groups %}{% for i in items if i.type == "froe" %}{% if loop.first %}<optgroup label="{{ label }}">{% endif %}<option value="{{ i.id }}" data-unit="kg" data-kg="1" data-n="0" data-p="0" data-k="0" data-tkv="{{ i.tkv_g or '' }}" data-afgroede="{{ i.afgroede_kode or '' }}" data-sort="{{ i.sort or '' }}" data-kode="{{ i.afgroede_kode or '' }}" data-ord="{{ crop_names.get(i.afgroede_kode, '') }} {{ i.sort or '' }}" data-lager="{{ stock.get(i.id, 0) }}">{{ i.navn }} · {{ tal(stock.get(i.id, 0)) }} kg på lager</option>{% if loop.last %}</optgroup>{% endif %}{% endfor %}{% endfor %}
+    <select name="input_id" data-soeg data-ny="ny-saasaed-knap">
+      <option value="">– vælg såsæd –</option>
+      {% for label, items in input_groups %}{% for i in items if i.type == "froe" %}{% if loop.first %}<optgroup label="{{ label }}">{% endif %}<option value="{{ i.id }}" data-unit="kg" data-kg="1" data-n="0" data-p="0" data-k="0" data-tkv="{{ i.tkv_g or '' }}" data-sort="{{ i.sort or '' }}" data-kode="{{ seed_codes(i)|join(' ') }}" data-efter="{{ '1' if i.er_efterafgroede else '' }}" data-ord="{{ crop_names.get(i.afgroede_kode, '') }} {{ i.sort or '' }}" data-lager="{{ stock.get(i.id, 0) }}">{{ i.navn }} · {{ tal(stock.get(i.id, 0)) }} kg på lager</option>{% if loop.last %}</optgroup>{% endif %}{% endfor %}{% endfor %}
     </select>
   </label>
   <fieldset class="wide choice" data-field="froe-maengde">
@@ -83,7 +83,7 @@
   </fieldset>
   <label data-field="froe-dosis"><span data-field="maengde-tekst">Pr. ha</span> <span class="muted" data-field="enhed"></span><input name="dosis" inputmode="decimal" maxlength="10"></label>
   <p class="hint wide mengde" data-field="naering"></p>
-  <p class="hint wide">Afgrøde og sort udfyldes fra såsæden. Mangler den? Tilføj den under <a href="/lager#saasaed">Lager</a>.</p>
+  <p class="hint wide">Afgrøde, sort og kode følger såsæden. Mangler den? <button type="button" class="link" id="ny-saasaed-knap" data-dialog="ny-saasaed">Ny såsæd</button></p>
 {% endmacro %}
 
 {% block content %}
@@ -173,9 +173,7 @@
   {{ seed_fields() }}
   <label class="wide">Afgrøde
     <select name="afgroede_kode" data-soeg="kode">
-      <option value="">–</option>
-      {% if used_crops %}<optgroup label="Brugt før">{% for c in used_crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endif %}
-      {% for g, crops in crop_groups.items() %}<optgroup label="{{ group_labels.get(g, g) }}">{% for c in crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endfor %}
+      <option value="">– følger såsæden –</option>
     </select>
   </label>
   <label>Sort <input name="sort" maxlength="100"></label>
@@ -183,7 +181,7 @@
   <label data-field="udsaed-uden">Udsæd <input name="udsaed_maengde" inputmode="decimal" maxlength="8"></label>
   <label data-field="udsaed-uden">Enhed <select name="udsaed_enhed"><option value="kg/ha">kg/ha</option><option value="frø/m²">frø/m²</option></select></label>
   <label>Rækkeafstand (cm) <input name="raekkeafstand_cm" inputmode="numeric" maxlength="3"></label>
-  <p class="hint wide">Afgrøden sættes på områderne, når såningen er udført. Derefter ligger opdelingen fast.</p>
+  <p class="hint wide" data-field="saa-afgroede"></p>
   {{ common_bottom("Gem") }}
 </form>
 
@@ -220,8 +218,8 @@
   <label class="wide">Afgrøde
     <select name="kode" data-soeg="kode">
       <option value="">– ingen –</option>
-      {% if used_crops %}<optgroup label="Brugt før">{% for c in used_crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endif %}
-      {% for g, crops in crop_groups.items() %}<optgroup label="{{ group_labels.get(g, g) }}">{% for c in crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endfor %}
+      {% if own_seed %}<optgroup label="Egen såsæd">{% for i in own_seed %}<option value="saasaed:{{ i.id }}" data-kode="{{ i.afgroede_kode }}" data-sort="{{ i.sort or '' }}">{{ i.navn }} ({{ i.afgroede_kode }})</option>{% endfor %}</optgroup>{% endif %}
+      {% include "_afgroeder.html" %}
     </select>
   </label>
   <label>Sort <input name="sort" maxlength="100"></label>
@@ -301,9 +299,20 @@
 </section>
 </div>
 </div>
+
+<dialog id="ny-saasaed" class="popup">
+  <form class="form grid2">
+    <h2 class="wide">Ny såsæd</h2>
+    <p class="error wide" role="alert" data-field="fejl" hidden></p>
+    <label class="wide">Afgrøde <select name="afgroede" data-soeg="kode" required><option value="">–</option>{% include "_afgroeder.html" %}</select></label>
+    {% include "_saasaed_felter.html" %}
+    <div class="actions wide"><button type="submit" class="primary">Tilføj</button><button type="button" class="secondary" data-close>Fortryd</button></div>
+  </form>
+</dialog>
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
 <script src="{{ url_for('static', path='vendor/geoman/leaflet-geoman.min.js') }}" defer></script>
+<script src="{{ url_for('static', path='popup.js') }}" defer></script>
 <script src="{{ url_for('static', path='plan.js') }}" defer></script>
 {% endblock %}

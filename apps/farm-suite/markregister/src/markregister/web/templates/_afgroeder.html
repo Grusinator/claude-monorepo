@@ -1,0 +1,3 @@
+{# The whole crop list as options: those used before first, then by group #}
+{% if used_crops %}<optgroup label="Brugt før">{% for c in used_crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endif %}
+{% for g, crops in crop_groups.items() %}<optgroup label="{{ group_labels.get(g, g) }}">{% for c in crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endfor %}

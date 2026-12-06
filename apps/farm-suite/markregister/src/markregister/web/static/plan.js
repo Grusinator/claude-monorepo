@@ -211,6 +211,7 @@
     field(form, "knap").textContent = { ny: "Gem", ret: "Gem", udfoer: "Gem som udført", rettelse: "Gem rettelse" }[mode];
     form.elements.dato.value = mode === "udfoer" ? (data.dato > today() ? today() : data.dato) : (data ? data.dato : "");
     if (form.elements.type && data) form.elements.type.value = data.type;
+    if (form.dataset.type === "saaning") seedCrop(form);
     if (data) fill(form, data);
     const versions = field(form, "versioner");
     versions.replaceChildren(...((data && data.versioner.length > 1 && mode !== "ret") ? data.versioner.map((v, i) => Object.assign(document.createElement("li"), {
@@ -221,9 +222,32 @@
     form.scrollIntoView({ block: "nearest" });
   }
 
+  // A sowing takes its crop from the seed (U7): only the seed's codes can be chosen, the default
+  // first. An old sowing without seed keeps its own code.
+  function seedCrop(form, oldCode) {
+    const f = form.elements;
+    const opt = f.input_id.selectedOptions[0];
+    const seed = opt && opt.value ? opt.dataset : null;
+    const own = seed ? seed.kode.split(" ").filter(Boolean) : [];
+    const codes = own.length ? own : oldCode ? [String(oldCode)] : [];
+    const all = [...$("panel-afgroede").elements.kode.options];
+    const name = (code) => (all.find((o) => o.value === code) || { text: code }).text;
+    f.afgroede_kode.replaceChildren(...(codes.length ? codes.map((c) => new Option(name(c), c)) : [new Option("– følger såsæden –", "")]));
+    f.afgroede_kode.value = codes[0] || "";
+    f.sort.value = (seed && seed.sort) || "";
+    f.sort.readOnly = Boolean(seed && seed.sort);
+    field(form, "saa-afgroede").textContent = seed && seed.efter
+      ? "Såsæden er efterafgrøde eller udlæg: hovedafgrøden på områderne ændres ikke."
+      : "Afgrøden sættes på områderne, når såningen gemmes. Når den er udført, ligger opdelingen fast.";
+  }
+
   // The work of a pass (details, machine, dose, note) into a form.
   function fill(form, data) {
     form.elements.note.value = data.note || "";
+    if (form.dataset.type === "saaning") { // the seed first: it decides the codes
+      if (data.doser && data.doser.length) form.elements.input_id.value = String(data.doser[0].input_id);
+      seedCrop(form, (data.felter || {}).afgroede_kode);
+    }
     for (const [k, v] of Object.entries(data.felter || {})) {
       const input = form.elements[k];
       if (!input || v === null || v === undefined) continue;
@@ -303,9 +327,10 @@
     const seed = form.dataset.type === "saaning";
     const tkv = opt ? Number(opt.dataset.tkv || 0) : 0;
     if (seed) {
-      // without seed from the stock the old fields (amount and unit) are used
-      form.querySelectorAll('[data-field="udsaed-uden"]').forEach((x) => { x.hidden = Boolean(opt && opt.value); });
-      field(form, "froe-maengde").hidden = field(form, "froe-dosis").hidden = !(opt && opt.value);
+      // an old sowing without seed has the old fields (amount and unit)
+      const withSeed = Boolean(opt && opt.value) || !editing || editing.mode === "ny";
+      form.querySelectorAll('[data-field="udsaed-uden"]').forEach((x) => { x.hidden = withSeed; });
+      field(form, "froe-maengde").hidden = field(form, "froe-dosis").hidden = !withSeed;
     }
     field(form, "maengde-tekst").textContent = { pr_ha: "Pr. ha", i_alt: "I alt", kg_n: "kg N pr. ha", froe_m2: "Frø pr. m²" }[kind];
     field(form, "enhed").textContent = kind === "kg_n" || kind === "froe_m2" ? "" : unit ? `(${unit}${kind === "pr_ha" ? "/ha" : ""})` : "";
@@ -334,13 +359,7 @@
   document.querySelectorAll("form.koersel").forEach((form) => {
     form.addEventListener("input", () => nutrients(form));
     if (form.dataset.type === "saaning" && form.elements.input_id) {
-      // the seed fills in crop and variety
-      form.elements.input_id.addEventListener("change", () => {
-        const opt = form.elements.input_id.selectedOptions[0];
-        if (!opt || !opt.value) return;
-        if (opt.dataset.afgroede) form.elements.afgroede_kode.value = opt.dataset.afgroede;
-        if (opt.dataset.sort) form.elements.sort.value = opt.dataset.sort;
-      });
+      form.elements.input_id.addEventListener("change", () => seedCrop(form));
     }
     if (form.elements.redskab_id) {
       form.elements.redskab_id.addEventListener("change", () => {
@@ -415,9 +434,40 @@
       : (slicer.pieces.length > 1 ? `Tryk de stykker, der kom med (${slicer.pieces.length} stykker).` : "Tegn en linje hen over området.");
   }
 
+  // --- new seed from the sowing form; it need not be in stock ---
+  const seedDialog = $("ny-saasaed");
+  seedDialog.querySelector("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const error = field(form, "fejl");
+    const d = new FormData(form);
+    const body = { andre: d.getAll("andre"), efterafgroede: d.has("efterafgroede") };
+    for (const k of ["afgroede", "sort", "navn", "tkv", "spireevne"]) body[k] = d.get(k);
+    const r = await send("/api/saasaed", body);
+    error.hidden = r.status === 200;
+    if (r.status !== 200) { error.textContent = r.data.detail || "Det lykkedes ikke."; return; }
+    const s = r.data;
+    const opt = new Option(`${s.navn} · 0 kg på lager`, s.id);
+    Object.assign(opt.dataset, {
+      unit: "kg", kg: 1, n: 0, p: 0, k: 0, lager: 0, tkv: s.tkv || "", sort: s.sort || "",
+      kode: s.koder.join(" "), efter: s.efterafgroede ? "1" : "", ord: s.navn,
+    });
+    const select = $("form-saaning").elements.input_id;
+    select.options[0].after(opt);
+    select.value = String(s.id);
+    select.dispatchEvent(new Event("input", { bubbles: true }));
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    form.reset();
+    seedDialog.close();
+  });
+
   // --- save a pass ---
   async function submitPass(form) {
     const f = form.elements;
+    if (form.dataset.type === "saaning" && editing.mode === "ny") {
+      if (!f.input_id.value) { say('Vælg såsæden. Mangler den, så tryk "Ny såsæd".', "error"); return; }
+      if (!f.afgroede_kode.value) { say("Såsæden har ingen fælleslistekode. Opret den igen med en afgrøde.", "error"); return; }
+    }
     const body = { dato: f.dato.value, note: f.note.value, detaljer: {} };
     for (const name of DETAIL_FIELDS) {
       const input = f[name];
@@ -461,6 +511,12 @@
     $("panel-afgroede").hidden = false;
     $("panel-afgroede").scrollIntoView({ block: "nearest" });
   }));
+  $("panel-afgroede").elements.kode.addEventListener("change", (e) => {
+    const own = e.target.selectedOptions[0]; // own seed gives both code and variety
+    if (!own || !own.dataset.kode) return;
+    $("panel-afgroede").elements.sort.value = own.dataset.sort;
+    e.target.value = own.dataset.kode;
+  });
   $("panel-afgroede").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);

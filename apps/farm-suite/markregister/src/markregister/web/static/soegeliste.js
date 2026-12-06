@@ -4,6 +4,8 @@
 //
 // data-soeg="kode": the options' values are crop codes. On an option: data-kode="1" gives the
 // crop code when the value is something else, and data-ord="…" gives more words to search in.
+// data-ny="<id>" on the select: a button on the page that creates a missing one; it is also offered
+// in the list when nothing is found.
 (() => {
   "use strict";
   const native = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
@@ -19,7 +21,7 @@
   function choices(select) {
     const seen = new Set(); // a crop in use is also in its own group: keep the first
     return [...select.options].filter((o) => !o.disabled && !seen.has(o.value) && seen.add(o.value)).map((o) => {
-      const codes = (select.dataset.soeg === "kode" ? o.value : o.dataset.kode || "").split(" ").filter(Boolean);
+      const codes = (o.dataset.kode || (select.dataset.soeg === "kode" ? o.value : "")).split(" ").filter(Boolean);
       return {
         value: o.value,
         text: o.text,
@@ -120,6 +122,13 @@
         const none = el("div", "soegeliste-ingen", "Ingen fundet");
         none.setAttribute("role", "status");
         parts.push(none);
+        const create = document.getElementById(select.dataset.ny || "");
+        if (create) {
+          const b = el("button", "secondary soegeliste-ny", create.textContent);
+          b.type = "button";
+          b.addEventListener("click", () => { close(); create.click(); });
+          parts.push(b);
+        }
       }
       list.replaceChildren(...parts);
       active = -1;

@@ -23,6 +23,7 @@ from markregister import (
     midler,
     omraader,
     plan,
+    saasaed,
     striber,
 )
 from markregister.config import get_settings
@@ -89,6 +90,7 @@ def plan_page(request: Request, db: DbDep, aar: int | None = None, saeson: int |
     wanted = aar if aar is not None else saeson
     year = wanted if wanted in years else aar_valg.pick(request, years, years[0])
     used, groups = striber.crops_for_picker(db)
+    own_seed, own_catch = saasaed.for_crop_picker(db)
     return auth.page(
         request,
         "plan.html",
@@ -115,7 +117,9 @@ def plan_page(request: Request, db: DbDep, aar: int | None = None, saeson: int |
             "used_crops": used,
             "crop_groups": groups,
             "group_labels": {g: label for g, (label, _) in display.CROP_GROUPS.items()},
-            "catch_crops": striber.CATCH_CROP_SUGGESTIONS,
+            "own_seed": own_seed,
+            "catch_crops": list(dict.fromkeys([*own_catch, *striber.CATCH_CROP_SUGGESTIONS])),
+            "seed_codes": saasaed.codes,
             "layers": json.dumps(get_settings().map_layers()),
             "view": json.dumps(ejendom.map_view(db)),
             "colours": json.dumps({g: c for g, (_, c) in display.CROP_GROUPS.items()}),

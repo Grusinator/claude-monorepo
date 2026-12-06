@@ -433,3 +433,4 @@ td p.warn { color: #8a1c0e; margin: 0.2rem 0; }
 .soegeliste-valg[aria-selected="true"] { font-weight: 600; }
 .soegeliste-valg.active, .soegeliste-valg:hover { background: #e3efe4; }
 .soegeliste-ingen { padding: 0.75rem; color: var(--muted); }
+.soegeliste-ny { display: block; min-height: 44px; margin: 0 0.75rem 0.75rem; }

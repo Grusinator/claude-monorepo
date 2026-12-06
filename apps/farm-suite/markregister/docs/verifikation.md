@@ -801,9 +801,29 @@ Fuld suite: 445 passed, 8 skipped.
 - Browsertjek på demo-databasen i 390 px og 1280 px: "byg" finder al byg med den brugte øverst; kode og Enter gemmer i
   Sæsonplan og holder efter genindlæsning; Escape lukker listen, ikke dialogen; såsæden "laur" udfylder afgrøde og sort.
   Ingen vandret overflow, ingen JS-fejl. Listerne på scenariets egen side og på marksiden er kun tjekket med test, ikke i browser.
-- Ikke lavet endnu: knappen "Ny såsæd", når intet findes ved såning (kommer med U7).
+- Knappen "Ny såsæd", når intet findes ved såning, kom med U7 (nedenfor).
 - Fuld testkørsel: 472 bestået, 8 sprunget over. `alembic check`: ingen ændringer.
 
 ![Sæsonplan mobil](screenshots/u6-saesonplan-mobil.png) ![Sæsonplan desktop](screenshots/u6-saesonplan-desktop.png)
 ![Lager mobil](screenshots/u6-lager-saasaed-mobil.png) ![Lager desktop](screenshots/u6-lager-saasaed-desktop.png)
 ![Såning mobil](screenshots/u6-saaning-i-brug-mobil.png) ![Såning desktop](screenshots/u6-saaning-i-brug-desktop.png)
+
+## U7 Såning ud fra såsæd (2026-12-06)
+
+- Tests: `tests/test_saaning_saasaed.py` (15): koden er påkrævet, flere koder med én standard, en kode såsæden ikke har afvises,
+  efterafgrøde lader hovedafgrøden stå, ny såsæd fra såformularen uden lager, egen såsæd øverst i Plan og Sæsonplan.
+- Browsertjek på demo-databasen i 390 px og 1280 px: intet fund viser "Ny såsæd", og den nye såsæd (0 kg på lager) er valgt med
+  kode og sort; såsæd med to koder tilbyder kun de to; såning af olieræddike ændrer ikke hovedafgrøden.
+  Ingen vandret overflow, ingen JS-fejl.
+- Begrænsning: kravet om såsæd ligger i formularen. Serveren tager stadig imod en såning uden (spørgsmål i `status-nat.md`).
+- Har området ingen hovedafgrøde, står en sået efterafgrøde kun som kørsel; feltet Efterafgrøde i Sæsonplan udfyldes ikke.
+- Migration 0035: to nye kolonner på `input`; eksisterende såsæd får ingen ekstra koder og er ikke efterafgrøde.
+- Fuld testkørsel: 487 bestået, 8 sprunget over. `alembic check`: ingen ændringer. Derefter fik knappen "Ny såsæd" samme stil
+  som de andre knapper; de 32 tests for søgelister og såning er kørt igen og bestået.
+
+![Ingen fundet mobil](screenshots/u7-ingen-fundet-mobil.png) ![Ingen fundet desktop](screenshots/u7-ingen-fundet-desktop.png)
+![Ny såsæd mobil](screenshots/u7-ny-saasaed-mobil.png) ![Ny såsæd desktop](screenshots/u7-ny-saasaed-desktop.png)
+![Koder mobil](screenshots/u7-koder-mobil.png) ![Koder desktop](screenshots/u7-koder-desktop.png)
+![Efterafgrøde mobil](screenshots/u7-efterafgroede-mobil.png) ![Efterafgrøde desktop](screenshots/u7-efterafgroede-desktop.png)
+![Sæsonplan mobil](screenshots/u7-saesonplan-egen-mobil.png) ![Sæsonplan desktop](screenshots/u7-saesonplan-egen-desktop.png)
+![Lager mobil](screenshots/u7-lager-saasaed-mobil.png) ![Lager desktop](screenshots/u7-lager-saasaed-desktop.png)

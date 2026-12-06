@@ -65,6 +65,7 @@
 <datalist id="efterafgroeder">{% for e in catch_crops %}<option value="{{ e }}">{% endfor %}</datalist>
 <template id="afgroeder">
   <option value="">– ingen –</option>
+  {% if own_seed %}<optgroup label="Egen såsæd">{% for i in own_seed %}<option value="saasaed:{{ i.id }}" data-kode="{{ i.afgroede_kode }}" data-sort="{{ i.sort or '' }}">{{ i.navn }} ({{ i.afgroede_kode }})</option>{% endfor %}</optgroup>{% endif %}
   {% if used_crops %}<optgroup label="Brugt før">{% for c in used_crops %}<option value="{{ c.kode }}">{{ c.navn }}</option>{% endfor %}</optgroup>{% endif %}
   {% for g, crops in crop_groups.items() %}<optgroup label="{{ group_labels.get(g, g) }}">{% for c in crops %}<option value="{{ c.kode }}">{{ c.navn }}</option>{% endfor %}</optgroup>{% endfor %}
 </template>
