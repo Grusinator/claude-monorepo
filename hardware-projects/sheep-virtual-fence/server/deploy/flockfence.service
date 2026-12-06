@@ -1,0 +1,18 @@
+[Unit]
+Description=FlockFence virtual fence server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/flock/hardware-projects/sheep-virtual-fence/server
+ExecStart=/home/pi/flock/hardware-projects/sheep-virtual-fence/server/.venv/bin/python -m flockfence.cli run
+Restart=always
+RestartSec=5
+# harden a little
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
