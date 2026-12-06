@@ -18,7 +18,9 @@
     <h2 class="wide">Tilføj til lager</h2>
     {% if error and open_dialog == "lager-" ~ key %}<p class="error wide" role="alert">{{ error }}</p>{% endif %}
     <label class="wide">Vare
-      <select name="input_id" required>{% for r in sections[key].rows %}<option value="{{ r.input.id }}">{{ r.input.navn }} ({{ r.input.enhed|replace('m3', 'm³') }})</option>{% endfor %}</select>
+      <select name="input_id" data-soeg required>
+        {% for label, items in sections[key].groups %}{% for i in items %}{% if loop.first %}<optgroup label="{{ label }}">{% endif %}<option value="{{ i.id }}" data-kode="{{ i.afgroede_kode or '' }}" data-ord="{{ crop_names.get(i.afgroede_kode, '') }} {{ i.sort or '' }}">{{ i.navn }} ({{ i.enhed|replace('m3', 'm³') }})</option>{% if loop.last %}</optgroup>{% endif %}{% endfor %}{% endfor %}
+      </select>
     </label>
     <label>Hvad
       <select name="art">{% for k, label in kinds_map.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select>
@@ -138,7 +140,7 @@
     <h2 class="wide">Ny gødningstype</h2>
     {% if error and open_dialog == "ny-goedning" %}<p class="error wide" role="alert">{{ error }}</p>{% endif %}
     <label class="wide">Start fra standardtype
-      <select data-field="standard">
+      <select data-field="standard" data-soeg>
         <option value="">– vælg –</option>
         {% for label, t in (("Handelsgødning", "goedning"), ("Husdyrgødning", "husdyrgoedning")) %}
         <optgroup label="{{ label }}">{% for p in preset_list %}{% if p.type == t %}<option value="{{ loop.index0 }}">{{ p.navn }}</option>{% endif %}{% endfor %}</optgroup>
@@ -164,7 +166,7 @@
     <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
     <h2 class="wide">Ny såsæd</h2>
     {% if error and open_dialog == "ny-saasaed" %}<p class="error wide" role="alert">{{ error }}</p>{% endif %}
-    <label class="wide">Afgrøde <select name="afgroede">{{ crop_options() }}</select></label>
+    <label class="wide">Afgrøde <select name="afgroede" data-soeg="kode">{{ crop_options() }}</select></label>
     <label>Sort <input name="sort" maxlength="100"></label>
     <label>Navn <span class="muted">(valgfrit)</span> <input name="navn" maxlength="200" placeholder="afgrøde + sort"></label>
     <label>Tusindkornsvægt (g) <input name="tkv" inputmode="decimal" maxlength="7" placeholder="fx 48"></label>

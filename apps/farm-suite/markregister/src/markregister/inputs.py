@@ -138,3 +138,18 @@ def active(db: Session, types: tuple[str, ...] | None = None) -> list[Input]:
     if types:
         q = q.where(Input.type.in_(types))
     return list(db.scalars(q))
+
+
+def used_ids(db: Session) -> set[int]:
+    """The inputs the farm uses: in field work or with stock movements."""
+    return set(db.scalars(select(AktivitetInput.input_id))) | set(
+        db.scalars(select(Lagerpost.input_id))
+    )
+
+
+def grouped(items: list[Input], used: set[int]) -> list[tuple[str, list[Input]]]:
+    """For a list to choose from (U6): those in use first."""
+    return [
+        ("I brug", [i for i in items if i.id in used]),
+        ("Øvrige", [i for i in items if i.id not in used]),
+    ]

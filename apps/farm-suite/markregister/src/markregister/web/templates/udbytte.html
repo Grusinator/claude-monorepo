@@ -63,7 +63,7 @@
   <label>Mark <select name="mark_id" required><option value="">–</option>{% for i, nr, navn in fields %}<option value="{{ i }}">{{ nr }}{% if navn %} {{ navn }}{% endif %}</option>{% endfor %}</select></label>
   <label>År <input name="aar" inputmode="numeric" maxlength="4" required placeholder="fx 2023"></label>
   <label class="wide">Afgrøde
-    <select name="afgroede" required>
+    <select name="afgroede" data-soeg="kode" required>
       <option value="">–</option>
       {% if used_crops %}<optgroup label="Brugt før">{% for c in used_crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endif %}
       {% for g, crops in crop_groups.items() %}<optgroup label="{{ group_labels.get(g, g) }}">{% for c in crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endfor %}

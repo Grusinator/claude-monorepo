@@ -419,3 +419,17 @@ table.antagelser td button.small { margin-top: 0; }
 }
 table + .actions { margin-top: 1rem; }
 td p.warn { color: #8a1c0e; margin: 0.2rem 0; }
+
+/* U6 searchable lists: a field to type in, the matches below it */
+.soegeliste { position: relative; display: block; min-width: 0; }
+.soegeliste > input { padding-right: 2rem; text-overflow: ellipsis; }
+.soegeliste::after { content: "▾"; position: absolute; right: 0.7rem; top: 50%; transform: translateY(-50%);
+  color: var(--muted); pointer-events: none; }
+.soegeliste-liste { position: fixed; z-index: 1400; overflow-y: auto; overscroll-behavior: contain; background: #fff;
+  color: var(--text); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+  font-size: 1rem; font-weight: 400; text-align: left; }
+.soegeliste-gruppe { padding: 0.5rem 0.75rem 0.2rem; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.soegeliste-valg { display: flex; align-items: center; min-height: 44px; padding: 0.35rem 0.75rem; cursor: pointer; }
+.soegeliste-valg[aria-selected="true"] { font-weight: 600; }
+.soegeliste-valg.active, .soegeliste-valg:hover { background: #e3efe4; }
+.soegeliste-ingen { padding: 0.75rem; color: var(--muted); }

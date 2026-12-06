@@ -106,7 +106,8 @@ def plan_page(request: Request, db: DbDep, aar: int | None = None, saeson: int |
                 **{t: maskiner.for_work(db, t) for t in maskiner.FOR_WORK},
                 "andet": maskiner.active(db),
             },
-            "inputs": inputs.active(db),
+            "input_groups": inputs.grouped(inputs.active(db), inputs.used_ids(db)),
+            "crop_names": {c.kode: c.navn for crops in groups.values() for c in crops},
             "stock": {
                 r.input.id: r.beholdning
                 for r in goedning.stock(db, None, (*goedning.PAGE_TYPES, *midler.TYPES, "froe"))

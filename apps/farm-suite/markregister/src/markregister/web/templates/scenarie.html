@@ -17,7 +17,7 @@
     <tbody>
     {% for f in result.marker %}
       <tr><td>{{ f.marknr }} <span class="hint">{{ ha(f.areal_ha) }} ha</span></td>
-        <td><select name="mark_{{ f.mark_id }}" aria-label="Afgrøde på mark {{ f.marknr }}">
+        <td><select name="mark_{{ f.mark_id }}" data-soeg="kode" aria-label="Afgrøde på mark {{ f.marknr }}">
           <option value="">–</option>
           {% if used_crops %}<optgroup label="Brugt før">{% for c in used_crops %}<option value="{{ c.kode }}" {% if c.kode == f.afgroede_kode %}selected{% endif %}>{{ c.navn }}</option>{% endfor %}</optgroup>{% endif %}
           {% for g, crops in crop_groups.items() %}<optgroup label="{{ group_labels.get(g, g) }}">{% for c in crops %}<option value="{{ c.kode }}" {% if c.kode == f.afgroede_kode and not (used_crops|selectattr("kode", "equalto", c.kode)|list) %}selected{% endif %}>{{ c.navn }}</option>{% endfor %}</optgroup>{% endfor %}

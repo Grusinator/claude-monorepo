@@ -793,3 +793,17 @@ Fuld suite: 445 passed, 8 skipped.
 ![Sæsonplan mobil](screenshots/p4-saesonplan-mobil.png) ![Sæsonplan desktop](screenshots/p4-saesonplan-desktop.png)
 ![Planlæg mobil](screenshots/p5-planlaeg-mobil.png) ![Planlæg desktop](screenshots/p5-planlaeg-desktop.png)
 ![Kopiér mobil](screenshots/p6-kopier-mobil.png) ![Kopiér desktop](screenshots/p6-kopier-desktop.png)
+
+## U6 Søgbare lister (2026-12-06)
+
+- Tests: `tests/test_soegeliste.py` (17): søgning på navn og kode, valg med mus, taster og finger (i browser), anden tekst
+  beholder valget, almindelig liste uden scriptet, alle lange lister er søgbare, varer i brug står øverst.
+- Browsertjek på demo-databasen i 390 px og 1280 px: "byg" finder al byg med den brugte øverst; kode og Enter gemmer i
+  Sæsonplan og holder efter genindlæsning; Escape lukker listen, ikke dialogen; såsæden "laur" udfylder afgrøde og sort.
+  Ingen vandret overflow, ingen JS-fejl. Listerne på scenariets egen side og på marksiden er kun tjekket med test, ikke i browser.
+- Ikke lavet endnu: knappen "Ny såsæd", når intet findes ved såning (kommer med U7).
+- Fuld testkørsel: 472 bestået, 8 sprunget over. `alembic check`: ingen ændringer.
+
+![Sæsonplan mobil](screenshots/u6-saesonplan-mobil.png) ![Sæsonplan desktop](screenshots/u6-saesonplan-desktop.png)
+![Lager mobil](screenshots/u6-lager-saasaed-mobil.png) ![Lager desktop](screenshots/u6-lager-saasaed-desktop.png)
+![Såning mobil](screenshots/u6-saaning-i-brug-mobil.png) ![Såning desktop](screenshots/u6-saaning-i-brug-desktop.png)

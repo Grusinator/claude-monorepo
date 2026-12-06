@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
-from markregister import auth, display, goedning, marker, midler, saasaed, striber
+from markregister import auth, display, goedning, inputs, marker, midler, saasaed, striber
 from markregister.db import get_session
 from markregister.web import aar_valg
 
@@ -39,10 +39,12 @@ def render(
     years = marker.years_with_fields(db)
     year = saeson or aar_valg.pick(request, years, years[0] if years else marker.default_year())
     used, groups = striber.crops_for_picker(db)
-    sections = {
-        key: {"title": title, "rows": goedning.stock(db, year, types), "content": content}
-        for key, (title, types, content) in KINDS.items()
-    }
+    in_use = inputs.used_ids(db)
+    sections = {}
+    for key, (title, types, content) in KINDS.items():
+        rows = goedning.stock(db, year, types)
+        by_use = inputs.grouped([r.input for r in rows], in_use)
+        sections[key] = {"title": title, "rows": rows, "content": content, "groups": by_use}
     all_types = tuple(t for _, types, _ in KINDS.values() for t in types)
     to_buy = goedning.shopping_list(db, [r for s in sections.values() for r in s["rows"]])
     return auth.page(
@@ -62,6 +64,7 @@ def render(
             "units": midler.UNIT_LABELS,
             "used_crops": used,
             "crop_groups": groups,
+            "crop_names": {c.kode: c.navn for crops in groups.values() for c in crops},
             "group_labels": {g: label for g, (label, _) in display.CROP_GROUPS.items()},
             "today": date.today().isoformat(),
             "error": error,

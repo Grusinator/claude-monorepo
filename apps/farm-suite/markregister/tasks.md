@@ -747,3 +747,41 @@ sider fjernes.
 - [x] Et skift i menuen gælder Marker, Plan, Drift, Lager og Tegn og ret, også efter genindlæsning (cookie, ét år).
 - [x] Ingen side har sin egen markår-vælger (9 fjernet); et år i adressen vinder over det valgte.
 
+### U6 Søgbare lister (M) – færdig, på nær knappen "Ny såsæd" (U7)
+*Aftalt med PO 2026-12-06.*
+**Løsning:** Lange valglister bliver til et felt, man kan skrive i. Ét fælles script (`soegeliste.js`), ingen nye biblioteker
+og ingen ændring af databasen. Det gælder alle valg af afgrøde (Plan, Sæsonplan, Marker, Lager, Priser, Udbytte, Scenarier)
+og alle valg af såsæd, gødning og midler.
+**Ikke med:** gæt på stavefejl, en færdig liste over alle sorter på markedet, korte lister som enhed og status.
+**AC:**
+- [x] En del af navnet, sorten eller koden finder varen ("byg" viser al byg, et kodenummer finder den ene afgrøde);
+      store/små bogstaver og ordenes rækkefølge er ligegyldig ("byg vinter").
+- [x] Dem, der allerede er i brug på bedriften, står øverst.
+- [x] Man kan vælge med finger, mus eller piletaster og Enter.
+- [x] Kun værdier fra listen kan vælges; anden tekst beholder det gamle valg.
+- [ ] Intet fund viser "Ingen fundet"; ved såning også knappen "Ny såsæd" (laves med U7).
+- [x] Uden scriptet virker den almindelige valgliste som før.
+- [x] Browsertest på mobil og pc, med screenshots.
+
+### U7 Såning ud fra såsæd (L) – ikke startet
+*Aftalt med PO 2026-12-06.*
+**Løsning:** Ved såning vælges såsæden; afgrøde, sort og fælleslistekode følger med. Hele fælleslisten forsvinder fra såningen.
+**AC:**
+- [ ] Såsæd er påkrævet ved såning; afgrøde, sort og kode kommer fra den.
+- [ ] Koden er påkrævet, når en såsæd oprettes.
+- [ ] En såsæd, der mangler, kan oprettes fra såformularen og behøver ikke være på lager.
+- [ ] En såsæd kan have flere koder, hvoraf én er standard; de andre kan vælges ved såning.
+- [ ] En såsæd kan markeres som efterafgrøde/udlæg; så overskriver såningen ikke hovedafgrøden.
+- [ ] I Plan og Sæsonplan står egen såsæd øverst og hele listen nedenunder.
+
+### U8 Enklere menu (M) – ikke startet
+*Aftalt med PO 2026-12-06.*
+**Løsning:** Siderne samles i grupper, og siderne i en gruppe bliver faner. Ingen side fjernes.
+**AC:**
+- [ ] I dag (som nu).
+- [ ] Marker: kort og markliste, markdata, jordprøver, terræn, tegn og ret, markår.
+- [ ] Plan: kort, sæsonplan, sædskifte, kvælstof, behov, årshjul, markplan og udskrift.
+- [ ] Drift: kør, notater, vejr, vanding.
+- [ ] Lager: såsæd, gødning, midler, maskiner.
+- [ ] Økonomi: sæsonopgørelse, udbytte, dækningsbidrag, scenarier, priser, tilskud, fællesskema.
+- [ ] Brugerens navn: brugere, viden og antagelser, log ud.

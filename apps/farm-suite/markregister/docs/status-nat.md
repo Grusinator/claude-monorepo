@@ -8,6 +8,9 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Søgbare lister (U6), 6.12., ingen migration**: alle valg af afgrøde, såsæd, gødning og midler er nu felter, man kan skrive i.
+  En del af navnet, sorten eller koden er nok ("byg vinter", "laur"), og dem, der er i brug på bedriften, står øverst.
+  Knappen "Ny såsæd", når intet findes ved såning, kommer med U7.
 - **Sæsonplan (P4–P6), 6.12., ingen migration**: knappen "Sæsonplan" i Plan åbner `/plan/saeson`, en tabel med sæsonens områder.
   Afgrøde, sort og efterafgrøde rettes direkte og gemmes med det samme; nederst står arealet pr. afgrøde og sort.
   Sæt flueben ved flere områder for at planlægge en kørsel på dem alle, eller for at kopiere kørsler fra et andet område eller

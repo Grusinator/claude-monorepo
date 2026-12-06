@@ -34,7 +34,7 @@
           <a class="small" href="/marker/{{ r.mark_id }}?saeson={{ aar }}">Mark {{ r.marknr }}{% if r.marknavn %} · {{ r.marknavn }}{% endif %}</a></td>
         <td class="num" data-label="Areal">{{ ha(r.areal_ha) }} ha</td>
         <td data-label="Kode"><span data-field="kode">{{ r.kode or "–" }}</span></td>
-        <td class="wide"><select name="kode" aria-label="Afgrøde på {{ r.titel }}" data-valgt="{{ r.kode or '' }}">
+        <td class="wide"><select name="kode" data-soeg="kode" aria-label="Afgrøde på {{ r.titel }}" data-valgt="{{ r.kode or '' }}">
           <option value="{{ r.kode or '' }}" selected>{{ r.afgroede or "– ingen –" }}</option></select>
           <span class="small" data-field="besked" role="status"></span></td>
         <td><input name="sort" maxlength="100" value="{{ r.sort or '' }}" placeholder="Sort" aria-label="Sort på {{ r.titel }}"{% if not r.kode %} disabled{% endif %}></td>

@@ -79,7 +79,7 @@
   <form method="post" action="/marker/{{ mark.id }}/omraade/{{ part.id }}/afgroede" class="form grid2">
     <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
     <label class="wide">Afgrøde {{ saeson }}
-      <select name="kode">
+      <select name="kode" data-soeg="kode">
         <option value="">– ingen valgt –</option>
         {% if used %}
         <optgroup label="Brugt på bedriften">

@@ -52,9 +52,9 @@
 
 {% macro input_fields(kinds, nitrogen, page="/lager#goedning", page_name="Lager") %}
   <label class="wide">Hvad
-    <select name="input_id">
+    <select name="input_id" data-soeg>
       <option value="">–</option>
-      {% for i in inputs if i.type in kinds %}{% set u = i.enhed|replace('m3', 'm³') %}<option value="{{ i.id }}" data-unit="{{ u }}" data-kg="{{ {'kg': 1, 't': 1000, 'm3': 1000}.get(i.enhed, 0) }}" data-n="{{ i.n_pct or 0 }}" data-p="{{ i.p_pct or 0 }}" data-k="{{ i.k_pct or 0 }}" data-konc="{{ i.koncentration_pct or '' }}" data-af="{{ i.koncentration_af or '' }}" data-vaegt="{{ i.vaegt_kg_pr_enhed or '' }}" data-lager="{{ stock.get(i.id, 0) }}">{{ i.navn }} · {{ tal(stock.get(i.id, 0)) }} {{ u }} på lager</option>{% endfor %}
+      {% for label, items in input_groups %}{% for i in items if i.type in kinds %}{% if loop.first %}<optgroup label="{{ label }}">{% endif %}{% set u = i.enhed|replace('m3', 'm³') %}<option value="{{ i.id }}" data-unit="{{ u }}" data-kg="{{ {'kg': 1, 't': 1000, 'm3': 1000}.get(i.enhed, 0) }}" data-n="{{ i.n_pct or 0 }}" data-p="{{ i.p_pct or 0 }}" data-k="{{ i.k_pct or 0 }}" data-konc="{{ i.koncentration_pct or '' }}" data-af="{{ i.koncentration_af or '' }}" data-vaegt="{{ i.vaegt_kg_pr_enhed or '' }}" data-lager="{{ stock.get(i.id, 0) }}">{{ i.navn }} · {{ tal(stock.get(i.id, 0)) }} {{ u }} på lager</option>{% if loop.last %}</optgroup>{% endif %}{% endfor %}{% endfor %}
     </select>
   </label>
   <fieldset class="wide choice">
@@ -70,9 +70,9 @@
 
 {% macro seed_fields() %}
   <label class="wide">Såsæd
-    <select name="input_id">
+    <select name="input_id" data-soeg>
       <option value="">– ingen fra lageret –</option>
-      {% for i in inputs if i.type == "froe" %}<option value="{{ i.id }}" data-unit="kg" data-kg="1" data-n="0" data-p="0" data-k="0" data-tkv="{{ i.tkv_g or '' }}" data-afgroede="{{ i.afgroede_kode or '' }}" data-sort="{{ i.sort or '' }}" data-lager="{{ stock.get(i.id, 0) }}">{{ i.navn }} · {{ tal(stock.get(i.id, 0)) }} kg på lager</option>{% endfor %}
+      {% for label, items in input_groups %}{% for i in items if i.type == "froe" %}{% if loop.first %}<optgroup label="{{ label }}">{% endif %}<option value="{{ i.id }}" data-unit="kg" data-kg="1" data-n="0" data-p="0" data-k="0" data-tkv="{{ i.tkv_g or '' }}" data-afgroede="{{ i.afgroede_kode or '' }}" data-sort="{{ i.sort or '' }}" data-kode="{{ i.afgroede_kode or '' }}" data-ord="{{ crop_names.get(i.afgroede_kode, '') }} {{ i.sort or '' }}" data-lager="{{ stock.get(i.id, 0) }}">{{ i.navn }} · {{ tal(stock.get(i.id, 0)) }} kg på lager</option>{% if loop.last %}</optgroup>{% endif %}{% endfor %}{% endfor %}
     </select>
   </label>
   <fieldset class="wide choice" data-field="froe-maengde">
@@ -172,7 +172,7 @@
   {{ machine_field("saaning") }}
   {{ seed_fields() }}
   <label class="wide">Afgrøde
-    <select name="afgroede_kode">
+    <select name="afgroede_kode" data-soeg="kode">
       <option value="">–</option>
       {% if used_crops %}<optgroup label="Brugt før">{% for c in used_crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endif %}
       {% for g, crops in crop_groups.items() %}<optgroup label="{{ group_labels.get(g, g) }}">{% for c in crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endfor %}
@@ -218,7 +218,7 @@
 <form id="panel-afgroede" class="panel form grid2 planpanel" hidden>
   <h2 class="wide">Afgrøde for de valgte områder</h2>
   <label class="wide">Afgrøde
-    <select name="kode">
+    <select name="kode" data-soeg="kode">
       <option value="">– ingen –</option>
       {% if used_crops %}<optgroup label="Brugt før">{% for c in used_crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endif %}
       {% for g, crops in crop_groups.items() %}<optgroup label="{{ group_labels.get(g, g) }}">{% for c in crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endfor %}
