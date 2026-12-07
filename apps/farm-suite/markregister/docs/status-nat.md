@@ -8,6 +8,13 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Svømmebaner på årshjulet (S3), 7.12., ingen migration**: årshjulet (knap i Plan) viser sæsonen fra august til oktober året
+  efter med en bane pr. mark eller pr. maskine. Afgrøde og efterafgrøde er bånd, hver kørsel er et mærke med sin periode.
+  Maskinernes baner viser timer i alt, når bredde og hastighed er kendt. Fristerne står nedenunder som før.
+- **Skabeloner (S2), 7.12., migration 0037**: en afgrødes arbejde gemmes som skabelon og planlægges på flere områder på én gang
+  (Sæsonplan → flueben → "Brug skabelon"). Otte standardskabeloner følger med (vårbyg, vinterhvede, hestebønner og majs,
+  økologisk og konventionel). En planlagt kørsel kan nu have en periode ("Senest"). En ny såning kræver såsæd, også på serveren.
+- **Standardmaskiner (S1), 7.12., migration 0036**: "Tilføj standardmaskiner" på siden Maskiner. Sæt hak ved dem, I har.
 - **Såning ud fra såsæd (U7), 6.12., migration 0035**: ved såning vælges såsæden, og afgrøde, sort og kode følger med.
   Mangler den, oprettes den med "Ny såsæd" uden at forlade såningen, og den behøver ikke være på lager. En såsæd kan have
   flere koder (én er standard) og kan være efterafgrøde/udlæg; så bliver hovedafgrøden stående, og en tom efterafgrøde udfyldes.
@@ -190,8 +197,8 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Spørgsmål til PO
 
-- **Såning uden såsæd (U7):** formularen i Plan kræver såsæd, men serveren tager stadig imod en såning uden. En regel på
-  serveren kræver, at syv ældre tests, som sår uden såsæd, får en såsæd med. Må jeg rette dem?
+- **Gødningssprederen (S1):** hvilken model er den blå tallerkenspreder, og hvor bredt spreder den? 12 m og 8 km/t er antaget.
+- **Standardskabelonerne (S2):** trin og perioder er mine skøn uden kilde. Passer de til, hvordan I gør?
 - **Prisforholdet bag normen (V13)**: normerne er økonomisk optimum ved Normudvalgets priser, men jeg fandt ikke det
   prisforhold, de bruger. Jeg har sat 6,0 (skøn) under Antagelser. Kender du/konsulenten tallet? Kun korn har en kurve.
 - **Antagelser (V25):** Hvilke tal vil du rette først? Gødningspris (kr./kg N), vandingspris (kr./mm/ha) og

@@ -827,3 +827,40 @@ Fuld suite: 445 passed, 8 skipped.
 ![Efterafgrøde mobil](screenshots/u7-efterafgroede-mobil.png) ![Efterafgrøde desktop](screenshots/u7-efterafgroede-desktop.png)
 ![Sæsonplan mobil](screenshots/u7-saesonplan-egen-mobil.png) ![Sæsonplan desktop](screenshots/u7-saesonplan-egen-desktop.png)
 ![Lager mobil](screenshots/u7-lager-saasaed-mobil.png) ![Lager desktop](screenshots/u7-lager-saasaed-desktop.png)
+
+## S1 Standardmaskiner (2026-12-07)
+
+- Tests: `tests/test_standardmaskiner.py` (5): kun de valgte oprettes, ingen kan tilføjes to gange, og de kan rettes bagefter.
+- Browsertjek på demo-databasen: de seks forvalgte maskiner blev tilføjet fra dialogen.
+- Bredder og hastigheder, der er mærket "antaget", er skøn. Migration 0036 tilføjer en slags maskine og en kolonne.
+
+![Standardmaskiner mobil](screenshots/s1-standardmaskiner-mobil.png) ![Standardmaskiner desktop](screenshots/s1-standardmaskiner-desktop.png)
+![Maskiner mobil](screenshots/s1-maskiner-mobil.png) ![Maskiner desktop](screenshots/s1-maskiner-desktop.png)
+
+## S2 Skabeloner for en afgrøde (2026-12-07)
+
+- Tests: `tests/test_skabeloner.py`: opret, ret, kopiér og slet; trin vises før noget gemmes; vare og dosis er påkrævet; advarsel
+  ved samme arbejde eller overstået periode; alt eller intet gemmes; økologiske standarder har ingen sprøjtning.
+- Browsertjek på demo-databasen: vinterhvede (konventionel) på 3a og vårbyg (økologisk) på 3b og 4 gav 4 og 16 planlagte kørsler.
+  Efterårets trin for vinterhvede var slået fra med "Perioden er overstået".
+- Fem ældre testfiler, der såede uden såsæd, er tilpasset efter aftale med PO; ingen forventninger er ændret.
+- Planlagt vanding tæller ikke i vandregnskabet, før den er registreret på vandingssiden.
+
+![Skabeloner mobil](screenshots/s2-skabeloner-mobil.png) ![Skabeloner desktop](screenshots/s2-skabeloner-desktop.png)
+![Ny skabelon mobil](screenshots/s2-ny-skabelon-mobil.png) ![Ny skabelon desktop](screenshots/s2-ny-skabelon-desktop.png)
+![Brug skabelon mobil](screenshots/s2-brug-skabelon-mobil.png) ![Brug skabelon desktop](screenshots/s2-brug-skabelon-desktop.png)
+![Sæsonplan mobil](screenshots/s2-saesonplan-mobil.png) ![Sæsonplan desktop](screenshots/s2-saesonplan-desktop.png)
+
+## S3 Svømmebaner på årshjulet (2026-12-07)
+
+- Tests: `tests/test_svoemmebaner.py` og `tests/test_aarshjul.py`: placering, baner ved overlap, bånd fra såning til høst, timer pr.
+  maskine, tomme tilstande, og i browseren på mobil og pc: tryk viser kørslen, navnene bliver stående, kun banerne ruller.
+- Browsertjek på demo-databasen i 390 px og 1280 px: ingen vandret overflow, og et mærke åbner kørslen i Plan.
+- Mangler såning eller høst, er båndet stiplet og mærket "skøn". Timer er areal delt med maskinens kapacitet, eller GPS-sporets tid.
+- Farverne er kontrolleret for farveblindhed; bogstavet viser arbejdet, og ✓ med fyld viser udført.
+- Fuld testkørsel for S1–S3: 529 bestået, 8 sprunget over. `alembic check`: ingen ændringer. Derefter er kun stil og
+  afstand rettet (afkrydsningsfelter, månedsstreger, "Senest"), og de berørte tests er kørt igen.
+
+![Årshjul uden arbejde mobil](screenshots/s3-aarshjul-tomt-mobil.png) ![Årshjul uden arbejde desktop](screenshots/s3-aarshjul-tomt-desktop.png)
+![Årshjul marker mobil](screenshots/s3-aarshjul-marker-mobil.png) ![Årshjul marker desktop](screenshots/s3-aarshjul-marker-desktop.png)
+![Årshjul maskiner mobil](screenshots/s3-aarshjul-maskiner-mobil.png) ![Årshjul maskiner desktop](screenshots/s3-aarshjul-maskiner-desktop.png)

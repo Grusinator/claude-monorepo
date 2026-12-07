@@ -15,7 +15,7 @@
     <label class="check"><input type="radio" name="status" value="udfoert"> Udført</label>
   </fieldset>
   <label>Dato <input type="date" name="dato" required></label>
-  <label data-field="senest">Senest <span class="muted">(valgfrit)</span> <input type="date" name="dato_til"></label>
+  <label data-field="senest"><span>Senest <span class="muted">(valgfrit)</span></span> <input type="date" name="dato_til"></label>
   <fieldset class="choice" data-field="hvor">
     <legend>Hvor</legend>
     <label class="check" data-hvor="behold" hidden><input type="radio" name="hvor" value="behold"> Som nu</label>
@@ -93,6 +93,7 @@
   <div class="actions">
   <a class="button secondary" href="/plan/saeson?saeson={{ aar }}">Sæsonplan</a>
   <a class="button secondary" href="/plan/skabeloner">Skabeloner</a>
+  <a class="button secondary" href="/bedrift/aarshjul?saeson={{ aar }}">Årshjul</a>
   <a class="button secondary" href="/plan/behov?aar={{ aar }}">Behov</a>
   <a class="button secondary" href="/plan/saedskifte?saeson={{ aar }}">Sædskifte</a>
   </div>

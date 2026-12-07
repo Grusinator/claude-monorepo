@@ -150,7 +150,7 @@ textarea { font: inherit; padding: 0.6rem; border: 1px solid var(--border); bord
 .map.small { height: 320px; min-height: 240px; }
 fieldset.years { border: 1px solid var(--border); border-radius: 8px; display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; min-width: 0; }
 .form label.check { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 400; }
-.form label.check input { width: auto; }
+.form label.check input { width: auto; flex: none; }
 .tablewrap { overflow-x: auto; max-width: 100%; }
 details > summary { cursor: pointer; color: var(--green); font-weight: 600; margin: 0.75rem 0; }
 .choices { display: grid; gap: 0.4rem; }
@@ -452,3 +452,30 @@ p.warn { color: #8a1c0e; }
   .trin { grid-template-columns: 1fr 1fr; }
   .trin .check, .trin.top > label { grid-column: 1 / -1; }
 }
+
+/* S3 swimlanes: names stay to the left, the time scrolls inside the box. The four colours are checked
+   for colour blindness against each other; the letter says which work it is. */
+.baner { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: #fff; margin: 0.5rem 0; }
+.baner:not(.klar) .bane-tid > span { display: none; }
+.bane-raekke { display: flex; min-width: 1050px; border-top: 1px solid var(--border); }
+.bane-hoved { border-top: 0; }
+.bane-navn { position: sticky; left: 0; z-index: 3; flex: 0 0 11rem; padding: 0.4rem 0.6rem; background: #fff;
+  border-right: 1px solid var(--border); overflow-wrap: anywhere; hyphens: auto; line-height: 1.25; }
+.bane-navn > * { display: block; }
+.bane-tid { position: relative; flex: 1; min-height: 1.9rem; }
+.bane-maaned { position: absolute; top: 0; bottom: 0; padding: 0.35rem 0.3rem; font-size: 0.85rem; color: var(--muted);
+  border-left: 1px solid var(--border); white-space: nowrap; }
+.bane-streg { position: absolute; top: 0; bottom: 0; border-left: 1px solid #eeede8; }
+.bane-idag { position: absolute; top: 0; bottom: 0; border-left: 2px solid #111; z-index: 2; pointer-events: none; }
+.bane-baand { position: absolute; height: 22px; padding: 0 0.4rem; font-size: 0.8rem; line-height: 22px; background: #e4e2da;
+  color: #1d1d1b; border-radius: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bane-baand.efter { background: #d3e4d4; }
+.bane-baand.skoen { background: #fff; line-height: 20px; border: 1px dashed #8a8880; }
+.g-jord { --g: #257de0; } .g-goedning { --g: #00b894; } .g-pleje { --g: #ec4647; } .g-hoest { --g: #f2a600; } .g-andet { --g: #8a8880; }
+.bane-maerke { position: absolute; height: 28px; min-width: 26px; padding: 0 2px; border: 3px solid var(--g); border-radius: 4px;
+  background: #fff; color: #111; font-size: 0.85rem; font-weight: 700; line-height: 22px; text-align: center;
+  text-decoration: none; overflow: hidden; white-space: nowrap; z-index: 1; }
+.bane-maerke.udfoert, .swatch.udfoert { background: var(--g); }
+.bane-maerke.valgt, .bane-maerke:focus-visible { outline: 2px solid #111; outline-offset: 1px; }
+.bane-forklaring .swatch { border: 3px solid var(--g); }
+@media (max-width: 640px) { .bane-navn { flex-basis: 6.5rem; font-size: 0.9rem; } }

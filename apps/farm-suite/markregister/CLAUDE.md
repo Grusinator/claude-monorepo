@@ -31,7 +31,9 @@ src/markregister/plan.py      the planning page's rules: crops, passes on areas 
 src/markregister/goedning.py   fertiliser types, stock (lagerpost, shared by seed and products), amounts per ha / in total / kg N / seeds per m²
 src/markregister/saasaed.py    seed types (crop codes with a default, variety, TKV, germination, catch crop or not); stock via goedning.stock
 src/markregister/midler.py     other products (lime, compost, soil improvers): concentration, weight per unit, description
-src/markregister/maskiner.py   tractors and implements; a pass names its implement (aktivitet.redskab_id)
+src/markregister/maskiner.py   tractors and implements, the standard list; a pass names its implement (aktivitet.redskab_id)
+src/markregister/skabeloner.py templates: a crop's work steps, the standard ones, planning them on many areas at once
+src/markregister/svoemmebaner.py the year wheel as swimlanes per field or machine (positions in percent, set by svoemmebaner.js)
 src/markregister/spor.py       GPS tracks: points in (numbered batches, stored once), runs, covered surface = line buffered by width
 src/markregister/drift.py      the Drift tab: planned work carried out with a track (surface clipped to the pass's areas)
 src/markregister/markaar.py   field years: choosing a season's fields from reported fields (SGAV)
@@ -134,6 +136,8 @@ docker compose exec markregister-db dropdb -U markregister --force markregister_
 - Planned work is changed freely. Done work is never overwritten: corrections are new versions (`erstatter_id`), cancellations
   keep the row. Database triggers (migrations 0011, 0012) refuse UPDATE/DELETE of done work, its areas, inputs and details,
   and of the audit log. Demo scripts therefore need a fresh `markregister_demo` database each run (drop and create).
+- A planned pass can have a period (`dato` to `dato_til`); it is overdue only after the last day. Carrying it out clears `dato_til`.
+- A new planned sowing needs seed (`plan.NEEDS_INPUT`); `aktiviteter.save` still takes one without, as old sowings may have none.
 - Drift works offline: the service worker keeps `/drift` (network first) and its files; the copy is deleted on the login
   page. Recordings live in the phone's localStorage until sent (`mr-drift-optag`, queue `mr-drift-koe`).
   `tests/js/drift_harness.js` runs drift.js in Node (no browser) from `tests/test_drift_js.py`.

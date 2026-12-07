@@ -31,6 +31,8 @@ from markregister.models import (
 )
 from tests.geofixtures import rect
 from tests.helpers import csrf_from, login
+from tests.test_saaning_saasaed import open_page  # noqa: F401 - the fixture
+from tests.test_soegeliste import browser  # noqa: F401 - the fixture
 
 S = 2027
 MAIZE, WHEAT = 5, 11
@@ -368,6 +370,29 @@ def test_make_and_use_a_template_on_the_pages(web, app_db):
     assert "02.04–09.04.2027" in season
     assert post(web, f"/plan/skabeloner/{tid}/slet").status_code == 303
     assert "Min majs" not in web.get("/plan/skabeloner").text
+
+
+def test_steps_are_added_and_removed_in_the_form(open_page, app_db):  # noqa: F811
+    page = open_page("/plan/skabeloner/ny", viewport={"width": 390, "height": 800})
+    page.get_by_label("Navn").fill("Kort majs")
+    crop = page.get_by_role("combobox", name="Afgrøde")
+    crop.fill(str(MAIZE))
+    page.get_by_role("listbox").get_by_role("option").first.click()
+    for type_, day in (("hoest", "1/10"), ("valsning", "1/5"), ("andet", "1/6")):
+        if type_ != "hoest":
+            page.get_by_role("button", name="Tilføj trin").click()
+        step = page.locator("#trinliste .trin").last
+        step.locator("[name=type]").select_option(type_)
+        step.locator("[name=fra]").fill(day)
+        step.locator("[name=til]").fill(day)
+    page.get_by_role("button", name="Fjern trin").last.click()
+    assert not page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
+    page.get_by_role("button", name="Gem skabelon").click()
+    page.wait_for_load_state()
+    assert not page.errors
+    with Session(app_db) as db:
+        (t,) = skabeloner.own(db)
+    assert t.afgroede_kode == MAIZE and [s.type for s in t.trin] == ["valsning", "hoest"]
 
 
 def test_another_areas_crop_is_pointed_out(web):

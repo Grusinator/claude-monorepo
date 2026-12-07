@@ -767,15 +767,15 @@ og alle valg af såsæd, gødning og midler.
 *Aftalt med PO 2026-12-06.*
 **Løsning:** Ved såning vælges såsæden; afgrøde, sort og fælleslistekode følger med. Hele fælleslisten forsvinder fra såningen.
 **AC:**
-- [x] Såsæd er påkrævet ved såning; afgrøde, sort og kode kommer fra den. (Kravet ligger i formularen i Plan, ikke på serveren;
-      se spørgsmålet i `docs/status-nat.md`.)
+- [x] Såsæd er påkrævet ved såning; afgrøde, sort og kode kommer fra den. (Siden S2 afviser
+      serveren også en ny planlagt såning uden såsæd.)
 - [x] Koden er påkrævet, når en såsæd oprettes.
 - [x] En såsæd, der mangler, kan oprettes fra såformularen og behøver ikke være på lager.
 - [x] En såsæd kan have flere koder, hvoraf én er standard; de andre kan vælges ved såning.
 - [x] En såsæd kan markeres som efterafgrøde/udlæg; så overskriver såningen ikke hovedafgrøden.
 - [x] I Plan og Sæsonplan står egen såsæd øverst og hele listen nedenunder.
 
-### S1–S3 Sæsonens arbejde: maskiner, skabeloner og svømmebaner
+### S1–S3 Sæsonens arbejde: maskiner, skabeloner og svømmebaner – færdig
 *Aftalt med PO 2026-12-07. Bygges færdig uden stop for plan og tests. Tal mærket "antaget" er skøn, som kan rettes i appen.*
 **Mål:** Arbejdet på en mark vælges fra en skabelon i stedet for at blive tastet kørsel for kørsel, og hele årets arbejde ses
 på én side, både pr. mark og pr. maskine.
@@ -788,9 +788,9 @@ Listen: såmaskine 3 m, strigle 12 m, 4-furet vendeplov (antaget 1,4 m), tallerk
 modellen, 12 m er antaget), vandingsmaskine, mejetærsker Dronningborg 1250 med 3 m skærebord. Desuden såbedsharve og sprøjte,
 som skabelonerne bruger, uden hak på forhånd. Hastigheder er antagelser; timeprisen står tom.
 **AC:**
-- [ ] Givet ingen maskiner, når to vælges fra listen, så oprettes netop de to med bredde og hastighed, og de kan rettes.
-- [ ] En standardmaskine, bedriften allerede har, kan ikke tilføjes to gange.
-- [ ] "Vandingsmaskine" er en ny slags maskine.
+- [x] Givet ingen maskiner, når to vælges fra listen, så oprettes netop de to med bredde og hastighed, og de kan rettes.
+- [x] En standardmaskine, bedriften allerede har, kan ikke tilføjes to gange.
+- [x] "Vandingsmaskine" er en ny slags maskine.
 
 #### S2 Skabeloner for en afgrøde (L)
 **Løsning:** En skabelon har navn, afgrøde, dyrkningsform (økologisk/konventionel) og en række trin. Et trin har arbejde, periode
@@ -798,29 +798,29 @@ som skabelonerne bruger, uden hak på forhånd. Hastigheder er antagelser; timep
 Standardskabeloner følger med for vårbyg, vinterhvede, hestebønner og majs, hver som økologisk og konventionel (antaget).
 Perioderne er skøn uden kilde og mærkes sådan.
 **AC:**
-- [ ] En skabelon kan oprettes, rettes, kopieres og slettes; en standardskabelon rettes ved at kopiere den.
-- [ ] Givet marker med majs, når en skabelon vælges for dem, så vises trinene med dato, maskine, vare og dosis, før noget gemmes.
+- [x] En skabelon kan oprettes, rettes, kopieres og slettes; en standardskabelon rettes ved at kopiere den.
+- [x] Givet marker med majs, når en skabelon vælges for dem, så vises trinene med dato, maskine, vare og dosis, før noget gemmes.
       Trin kan rettes og slås fra.
-- [ ] Når der gemmes, bliver hvert valgt trin en planlagt kørsel pr. mark, som kan rettes og slettes som andre.
-- [ ] Såning, gødning og sprøjtning kræver vare og dosis; mangler de, kan trinnet ikke gemmes, før de er udfyldt eller trinnet er slået fra.
-- [ ] Har marken allerede samme arbejde i perioden, eller er perioden overstået, advares der, og trinnet er slået fra.
-- [ ] Opstår der en fejl, gemmes intet. Udført arbejde røres aldrig.
-- [ ] At rette eller slette en skabelon ændrer ikke kørsler, der allerede er planlagt.
-- [ ] Økologiske standardskabeloner har ingen sprøjtning.
-- [ ] Vanding i en skabelon bliver en ny slags planlagt arbejde. Vandregnskabet tæller fortsat kun de vandinger, der er
+- [x] Når der gemmes, bliver hvert valgt trin en planlagt kørsel pr. mark, som kan rettes og slettes som andre.
+- [x] Såning, gødning og sprøjtning kræver vare og dosis; mangler de, kan trinnet ikke gemmes, før de er udfyldt eller trinnet er slået fra.
+- [x] Har marken allerede samme arbejde i perioden, eller er perioden overstået, advares der, og trinnet er slået fra.
+- [x] Opstår der en fejl, gemmes intet. Udført arbejde røres aldrig.
+- [x] At rette eller slette en skabelon ændrer ikke kørsler, der allerede er planlagt.
+- [x] Økologiske standardskabeloner har ingen sprøjtning.
+- [x] Vanding i en skabelon bliver en ny slags planlagt arbejde. Vandregnskabet tæller fortsat kun de vandinger, der er
       registreret på vandingssiden.
 
 #### S3 Svømmebaner på årshjulet (M)
-**Løsning:** Årshjulet får sæsonens tid ud ad x-aksen (august–juli plus høsten til og med september, antaget) og baner nedad.
+**Løsning:** Årshjulet får sæsonens tid ud ad x-aksen (august til og med oktober året efter, så majshøsten er med) og baner nedad.
 Man skifter mellem Marker og Maskiner. Fristerne, der står på siden i dag, bliver stående.
 **AC:**
-- [ ] Marker: én bane pr. mark med afgrøde og efterafgrøde som bånd og hver kørsel som et mærke med sin periode.
-- [ ] Maskiner: én bane pr. maskine med de marker, den skal på, og timer i alt, når bredde og hastighed er kendt.
+- [x] Marker: én bane pr. mark med afgrøde og efterafgrøde som bånd og hver kørsel som et mærke med sin periode.
+- [x] Maskiner: én bane pr. maskine med de marker, den skal på, og timer i alt, når bredde og hastighed er kendt.
       Arbejde uden maskine står i sin egen bane.
-- [ ] En kørsel uden periode vises på sin dato. Planlagt og udført kan skelnes uden farver.
-- [ ] Et mærke viser mark, arbejde, dato og maskine ved tryk, fokus og mus, og åbner kørslen i Plan.
-- [ ] På mobil ruller banerne vandret inde i kortet; navnene bliver stående.
-- [ ] Uden marker eller planlagt arbejde står der, hvad man skal gøre.
+- [x] En kørsel uden periode vises på sin dato. Planlagt og udført kan skelnes uden farver.
+- [x] Et mærke viser mark, arbejde, dato og maskine ved tryk, fokus og mus, og åbner kørslen i Plan.
+- [x] På mobil ruller banerne vandret inde i kortet; navnene bliver stående.
+- [x] Uden marker eller planlagt arbejde står der, hvad man skal gøre.
 
 **Data:** nye tabeller for skabeloner og trin, adskilt pr. bedrift som resten; en kørsel får en valgfri slutdato for sin periode.
 Alt er med i den almindelige backup. **Opsætning:** ingen nye nøgler, porte eller biblioteker. **Offline:** kræver net, som Plan.
