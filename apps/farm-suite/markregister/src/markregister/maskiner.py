@@ -97,7 +97,7 @@ STANDARD = {
     "saamaskine-3": Standard("Såmaskine 3 m", "saamaskine", "3", "3", "8"),
     "strigle-12": Standard("Strigle 12 m", "strigle", "12", "2", "7"),
     "goedningsspreder": Standard(
-        "Tallerkengødningsspreder", "goedningsspreder", "12", "", "8",
+        "Tallerkengødningsspreder", "goedningsspreder", "15", "", "8",
         "Blå med tragt. Model mangler, bredde antaget",
     ),
     "sproejte-12": Standard("Sprøjte 12 m", "sproejte", "12", "", "6", "Bredde antaget", False),

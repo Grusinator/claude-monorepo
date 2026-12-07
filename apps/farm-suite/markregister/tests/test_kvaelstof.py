@@ -87,7 +87,7 @@ def test_nitrogen_page(client, user, app_db):
     text = page.text
     assert "Vårbyg" in text and "136 kg/ha" in text and "Vinterraps" in text and "472 kg" in text
     assert "-24" in text or "−24" in text
-    assert 'href="/bedrift/kvaelstof?saeson=' in client.get("/bedrift?aar=2027").text
+    assert 'href="/bedrift/kvaelstof?saeson=2027"' in client.get("/plan?aar=2027").text
 
 
 def test_phosphorus_potassium_and_the_soil_sample(db):

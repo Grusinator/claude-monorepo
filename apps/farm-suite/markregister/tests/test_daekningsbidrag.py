@@ -65,7 +65,7 @@ def test_margin_page(client, user, app_db):
     login(client, user)
     page = client.get("/bedrift/daekningsbidrag?saeson=2027").text
     assert "Dækningsbidrag 2027" in page and "NS 27-4" in page and "pris for afgrøden" in page
-    assert "/bedrift/daekningsbidrag?saeson=2027" in client.get("/bedrift?aar=2027").text
+    assert "/bedrift/daekningsbidrag?saeson=2027" in client.get("/overblik?saeson=2027").text
     with Session(app_db) as db:
         priser.add_price(
             db, 1, date(2026, 11, 1), Decimal(1500), "kontrakt", None, None, None, None

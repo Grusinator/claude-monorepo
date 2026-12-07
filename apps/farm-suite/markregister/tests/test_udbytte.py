@@ -116,7 +116,7 @@ def test_statistics_page_and_typed_in_yield(client, user, app_db, monkeypatch):
     login(client, user)
     page = client.get("/bedrift/udbytte")
     assert page.status_code == 200 and "Mark for mark" in page.text and "4,82" in page.text
-    assert 'href="/bedrift/udbytte"' in client.get("/bedrift?aar=2026").text
+    assert 'href="/bedrift/udbytte?saeson=2026"' in client.get("/overblik?saeson=2026").text
     csrf = csrf_from(page)
     r = client.post(
         "/bedrift/udbytte/statistik", data={"csrf_token": csrf, "omraade": "Region Midtjylland"}

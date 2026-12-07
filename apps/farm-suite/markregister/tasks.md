@@ -785,7 +785,7 @@ eller ledig tid, AI.
 #### S1 Standardmaskiner (S)
 **Løsning:** Siden Maskiner får "Tilføj standardmaskiner". Man sætter hak ved dem, man har; de bliver bedriftens egne og kan rettes.
 Listen: såmaskine 3 m, strigle 12 m, 4-furet vendeplov (antaget 1,4 m), tallerkengødningsspreder (blå med tragt; PO finder
-modellen, 12 m er antaget), vandingsmaskine, mejetærsker Dronningborg 1250 med 3 m skærebord. Desuden såbedsharve og sprøjte,
+modellen, 15 m er antaget), vandingsmaskine, mejetærsker Dronningborg 1250 med 3 m skærebord. Desuden såbedsharve og sprøjte,
 som skabelonerne bruger, uden hak på forhånd. Hastigheder er antagelser; timeprisen står tom.
 **AC:**
 - [x] Givet ingen maskiner, når to vælges fra listen, så oprettes netop de to med bredde og hastighed, og de kan rettes.
@@ -826,7 +826,7 @@ Man skifter mellem Marker og Maskiner. Fristerne, der står på siden i dag, bli
 Alt er med i den almindelige backup. **Opsætning:** ingen nye nøgler, porte eller biblioteker. **Offline:** kræver net, som Plan.
 **Kontrol:** automatiske tests for hvert punkt, browsertjek og screenshots på mobil og pc.
 
-### U8 Enklere menu (M) – bygget, afventer ja til at rette syv ældre tests
+### U8 Enklere menu (M) – færdig
 *Aftalt med PO 2026-12-06.*
 **Løsning:** Siderne samles i grupper, og siderne i en gruppe bliver faner. Ingen side fjernes.
 **AC:**

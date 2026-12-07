@@ -69,7 +69,7 @@ def test_rotation_page(client, user, app_db):
     login(client, user)
     page = client.get("/bedrift/saedskifte?saeson=2027").text
     assert "Sædskifte 2027" in page and "korsblomstrede" in page and "<strong>70</strong>" in page
-    assert "/bedrift/saedskifte?saeson=2027" in client.get("/bedrift?aar=2027").text
+    assert "/plan/saedskifte?saeson=2027" in client.get("/plan?aar=2027").text
 
 
 def test_matrix_takes_the_most_overlapping_area_then_markdata(db):

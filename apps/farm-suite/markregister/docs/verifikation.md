@@ -872,9 +872,9 @@ Fuld suite: 445 passed, 8 skipped.
 - Browsertjek på demo-databasen: alle faner åbnet i 390, 920 og 1280 px uden vandret overflow eller JS-fejl.
 - Såsæd, gødning og midler er fortsat én side og derfor én fane. `/inputs` (bl.a. sprøjtemidler) har fået fanen Varekatalog.
 - Rettet undervejs: Udskrift var bredere end skærmen på mobil, og Udskrift og marksiden viste kun første dag af en periode.
-- Fuld testkørsel: 531 bestået, 9 fejlet, 8 sprunget over. To er rettet ved at beholde knapperne "Planlæg" og "Rediger markår" på
-  Marker. Syv fejler stadig: de kræver links på Marker, som nu er faner i andre grupper. Afventer PO's ja til at rette dem.
-- Screenshots af Marker er taget før de to knapper kom tilbage.
+- Knapperne "Planlæg" og "Rediger markår" er beholdt på Marker. Syv ældre tests krævede links på Marker, som nu er faner i andre
+  grupper; med PO's ja (2026-12-07) leder de efter linket i den rigtige gruppe.
+- Fuld testkørsel: 540 bestået, 8 sprunget over. Ruff og `alembic check` uden fejl.
 
 ![Menu mobil](screenshots/u8-menu-mobil.png)
 ![Marker mobil](screenshots/u8-bedrift-mobil.png) ![Marker desktop](screenshots/u8-bedrift-desktop.png)

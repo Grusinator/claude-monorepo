@@ -82,5 +82,5 @@ def test_markplan_page(client, user, app_db):
         "/bedrift/markplan", data={"csrf_token": token, "saeson": "2027", f"mm_{mark_id}": "x"}
     )
     assert bad.status_code == 422
-    assert "/bedrift/markplan?saeson=2027" in client.get("/bedrift?aar=2027").text
+    assert "/bedrift/markplan?saeson=2027" in client.get("/plan?aar=2027").text
     assert "Kvælstofpris" in client.get("/viden/antagelser").text

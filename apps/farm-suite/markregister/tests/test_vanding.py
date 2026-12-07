@@ -190,5 +190,5 @@ def test_vanding_page(client, user, app_db, monkeypatch):
         gid = db.scalar(select(Vanding.id))
     r = client.post(f"/bedrift/vanding/{gid}/slet", data={"csrf_token": token, "saeson": "2026"})
     assert r.status_code == 303 and "rampe" not in client.get("/bedrift/vanding?saeson=2026").text
-    assert "/bedrift/vanding" in client.get("/bedrift?aar=2026").text
+    assert "/bedrift/vanding?saeson=2026" in client.get("/drift?aar=2026").text
     assert "Vandbalance og vanding" in client.get("/viden/antagelser").text
