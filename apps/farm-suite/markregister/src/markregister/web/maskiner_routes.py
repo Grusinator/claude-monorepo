@@ -15,7 +15,11 @@ DbDep = Annotated[Session, Depends(get_session)]
 Text = Annotated[str, Form()]
 
 
-def _page(request, db, edit=None, error=None, status=200, message=None, values=None, new=False):
+def _page(
+    request, db, edit=None, error=None, status=200, message=None, values=None, new=False,
+    standard_error=None,
+):  # fmt: skip
+    there = maskiner.owned_standard(db)
     return auth.page(
         request,
         "maskiner.html",
@@ -26,12 +30,16 @@ def _page(request, db, edit=None, error=None, status=200, message=None, values=N
             "eff": antagelser.of(db).FIELD_EFFICIENCY,
             "capacity": maskiner.capacity_ha_t,
             "cost_ha": maskiner.cost_kr_ha,
+            "standard": {k: s for k, s in maskiner.STANDARD.items() if k not in there},
+            "standard_error": standard_error,
             "edit": edit,
             "v": values or _shown(edit),
             "error": error,
             "message": message,
             # the form is a pop-up (U1): open when editing, adding (?ny=1) or after an error
-            "open_dialog": "maskine-form" if (edit or error or new) else None,
+            "open_dialog": "standard-form"
+            if standard_error
+            else ("maskine-form" if (edit or error or new) else None),
         },
         status,
     )
@@ -107,6 +115,27 @@ def create(
     auth.audit(db, request, "maskine_oprettet", request.state.user.id, maskiner.as_dict(m))
     db.commit()
     return RedirectResponse(f"/maskiner?besked={m.navn} er tilføjet.", status_code=303)
+
+
+@router.post("/maskiner/standard", response_class=HTMLResponse)
+def add_standard(request: Request, db: DbDep, valg: Annotated[list[str] | None, Form()] = None):
+    try:
+        made = maskiner.add_standard(db, valg or [])
+    except maskiner.MachineError as e:
+        db.rollback()
+        return _page(request, db, standard_error=str(e), status=422)
+    auth.audit(
+        db,
+        request,
+        "maskiner_tilfoejet",
+        request.state.user.id,
+        {"maskiner": [maskiner.as_dict(m) for m in made]},
+    )
+    db.commit()
+    n = len(made)
+    return RedirectResponse(
+        f"/maskiner?besked={n} {'maskine' if n == 1 else 'maskiner'} er tilføjet.", status_code=303
+    )
 
 
 @router.post("/maskiner/{machine_id}", response_class=HTMLResponse)

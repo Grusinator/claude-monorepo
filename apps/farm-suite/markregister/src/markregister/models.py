@@ -371,7 +371,7 @@ STOCK_KINDS = ("koeb", "produceret", "optaelling", "andet")
 MACHINE_KINDS = (
     "traktor", "plov", "grubber", "harve", "tallerkenharve", "rotorharve", "fraeser", "tromle",
     "strigle", "radrenser", "saamaskine", "goedningsspreder", "gyllevogn", "sproejte",
-    "mejetaersker", "presser", "andet",
+    "vandingsmaskine", "mejetaersker", "presser", "andet",
 )  # fmt: skip
 HARVEST_METHODS = ("skoen", "laes", "vejet")
 
@@ -453,6 +453,7 @@ class Maskine(Base):
     # kr per hour for a pass with it: tractor, diesel, wear (and own time, if the farm counts it)
     pris_kr_time: Mapped[float | None] = mapped_column(Numeric(7, 0))
     note: Mapped[str | None] = mapped_column(Text)
+    standard: Mapped[str | None] = mapped_column(String(40))  # added from maskiner.STANDARD (S1)
     aktiv: Mapped[bool] = mapped_column(Boolean, default=True)
     oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

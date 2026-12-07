@@ -2,7 +2,9 @@
 {% block title %}Maskiner · Markregister{% endblock %}
 {% block mainclass %}wide{% endblock %}
 {% block content %}
-<div class="pagehead"><h1>Maskiner</h1><a class="button primary small" href="/maskiner?ny=1">Ny maskine</a></div>
+<div class="pagehead"><h1>Maskiner</h1><div class="actions">
+  {% if standard %}<button type="button" class="secondary small" data-dialog="standard-form">Tilføj standardmaskiner</button>{% endif %}
+  <a class="button primary small" href="/maskiner?ny=1">Ny maskine</a></div></div>
 {% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
 
 
@@ -42,6 +44,23 @@
   <p class="hint">Ingen maskiner endnu. Tilføj fx plov, harve og såmaskine, så kan du vælge dem på kørslerne i planen.</p>
   {% endif %}
 </section>
+
+{% if standard %}
+<dialog id="standard-form" class="popup">
+<form method="post" action="/maskiner/standard" class="form">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2>Tilføj standardmaskiner</h2>
+  {% if standard_error %}<p class="error" role="alert">{{ standard_error }}</p>{% endif %}
+  <p class="hint">Sæt hak ved dem, I har. Hastighed og dybde er skøn; ret dem bagefter, og skriv en timepris, hvis den skal med i økonomien.</p>
+  {% for key, s in standard.items() %}
+  <label class="check"><input type="checkbox" name="valg" value="{{ key }}"{% if s.forvalgt %} checked{% endif %}>
+    <span><strong>{{ s.navn }}</strong><br><span class="muted small">{{ kinds[s.kategori] }}{% if s.bredde %} · {{ s.bredde }} m{% endif %}{% if s.hastighed %} · {{ s.hastighed }} km/t{% endif %}{% if s.note %} · {{ s.note }}{% endif %}</span></span></label>
+  {% endfor %}
+  <div class="actions"><button type="submit" class="primary">Tilføj valgte</button><button type="button" class="secondary" data-close>Fortryd</button></div>
+</form>
+</dialog>
+{% elif standard_error %}<p class="error" role="alert">{{ standard_error }}</p>
+{% endif %}
 
 <dialog id="maskine-form" class="popup">
 <form method="post" action="{{ '/maskiner/%d' % edit.id if edit else '/maskiner' }}" class="form grid2" id="maskineform">

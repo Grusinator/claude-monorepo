@@ -775,8 +775,8 @@ og alle valg af såsæd, gødning og midler.
 - [x] En såsæd kan markeres som efterafgrøde/udlæg; så overskriver såningen ikke hovedafgrøden.
 - [x] I Plan og Sæsonplan står egen såsæd øverst og hele listen nedenunder.
 
-### S1–S3 Sæsonens arbejde: maskiner, skabeloner og svømmebaner – forslag, venter på PO
-*Ønsket af PO 2026-12-06. Tal og valg mærket "antaget" er Claudes forslag og er ikke aftalt endnu.*
+### S1–S3 Sæsonens arbejde: maskiner, skabeloner og svømmebaner
+*Aftalt med PO 2026-12-07. Bygges færdig uden stop for plan og tests. Tal mærket "antaget" er skøn, som kan rettes i appen.*
 **Mål:** Arbejdet på en mark vælges fra en skabelon i stedet for at blive tastet kørsel for kørsel, og hele årets arbejde ses
 på én side, både pr. mark og pr. maskine.
 **Ikke med:** udbytte og økonomi ud fra metode ("leg med en mark"), maskinstation, automatisk flytning af arbejde efter vejr
@@ -784,8 +784,9 @@ eller ledig tid, AI.
 
 #### S1 Standardmaskiner (S)
 **Løsning:** Siden Maskiner får "Tilføj standardmaskiner". Man sætter hak ved dem, man har; de bliver bedriftens egne og kan rettes.
-Listen: såmaskine 3 m, strigle 12 m, 4-furet vendeplov (antaget 1,4 m), vandingsmaskine, mejetærsker Dronningborg 1250
-med 3 m skærebord (modellen skal bekræftes). Hastigheder er antagelser; timeprisen står tom.
+Listen: såmaskine 3 m, strigle 12 m, 4-furet vendeplov (antaget 1,4 m), tallerkengødningsspreder (blå med tragt; PO finder
+modellen, 12 m er antaget), vandingsmaskine, mejetærsker Dronningborg 1250 med 3 m skærebord. Desuden såbedsharve og sprøjte,
+som skabelonerne bruger, uden hak på forhånd. Hastigheder er antagelser; timeprisen står tom.
 **AC:**
 - [ ] Givet ingen maskiner, når to vælges fra listen, så oprettes netop de to med bredde og hastighed, og de kan rettes.
 - [ ] En standardmaskine, bedriften allerede har, kan ikke tilføjes to gange.
@@ -801,8 +802,8 @@ Perioderne er skøn uden kilde og mærkes sådan.
 - [ ] Givet marker med majs, når en skabelon vælges for dem, så vises trinene med dato, maskine, vare og dosis, før noget gemmes.
       Trin kan rettes og slås fra.
 - [ ] Når der gemmes, bliver hvert valgt trin en planlagt kørsel pr. mark, som kan rettes og slettes som andre.
-- [ ] Gødning og sprøjtning kræver vare og dosis; mangler de, kan trinnet ikke gemmes, før de er udfyldt eller trinnet er slået fra.
-- [ ] Har marken allerede samme arbejde planlagt i perioden, advares der, og trinnet er slået fra.
+- [ ] Såning, gødning og sprøjtning kræver vare og dosis; mangler de, kan trinnet ikke gemmes, før de er udfyldt eller trinnet er slået fra.
+- [ ] Har marken allerede samme arbejde i perioden, eller er perioden overstået, advares der, og trinnet er slået fra.
 - [ ] Opstår der en fejl, gemmes intet. Udført arbejde røres aldrig.
 - [ ] At rette eller slette en skabelon ændrer ikke kørsler, der allerede er planlagt.
 - [ ] Økologiske standardskabeloner har ingen sprøjtning.

@@ -36,6 +36,7 @@ KIND_LABELS = {
     "goedningsspreder": "Gødningsspreder",
     "gyllevogn": "Gyllevogn",
     "sproejte": "Sprøjte",
+    "vandingsmaskine": "Vandingsmaskine",
     "mejetaersker": "Mejetærsker",
     "presser": "Presser",
     "andet": "Andet",
@@ -53,6 +54,7 @@ FOR_WORK = {
     "saaning": ("saamaskine",),
     "goedskning": ("goedningsspreder", "gyllevogn"),
     "kalkning": ("goedningsspreder",),
+    "sproejtning": ("sproejte",),
     "hoest": ("mejetaersker", "presser"),
 }  # fmt: skip
 # Implements that turn the soil by default.
@@ -73,6 +75,34 @@ class MachineForm:
     hastighed_kmt: Decimal | None = None
     note: str | None = None
     pris_kr_time: Decimal | None = None
+
+
+@dataclass(frozen=True)
+class Standard:
+    """A common machine to pick from a list (S1). Speeds and depths are estimates."""
+
+    navn: str
+    kategori: str
+    bredde: str = ""
+    dybde: str = ""
+    hastighed: str = ""
+    note: str = ""
+    forvalgt: bool = True  # ticked beforehand: the farm has said it has one
+
+
+STANDARD = {
+    "plov-4": Standard("4-furet vendeplov", "plov", "1,4", "20", "6", "Bredde antaget"),
+    "harve-3": Standard("Såbedsharve 3 m", "harve", "3", "6", "8", "Bredde antaget", False),
+    "saamaskine-3": Standard("Såmaskine 3 m", "saamaskine", "3", "3", "8"),
+    "strigle-12": Standard("Strigle 12 m", "strigle", "12", "2", "7"),
+    "goedningsspreder": Standard(
+        "Tallerkengødningsspreder", "goedningsspreder", "12", "", "8",
+        "Blå med tragt. Model mangler, bredde antaget",
+    ),
+    "sproejte-12": Standard("Sprøjte 12 m", "sproejte", "12", "", "6", "Bredde antaget", False),
+    "vandingsmaskine": Standard("Vandingsmaskine", "vandingsmaskine"),
+    "mejetaersker-3": Standard("Dronningborg 1250", "mejetaersker", "3", "", "4", "3 m skærebord"),
+}  # fmt: skip
 
 
 def _num(value: str | None, label: str, low: float, high: float) -> Decimal | None:
@@ -134,6 +164,34 @@ def create(db: Session, form: MachineForm) -> Maskine:
     db.add(m)
     db.flush()
     return m
+
+
+def owned_standard(db: Session) -> set[str]:
+    """The standard machines the farm has: added from the list, or typed in under the same name."""
+    mine = active(db)
+    names = {m.navn for m in mine}
+    return {m.standard for m in mine if m.standard} | {
+        k for k, s in STANDARD.items() if s.navn in names
+    }
+
+
+def add_standard(db: Session, keys: list[str]) -> list[Maskine]:
+    if not keys or set(keys) - set(STANDARD):
+        raise MachineError("Vælg mindst én maskine fra listen.")
+    there = [STANDARD[k].navn for k in STANDARD if k in owned_standard(db) & set(keys)]
+    if there:
+        raise MachineError(f"{', '.join(there)} er allerede tilføjet.")
+    made = []
+    for key in dict.fromkeys(keys):
+        s = STANDARD[key]
+        m = create(
+            db,
+            parse_form(s.navn, s.kategori, s.bredde, s.dybde, hastighed=s.hastighed, note=s.note),
+        )
+        m.standard = key
+        made.append(m)
+    db.flush()
+    return made
 
 
 def update(db: Session, machine_id: int, form: MachineForm) -> tuple[dict, dict]:
