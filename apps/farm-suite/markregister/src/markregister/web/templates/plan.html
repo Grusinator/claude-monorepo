@@ -15,6 +15,7 @@
     <label class="check"><input type="radio" name="status" value="udfoert"> Udført</label>
   </fieldset>
   <label>Dato <input type="date" name="dato" required></label>
+  <label data-field="senest">Senest <span class="muted">(valgfrit)</span> <input type="date" name="dato_til"></label>
   <fieldset class="choice" data-field="hvor">
     <legend>Hvor</legend>
     <label class="check" data-hvor="behold" hidden><input type="radio" name="hvor" value="behold"> Som nu</label>
@@ -91,6 +92,7 @@
   <h1>Plan {{ aar }}</h1>
   <div class="actions">
   <a class="button secondary" href="/plan/saeson?saeson={{ aar }}">Sæsonplan</a>
+  <a class="button secondary" href="/plan/skabeloner">Skabeloner</a>
   <a class="button secondary" href="/plan/behov?aar={{ aar }}">Behov</a>
   <a class="button secondary" href="/plan/saedskifte?saeson={{ aar }}">Sædskifte</a>
   </div>
@@ -254,7 +256,7 @@
     <thead><tr><th>Dato</th><th>Arbejde</th><th>Hvor</th><th class="num">Areal</th><th></th></tr></thead>
     <tbody>
     {% for r in rows %}
-      <tr><td>{{ r.dato.strftime('%d.%m.%Y') }}</td>
+      <tr><td>{{ periode(r) }}</td>
         <td>{{ r.label }}{% if r.detaljer %}<br><span class="muted small">{{ r.detaljer }}</span>{% endif %}</td>
         <td class="small">{{ r.omraader }}</td><td class="num">{{ ha(r.areal_ha) }} ha</td>
         <td class="rowactions">

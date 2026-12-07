@@ -35,6 +35,7 @@ class Pass:
     id: int
     dato: date
     label: str
+    dato_til: date | None = None
 
 
 @dataclass
@@ -112,6 +113,7 @@ def areas(db: Session, saeson: int) -> list[AreaRow]:
                 AktivitetOmraade.omraade_id,
                 Aktivitet.id,
                 Aktivitet.dato,
+                Aktivitet.dato_til,
                 Aktivitet.type,
                 Aktivitet.status,
             )
@@ -120,12 +122,12 @@ def areas(db: Session, saeson: int) -> list[AreaRow]:
             .order_by(Aktivitet.dato, Aktivitet.id)
         )
     )
-    for area_id, pass_id, day, type_, status in passes:
+    for area_id, pass_id, day, end, type_, status in passes:
         row = by_id.get(area_id)
         if row is None:  # an area split or joined away
             continue
         if status == "planlagt":
-            row.planlagt.append(Pass(pass_id, day, plan.PLAN_TYPES.get(type_, type_)))
+            row.planlagt.append(Pass(pass_id, day, plan.PLAN_TYPES.get(type_, type_), end))
         else:
             row.udfoert += 1
     return rows
@@ -297,6 +299,7 @@ def copy(
         by_mark[mark_of[t.mark_version_id]].append(t)
     created = []
     for a in (a for a in acts if a.id in wanted):
+        new_day = a_year_on(a.dato, saeson - source)
         lines = []
         for line, item in db.execute(
             select(AktivitetInput, Input)
@@ -327,7 +330,8 @@ def copy(
                         type=a.type,
                         mark_id=mark_id,
                         saeson=saeson,
-                        dato=a_year_on(a.dato, saeson - source),
+                        dato=new_day,
+                        dato_til=new_day + (a.dato_til - a.dato) if a.dato_til else None,
                         omraader=[t.id for t in group],
                         redskab_id=machine.id if machine and machine.aktiv else None,
                         note=a.note if a.status == "planlagt" else None,

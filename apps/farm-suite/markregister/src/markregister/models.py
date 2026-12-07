@@ -363,6 +363,7 @@ ACTIVITY_TYPES = (
     "sproejtning",
     "slaet",
     "hoest",
+    "vanding",
     "andet",
 )
 ACTIVITY_STATUS = ("planlagt", "udfoert")
@@ -497,6 +498,10 @@ class Aktivitet(Base):
         CheckConstraint(_in("status", ACTIVITY_STATUS), name="aktivitet_status_kendt"),
         CheckConstraint(_in("flade_kilde", FLADE_KILDER), name="aktivitet_flade_kilde_kendt"),
         UniqueConstraint("bedrift_id", "klient_uuid", name="aktivitet_klient_uuid_bedrift"),
+        CheckConstraint(
+            "dato_til IS NULL OR (status = 'planlagt' AND dato_til >= dato)",
+            name="aktivitet_periode",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -509,6 +514,8 @@ class Aktivitet(Base):
     type: Mapped[str] = mapped_column(String(30))
     status: Mapped[str] = mapped_column(String(10), default="udfoert")
     dato: Mapped[date] = mapped_column(Date)
+    # planned work may have a period (S2): from dato to dato_til
+    dato_til: Mapped[date | None] = mapped_column(Date)
     maskine: Mapped[str | None] = mapped_column(String(100))
     note: Mapped[str | None] = mapped_column(Text)
     # The surface worked: a copy of the chosen areas, a drawn part of them, or (later) a GPS
@@ -893,6 +900,52 @@ class ScenarieMark(Base):
     afgroede_kode: Mapped[int | None] = mapped_column(ForeignKey("afgroede.kode"))
     vandes: Mapped[bool] = mapped_column(server_default=text("false"))
     efterafgroede: Mapped[bool] = mapped_column(server_default=text("false"))
+
+
+class Skabelon(Base):
+    """The farm's own template (S2): a crop's work steps. The standards are in skabeloner.py."""
+
+    __tablename__ = "skabelon"
+    __table_args__ = (
+        CheckConstraint(
+            _in("dyrkningsform", ("oekologisk", "konventionel")),
+            name="skabelon_dyrkningsform_kendt",
+        ),
+        UniqueConstraint("bedrift_id", "navn", name="skabelon_et_navn"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
+    navn: Mapped[str] = mapped_column(String(100))
+    afgroede_kode: Mapped[int] = mapped_column(ForeignKey("afgroede.kode"))
+    dyrkningsform: Mapped[str] = mapped_column(String(20))
+    note: Mapped[str | None] = mapped_column(String(500))
+    oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SkabelonTrin(Base):
+    __tablename__ = "skabelon_trin"
+    __table_args__ = (
+        CheckConstraint(_in("type", ACTIVITY_TYPES), name="skabelon_trin_type_kendt"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    skabelon_id: Mapped[int] = mapped_column(
+        ForeignKey("skabelon.id", ondelete="CASCADE"), index=True
+    )
+    type: Mapped[str] = mapped_column(String(30))
+    fra_dag: Mapped[int] = mapped_column(Integer)
+    fra_maaned: Mapped[int] = mapped_column(Integer)
+    til_dag: Mapped[int] = mapped_column(Integer)
+    til_maaned: Mapped[int] = mapped_column(Integer)
+    aar_foer: Mapped[bool] = mapped_column(Boolean, default=False)  # the year before the harvest
+    maskintype: Mapped[str | None] = mapped_column(String(30))
+    maskine_id: Mapped[int | None] = mapped_column(ForeignKey("maskine.id", ondelete="SET NULL"))
+    input_id: Mapped[int | None] = mapped_column(ForeignKey("input.id", ondelete="SET NULL"))
+    dosis_pr_ha: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
+    note: Mapped[str | None] = mapped_column(String(200))
 
 
 class StatistikPris(Base):

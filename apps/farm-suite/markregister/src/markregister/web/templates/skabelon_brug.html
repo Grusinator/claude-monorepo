@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Brug skabelon {{ aar }} · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% import "_trin_valg.html" as valg with context %}
+{% block content %}
+<div class="pagehead"><h1>Brug skabelon</h1><a class="button secondary" href="/plan/saeson?saeson={{ aar }}">Tilbage til sæsonplan</a></div>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<p>Til: <strong>{% for r in chosen %}{{ r.titel }}{% if r.afgroede %} ({{ r.afgroede }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</strong> · {{ ha(chosen_ha) }} ha i {{ aar }}</p>
+
+<form class="panel form" method="get" action="/plan/skabelon">
+  <input type="hidden" name="aar" value="{{ aar }}">
+  {% for r in chosen %}<input type="hidden" name="omraade" value="{{ r.id }}">{% endfor %}
+  <label>Skabelon
+    <select name="skabelon" required data-autosubmit>
+      <option value="">– vælg skabelon –</option>
+      {% for label, ts in (("Passer til afgrøden", fitting), ("Andre", others)) if ts %}<optgroup label="{{ label }}">{% for t in ts %}<option value="{{ t.noegle }}"{% if template and t.noegle == template.noegle %} selected{% endif %}>{{ t.navn }}{% if t.standard %} · standard{% endif %}</option>{% endfor %}</optgroup>{% endfor %}
+    </select>
+  </label>
+  <div class="actions"><button type="submit" class="{{ 'secondary' if rows else 'primary' }}">Vis trin</button><a href="/plan/skabeloner">Ret skabeloner</a></div>
+</form>
+
+{% if template and rows %}
+<form class="panel form" method="post" action="/plan/skabelon" id="brugform">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <input type="hidden" name="aar" value="{{ aar }}">
+  <input type="hidden" name="skabelon" value="{{ template.noegle }}">
+  {% for r in chosen %}<input type="hidden" name="omraade" value="{{ r.id }}">{% endfor %}
+  <h2>{{ template.navn }}</h2>
+  {% if other %}<p class="warn">{% for r in other %}{{ r.titel }} har {{ r.afgroede }}{% if not loop.last %}, {% endif %}{% endfor %}, men skabelonen er til {{ crop }}. En såning sætter såsædens afgrøde på områderne.</p>{% endif %}
+  <p class="hint">Intet er gemt endnu. Ret trinene til, og fjern fluebenet ved dem, der ikke skal med.{% if template.standard %} Perioderne er et skøn uden kilde.{% endif %}
+    {% if fields > 1 %}Hvert trin bliver én kørsel pr. mark.{% endif %}</p>
+  {% for r in rows %}{% set n = loop.index0 %}{% set label = types.get(r.type, r.type) %}
+  <fieldset class="trin brug">
+    <input type="hidden" name="type_{{ n }}" value="{{ r.type }}">
+    <label class="check"><input type="checkbox" name="valgt" value="{{ n }}"{% if r.valgt %} checked{% endif %}> <strong>{{ label }}</strong></label>
+    <label>Fra <input type="date" name="fra_{{ n }}" value="{{ r.fra }}"></label>
+    <label>Til <input type="date" name="til_{{ n }}" value="{{ r.til }}"></label>
+    <label>Maskine <select name="redskab_{{ n }}">{{ valg.machine_options(r.redskab) }}</select></label>
+    {% if r.type in products %}
+    <label>Vare <select name="input_id_{{ n }}" data-soeg><option value="">– vælg –</option>{% for i in products[r.type] %}{{ valg.product(i, r.input_id) }}{% endfor %}</select></label>
+    <label>Dosis pr. ha <input name="dosis_{{ n }}" inputmode="decimal" maxlength="10" value="{{ r.dosis }}"></label>
+    {% endif %}
+    <label>Note <input name="note_{{ n }}" maxlength="200" value="{{ r.note }}"></label>
+    {% for a in r.advarsler or [] %}<p class="small warn">{{ a }}</p>{% endfor %}
+    {% if r.type in products and not products[r.type] %}<p class="small warn">Der er ingen varer at vælge. Tilføj en under {% if r.type == "sproejtning" %}<a href="/inputs">Frø, gødning og andet</a>{% else %}<a href="/lager">Lager</a>{% endif %}, eller fjern fluebenet.</p>{% endif %}
+  </fieldset>
+  {% endfor %}
+  <p class="hint">Såning, gødning, kalk og sprøjtning skal have vare og dosis. Planlagt vanding tæller ikke i vandregnskabet, før den er registreret på vandingssiden.</p>
+  <div class="actions"><button type="submit" class="primary">Planlæg de valgte trin</button></div>
+</form>
+{% endif %}
+{% endblock %}

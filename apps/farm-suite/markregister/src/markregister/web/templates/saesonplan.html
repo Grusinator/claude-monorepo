@@ -2,7 +2,8 @@
 {% block title %}Sæsonplan {{ aar }} · Markregister{% endblock %}
 {% block mainclass %}wide{% endblock %}
 {% block content %}
-<div class="pagehead"><h1>Sæsonplan {{ aar }}</h1><a class="button secondary" href="/plan?aar={{ aar }}">Tilbage til Plan</a></div>
+<div class="pagehead"><h1>Sæsonplan {{ aar }}</h1><div class="actions"><a class="button secondary" href="/plan/skabeloner">Skabeloner</a><a class="button secondary" href="/plan?aar={{ aar }}">Tilbage til Plan</a></div></div>
+{% if planlagt %}<p class="mapmsg" role="status">{{ planlagt }} {{ "kørsel" if planlagt == 1 else "kørsler" }} planlagt fra skabelonen.</p>{% endif %}
 {% if kopieret %}<p class="mapmsg" role="status">{{ kopieret }} {{ "kørsel" if kopieret == 1 else "kørsler" }} kopieret som planlagt.</p>{% endif %}
 {% if not rows %}
 <section class="panel"><p>Ingen marker i {{ aar }}.</p></section>
@@ -18,6 +19,7 @@
         {% for t, label in work_types %}<button type="button" class="link" data-koersel="{{ t }}">{{ label }}</button>{% endfor %}
       </div>
     </details>
+    <button type="button" class="secondary small" id="skabelon" disabled>Brug skabelon</button>
     <button type="button" class="secondary small" id="kopier" disabled>Kopiér kørsler hertil</button>
     <button type="button" class="link" id="vaelgalle">Vælg alle</button>
   </div>
@@ -39,7 +41,7 @@
           <span class="small" data-field="besked" role="status"></span></td>
         <td><input name="sort" maxlength="100" value="{{ r.sort or '' }}" placeholder="Sort" aria-label="Sort på {{ r.titel }}"{% if not r.kode %} disabled{% endif %}></td>
         <td><input name="efterafgroede" maxlength="100" value="{{ r.efterafgroede or '' }}" list="efterafgroeder" placeholder="Efterafgrøde" aria-label="Efterafgrøde på {{ r.titel }}"{% if not r.kode %} disabled{% endif %}></td>
-        <td class="wide small">{% for p in r.planlagt %}<a href="/plan?aar={{ aar }}&amp;vis={{ p.id }}">{{ p.dato.strftime('%d.%m.%Y') }} {{ p.label }}</a>{% if not loop.last %}<br>{% endif %}{% else %}<span class="muted">Ingen planlagt</span>{% endfor %}</td>
+        <td class="wide small">{% for p in r.planlagt %}<a href="/plan?aar={{ aar }}&amp;vis={{ p.id }}">{{ periode(p) }} {{ p.label }}</a>{% if not loop.last %}<br>{% endif %}{% else %}<span class="muted">Ingen planlagt</span>{% endfor %}</td>
       </tr>
     {% endfor %}
     </tbody>

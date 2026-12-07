@@ -3,7 +3,7 @@
 {% macro card(r, cls='') %}
 <li class="workcard {{ cls }}">
   <div>
-    <strong>{{ r.label }}</strong> <span class="muted">{{ r.dato.strftime('%d.%m') }}</span><br>
+    <strong>{{ r.label }}</strong> <span class="muted">{{ r.dato.strftime('%d.%m') }}{% if r.dato_til %}–{{ r.dato_til.strftime('%d.%m') }}{% endif %}</span><br>
     <span class="small">{{ r.omraader }} · {{ ha(r.areal_ha) }} ha{% if r.id in rests %} <span class="badge">rest: {{ ha(r.areal_ha) }} ha tilbage</span>{% endif %}</span>
     {% if r.detaljer %}<br><span class="muted small">{{ r.detaljer }}</span>{% endif %}
   </div>

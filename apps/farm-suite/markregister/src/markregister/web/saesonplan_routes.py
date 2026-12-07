@@ -22,6 +22,7 @@ def season_page(
     saeson: int | None = None,
     aar: int | None = None,
     kopieret: int | None = None,
+    planlagt: int | None = None,
 ):
     years = marker.years_with_fields(db)
     if not years:
@@ -47,6 +48,7 @@ def season_page(
             "own_seed": own_seed,
             "catch_crops": list(dict.fromkeys([*own_catch, *striber.CATCH_CROP_SUGGESTIONS])),
             "kopieret": kopieret,
+            "planlagt": planlagt,
         },
     )
 

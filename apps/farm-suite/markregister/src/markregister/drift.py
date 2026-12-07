@@ -102,6 +102,7 @@ def carry_out(
     a = _planned(db, activity_id)
     planned_surface = omraader.to_shape(a.geometri)
     planned_on, planned_note, planned_tool = a.dato, a.note, a.redskab_id
+    planned_end = a.dato_til
     area_ids = [x.id for x in aktiviteter._areas_of(db, a.id)]
     inputs = [
         aktiviteter.InputLine(ln.input_id, dosis_pr_ha=Decimal(str(ln.dosis_pr_ha)))
@@ -128,13 +129,15 @@ def carry_out(
     db.flush()
     rest = planned_surface.difference(p.flade).buffer(-0.5).buffer(0.5)  # no slivers along edges
     if rest.area >= MIN_REST_M2 and rest.area >= MIN_REST_SHARE * planned_surface.area:
+        rest_day = max(planned_on, date.today())
         saved = aktiviteter.save(
             db,
             aktiviteter.ActivityForm(
                 type=a.type,
                 mark_id=a.mark_id,
                 saeson=a.saeson,
-                dato=max(planned_on, date.today()),
+                dato=rest_day,
+                dato_til=planned_end if planned_end and planned_end >= rest_day else None,
                 omraader=area_ids,
                 flade=rest,
                 redskab_id=planned_tool,

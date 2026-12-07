@@ -38,6 +38,7 @@ from markregister.web import (
     saedskifte_routes,
     saesonplan_routes,
     scenarier_routes,
+    skabelon_routes,
     terraen_routes,
     tilskud_routes,
     udbytte_routes,
@@ -70,6 +71,7 @@ app.include_router(log_routes.router)
 app.include_router(markaar_routes.router)
 app.include_router(plan_routes.router)
 app.include_router(saesonplan_routes.router)
+app.include_router(skabelon_routes.router)
 app.include_router(drift_routes.router)
 app.include_router(aar_valg.router)
 app.include_router(goedning_routes.router)

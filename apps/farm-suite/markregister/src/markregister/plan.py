@@ -39,15 +39,16 @@ PLAN_TYPES = {
     "radrensning": "Radrensning",
     "valsning": "Tromling",
     "hoest": "Høst",
+    "vanding": "Vanding",
     "andet": "Andet",
 }
 NEEDS_INPUT = {
+    "saaning": ("froe",),
     "goedskning": ("goedning", "husdyrgoedning"),
     "kalkning": ("kalk", "andet"),
     "sproejtning": ("middel",),
 }
-# Inputs a kind of work may have (the seed of a sowing).
-MAY_USE_INPUT = {**NEEDS_INPUT, "saaning": ("froe",)}
+MAY_USE_INPUT = NEEDS_INPUT  # other kinds of work have no product
 
 
 class PlanError(ValueError):
@@ -181,6 +182,7 @@ class PlannedWork:
     # The amount of the input given another way: "i_alt" (total) or "kg_n" (kg N per ha)
     maengde_type: str = "pr_ha"
     maengde: Decimal | None = None
+    dato_til: date | None = None  # the last day of a planned period (S2)
 
 
 def plan_work(
@@ -250,6 +252,7 @@ def plan_work(
                     mark_id=mark_id,
                     saeson=saeson,
                     dato=work.dato,
+                    dato_til=work.dato_til,
                     omraader=ids,
                     redskab=work.redskab,
                     dybde_cm=work.dybde_cm,
@@ -288,6 +291,7 @@ class PlanRow:
     rettet: bool = False
     versioner: int = 1
     annulleret: str | None = None  # the reason, when cancelled
+    dato_til: date | None = None  # the last day of a planned period (S2)
     nummer: int | None = None  # D4: the n-th done pass of this kind on these areas in the season
 
 
@@ -341,6 +345,7 @@ def _row(db: Session, a: Aktivitet) -> PlanRow:
         id=a.id,
         mark_id=a.mark_id,
         dato=a.dato,
+        dato_til=a.dato_til,
         type=a.type,
         label=PLAN_TYPES.get(a.type, a.type),
         omraader=f"Mark {mark.marknr}: " + ", ".join(n for n, _ in areas),

@@ -282,6 +282,7 @@ def page(request: Request, name: str, ctx: dict, status: int = 200) -> HTMLRespo
         "device_name": display.device_name,
         "ha": display.hectares,
         "tal": display.number,
+        "periode": display.period,
     }
     return templates.TemplateResponse(
         request, name, {"version": __version__, **helpers, **ctx}, status_code=status

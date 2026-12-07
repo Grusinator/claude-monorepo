@@ -5,7 +5,8 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
-from markregister import behov, goedning, inputs, plan
+from markregister import aktiviteter, behov, goedning, inputs, plan
+from markregister.models import Dyrkningsomraade, MarkVersion
 from tests.test_markside import crops, field, parts  # noqa: F401  (fixtures)
 
 
@@ -15,8 +16,18 @@ def _ns(db):
 
 
 def _sow(db, area, **detaljer):
-    work = plan.PlannedWork("saaning", date(2027, 4, 2), detaljer={"afgroede_kode": 1, **detaljer})
-    plan.plan_work(db, 2027, [area], work, None)
+    """A sowing from before seed was required (S2): the plan may still hold them."""
+    part = db.get(Dyrkningsomraade, area)
+    form = aktiviteter.ActivityForm(
+        "saaning",
+        db.get(MarkVersion, part.mark_version_id).mark_id,
+        2027,
+        date(2027, 4, 2),
+        [area],
+        detaljer={"afgroede_kode": 1, **detaljer},
+        status="planlagt",
+    )
+    aktiviteter.save(db, form, None)
 
 
 def test_planned_amounts_stock_and_seed(client, app_db, field, parts):  # noqa: F811

@@ -46,6 +46,7 @@ OTHER_TYPES = [
     ("radrensning", "Radrensning"),
     ("valsning", "Tromling"),
     ("slaet", "Slæt"),
+    ("vanding", "Vanding"),
     ("andet", "Andet"),
 ]
 DbDep = Annotated[Session, Depends(get_session)]
@@ -228,6 +229,10 @@ def _work(body: dict) -> plan.PlannedWork:
     except ValueError as e:
         raise plan.PlanError("Vælg en dato.") from e
     try:
+        end = date.fromisoformat(str(body["dato_til"])) if body.get("dato_til") else None
+    except ValueError as e:
+        raise plan.PlanError("Den sidste dag er ikke en dato.") from e
+    try:
         dose = (
             Decimal(str(body["dosis"]).replace(",", "."))
             if body.get("dosis") not in (None, "")
@@ -250,6 +255,7 @@ def _work(body: dict) -> plan.PlannedWork:
         maengde=dose if kind != "pr_ha" else None,
         type=str(body.get("type") or ""),
         dato=day,
+        dato_til=end,
         input_id=input_id,
         redskab_id=tool,
         dosis_pr_ha=dose if kind == "pr_ha" else None,
@@ -387,6 +393,7 @@ def _revision(
     rev = aktiviteter.Revision(
         dato=work.dato,
         note=work.note,
+        dato_til=work.dato_til if "dato_til" in body else aktiviteter.KEEP,
         doser=doses,
         detaljer=work.detaljer,
         flade=work.flade,
@@ -469,6 +476,7 @@ def work_details(db: DbDep, activity_id: int):
         "type": row.type,
         "label": row.label,
         "dato": row.dato.isoformat(),
+        "dato_til": row.dato_til.isoformat() if row.dato_til else None,
         "omraader": row.omraader,
         "redskab": row.redskab,
         "dybde_cm": row.dybde_cm,

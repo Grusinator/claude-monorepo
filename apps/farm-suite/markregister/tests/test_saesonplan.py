@@ -146,6 +146,7 @@ def test_copy_from_last_season_moves_the_date_a_year(client, app_db, parts, last
     b = parts["3b"]
     with Session(app_db) as db:
         src = _area_of(db, last_year)
+        seed = inputs.create(db, inputs.parse_form("froe", "Laureate", "kg"))
         sow = _work(
             db,
             src,
@@ -154,6 +155,8 @@ def test_copy_from_last_season_moves_the_date_a_year(client, app_db, parts, last
             2026,
             status="udfoert",
             note="Våd jord",
+            input_id=seed.id,
+            dosis_pr_ha=Decimal(150),
             detaljer={"afgroede_kode": BARLEY, "parti": "L123"},
         )
         rolled = _work(db, src, "valsning", date(2026, 4, 3), 2026)

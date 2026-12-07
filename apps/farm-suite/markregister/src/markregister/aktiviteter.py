@@ -12,7 +12,7 @@ The rules live here, not in the web layer, so they can be tested directly and re
 offline sync (T4.5) and other modules.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -50,6 +50,7 @@ TYPE_LABELS = {
     "sproejtning": "Sprøjtning",
     "slaet": "Slæt",
     "hoest": "Høst",
+    "vanding": "Vanding",
     "andet": "Andet",
 }
 TILLAGE_TOOLS = (
@@ -89,6 +90,7 @@ class ActivityForm:
     saeson: int
     dato: date
     omraader: list[int]
+    dato_til: date | None = None  # planned work: the last day of its period
     areal_ha: Decimal | None = None  # None: the surface's own area (legacy: part of the areas)
     flade: BaseGeometry | None = None  # EPSG:25832; None: the whole of the chosen areas
     flade_kilde: str | None = None
@@ -208,6 +210,11 @@ def _machine(db: Session, type_: str, redskab_id: int | None, values: dict) -> d
     if out.get("vender_jord") is None:
         out["vender_jord"] = m.vender_jord
     return out
+
+
+def _check_period(start: date, end: date | None) -> None:
+    if end is not None and end < start:
+        raise ActivityError("Perioden kan ikke slutte, før den begynder.")
 
 
 def _check_machine(db: Session, redskab_id: int | None) -> None:
@@ -405,6 +412,7 @@ def save(db: Session, form: ActivityForm, bruger_id: int | None) -> Saved:
         worked_ha = form.areal_ha
     if form.dato > date.today() and form.status == "udfoert":
         warnings.append("Datoen ligger i fremtiden. Er det en planlagt aktivitet?")
+    _check_period(form.dato, form.dato_til)
     if form.dato.year not in (form.saeson, form.saeson - 1):
         warnings.append(f"Datoen ligger ikke i {form.saeson} eller året før.")
 
@@ -421,6 +429,7 @@ def save(db: Session, form: ActivityForm, bruger_id: int | None) -> Saved:
         type=form.type,
         status=form.status,
         dato=form.dato,
+        dato_til=form.dato_til if form.status == "planlagt" else None,
         maskine=form.maskine,
         redskab_id=form.redskab_id or None,
         note=form.note,
@@ -471,6 +480,9 @@ def save(db: Session, form: ActivityForm, bruger_id: int | None) -> Saved:
 # --- planned work: edit and carry out; done work: correct and cancel (never overwritten) ---
 
 
+KEEP = object()
+
+
 @dataclass
 class Revision:
     """What a user may change on a pass: date, note, doses, details, and the worked surface
@@ -478,6 +490,7 @@ class Revision:
 
     dato: date
     note: str | None = None
+    dato_til: date | object | None = KEEP  # the end of a planned period; None: no period
     doser: dict[int, Decimal] = field(default_factory=dict)  # input_id -> dose per ha
     detaljer: dict = field(default_factory=dict)
     flade: BaseGeometry | None = None  # None: keep the surface
@@ -501,6 +514,7 @@ def _snapshot(db: Session, a: Aktivitet) -> dict:
     ).all()
     return {
         "dato": a.dato.isoformat(),
+        "dato_til": a.dato_til.isoformat() if a.dato_til else None,
         "note": a.note,
         "areal_ha": str(_area_ha(db, a.id)),
         "flade": a.flade_kilde,
@@ -592,6 +606,10 @@ def edit_planned(db: Session, activity_id: int, rev: Revision) -> tuple[dict, di
     if a.status != "planlagt":
         raise ActivityError('Udført arbejde rettes med "Ret", som laver en ny version.')
     before = _snapshot(db, a)
+    end = rev.dato_til
+    if end is KEEP:  # a new first day keeps the last one, unless it is later
+        end = a.dato_til if a.dato_til and a.dato_til >= rev.dato else None
+    _check_period(rev.dato, end)
     details = _merged_details(db, a, rev)
     for dose in rev.doser.values():
         if dose is None or dose <= 0:
@@ -615,7 +633,7 @@ def edit_planned(db: Session, activity_id: int, rev: Revision) -> tuple[dict, di
             line.dosis_pr_ha = _q(rev.doser[line.input_id])
         line.maengde = _q(Decimal(str(line.dosis_pr_ha)) * area)
         lines.append((db.get(Input, line.input_id), Decimal(str(line.dosis_pr_ha)), line.maengde))
-    a.dato, a.note = rev.dato, rev.note
+    a.dato, a.dato_til, a.note = rev.dato, end, rev.note
     if rev.redskab_id is not None:
         a.redskab_id = rev.redskab_id or None
     _write_details(db, a, details, lines)
@@ -630,6 +648,7 @@ def carry_out(db: Session, activity_id: int, rev: Revision, bruger_id: int | Non
         raise ActivityError("Opgaven er allerede udført.")
     if rev.dato > date.today():
         raise ActivityError("Udført arbejde kan ikke have en dato i fremtiden.")
+    rev = replace(rev, dato_til=None)  # done on a day, not in a period
     edit_planned(db, activity_id, rev)  # dates, surface and doses first, while still planned
     a.status = "udfoert"
     a.udfoert_af = bruger_id

@@ -219,4 +219,5 @@
   }
 
   document.querySelectorAll("select[data-soeg]").forEach(enhance);
+  window.mrSoegeliste = enhance; // for a select added later
 })();

@@ -55,6 +55,7 @@ FOR_WORK = {
     "goedskning": ("goedningsspreder", "gyllevogn"),
     "kalkning": ("goedningsspreder",),
     "sproejtning": ("sproejte",),
+    "vanding": ("vandingsmaskine",),
     "hoest": ("mejetaersker", "presser"),
 }  # fmt: skip
 # Implements that turn the soil by default.

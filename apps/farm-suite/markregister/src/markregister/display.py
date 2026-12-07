@@ -43,6 +43,15 @@ def hectares(value: float | None) -> str:
     return f"{value:,.2f}".replace(",", " ").replace(".", ",").replace(" ", ".")
 
 
+def period(p) -> str:
+    """When a pass is planned: 01.04.2027, or with a last day (S2) 01.04–20.04.2027."""
+    end = p.dato_til
+    if not end or end == p.dato:
+        return p.dato.strftime("%d.%m.%Y")
+    start = "%d.%m" if end.year == p.dato.year else "%d.%m.%Y"
+    return f"{p.dato.strftime(start)}–{end.strftime('%d.%m.%Y')}"
+
+
 # Crop groups: Danish label and map colour.
 CROP_GROUPS = {
     "korn": ("Korn", "#e2b54a"),

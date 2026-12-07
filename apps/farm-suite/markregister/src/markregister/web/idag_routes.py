@@ -45,8 +45,9 @@ def page(request: Request, db: DbDep, aar: int | None = None):
     year = aar or aar_valg.pick(request, years, today.year if today.year in years else years[0])
     planned = plan.planned(db, year)
     horizon = today + timedelta(days=AHEAD_DAYS)
-    overdue = [r for r in planned if r.dato < today]
-    soon = [r for r in planned if today <= r.dato <= horizon]
+    # a pass with a period (S2) is overdue after its last day, and due from its first
+    overdue = [r for r in planned if (r.dato_til or r.dato) < today]
+    soon = [r for r in planned if r.dato <= horizon and (r.dato_til or r.dato) >= today]
     later = len(planned) - len(overdue) - len(soon)
     latest = [r for r in plan.done(db, year) if not r.annulleret][:LATEST]
     return auth.page(

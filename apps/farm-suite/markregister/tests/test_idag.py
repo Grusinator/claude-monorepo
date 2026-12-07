@@ -1,11 +1,12 @@
 """The front page I dag (D6): due and overdue work, rests, the latest done work with Gentag."""
 
 from datetime import date, timedelta
+from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from markregister import plan
+from markregister import inputs, plan
 from markregister.models import Aktivitet, Dyrkningsomraade, MarkVersion
 from tests.helpers import login
 from tests.test_drift import LANES, S, points, web  # noqa: F401  (fixture)
@@ -31,9 +32,11 @@ def test_soon_later_rests_and_repeat(web, app_db):  # noqa: F811
             .where(MarkVersion.saeson == S)
         )
         today = date.today()
+        seed = inputs.create(db, inputs.parse_form("froe", "Laureate", "kg"))
         for days in (3, 40):
-            plan.plan_work(db, S, [area], plan.PlannedWork("saaning", today + timedelta(days=days)),
-                           None)  # fmt: skip
+            day = today + timedelta(days=days)
+            work = plan.PlannedWork("saaning", day, input_id=seed.id, dosis_pr_ha=Decimal(150))
+            plan.plan_work(db, S, [area], work, None)
         db.commit()
     uuid = "idag-half"
     web.post(

@@ -68,6 +68,7 @@
   // --- choosing areas ---
   const menu = document.getElementById("planlaeg");
   const copy = document.getElementById("kopier");
+  const template = document.getElementById("skabelon");
   const all = document.getElementById("vaelgalle");
   const box = (tr) => tr.querySelector('[name="valgt"]');
   const chosen = () => rows.filter((tr) => box(tr).checked);
@@ -79,7 +80,7 @@
       : "Ingen områder valgt.";
     menu.classList.toggle("disabled", !c.length);
     if (!c.length) menu.open = false;
-    copy.disabled = !c.length;
+    copy.disabled = template.disabled = !c.length;
     all.textContent = c.length === rows.length ? "Ryd valg" : "Vælg alle";
   }
   const query = () => new URLSearchParams([["aar", aar], ...chosen().map((tr) => ["omraade", tr.dataset.omraade])]);
@@ -95,6 +96,7 @@
     q.set("koersel", b.dataset.koersel);
     location.assign(`/plan?${q}`);
   }));
+  template.addEventListener("click", () => location.assign(`/plan/skabelon?${query()}`));
   copy.addEventListener("click", () => location.assign(`/plan/kopier?${query()}`));
   window.addEventListener("pageshow", refresh); // Back: the browser may keep the ticks
   refresh();

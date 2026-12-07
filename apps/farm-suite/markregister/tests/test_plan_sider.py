@@ -270,6 +270,9 @@ def test_slices_and_a_pass_on_a_part_registered_as_done(web, app_db):
 
 def test_details_of_each_kind_are_saved(web, app_db):
     (a4,) = ids(app_db, "4")
+    with Session(app_db) as db:
+        seed = inputs.create(db, inputs.parse_form("froe", "Vårbyg", "kg")).id
+        db.commit()
     for body in (
         {
             "type": "jordbearbejdning",
@@ -277,6 +280,8 @@ def test_details_of_each_kind_are_saved(web, app_db):
         },
         {
             "type": "saaning",
+            "input_id": seed,
+            "dosis": "180",
             "detaljer": {
                 "afgroede_kode": "1",
                 "sort": "Laureate",

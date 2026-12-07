@@ -210,6 +210,8 @@
     field(form, "rettelse-tekst").hidden = mode !== "rettelse";
     field(form, "knap").textContent = { ny: "Gem", ret: "Gem", udfoer: "Gem som udført", rettelse: "Gem rettelse" }[mode];
     form.elements.dato.value = mode === "udfoer" ? (data.dato > today() ? today() : data.dato) : (data ? data.dato : "");
+    form.elements.dato_til.value = mode === "ret" ? data.dato_til || "" : ""; // only planned work has a period
+    field(form, "senest").hidden = mode === "udfoer" || mode === "rettelse";
     if (form.elements.type && data) form.elements.type.value = data.type;
     if (form.dataset.type === "saaning") seedCrop(form);
     if (data) fill(form, data);
@@ -468,7 +470,7 @@
       if (!f.input_id.value) { say('Vælg såsæden. Mangler den, så tryk "Ny såsæd".', "error"); return; }
       if (!f.afgroede_kode.value) { say("Såsæden har ingen fælleslistekode. Opret den igen med en afgrøde.", "error"); return; }
     }
-    const body = { dato: f.dato.value, note: f.note.value, detaljer: {} };
+    const body = { dato: f.dato.value, dato_til: f.dato_til.value, note: f.note.value, detaljer: {} };
     for (const name of DETAIL_FIELDS) {
       const input = f[name];
       if (!input) continue;

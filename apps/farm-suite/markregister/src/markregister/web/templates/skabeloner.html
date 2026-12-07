@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Skabeloner · Markregister{% endblock %}
+{% macro steps(t) %}
+<details><summary>{{ t.trin|length }} trin</summary>
+<ul class="small">{% for s in t.trin %}<li>{{ "%d/%d"|format(*s.fra) }}–{{ "%d/%d"|format(*s.til) }}{% if s.aar_foer %} året før{% endif %}: {{ types[s.type] }}{% if s.note %} ({{ s.note }}){% endif %}</li>{% endfor %}</ul></details>
+{% endmacro %}
+{% macro copy(t) %}
+<form method="post" action="/plan/skabeloner/{{ t.noegle }}/kopier"><input type="hidden" name="csrf_token" value="{{ request.state.csrf }}"><button type="submit" class="secondary small">{{ "Kopiér og ret" if t.standard else "Kopiér" }}</button></form>
+{% endmacro %}
+{% block content %}
+<div class="pagehead"><h1>Skabeloner</h1><div class="actions"><a class="button primary" href="/plan/skabeloner/ny">Ny skabelon</a><a class="button secondary" href="/plan/saeson">Sæsonplan</a></div></div>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+<p class="hint">En skabelon er en afgrødes arbejde gennem sæsonen. Brug den i <a href="/plan/saeson">Sæsonplan</a>: sæt flueben ved områderne, og tryk "Brug skabelon".</p>
+
+<section class="panel">
+  <h2>Jeres egne</h2>
+  {% if own %}
+  <ul class="worklist">{% for t in own %}
+    <li class="workcard"><div><strong>{{ t.navn }}</strong><br><span class="small muted">{{ crops.get(t.afgroede_kode, t.afgroede_kode) }} · {{ forms[t.dyrkningsform] }}{% if t.note %} · {{ t.note }}{% endif %}</span>{{ steps(t) }}</div>
+      <div class="rowactions"><a class="button secondary small" href="/plan/skabeloner/{{ t.noegle }}">Ret</a>{{ copy(t) }}
+        <form method="post" action="/plan/skabeloner/{{ t.noegle }}/slet"><input type="hidden" name="csrf_token" value="{{ request.state.csrf }}"><button type="submit" class="link small">Slet</button></form></div></li>
+  {% endfor %}</ul>
+  <p class="hint">Når du retter eller sletter en skabelon, ændres kørsler, der allerede er planlagt, ikke.</p>
+  {% else %}<p class="hint">Ingen endnu. Kopiér en standard herunder og ret den til, eller lav en ny.</p>{% endif %}
+</section>
+
+<section class="panel">
+  <h2>Standard</h2>
+  <p class="hint">Trin og perioder er et skøn uden kilde. Tjek dem, før du bruger dem.</p>
+  <ul class="worklist">{% for t in standard %}
+    <li class="workcard"><div><strong>{{ t.navn }}</strong>{{ steps(t) }}</div><div class="rowactions">{{ copy(t) }}</div></li>
+  {% endfor %}</ul>
+</section>
+{% endblock %}

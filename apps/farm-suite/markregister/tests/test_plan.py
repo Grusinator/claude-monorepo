@@ -7,7 +7,7 @@ import pytest
 from shapely.geometry import LineString
 from sqlalchemy import func, select
 
-from markregister import afgroeder, aktiviteter, inputs, marker, omraader, plan, striber
+from markregister import afgroeder, aktiviteter, inputs, marker, omraader, plan, saasaed, striber
 from markregister.models import (
     Afgroedevalg,
     Aktivitet,
@@ -198,12 +198,18 @@ def test_planned_work_follows_a_split_and_done_work_keeps_the_old_area(farm):
 def test_a_sown_area_is_locked(farm):
     db = farm
     a = area(db, "3b")
+    wheat = saasaed.create(db, saasaed.parse_form(db, "", "11", "Informer", "", ""))
     plan.plan_work(
         db,
         S,
         [a.id],
         plan.PlannedWork(
-            "saaning", date(2026, 9, 20), status="udfoert", detaljer={"afgroede_kode": 11}
+            "saaning",
+            date(2026, 9, 20),
+            status="udfoert",
+            input_id=wheat.id,
+            dosis_pr_ha=Decimal(160),
+            detaljer={"afgroede_kode": 11},
         ),
         None,
     )

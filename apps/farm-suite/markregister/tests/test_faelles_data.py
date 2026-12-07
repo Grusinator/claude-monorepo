@@ -43,6 +43,7 @@ OWN = {
     "aftager",
     "salgspris",
     "scenarie",
+    "skabelon",
     "vanding",
     "antagelse",
     "notat",
@@ -64,6 +65,7 @@ THROUGH_PARENT = {
     "mark_terraen",
     "mark_fakta",
     "scenarie_mark",
+    "skabelon_trin",
 }
 
 
