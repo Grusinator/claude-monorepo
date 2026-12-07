@@ -2,7 +2,7 @@
 {% block title %}Behov {{ aar }} · Markregister{% endblock %}
 {% block mainclass %}wide{% endblock %}
 {% block content %}
-<div class="pagehead"><h1>Behov {{ aar }}</h1><a class="button secondary" href="/plan?aar={{ aar }}">Tilbage til Plan</a></div>
+<div class="pagehead"><h1>Behov {{ aar }}</h1></div>
 {% if years|length > 1 %}
 <p class="actions">{% for y in years %}<a href="/plan/behov?aar={{ y }}"{% if y == aar %} aria-current="page"{% endif %}>{{ y }}</a> {% endfor %}</p>
 {% endif %}

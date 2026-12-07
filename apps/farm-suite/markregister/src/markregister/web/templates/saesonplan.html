@@ -2,7 +2,7 @@
 {% block title %}Sæsonplan {{ aar }} · Markregister{% endblock %}
 {% block mainclass %}wide{% endblock %}
 {% block content %}
-<div class="pagehead"><h1>Sæsonplan {{ aar }}</h1><div class="actions"><a class="button secondary" href="/plan/skabeloner">Skabeloner</a><a class="button secondary" href="/plan?aar={{ aar }}">Tilbage til Plan</a></div></div>
+<div class="pagehead"><h1>Sæsonplan {{ aar }}</h1></div>
 {% if planlagt %}<p class="mapmsg" role="status">{{ planlagt }} {{ "kørsel" if planlagt == 1 else "kørsler" }} planlagt fra skabelonen.</p>{% endif %}
 {% if kopieret %}<p class="mapmsg" role="status">{{ kopieret }} {{ "kørsel" if kopieret == 1 else "kørsler" }} kopieret som planlagt.</p>{% endif %}
 {% if not rows %}

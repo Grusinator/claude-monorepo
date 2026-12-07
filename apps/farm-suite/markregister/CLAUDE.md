@@ -21,6 +21,7 @@ src/markregister/main.py      FastAPI app and routes
 src/markregister/config.py    settings (env vars)
 src/markregister/db.py        engine and session
 src/markregister/web/         templates and static files
+src/markregister/menu.py      the menu: groups and their tabs; every new page needs a place here (tests/test_menu.py)
 src/markregister/adapters/    file formats and outside systems (geofil.py: field files)
 src/markregister/marker.py    fields: import, listing per year
 src/markregister/omraader.py  cultivation areas (dyrkningsområder): partition rule, split, merge, boundary changes

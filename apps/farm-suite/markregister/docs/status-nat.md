@@ -8,6 +8,9 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Enklere menu (U8), 7.12., ingen migration, IKKE deployet (se spørgsmål)**: seks grupper i toppen (I dag, Marker, Plan, Drift, Lager, Økonomi), og gruppens
+  sider er faner lige under. Under dit navn: enheder, brugere, bedrift, viden og antagelser. Sæsonen følger med fra fane til fane.
+  Maskiner ligger nu under Lager. De fleste knapper på Marker og Plan er væk; ingen side er fjernet.
 - **Svømmebaner på årshjulet (S3), 7.12., ingen migration**: årshjulet (knap i Plan) viser sæsonen fra august til oktober året
   efter med en bane pr. mark eller pr. maskine. Afgrøde og efterafgrøde er bånd, hver kørsel er et mærke med sin periode.
   Maskinernes baner viser timer i alt, når bredde og hastighed er kendt. Fristerne står nedenunder som før.
@@ -196,6 +199,9 @@ migrationer deployes efter backup. Denne fil opdateres undervejs.
 - **Screenshots** tages ikke i nat: PC'en har for lidt hukommelse til en browser (se Problemer). Siderne er testet med pytest.
 
 ## Spørgsmål til PO
+
+- **Enklere menu (U8):** syv ældre tests kræver, at siden Marker linker til årshjul, dækningsbidrag, kvælstof, markplan, sædskifte,
+  udbytte og vanding. De er nu faner i andre grupper. Må testene rettes til at lede efter linket i den rigtige gruppe?
 
 - **Gødningssprederen (S1):** hvilken model er den blå tallerkenspreder, og hvor bredt spreder den? 12 m og 8 km/t er antaget.
 - **Standardskabelonerne (S2):** trin og perioder er mine skøn uden kilde. Passer de til, hvordan I gør?

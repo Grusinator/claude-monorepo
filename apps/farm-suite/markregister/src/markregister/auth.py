@@ -275,8 +275,13 @@ async def require_user(request: Request, db: DbDep) -> Bruger | None:
 
 
 def page(request: Request, name: str, ctx: dict, status: int = 200) -> HTMLResponse:
-    from markregister import __version__
+    from markregister import __version__, menu
 
+    if getattr(request.state, "user", None):
+        year = ctx.get("aar") or ctx.get("saeson") or request.state.markaar
+        farm = request.state.farm
+        owner = bool(farm and farm.rolle == "ejer")
+        ctx = {"menu": menu.build(request.url.path, year, request.state.years, owner), **ctx}
     helpers = {
         "local_time": display.local_time,
         "device_name": display.device_name,

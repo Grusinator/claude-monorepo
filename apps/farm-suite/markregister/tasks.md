@@ -826,14 +826,14 @@ Man skifter mellem Marker og Maskiner. Fristerne, der står på siden i dag, bli
 Alt er med i den almindelige backup. **Opsætning:** ingen nye nøgler, porte eller biblioteker. **Offline:** kræver net, som Plan.
 **Kontrol:** automatiske tests for hvert punkt, browsertjek og screenshots på mobil og pc.
 
-### U8 Enklere menu (M) – ikke startet
+### U8 Enklere menu (M) – bygget, afventer ja til at rette syv ældre tests
 *Aftalt med PO 2026-12-06.*
 **Løsning:** Siderne samles i grupper, og siderne i en gruppe bliver faner. Ingen side fjernes.
 **AC:**
-- [ ] I dag (som nu).
-- [ ] Marker: kort og markliste, markdata, jordprøver, terræn, tegn og ret, markår.
-- [ ] Plan: kort, sæsonplan, sædskifte, kvælstof, behov, årshjul, markplan og udskrift.
-- [ ] Drift: kør, notater, vejr, vanding.
-- [ ] Lager: såsæd, gødning, midler, maskiner.
-- [ ] Økonomi: sæsonopgørelse, udbytte, dækningsbidrag, scenarier, priser, tilskud, fællesskema.
-- [ ] Brugerens navn: brugere, viden og antagelser, log ud.
+- [x] I dag (som nu).
+- [x] Marker: kort og markliste, markdata, jordprøver, terræn, tegn og ret, markår.
+- [x] Plan: kort, sæsonplan, skabeloner, sædskifte, kvælstof, behov, årshjul, markplan og udskrift.
+- [x] Drift: kør, notater, vejr, vanding.
+- [x] Lager: såsæd, gødning, midler, maskiner.
+- [x] Økonomi: sæsonopgørelse, udbytte, dækningsbidrag, scenarier, priser, tilskud, fællesskema.
+- [x] Brugerens navn: brugere, viden og antagelser, log ud.

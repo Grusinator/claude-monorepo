@@ -26,6 +26,7 @@ h1 { font-size: 1.5rem; margin: 0.5rem 0 1rem; }
 .usernav { display: flex; align-items: center; gap: 0.75rem; }
 .usernav a, .usernav .link { color: #fff; font-size: 0.95rem; }
 .usernav form { margin: 0; }
+.usernav .yearswitch label { color: #fff; }
 button.link { background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline;
   font: inherit; }
 .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
@@ -77,7 +78,7 @@ button[disabled] { opacity: 0.5; cursor: not-allowed; }
 .summary { list-style: none; padding: 0; display: grid; gap: 0.3rem; }
 a.button.secondary { background: #fff; color: var(--green); border: 1px solid var(--green); }
 
-.map { height: calc(100vh - 260px); min-height: 360px; width: 100%; border-radius: 10px;
+.map { height: calc(100vh - 305px); min-height: 360px; width: 100%; border-radius: 10px;
   border: 1px solid var(--border); }
 .marklabel { background: rgba(255, 255, 255, 0.85); border: 0; box-shadow: none; font-weight: 700;
   padding: 0 4px; }
@@ -220,6 +221,15 @@ tr.annulleret td:first-child { text-decoration: line-through; }
   .menu { display: block; }
 }
 
+/* The pages of the open group (U8). On a phone the row scrolls sideways; app.js brings the open one into view. */
+.faner { display: flex; gap: 0.15rem; overflow-x: auto; padding: 0 0.75rem; background: var(--card);
+  border-bottom: 1px solid var(--border); flex: none; }
+.faner a { flex: none; padding: 0.65rem 0.7rem 0.5rem; color: inherit; text-decoration: none; white-space: nowrap;
+  border-bottom: 3px solid transparent; }
+.faner a:hover { background: #f0f4ef; }
+.faner a[aria-current="page"] { border-bottom-color: var(--green); color: var(--green); font-weight: 600; }
+.usernav a[aria-current="page"] { font-weight: 700; }
+
 /* Wide screens: the map on one side, tools, forms and lists on the other (less scrolling) */
 .content.wide { max-width: none; padding: 1rem 1.5rem; }
 @media (min-width: 1100px) {
@@ -228,7 +238,7 @@ tr.annulleret td:first-child { text-decoration: line-through; }
   .split > .split-map { grid-area: map; position: sticky; top: 0.75rem; }
   .split > .split-top { grid-area: top; min-width: 0; }
   .split > .split-side { grid-area: side; min-width: 0; }
-  .split .split-map .map { height: calc(100vh - 10.5rem); min-height: 420px; }
+  .split .split-map .map { height: calc(100vh - 13.25rem); min-height: 420px; }
   .split .savebar { position: static; }
   .split .planbar .actions { flex-wrap: wrap; overflow: visible; }
   .split .form.grid2 { grid-template-columns: 1fr 1fr; }
@@ -346,12 +356,6 @@ dialog.popup { border: none; border-radius: 14px; padding: 0; width: min(560px, 
 dialog.popup::backdrop { background: rgba(0,0,0,0.45); }
 dialog.popup > form { padding: 1rem 1.1rem 1.2rem; margin: 0; }
 .rowactions form { display: inline; }
-/* Marker page: tools grouped by theme */
-/* A labelled group of links: the label on its own line on a phone, in front of the buttons on a wide screen. */
-.toolgroup { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0 0 0.75rem; }
-.toolgroup-label { flex: 0 0 100%; font-size: 0.8rem; font-weight: 600; text-transform: uppercase;
-  letter-spacing: 0.04em; color: var(--muted); }
-@media (min-width: 900px) { .toolgroup-label { flex: 0 0 10rem; } }
 
 /* irrigation need (V24): the water graph per field */
 .vandgraf { width: 100%; height: auto; max-width: 44rem; display: block; }
@@ -384,8 +388,9 @@ table.antagelser td button.small { margin-top: 0; }
 .fieldmap { width: 100%; max-height: 50vh; display: block; margin: 0.5rem 0; }
 .fieldmap text { fill: #111; paint-order: stroke; stroke: #fff; stroke-width: 0.15em; }
 .printonly { display: none; }
+@media screen { .printsheet { overflow-x: auto; } }
 @media print {
-  .topbar, .footer, .noprint, .menu { display: none !important; }
+  .topbar, .faner, .footer, .noprint, .menu { display: none !important; }
   .content { padding: 0; max-width: none; }
   .printsheet { break-after: page; page-break-after: always; border: 0; box-shadow: none; margin: 0; }
   .printsheet:last-of-type { break-after: auto; page-break-after: auto; }

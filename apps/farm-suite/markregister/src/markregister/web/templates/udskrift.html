@@ -28,7 +28,7 @@
     <thead><tr><th>Dato</th><th>Arbejde</th><th>Områder</th><th class="num">ha</th><th>Detaljer</th><th class="printonly">Udført</th></tr></thead>
     <tbody>
     {% for k in s.koersler %}
-      <tr><td>{{ k.dato.strftime("%d.%m.%Y") }}</td><td>{{ k.label }}</td><td>{{ k.omraader.split(": ", 1)[1] }}</td>
+      <tr><td>{{ periode(k) }}</td><td>{{ k.label }}</td><td>{{ k.omraader.split(": ", 1)[1] }}</td>
         <td class="num">{{ ha(k.areal_ha) }}</td><td>{{ k.detaljer or "–" }}</td><td class="printonly">☐</td></tr>
     {% endfor %}
     </tbody>

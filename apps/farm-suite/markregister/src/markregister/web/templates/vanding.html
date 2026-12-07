@@ -2,7 +2,7 @@
 {% block title %}Vanding · Markregister{% endblock %}
 {% block mainclass %}wide{% endblock %}
 {% block content %}
-<div class="pagehead"><h1>Vanding {{ saeson }}</h1><a class="button secondary" href="/bedrift?aar={{ saeson }}">Til Marker</a></div>
+<div class="pagehead"><h1>Vanding {{ saeson }}</h1></div>
 {% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <p class="hint">Vandbalancen i rodzonen dag for dag fra {{ overview.start.strftime('%d.%m') }} til {{ overview.slut.strftime('%d.%m') }}:

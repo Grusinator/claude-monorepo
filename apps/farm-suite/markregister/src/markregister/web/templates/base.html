@@ -18,14 +18,9 @@
   <header class="topbar">
     <a class="brand" href="/idag">Markregister</a>
     {% if request.state.user %}
-    {% set path = request.url.path %}
     {% macro links() %}
-      <a href="/idag" {% if path.startswith('/idag') %}aria-current="page"{% endif %}>I dag</a>
-      <a href="/bedrift" {% if path.startswith('/bedrift') %}aria-current="page"{% endif %}>Marker</a>
-      <a href="/plan" {% if path.startswith('/plan') %}aria-current="page"{% endif %}>Plan</a>
-      <a href="/drift" {% if path.startswith('/drift') %}aria-current="page"{% endif %}>Drift</a>
-      <a href="/lager" {% if path.startswith('/lager') %}aria-current="page"{% endif %}>Lager</a>
-      <a href="/maskiner" {% if path.startswith('/maskiner') %}aria-current="page"{% endif %}>Maskiner</a>
+      {% for g in menu.grupper %}<a href="{{ g.href }}"{% if g.valgt %} aria-current="page"{% endif %}>{{ g.navn }}</a>
+      {% endfor %}
     {% endmacro %}
     <nav class="mainnav" aria-label="Menu">{{ links() }}</nav>
     {% macro farm_switch() %}
@@ -55,7 +50,7 @@
     <nav class="usernav">
       {{ year_switch() }}
       {{ farm_switch() }}
-      <a href="/sessioner">{{ request.state.user.navn }}</a>
+      <a href="/sessioner"{% if menu.bruger %} aria-current="page"{% endif %}>{{ request.state.user.navn }}</a>
       <form method="post" action="/logout">
         <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
         <button type="submit" class="link">Log ud</button>
@@ -68,7 +63,7 @@
         <hr>
         {{ year_switch() }}
         {{ farm_switch() }}
-        <a href="/sessioner">{{ request.state.user.navn }}</a>
+        <a href="/sessioner"{% if menu.bruger %} aria-current="page"{% endif %}>{{ request.state.user.navn }}</a>
         <form method="post" action="/logout">
           <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
           <button type="submit" class="link">Log ud</button>
@@ -77,6 +72,9 @@
     </details>
     {% endif %}
   </header>
+  {% if request.state.user and menu.faner %}
+  <nav class="faner" aria-label="Sider i {{ menu.gruppe }}">{% for t in menu.faner %}<a href="{{ t.href }}"{% if t.valgt %} aria-current="page"{% endif %}>{{ t.navn }}</a>{% endfor %}</nav>
+  {% endif %}
   <main class="content {% block mainclass %}{% endblock %}">
     {% block content %}{% endblock %}
   </main>

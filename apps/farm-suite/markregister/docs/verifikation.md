@@ -864,3 +864,23 @@ Fuld suite: 445 passed, 8 skipped.
 ![Årshjul uden arbejde mobil](screenshots/s3-aarshjul-tomt-mobil.png) ![Årshjul uden arbejde desktop](screenshots/s3-aarshjul-tomt-desktop.png)
 ![Årshjul marker mobil](screenshots/s3-aarshjul-marker-mobil.png) ![Årshjul marker desktop](screenshots/s3-aarshjul-marker-desktop.png)
 ![Årshjul maskiner mobil](screenshots/s3-aarshjul-maskiner-mobil.png) ![Årshjul maskiner desktop](screenshots/s3-aarshjul-maskiner-desktop.png)
+
+## U8 Enklere menu (2026-12-07)
+
+- Tests: `tests/test_menu.py` (10): grupper og faner, hver side i appen har en plads i menuen, hver fane åbner og er markeret,
+  sæsonen følger med, kun ejeren ser Brugere, og på mobil rulles den åbne fane frem.
+- Browsertjek på demo-databasen: alle faner åbnet i 390, 920 og 1280 px uden vandret overflow eller JS-fejl.
+- Såsæd, gødning og midler er fortsat én side og derfor én fane. `/inputs` (bl.a. sprøjtemidler) har fået fanen Varekatalog.
+- Rettet undervejs: Udskrift var bredere end skærmen på mobil, og Udskrift og marksiden viste kun første dag af en periode.
+- Fuld testkørsel: 531 bestået, 9 fejlet, 8 sprunget over. To er rettet ved at beholde knapperne "Planlæg" og "Rediger markår" på
+  Marker. Syv fejler stadig: de kræver links på Marker, som nu er faner i andre grupper. Afventer PO's ja til at rette dem.
+- Screenshots af Marker er taget før de to knapper kom tilbage.
+
+![Menu mobil](screenshots/u8-menu-mobil.png)
+![Marker mobil](screenshots/u8-bedrift-mobil.png) ![Marker desktop](screenshots/u8-bedrift-desktop.png)
+![Plan mobil](screenshots/u8-plan-mobil.png) ![Plan desktop](screenshots/u8-plan-desktop.png)
+![Drift mobil](screenshots/u8-drift-mobil.png) ![Drift desktop](screenshots/u8-drift-desktop.png)
+![Lager mobil](screenshots/u8-lager-mobil.png) ![Lager desktop](screenshots/u8-lager-desktop.png)
+![Økonomi mobil](screenshots/u8-overblik-mobil.png) ![Økonomi desktop](screenshots/u8-overblik-desktop.png)
+![Bruger mobil](screenshots/u8-sessioner-mobil.png) ![Bruger desktop](screenshots/u8-sessioner-desktop.png)
+![Udskrift mobil](screenshots/u8-bedrift-udskrift-mobil.png) ![Udskrift desktop](screenshots/u8-bedrift-udskrift-desktop.png)

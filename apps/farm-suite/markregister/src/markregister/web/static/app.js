@@ -11,6 +11,12 @@ if (location.pathname === "/login" && "caches" in window) {
   caches.delete("markregister-drift-v1").catch(() => {});
 }
 
+// The tabs of a group (U8): on a phone the row scrolls, so bring the open page's tab into view.
+for (const tab of document.querySelectorAll('.faner [aria-current="page"]')) {
+  const row = tab.parentElement;
+  row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+}
+
 // <select data-autosubmit> and <input data-autosubmit>: submit the form when the value changes.
 // (Inline onchange="" is blocked by our Content-Security-Policy.)
 document.addEventListener("change", (event) => {

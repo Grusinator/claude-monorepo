@@ -425,3 +425,15 @@ def test_the_period_is_changed_on_the_plan_page(web, app_db):
     assert web.post(f"/api/plan/arbejde/{a.id}/ret", json=body, headers=head).status_code == 200
     with Session(app_db) as db:
         assert passes(db)[0].dato_til is None
+
+
+def test_the_period_is_on_the_printed_plan_and_the_field_page(client, user, app_db):
+    with Session(app_db) as db:
+        areas = setup(db)
+        work = plan.PlannedWork("valsning", date(S, 4, 1), dato_til=date(S, 4, 20))
+        (a,) = plan.plan_work(db, S, areas[:1], work, None)
+        mark_id = a.mark_id
+        db.commit()
+    login(client, user)
+    for path in (f"/bedrift/udskrift?saeson={S}", f"/marker/{mark_id}?saeson={S}&fane=koersler"):
+        assert f"01.04–20.04.{S}" in client.get(path).text, path
