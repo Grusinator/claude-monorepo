@@ -66,6 +66,7 @@ THROUGH_PARENT = {
     "mark_fakta",
     "scenarie_mark",
     "skabelon_trin",
+    "notat_foto",
 }
 
 

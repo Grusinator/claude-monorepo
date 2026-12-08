@@ -20,6 +20,7 @@
 </div>
 
 <p class="actions">
+  {% if request.state.farm and request.state.farm.rolle != "konsulent" %}<label class="button primary"><input type="file" accept="image/*" capture="environment" data-kamera>{% include "_kameraikon.html" %}<span>Tag billede</span></label>{% endif %}
   <a class="button secondary" href="/plan?aar={{ aar }}">Ny kørsel</a>
   <a class="button secondary" href="/notater?aar={{ aar }}">Notat</a>
   <a class="button secondary" href="/kort?saeson={{ aar }}">Kort</a>

@@ -1,16 +1,16 @@
 // Markregister service worker.
-// Pages with farm data are not cached (they are private and must be fresh), with one exception:
-// the Drift page, so field work can be started with no network. It is always fetched from the
-// network first; the copy is only used offline, and it is deleted when the login page is shown
-// (after logging out, see app.js). Orthophoto tiles that have been shown are kept for the map.
+// Pages with farm data are not cached (they are private and must be fresh), with two exceptions:
+// the Drift page, so field work can be started with no network, and the camera page (which holds
+// no farm data; notekoe.js also fetches it ahead). They are always fetched from the network first;
+// the copies are only used offline, and deleted when the login page is shown (see app.js). Orthophoto tiles that have been shown are kept for the map.
 // Without network, other page loads fall back to /offline.
-const CACHE = "markregister-v3"; // a new name clears the old cache on the phones
+const CACHE = "markregister-v4"; // a new name clears the old cache on the phones
 const DRIFT = "markregister-drift-v1";
 const TILES = "markregister-tiles-v1";
 const MAX_TILES = 3000;
 const SHELL = ["/offline", "/static/app.css", "/static/icons/icon-192.png"];
 // What the Drift page needs; cached when it is used with network.
-const DRIFT_FILES = ["/static/app.js", "/static/soegeliste.js", "/static/drift.js", "/static/vejr.js", "/static/vendor/leaflet/leaflet.js", "/static/vendor/leaflet/leaflet.css"];
+const DRIFT_FILES = ["/static/app.js", "/static/soegeliste.js", "/static/drift.js", "/static/notekoe.js", "/static/kamera.js", "/static/vejr.js", "/static/vendor/leaflet/leaflet.js", "/static/vendor/leaflet/leaflet.css"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -51,7 +51,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
   if (req.mode === "navigate") {
-    if (url.pathname === "/drift") {
+    if (url.pathname === "/drift" || url.pathname === "/kamera") {
       // one copy, whatever the year in the address: the last one opened with network
       event.respondWith(
         fetch(req)
@@ -59,11 +59,11 @@ self.addEventListener("fetch", (event) => {
             // only a real Drift page (not a redirect to the login page)
             if (resp.ok && !resp.redirected) {
               const copy = resp.clone();
-              caches.open(DRIFT).then((c) => c.put("/drift", copy));
+              caches.open(DRIFT).then((c) => c.put(url.pathname, copy));
             }
             return resp;
           })
-          .catch(() => caches.open(DRIFT).then((c) => c.match("/drift")).then((r) => r || caches.match("/offline")))
+          .catch(() => caches.open(DRIFT).then((c) => c.match(url.pathname)).then((r) => r || caches.match("/offline")))
       );
       return;
     }

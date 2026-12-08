@@ -71,7 +71,7 @@ GROUPS = (
         "/drift",
         (
             Tab("Kør", "/drift", "aar"),
-            Tab("Notater", "/notater", "aar"),
+            Tab("Notater", "/notater", "aar", ("/kamera",)),
             Tab("Vejr", "/bedrift/vejr", "saeson"),
             Tab("Vanding", "/bedrift/vanding", "saeson"),
         ),

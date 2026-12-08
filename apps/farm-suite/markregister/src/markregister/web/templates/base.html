@@ -11,6 +11,9 @@
   <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
   <script src="{{ url_for('static', path='app.js') }}" defer></script>
   <script src="{{ url_for('static', path='soegeliste.js') }}" defer></script>
+  {% set kan_skrive = request.state.user and request.state.farm and request.state.farm.rolle != "konsulent" %}
+  {% if kan_skrive %}<meta name="mr-noter" data-bruger="{{ request.state.user.id }}" data-bedrift="{{ request.state.farm.bedrift_id }}" data-aar="{{ request.state.foto_aar }}">
+  <script src="{{ url_for('static', path='notekoe.js') }}" defer></script>{% endif %}
   {% if request.state.csrf %}<meta name="csrf-token" content="{{ request.state.csrf }}">{% endif %}
   {% block head %}{% endblock %}
 </head>
@@ -56,6 +59,7 @@
         <button type="submit" class="link">Log ud</button>
       </form>
     </nav>
+    {% if kan_skrive and request.url.path != "/kamera" %}<label class="topkamera" title="Tag billede"><input type="file" accept="image/*" capture="environment" data-kamera aria-label="Tag billede">{% include "_kameraikon.html" %}</label>{% endif %}
     <details class="menu">
       <summary aria-label="Menu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></summary>
       <div class="menupanel">

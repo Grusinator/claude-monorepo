@@ -837,3 +837,26 @@ Alt er med i den almindelige backup. **Opsætning:** ingen nye nøgler, porte el
 - [x] Lager: såsæd, gødning, midler, maskiner.
 - [x] Økonomi: sæsonopgørelse, udbytte, dækningsbidrag, scenarier, priser, tilskud, fællesskema.
 - [x] Brugerens navn: brugere, viden og antagelser, log ud.
+
+### D9 Kamera til notater (M) – færdig 2026-12-08
+*Aftalt med PO 2026-12-08: "Primært Android, ja lav kamera delen." Uden AI og uden udgifter.*
+**Mål:** I marken skal et billede være taget og gemt med ét tryk, også uden net. Appen kan kun nås på gårdens wifi, så det er det normale.
+**Løsning:** Et kameraikon i toppen på mobilen (og "Tag billede" på I dag og Notater) åbner telefonens eget kamera. Billedet gemmes
+med det samme på telefonen. Bagefter kan man vælge et mærke, skrive tekst og tage flere billeder, eller bare lade være.
+Notatet sendes selv, når der er net og appen er åben.
+**Ikke med:** genkendelse af planter og sygdomme (næste skridt), video, at tegne på billeder, at sende mens appen er lukket.
+**AC:**
+- [x] Givet en side på mobilen, når kameraikonet trykkes og billedet er taget, så er det gemt på telefonen, og man kan skrive til det.
+- [x] Givet et gemt billede, når man ikke skriver noget, så sendes det alligevel (senest 10 minutter efter, næste gang appen er åben).
+- [x] Et notat kan have op til fem billeder. Det sjette afvises med en besked.
+- [x] Mark og område findes ud fra positionen, og datoen er dagen, billedet blev taget, også når det sendes senere.
+- [x] Et mærke (ukrudt, sygdom, skadedyr, vand, andet) kan vælges og vises i listen.
+- [x] Uden net: kamerasiden åbner, billedet venter på telefonen og sendes, når nettet er tilbage.
+- [x] Sendes det samme notat to gange (nettet faldt ud undervejs), bliver det til ét notat.
+- [x] Teksten og mærket kan rettes bagefter på siden Notater, også fra pc'en.
+- [x] Gamle notater beholder deres foto.
+**Fejl:** ingen eller upræcis position (over 100 m): notatet gemmes uden mark. Logget ud: billederne bliver på telefonen og sendes efter
+login af samme bruger på samme bedrift. Telefonen er fuld, eller filen er ikke et billede: en tydelig besked.
+**Data:** billeder skaleres på telefonen til højst 2000 px og gemmes i databasen i en ny tabel, `notat_foto` (adskilt pr. bedrift), uden
+GPS i filen. De er med i den almindelige backup. På telefonen slettes de, når serveren har dem. **Opsætning:** ingen nye nøgler, porte eller biblioteker.
+**Kontrol:** automatiske tests, også i en rigtig browser uden net, og screenshots på mobil og pc.

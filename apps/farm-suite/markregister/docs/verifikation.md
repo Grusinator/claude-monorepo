@@ -884,3 +884,17 @@ Fuld suite: 445 passed, 8 skipped.
 ![Økonomi mobil](screenshots/u8-overblik-mobil.png) ![Økonomi desktop](screenshots/u8-overblik-desktop.png)
 ![Bruger mobil](screenshots/u8-sessioner-mobil.png) ![Bruger desktop](screenshots/u8-sessioner-desktop.png)
 ![Udskrift mobil](screenshots/u8-bedrift-udskrift-mobil.png) ![Udskrift desktop](screenshots/u8-bedrift-udskrift-desktop.png)
+
+## D9 Kamera til notater (2026-12-08)
+
+- Tests: `tests/test_kamera.py` (13): billeder, mærke, sted og dato; højst fem billeder; sendt to gange er ét notat; afvisninger;
+  rettelse bagefter; adskilt pr. bedrift. Seks af dem kører i Edge mod en kørende server med den rigtige service worker: fem billeder
+  og "Færdig", uden net og sendt senere, et billede ingen skrev på, kassér, en anden brugers billeder og en fil, der ikke er et billede.
+- Migration 0038 prøvet begge veje på demo-databasen: et gammelt notats foto følger med, et uden foto er uændret.
+- Fuld testkørsel: 553 bestået, 8 sprunget over. Ruff og `alembic check` uden fejl. Ingen vandret overflow i 390 og 1280 px.
+- Ikke prøvet: en rigtig Android-telefon (kameraet, GPS og genvejen på app-ikonet). Billederne på skærmbillederne er tegnede.
+
+![I dag mobil](screenshots/d9-idag-mobil.png) ![Kamera mobil](screenshots/d9-kamera-mobil.png)
+![Kladde mobil](screenshots/d9-kladde-mobil.png) ![Uden net mobil](screenshots/d9-uden-net-mobil.png)
+![Notater mobil](screenshots/d9-notater-mobil.png) ![Notater desktop](screenshots/d9-notater-desktop.png)
+![I dag desktop](screenshots/d9-idag-desktop.png)

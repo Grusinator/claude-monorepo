@@ -264,10 +264,13 @@ async def require_user(request: Request, db: DbDep) -> Bruger | None:
     from markregister import marker
     from markregister.web import aar_valg
 
-    request.state.years = sorted(
-        {*marker.years_with_fields(db), marker.default_year()}, reverse=True
-    )
+    with_fields = marker.years_with_fields(db)
+    request.state.years = sorted({*with_fields, marker.default_year()}, reverse=True)
     request.state.markaar = aar_valg.from_cookie(request)
+    # the year a photo taken now belongs to (D9), the same as the Notes page opens with
+    request.state.foto_aar = aar_valg.pick(
+        request, with_fields, with_fields[0] if with_fields else marker.default_year()
+    )
     return user
 
 

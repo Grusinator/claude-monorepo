@@ -1,14 +1,19 @@
 """Notes from a field walk (D7) and finding the area at a position (D8).
 
-A note has a text, a date and maybe a point (from the phone) and a photo. The point links the note
-to the season's area it lies in, and that area's field; a point outside every field is kept without
-an area. Photos up to 10 MB are accepted and stored as JPEG at most 2000 px on the long side, turned
-upright and without EXIF (so no GPS position or camera data is kept).
+A note has a text, a date and maybe a topic, a point (from the phone) and up to five photos. The
+point links the note to the season's area it lies in, and that area's field; a point outside every
+field is kept without an area. Photos up to 10 MB are accepted and stored as JPEG
+at most 2000 px on the long side, turned upright and without EXIF
+(so no GPS position or camera data is kept).
+
+Notes from the camera (D9) wait on the phone until there is a connection (static/notekoe.js) and
+come through `receive`, which may get the same note more than once.
 """
 
 import io
 from dataclasses import dataclass
 from datetime import date
+from uuid import UUID
 
 from geoalchemy2.shape import from_shape, to_shape
 from pyproj import Transformer
@@ -16,11 +21,26 @@ from shapely.geometry import Point
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from markregister.models import SRID, Dyrkningsomraade, Mark, MarkVersion, Notat
+from markregister.models import (
+    SRID,
+    Dyrkningsomraade,
+    Mark,
+    MarkVersion,
+    Notat,
+    NotatFoto,
+)
 
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
 MAX_PX = 2000
 MAX_TEXT = 4000
+MAX_PHOTOS = 5
+TOPICS = {
+    "ukrudt": "Ukrudt",
+    "sygdom": "Sygdom",
+    "skadedyr": "Skadedyr",
+    "vand": "Vand",
+    "andet": "Andet",
+}
 
 
 class NoteError(ValueError):
@@ -79,6 +99,19 @@ def shrink_photo(data: bytes) -> bytes:
     return out.getvalue()
 
 
+def _text(tekst: str | None) -> str:
+    tekst = (tekst or "").strip()
+    if len(tekst) > MAX_TEXT:
+        raise NoteError(f"Notatet er længere end {MAX_TEXT} tegn.")
+    return tekst
+
+
+def _topic(emne: str | None) -> str | None:
+    if emne and emne not in TOPICS:
+        raise NoteError("Ukendt mærke.")
+    return emne or None
+
+
 def add(
     db: Session,
     saeson: int,
@@ -88,13 +121,18 @@ def add(
     lon: float | None = None,
     foto: bytes | None = None,
     user_id: int | None = None,
+    emne: str | None = None,
 ) -> Notat:
-    tekst = (tekst or "").strip()
+    tekst = _text(tekst)
     if not tekst and not foto:
         raise NoteError("Skriv noget eller tag et foto.")
-    if len(tekst) > MAX_TEXT:
-        raise NoteError(f"Notatet er længere end {MAX_TEXT} tegn.")
-    note = Notat(saeson=saeson, dato=dato or date.today(), tekst=tekst, oprettet_af=user_id)
+    note = Notat(
+        saeson=saeson,
+        dato=dato or date.today(),
+        tekst=tekst,
+        emne=_topic(emne),
+        oprettet_af=user_id,
+    )
     if lat is not None and lon is not None:
         p = point_from_wgs84(lat, lon)
         note.punkt = from_shape(p, srid=SRID)
@@ -102,10 +140,62 @@ def add(
         if here:
             note.omraade_id, note.mark_id = here.omraade_id, here.mark_id
     if foto:
-        note.foto = shrink_photo(foto)
+        note.fotos.append(NotatFoto(billede=shrink_photo(foto)))
     db.add(note)
     db.flush()
     return note
+
+
+def receive(
+    db: Session,
+    uid: UUID,
+    fotos: list[tuple[UUID, bytes]],
+    saeson: int,
+    dato: date,
+    lat: float | None = None,
+    lon: float | None = None,
+    tekst: str = "",
+    emne: str | None = None,
+    user_id: int | None = None,
+) -> tuple[Notat, bool]:
+    """A note from the phone's queue; returns it and whether it is new. A note that is already
+    here gets what it lacks (text, topic, photos); nothing in it is replaced."""
+    if not fotos:
+        raise NoteError("Notatet har intet billede.")
+    tekst, emne = _text(tekst), _topic(emne)
+    note = db.scalar(select(Notat).where(Notat.klient_uuid == uid))
+    new = note is None
+    if note is None:
+        note = Notat(saeson=saeson, dato=dato, tekst="", klient_uuid=uid, oprettet_af=user_id)
+        if lat is not None and lon is not None:
+            p = point_from_wgs84(lat, lon)
+            note.punkt = from_shape(p, srid=SRID)
+            here = area_at(db, saeson, p)
+            if here:
+                note.omraade_id, note.mark_id = here.omraade_id, here.mark_id
+    note.tekst = note.tekst or tekst
+    note.emne = note.emne or emne
+    have = {f.klient_uuid for f in note.fotos}
+    missing = [(u, data) for u, data in fotos if u not in have]
+    if len(have) + len(missing) > MAX_PHOTOS:
+        raise NoteError(f"Et notat kan have højst {MAX_PHOTOS} billeder.")
+    note.fotos.extend(NotatFoto(klient_uuid=u, billede=shrink_photo(d)) for u, d in missing)
+    db.add(note)
+    db.flush()
+    return note, new
+
+
+def change(db: Session, note_id: int, tekst: str, emne: str | None) -> tuple[dict, dict]:
+    """New text and topic; returns both as they were and as they are, for the audit log."""
+    note = db.get(Notat, note_id)
+    if note is None:
+        raise NoteError("Notatet findes ikke.")
+    before = {"tekst": note.tekst, "emne": note.emne}
+    tekst = _text(tekst)
+    if not tekst and not note.fotos:
+        raise NoteError("Skriv noget. Notatet har intet billede.")
+    note.tekst, note.emne = tekst, _topic(emne)
+    return before, {"tekst": note.tekst, "emne": note.emne}
 
 
 @dataclass
@@ -115,12 +205,25 @@ class NoteRow:
     tekst: str
     sted: str  # "3b", "Mark 3" or "uden for markerne" / "uden position"
     mark_id: int | None
-    har_foto: bool
+    emne: str | None
+    fotos: list[int]  # ids
     lat: float | None
     lon: float | None
 
+    @property
+    def har_foto(self) -> bool:
+        return bool(self.fotos)
+
 
 def notes(db: Session, saeson: int, mark_id: int | None = None) -> list[NoteRow]:
+    photos: dict[int, list[int]] = {}
+    for nid, fid in db.execute(
+        select(NotatFoto.notat_id, NotatFoto.id)
+        .join(Notat, Notat.id == NotatFoto.notat_id)
+        .where(Notat.saeson == saeson)
+        .order_by(NotatFoto.id)
+    ):
+        photos.setdefault(nid, []).append(fid)
     q = (
         select(
             Notat.id,
@@ -128,7 +231,7 @@ def notes(db: Session, saeson: int, mark_id: int | None = None) -> list[NoteRow]
             Notat.tekst,
             Notat.punkt,
             Notat.mark_id,
-            Notat.foto.is_not(None),
+            Notat.emne,
             Mark.marknr,
             Dyrkningsomraade.navn,
         )
@@ -140,7 +243,7 @@ def notes(db: Session, saeson: int, mark_id: int | None = None) -> list[NoteRow]
     if mark_id is not None:
         q = q.where(Notat.mark_id == mark_id)
     out = []
-    for nid, d, tekst, punkt, mid, foto, marknr, navn in db.execute(q):
+    for nid, d, tekst, punkt, mid, emne, marknr, navn in db.execute(q):
         lat = lon = None
         if punkt is not None:
             p = to_shape(punkt)
@@ -149,7 +252,7 @@ def notes(db: Session, saeson: int, mark_id: int | None = None) -> list[NoteRow]
             sted = navn or f"Mark {marknr}"
         else:
             sted = "uden for markerne" if punkt is not None else "uden position"
-        out.append(NoteRow(nid, d, tekst, sted, mid, bool(foto), lat, lon))
+        out.append(NoteRow(nid, d, tekst, sted, mid, emne, photos.get(nid, []), lat, lon))
     return out
 
 

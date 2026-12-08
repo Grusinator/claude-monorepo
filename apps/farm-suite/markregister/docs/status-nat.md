@@ -8,6 +8,9 @@ Arbejdet kører opgaverne i `tasks.md` igennem i prioriteret rækkefølge (M9, M
 migrationer deployes efter backup. Denne fil opdateres undervejs.
 
 ## Færdigt
+- **Kamera til notater (D9), 8.12., migration 0038**: kameraikonet øverst på mobilen åbner kameraet med ét tryk. Billedet gemmes straks
+  på telefonen, også uden net, og sendes, når der er net og appen er åben. Op til fem billeder, et mærke og tekst pr. notat; tekst og
+  mærke kan rettes senere på Notater. Ikke prøvet på en rigtig Android-telefon endnu.
 - **Enklere menu (U8), 7.12., ingen migration**: seks grupper i toppen (I dag, Marker, Plan, Drift, Lager, Økonomi), og gruppens
   sider er faner lige under. Under dit navn: enheder, brugere, bedrift, viden og antagelser. Sæsonen følger med fra fane til fane.
   Maskiner ligger nu under Lager. De fleste knapper på Marker og Plan er væk; ingen side er fjernet.

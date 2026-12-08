@@ -142,6 +142,9 @@ docker compose exec markregister-db dropdb -U markregister --force markregister_
 - Drift works offline: the service worker keeps `/drift` (network first) and its files; the copy is deleted on the login
   page. Recordings live in the phone's localStorage until sent (`mr-drift-optag`, queue `mr-drift-koe`).
   `tests/js/drift_harness.js` runs drift.js in Node (no browser) from `tests/test_drift_js.py`.
+- Notes from the camera (D9) work offline too: `static/notekoe.js` (on every page) keeps them in IndexedDB (`markregister-noter`)
+  until `POST /api/notater` has them, and fetches `/kamera` ahead into the service worker's cache. The phone's ids make sending
+  twice harmless. `tests/test_kamera.py` runs it in Edge against a live server, with the real service worker.
 - Areas that are split or joined are retired (`mark_version_id` empty, `nedlagt`), not deleted, when work points to them.
   An area with a done sowing is locked: split and join are refused.
 

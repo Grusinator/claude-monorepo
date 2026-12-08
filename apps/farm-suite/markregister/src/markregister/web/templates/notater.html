@@ -1,16 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Notater {{ aar }} · Markregister{% endblock %}
 {% block content %}
-<div class="pagehead"><h1>Notater {{ aar }}</h1></div>
+{% macro emnevalg(valgt) %}<select name="emne"><option value="">– intet –</option>{% for k, label in topics.items() %}<option value="{{ k }}"{% if k == valgt %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>{% endmacro %}
+<div class="pagehead"><h1>Notater {{ aar }}</h1>
+  {% if request.state.farm and request.state.farm.rolle != "konsulent" %}<label class="button primary"><input type="file" accept="image/*" capture="environment" data-kamera>{% include "_kameraikon.html" %}<span>Tag billede</span></label>{% endif %}</div>
 {% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 
-<section class="panel">
-  <h2>Nyt notat</h2>
+<details class="panel nytnotat"{% if lat is not none %} open{% endif %}>
+  <summary>Skriv et notat</summary>
   <form method="post" action="/notater" enctype="multipart/form-data" class="form">
     <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
     <input type="hidden" name="aar" value="{{ aar }}">
     <label>Notat <textarea name="tekst" rows="3" maxlength="4000" placeholder="Fx ukrudt i hjørnet, vandskade, god fremspiring"></textarea></label>
+    <label>Mærke {{ emnevalg("") }}</label>
     <label>Foto <input type="file" name="foto" accept="image/*" capture="environment"></label>
     <label>Dato <input type="date" name="dato" value="{{ today.isoformat() }}"></label>
     {% if lat is not none %}
@@ -25,7 +28,7 @@
     <div class="actions"><button type="submit" class="primary">Gem notat</button></div>
   </form>
   <p class="hint">Positionen vælger området, du står i. Fotoet gemmes nedskaleret og uden GPS-data fra kameraet.</p>
-</section>
+</details>
 
 <section class="panel">
   <h2>Notater i {{ aar }}{% if mark %} for marken{% endif %}</h2>
@@ -33,11 +36,19 @@
   {% if notes %}
   <ul class="worklist">
     {% for n in notes %}
-    <li class="workcard">
+    <li class="workcard notekort">
       <div>
-        <strong>{{ n.sted }}</strong> <span class="muted">{{ n.dato.strftime('%d.%m.%Y') }}</span><br>
+        <strong>{{ n.sted }}</strong> <span class="muted">{{ n.dato.strftime('%d.%m.%Y') }}</span>{% if n.emne %} <span class="badge">{{ topics[n.emne] }}</span>{% endif %}<br>
         {% if n.tekst %}<span class="small">{{ n.tekst }}</span>{% endif %}
-        {% if n.har_foto %}<br><a href="/notater/{{ n.id }}/foto"><img class="notefoto" src="/notater/{{ n.id }}/foto" alt="Foto til notatet" loading="lazy"></a>{% endif %}
+        {% if n.fotos %}<div class="notefotos">{% for f in n.fotos %}<a href="{% if loop.first %}/notater/{{ n.id }}/foto{% else %}/notater/foto/{{ f }}{% endif %}"><img class="notefoto" src="/notater/foto/{{ f }}" alt="Foto {{ loop.index }} til notatet" loading="lazy"></a>{% endfor %}</div>{% endif %}
+        <details class="small"><summary>Ret tekst og mærke</summary>
+          <form method="post" action="/notater/{{ n.id }}/ret" class="form">
+            <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}"><input type="hidden" name="aar" value="{{ aar }}">
+            <label>Notat <textarea name="tekst" rows="3" maxlength="4000">{{ n.tekst }}</textarea></label>
+            <label>Mærke {{ emnevalg(n.emne) }}</label>
+            <div class="actions"><button type="submit" class="primary">Gem</button></div>
+          </form>
+        </details>
       </div>
       <div class="actions">
         {% if n.mark_id %}<a class="button secondary small" href="/marker/{{ n.mark_id }}?saeson={{ aar }}">Åbn mark</a>{% endif %}

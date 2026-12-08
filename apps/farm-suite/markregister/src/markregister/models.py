@@ -4,6 +4,7 @@ Coordinates are stored in EPSG:25832 (ETRS89 / UTM 32N), the Danish standard, so
 are correct. Areas in hectares are computed by the database from the geometry.
 """
 
+import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -23,6 +24,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    Uuid,
     func,
     text,
 )
@@ -1111,15 +1113,22 @@ class Antagelse(Base):
     aendret: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+NOTE_TOPICS = ("ukrudt", "sygdom", "skadedyr", "vand", "andet")
+
+
 class Notat(Base):
-    """A note from a field walk (D7): text, the date, maybe a point and a photo.
+    """A note from a field walk (D7): text, the date, maybe a topic, a point and photos (D9).
 
     The point decides the area: a point inside an area of the season links the note to it and its
-    field; a point outside every field is kept without an area. The photo is stored scaled down
-    (at most 2000 px) as JPEG without EXIF, so no position or camera data leaves with it.
+    field; a point outside every field is kept without an area. `klient_uuid` is the phone's own id
+    for a note from the camera: sent twice, it is still one note.
     """
 
     __tablename__ = "notat"
+    __table_args__ = (
+        CheckConstraint(_in("emne", NOTE_TOPICS), name="notat_emne_kendt"),
+        UniqueConstraint("bedrift_id", "klient_uuid", name="notat_sendt_en_gang"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     bedrift_id: Mapped[int] = mapped_column(
@@ -1135,6 +1144,28 @@ class Notat(Base):
     omraade_id: Mapped[int | None] = mapped_column(
         ForeignKey("dyrkningsomraade.id", ondelete="SET NULL")
     )
-    foto: Mapped[bytes | None] = mapped_column(LargeBinary)
+    emne: Mapped[str | None] = mapped_column(String(20))
+    klient_uuid: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     oprettet_af: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
     oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    fotos: Mapped[list["NotatFoto"]] = relationship(
+        order_by="NotatFoto.id", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+    @property
+    def foto(self) -> bytes | None:
+        return self.fotos[0].billede if self.fotos else None
+
+
+class NotatFoto(Base):
+    """A photo of a note, scaled down (at most 2000 px) as JPEG without EXIF, so no position or
+    camera data leaves with it."""
+
+    __tablename__ = "notat_foto"
+    __table_args__ = (UniqueConstraint("notat_id", "klient_uuid", name="notat_foto_sendt_en_gang"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    notat_id: Mapped[int] = mapped_column(ForeignKey("notat.id", ondelete="CASCADE"), index=True)
+    klient_uuid: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    billede: Mapped[bytes] = mapped_column(LargeBinary)
