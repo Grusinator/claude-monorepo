@@ -24,8 +24,31 @@ datamodellen har plads til AgOpenGPS (`spor.kilde` = `aog_fil` eller `aog_live`;
 | **Tid og sensorer** | Ikke gemt | Ønsket: tid, fix, redskab nede, sektioner (som telefonsporene) | Fase 2: en lille logger på tabletten, der lytter på AgIO's UDP-data og gemmer punkter som `aog_live`. Ikke en del af første byg. |
 | **Data hjem** | AgShare (sky) eller USB | **Ingen sky.** Gårdens data forlader ikke gården. Tabletten afleverer filer, når den er på gårdens wifi. | Upload af en zip af markmappen i browseren på tabletten (markregister kører kun på det lokale net). AgShare slås fra. |
 | **Bredder** | Sættes i AgOpenGPS | `Redskab.arbejdsbredde_m` i markregister (fx spreder 15 m) | Samme tal begge steder. Importen advarer, hvis bredden i filen ikke passer til maskinen. |
-| **RTK** | Betalt netværk eller RTK2go | **Egen base** på laden sender til RTK2go, så der ingen årlig afgift er. Et GPSnet-abonnement er reserven. | Basestation (BOM pos. 20–23). Tabletten skal have mobildata i marken via telefonens hotspot. |
+| **RTK** | Betalt netværk eller RTK2go | **Én fælles base for gården** på FlockFence-masten (se nedenfor). Et GPSnet-abonnement er reserven. | Basestation (BOM pos. 24–27). Tabletten skal have mobildata i marken via telefonens hotspot. |
 | **Traktorer uden kit** | – | Telefonens GPS-spor (D10) bruges stadig til de andre maskiner | Ingen ændring. |
+
+## Fælles RTK-base med FlockFence
+
+`hardware-projects/sheep-virtual-fence` (FlockFence) har allerede en plan for en egen base
+([docs/12, option B](../../sheep-virtual-fence/docs/12-rtk-extension.md)): en ZED-F9P med antenne på ladens
+mast, som kører `str2str` (RTKLIB) på FlockFence-Pi'en som NTRIP-caster. Den plan siger selv, at
+korrektionerne kan deles med GPS-styring på traktorer. Der skal derfor kun være **én base på gården**:
+
+- **Samme mast, Pi og PoE-kabel** som FlockFence' LoRa-base ([docs/06](../../sheep-virtual-fence/docs/06-assembly-base-station.md)).
+  Pi og PoE-switch har du allerede. F9P'en sættes i Pi'ens USB.
+- Hold GNSS-antennen ca. 1 m fra 868 MHz-antennen og over den, så LoRa-senderen ikke forstyrrer (en forsigtighed,
+  ikke målt).
+- Én `str2str` sender korrektionerne to steder hen:
+  1. **Lokal caster på Pi'en** (`ntripc://:2101/FARM`). Den bruges af FlockFence' opmålingsstang og af
+     tabletten, når den er på gårdens net.
+  2. **Ud i marken.** Tabletten kører på mobilnet og kan ikke nå gårdens lokale net. Der er tre muligheder:
+     - **RTK2go** (gratis): Basens position bliver offentligt synlig i RTK2go's liste, altså gårdens placering.
+       Det er et privatlivsvalg, som du skal tage.
+     - **Tailscale** på tablet og Pi: Ingen offentlig position, men Tailscale er udskudt indtil videre.
+     - **GPSnet-abonnement**: Ingen egen base nødvendig i marken.
+- **Opmåling går begge veje:** Traktoren med RTK kan køre en markgrænse eller et hegn op. AgOpenGPS gemmer
+  den i `Field.kml`, og FlockFence kan importere KML som hegn ([docs/09](../../sheep-virtual-fence/docs/09-boundary-setup.md)).
+  Projekterne deler kun filer, ikke kode.
 
 ## Filformater, vi skal kunne læse
 

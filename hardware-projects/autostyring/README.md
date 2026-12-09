@@ -26,7 +26,7 @@ styringstype og ratstammens riller (splines) kendes ikke endnu, se de åbne spø
   egen RTK-base (laderør)          traktor                                      hjemme
  ┌────────────────────────┐      ┌──────────────────────────────────────────┐   ┌──────────────────┐
  │ ZED-F9P + antenne      │ NTRIP│ antenne+jordplade på kabinetaget         │   │ markregister     │
- │ RPi/ESP32 → rtk2go     │─────►│   │                                      │   │ (PostGIS)        │
+ │ FlockFence-Pi: str2str │─────►│   │                                      │   │ (PostGIS)        │
  │ (eller GPSnet-abonnem.)│ via  │ AiO v4.5-boks: Teensy 4.1, ZED-F9P,      │   │                  │
  └────────────────────────┘ mobil│   BNO085 ─ Ampseal 23 ─┬ Keya-rattmotor  │   │ markgrænser KML ─┼──► tablet
                             hot- │                        ├ hjulvinkelsensor│   │                  │
@@ -36,13 +36,14 @@ styringstype og ratstammens riller (splines) kendes ikke endnu, se de åbne spø
                                  └──────────────────────────────────────────┘   └──────────────────┘
 ```
 
+RTK-basen deles med FlockFence (samme mast, Pi og PoE), se [docs/02](docs/02-arkitektur-og-integration.md#fælles-rtk-base-med-flockfence).
 Tabletten styrer traktoren alene og kræver ingen forbindelse til markregister i marken. Markgrænserne går
 ud til tabletten som KML, og den udførte kørsel kommer hjem som filer, når tabletten er på gårdens wifi.
 
 ## Hurtigt overblik
 
 1. Svar på de åbne spørgsmål i [TASKS.md](TASKS.md): traktor, styring og ratstamme.
-2. Bestil delene: [docs/03-bom.md](docs/03-bom.md). Det koster ca. **11–15.000 kr.** inkl. en brugt tablet og egen RTK-base.
+2. Bestil delene: [docs/03-bom.md](docs/03-bom.md). Det koster ca. **13.500 kr.** inkl. en brugt tablet og egen RTK-base (delt med FlockFence).
 3. Saml og test på bordet, derefter i traktoren: [docs/04-samlevejledning.md](docs/04-samlevejledning.md).
 4. Læs [docs/05-sikkerhed.md](docs/05-sikkerhed.md), før traktoren kører selv første gang.
 

@@ -9,11 +9,13 @@ Tegn: `[x]` ligger i repoet · `[ ]` mangler · **(you)** kræver dine egne hæn
 2. **Styring:** Hydrostatisk (orbitrol) eller mekanisk med servo? **(you)**
 3. **Ratstamme:** Diameter og antal riller, med et billede. Det bestemmer navadapteren til Keya-motoren. **(you)**
 4. **Mobildækning i markerne:** Har telefonen data i alle marker (til NTRIP via hotspot)? **(you)**
-5. **RTK-base:** Er der fri himmel og et sted på laden til en antenne med strøm og net? Ligger alle marker
-   inden for ca. 15 km af gården? **(you)**
-6. **Tablet:** Er der en brugt Windows-tablet eller bærbar (Intel, 8 GB), der kan bruges, eller skal den købes?
-7. **Budget:** Er ca. 14.000 kr. i orden for første byg (inkl. tablet og egen base)?
-8. **Første brug:** Hvilket arbejde skal styres først (såning, strigling, gødning, radrensning)? Det afgør, om
+5. **RTK-base:** Basen deles med FlockFence-masten. Er FlockFence-basen sat op, eller skal masten op først?
+   Ligger alle marker inden for ca. 15 km af gården? **(you)**
+6. **Korrektion ude i marken:** RTK2go (gratis, men gårdens position bliver offentligt synlig), Tailscale
+   (udskudt) eller et GPSnet-abonnement? **(you)**
+7. **Tablet:** Er der en brugt Windows-tablet eller bærbar (Intel, 8 GB), der kan bruges, eller skal den købes?
+8. **Budget:** Er ca. 13.500 kr. i orden for første byg (inkl. tablet og egen base)?
+9. **Første brug:** Hvilket arbejde skal styres først (såning, strigling, gødning, radrensning)? Det afgør, om
    fart og præcision kræver mere end en rattmotor.
 
 ## 1. Krav
@@ -29,6 +31,7 @@ Tegn: `[x]` ligger i repoet · `[ ]` mangler · **(you)** kræver dine egne hæn
 ## 3. Arkitektur
 - [x] Blokdiagram (README)
 - [x] Forskelle fra den anbefalede opsætning og integration med markregister (docs/02)
+- [x] Fælles RTK-base med FlockFence (docs/02)
 
 ## 4. Komponenter og BOM
 - [x] Udkast til BOM (docs/03-bom.md, hardware/bom.csv)
