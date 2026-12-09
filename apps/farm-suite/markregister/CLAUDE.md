@@ -181,7 +181,7 @@ docker compose exec markregister-db dropdb -U markregister --force markregister_
   The key is a query parameter, so the adapter never logs the URL or puts it in an error.
 - The best 3 guesses are kept in `notat_artsbud` and replaced when asked again; an error keeps the old ones.
 
-## Planning as one process (P10, migrations 0042–0044)
+## Planning as one process (P10, migrations 0042–0046)
 
 - `afgroedeprofiler.py`: 25 crop profiles. Each has an assumed N response curve (`Kurve`: quadratic-plateau,
   Mitscherlich or parabola) and an assumed price per farming form ("oeko"/"konv"). They are used when the farm has no
@@ -195,6 +195,12 @@ docker compose exec markregister-db dropdb -U markregister --force markregister_
   `maskiner.PROPOSED`. `pris_kr_time` is the cost without diesel.
 - Tillage has a kind (`TILLAGE_KINDS`, `aktivitet_jordbearbejdning.art`, `skabelon_trin.art`), defaulting from the
   machine's kind (`aktiviteter.ART_OF_KIND`).
+- `bord.py` (`/plan/bord`): the planning board. The draft travels in the form; `markplan.evaluate` works out the
+  draft and the saved plan with one context, shown as + and −. A chosen kg N (`MarkVersion.planlagt_n_kg_ha`) moves
+  the yield along the crop's curve; the quota follows the norm. Nothing is saved before "Gem i planen".
+- `proces.py` (`/plan/trin`, tab "Oversigt"): the five steps. Approving stores fingerprints of the step and the ones
+  before it (`plan_trin`); a changed fingerprint shows "skal tjekkes igen". `make_field_plan` makes step 4's passes
+  from the templates; steps already planned in the period are not made twice.
 
 ## Several farms (M10, migration 0017)
 

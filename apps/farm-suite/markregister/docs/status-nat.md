@@ -1,7 +1,7 @@
 # Status fra natten 9.–10. december 2026 (P10: planlægningen som én proces)
 
 **Kort fortalt:** Del 1–3 af P10 (data, kvælstofkurver, skabeloner) er bygget med tests, committet (2b13f32), pushet og
-deployet efter backup `markregister-20261209-232220` (schema 0041 → 0044). Del 4 (planlægningsbordet, bf05b6e) er deployet efter backup `markregister-20261209-233816` (schema 0044 → 0045); hele testpakken: 655 bestået, 9 sprunget over. Del 5 (Plan-siden) mangler. Se "Spørgsmål til i morgen" nedenfor.
+deployet efter backup `markregister-20261209-232220` (schema 0041 → 0044). Del 4 (planlægningsbordet, bf05b6e) er deployet efter backup `markregister-20261209-233816` (schema 0044 → 0045); hele testpakken: 655 bestået, 9 sprunget over. Del 5 (Plan-siden med de fem trin, migration 0046) er bygget; se nederst i P10-afsnittet. Se "Spørgsmål til i morgen" nedenfor.
 Ældre nætters status står længere nede.
 
 ## P10 i nat
@@ -31,6 +31,10 @@ deployet efter backup `markregister-20261209-232220` (schema 0041 → 0044). Del
   - "Foreslå plan": beregnerens plan som enkelte ændringer med "Tag"-knap. Låste marker røres ikke; finder den ingen løsning, vises ingen forslag.
   - Timer i alt og pr. måned, diesel (l og kr), maskinstation og egne maskiners øvrige omkostninger, hver for sig, fra afgrødens første skabelon og jeres maskiner.
   - "Gem i planen" skriver afgrøder, vanding, efterafgrøde og valgt kg N (`mark_version.planlagt_n_kg_ha`).
+- **Del 5, Plan-siden (migration 0046):** Plan → Oversigt ("Plan 2027").
+  - De fem trin med "klar", hvad der mangler, "godkendt" eller "skal tjekkes igen", og links til trinets sider.
+  - "Godkend trin N" gemmer et fingeraftryk af trinet og de tidligere trin (tabel `plan_trin`); ændres et af dem, står trinet som "skal tjekkes igen". Intet slettes.
+  - Trin 4: vælg skabelon pr. mark (den første er standard) og en gødning; "Lav kørsler fra skabelonerne" laver kørslerne med markens kg N fra bordet (ellers normen), vanding kun hvor marken kan vandes.
 
 ## Spørgsmål til i morgen (P10)
 1. **Fem eksisterende tests fik en fixture (`no_assumed_figures`)**: de antog, at afgrøder uden egen pris/udbytte gav "mangler".
@@ -48,6 +52,14 @@ deployet efter backup `markregister-20261209-232220` (schema 0041 → 0044). Del
    "Brug skabelon" er vanding stadig valgt som før, fordi en eksisterende test kræver det. Skal reglen gælde dér også?
 9. **Den gamle test `test_standards_for_four_crops_in_both_forms`** krævede præcis fire afgrøder. Den kræver nu, at de fire
    stadig er der (kravet blev ændret med P10). OK?
+17. **Færre faner i Plan (ikke gjort):** Plan har nu "Oversigt" (de fem trin) som første fane, og "Plan" i topmenuen
+   åbner den. At fjerne faner kræver, at fire eksisterende menutests ændres, så jeg foreslår først: behold Oversigt,
+   Kort, Planlægningsbord, Sæsonplan, Skabeloner og Behov som faner; Markår, Tegn og ret, Markplan, Kvælstof, Sædskifte,
+   Årshjul og Udskrift nås fra trinene (de hører stadig til Plan i menuen). Sig ja eller ret listen.
+18. **Trin 4 laver kun kørsler, der kan laves nu:** efterårsarbejde i 2026 for vinterafgrøder 2027 er overstået og
+   udelades; såning uden udsæd i kataloget og gødning uden valgt gødningstype udelades og står i beskeden. Uden kg N
+   (økologisk norm 0) laves ingen gødningskørsel. Arbejde, der allerede er planlagt i perioden, laves ikke igen.
+19. **"Skal tjekkes igen"** gælder også et godkendt trin, hvis det selv er ændret bagefter (ikke kun tidligere trin).
 14. **Bordet, "Foreslå plan" på demo-data** foreslår hestebønner på næsten alle marker: beregneren maksimerer DB under
    udledningskvoten, og de antagne hestebønnetal er gode. Sædskiftet (point) begrænser ikke beregneren i dag. Skal
    beregneren have et loft pr. afgrøde eller et krav om sædskiftepoint? (Ikke bygget; spørger først.)

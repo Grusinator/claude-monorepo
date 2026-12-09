@@ -577,3 +577,9 @@ form.inline { display: inline; }
 .delta.ned { color: #c62828; }
 tr.aendret td { background: #fff8e1; }
 tr.panelrow td { padding-top: 0; border-top: none; }
+
+/* P10: the five planning steps */
+.trinlinje { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; padding: 0; margin: 1rem 0; }
+.trinlinje li { padding: 0.4rem 0.6rem; border: 1px solid #c8d6c9; border-radius: 6px; background: #fff; }
+.trinlinje li.trin-godkendt { border-color: var(--green); }
+.trinlinje li.trin-mangler, .trinlinje li.trin-skal-tjekkes-igen { border-color: #c62828; }

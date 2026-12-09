@@ -52,8 +52,9 @@ GROUPS = (
     ),
     Group(
         "Plan",
-        "/plan",
+        "/plan/trin",
         (
+            Tab("Oversigt", "/plan/trin", "saeson"),
             Tab("Kort", "/plan", "aar", kun_denne=True),
             Tab("Sæsonplan", "/plan/saeson", "saeson", ("/plan/kopier", "/plan/skabelon")),
             Tab("Skabeloner", "/plan/skabeloner"),

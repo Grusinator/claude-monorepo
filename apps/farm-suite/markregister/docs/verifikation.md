@@ -1052,3 +1052,15 @@ Fuld suite: 445 passed, 8 skipped.
 - "Ingen løsning" giver en besked og ændrer intet (`NoSolution`, testet). Låste marker dækkes af `test_a_locked_field_keeps_its_crop_in_the_suggestion`; bordet bruger beregneren uændret.
 - Migration 0045 (`mark_version.planlagt_n_kg_ha`) er kørt op, ned og op på en demo-database, og `alembic check` er ren.
 - Skærmbilleder: `p10-bord` og `p10-bord-forslag` (mobil + desktop).
+
+## P10 del 5: Plan-siden med de fem trin (2026-12-10, natten)
+
+- `tests/test_proces.py` (5 tests) dækker:
+  - de fem trin i rækkefølge, hver "klar" eller hvad der mangler (ingen marker, jordtype, ingen kørsler, trin 5 venter på trin 4);
+  - at en ændring i trin 2 markerer de godkendte trin 2 og 3 "skal tjekkes igen", at trin 1 forbliver godkendt, og at intet slettes;
+  - markplan fra skabelonerne: gødning med markens valgte 90 kg N/ha (dosis × N-indhold), ingen vanding på en mark, der ikke kan vandes, såning uden udsæd udeladt og nævnt, og ingen dobbelte kørsler ved anden kørsel;
+  - vanding på en mark, der kan vandes;
+  - siden (trinene, skabelonvalg pr. mark, link til bordet, godkend og lav med 303).
+- Tabellen `plan_trin` er adskilt pr. bedrift (row-level security, med i `OWN`). Migration 0046 er kørt op, ned og op på en demo-database, og `alembic check` er ren.
+- På demo-databasen lavede "Lav kørsler fra skabelonerne" 28 kørsler på 8 marker; anden gang 0.
+- Skærmbilleder: `p10-trin` og `p10-trin-lavet` (mobil + desktop).

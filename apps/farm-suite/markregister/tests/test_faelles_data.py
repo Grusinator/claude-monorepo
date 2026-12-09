@@ -72,6 +72,7 @@ THROUGH_PARENT = {
 # V7: satellite pictures, saved points and fetch runs carry their own bedrift_id
 OWN |= {"satellit_billede", "satellit_punkt", "satellit_koersel"}
 OWN |= {"kvaelstofkurve"}  # P10: the farm's own nitrogen curves
+OWN |= {"plan_trin"}  # P10: the planning steps approved
 
 
 def test_every_table_is_shared_or_kept_apart(migrated_engine):

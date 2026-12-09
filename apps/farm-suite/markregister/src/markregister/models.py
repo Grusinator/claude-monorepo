@@ -1327,3 +1327,24 @@ class SatellitKoersel(Base):
     fejl: Mapped[str | None] = mapped_column(Text)
     credits: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     hentet: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+
+
+class PlanTrin(Base):
+    """A planning step approved for a season (P10 part 5), with a fingerprint of that step and the
+    earlier ones (proces.py): when one of them changes, the step must be checked again."""
+
+    __tablename__ = "plan_trin"
+    __table_args__ = (
+        UniqueConstraint("bedrift_id", "saeson", "trin", name="plan_trin_en_pr_saeson"),
+        CheckConstraint("trin BETWEEN 1 AND 5", name="plan_trin_trin"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
+    saeson: Mapped[int] = mapped_column(Integer)
+    trin: Mapped[int] = mapped_column(Integer)
+    aftryk: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    godkendt: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    bruger_id: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))

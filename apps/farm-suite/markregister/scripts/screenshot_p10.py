@@ -80,6 +80,14 @@ def main() -> None:
             page.wait_for_load_state()
             assert "R²" in page.content()
             shot("p10-kvaelstofkurve-tilpasset")
+            page.goto(f"{URL}/plan/trin?saeson={S}")
+            shot("p10-trin")
+            page.click("button[value=lav]")
+            page.wait_for_selector("text=kørsler lavet")
+            if page.locator("button[value='godkend:1']").count():
+                page.click("button[value='godkend:1']")
+                page.wait_for_selector("text=er godkendt")
+            shot("p10-trin-lavet", full=False)
             page.goto(f"{URL}/plan/bord?saeson={S}")
             page.locator("tr.panelrow summary").first.click()
             first = page.locator("select[name^=kode_]").first

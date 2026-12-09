@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Plan {{ saeson }} · Markregister{% endblock %}
+{% set labels = {"klar": "klar", "mangler": "mangler", "godkendt": "godkendt", "skal tjekkes igen": "skal tjekkes igen"} %}
+{% set links = {
+  1: [("Markår", "/bedrift/markaar/" ~ saeson), ("Tegn og ret", "/bedrift/tegn?saeson=" ~ saeson), ("Kort", "/plan?aar=" ~ saeson)],
+  2: [("Markdata", "/bedrift/markdata?saeson=" ~ saeson), ("Markplan (vanding og lås)", "/bedrift/markplan?saeson=" ~ saeson)],
+  3: [("Planlægningsbord", "/plan/bord?saeson=" ~ saeson), ("Kvælstof", "/bedrift/kvaelstof?saeson=" ~ saeson), ("Sædskifte", "/plan/saedskifte?saeson=" ~ saeson), ("Kvælstofkurver", "/viden/kvaelstofkurver")],
+  4: [("Sæsonplan", "/plan/saeson?saeson=" ~ saeson), ("Årshjul", "/bedrift/aarshjul?saeson=" ~ saeson), ("Skabeloner", "/plan/skabeloner")],
+  5: [("Behov", "/plan/behov?aar=" ~ saeson), ("Udskrift", "/bedrift/udskrift?saeson=" ~ saeson)],
+} %}
+{% block content %}
+<h1>Plan {{ saeson }}</h1>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+<p class="hint">Fem trin i den rækkefølge, beslutningerne bygger på hinanden. Du kan altid gå tilbage og rette;
+  retter du et tidligere trin, skal de godkendte trin efter det tjekkes igen. Intet slettes.</p>
+
+<ol class="trinlinje" aria-label="Trinene">
+{% for s in steps %}<li class="trin-{{ s.tilstand|replace(' ', '-') }}"><a href="#trin{{ s.nr }}">{{ s.nr }}. {{ s.navn }}</a> <span class="badge{% if s.tilstand in ('mangler', 'skal tjekkes igen') %} warn{% endif %}">{{ labels[s.tilstand] }}</span></li>{% endfor %}
+</ol>
+
+<form method="post" action="/plan/trin" class="form">
+<input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+<input type="hidden" name="saeson" value="{{ saeson }}">
+{% for s in steps %}
+<section class="panel" id="trin{{ s.nr }}">
+  <h2>{{ s.nr }}. {{ s.navn }} <span class="badge{% if s.tilstand in ('mangler', 'skal tjekkes igen') %} warn{% endif %}">{{ labels[s.tilstand] }}</span></h2>
+  {% if s.mangler %}<ul>{% for m in s.mangler %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+  {% if s.tilstand == "skal tjekkes igen" %}<p class="hint">Et tidligere trin (eller dette) er ændret, siden trinnet blev godkendt.</p>{% endif %}
+  <p>{% for name, href in links[s.nr] %}<a href="{{ href }}">{{ name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  {% if s.nr == 4 %}
+  <div class="tablewrap"><table class="table compact">
+    <thead><tr><th>Mark</th><th>Afgrøde</th><th>Skabelon</th></tr></thead>
+    <tbody>{% for v, kode, templates in fields %}<tr>
+      <td>{{ v.mark.marknr }}</td><td>{{ names.get(kode, kode) if kode else "–" }}</td>
+      <td>{% if templates %}<select name="skabelon_{{ v.mark_id }}" aria-label="Skabelon for mark {{ v.mark.marknr }}">{% for t in templates %}<option value="{{ t.noegle }}">{{ t.navn }}</option>{% endfor %}</select>{% elif kode %}<span class="hint">ingen skabelon</span>{% else %}–{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <label>Gødning til kvælstoffet <select name="goedning"><option value="">– ingen (gødningskørsler udelades) –</option>{% for i in fertilisers %}<option value="{{ i.id }}">{{ i.navn }}</option>{% endfor %}</select></label>
+  <p class="hint">Kørslerne laves med markens kg N/ha fra planlægningsbordet (ellers normen), og vanding kun hvor marken kan vandes. Arbejde, der allerede er planlagt i perioden, laves ikke igen.</p>
+  <div class="actions"><button type="submit" name="handling" value="lav" class="primary">Lav kørsler fra skabelonerne</button></div>
+  {% endif %}
+  {% if s.tilstand in ("klar", "skal tjekkes igen") %}<div class="actions"><button type="submit" name="handling" value="godkend:{{ s.nr }}" class="secondary">Godkend trin {{ s.nr }}</button></div>{% endif %}
+  {% if s.godkendt and s.tilstand == "godkendt" %}<p class="hint">Godkendt {{ s.godkendt.strftime("%d.%m.%Y") }}.</p>{% endif %}
+</section>
+{% endfor %}
+</form>
+{% endblock %}

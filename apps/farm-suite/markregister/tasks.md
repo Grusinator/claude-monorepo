@@ -1127,5 +1127,6 @@ Opgaver (i fem dele; hver del med tests først, backup før migration, så deplo
   - skabeloner valgt efter bedriftens former;
   - vanding kun på marker, der kan vandes (`kun_vandbare`).
 - [x] Del 4, planlægningsbordet (migration 0045, `/plan/bord`): + og − mod den gemte plan, byt afgrøder, "Foreslå plan" som enkelte ændringer, kvælstofpanel med skyder, timer og udgifter hver for sig.
-- [ ] Del 5, Plan-siden med de fem trin og færre faner; markplan pr. mark fra skabelonerne med valgt kg N.
+- [x] Del 5 (migration 0046, `/plan/trin`): Plan-siden "Plan {år}" med de fem trin (klar, mangler, godkendt, skal tjekkes igen); markplan pr. mark fra skabelonerne med valgt kg N.
+- [ ] Færre faner i Plan: forslag i `docs/status-nat.md` (spørgsmål 17), venter på PO.
 - [ ] Skærmbilleder mobil og desktop, deploy. **(you)** gennemse antagne tal og skabelonernes perioder.

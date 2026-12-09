@@ -36,6 +36,7 @@ from markregister.web import (
     overblik_routes,
     plan_routes,
     priser_routes,
+    proces_routes,
     saasaed_routes,
     saedskifte_routes,
     saesonplan_routes,
@@ -107,6 +108,7 @@ app.include_router(midler_routes.router)
 app.include_router(bedrift_routes.router)
 app.include_router(kvaelstofkurver_routes.router)
 app.include_router(bord_routes.router)
+app.include_router(proces_routes.router)
 
 EngineDep = Annotated[Engine, Depends(get_engine)]
 
