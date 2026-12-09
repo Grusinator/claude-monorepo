@@ -3,11 +3,11 @@
 import json
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends, Query, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from markregister import auth, display, ejendom, jordproever, markaar, marker
+from markregister import auth, display, ejendom, jordproever, kortfarver, markaar, marker
 from markregister.adapters import datafordeler
 from markregister.config import get_settings
 from markregister.db import get_session
@@ -42,9 +42,19 @@ def overview(request: Request, db: DbDep, aar: int | None = None, besked: str | 
             "areal": sum(r.areal_ha for r in rows),
             "message": besked,
             "jordproever": json.dumps(jordproever.points_geojson(db)),
+            "farv_valg": kortfarver.CHOICES,
             **_map_ctx(db),
         },
     )
+
+
+@router.get("/api/kort/farver")
+def map_colours(db: DbDep, saeson: int, efter: str):
+    """U9a: the fields' colours and legend for "Farv efter" on the overview map."""
+    try:
+        return kortfarver.colour_by(db, saeson, efter)
+    except kortfarver.ColourError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
 
 
 @router.get("/bedrift/markaar/ny", response_class=HTMLResponse)

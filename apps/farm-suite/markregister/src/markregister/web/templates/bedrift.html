@@ -17,6 +17,16 @@
 </div>
 {% if aar %}
 <div class="split-map">
+<div class="kortvalg">
+  <label>Farv efter <select id="farvefter">{% for key, label in farv_valg.items() %}
+    <option value="{{ key }}">{{ label }}</option>{% endfor %}
+  </select></label>
+  <div id="farveforklaring" class="farveforklaring small" aria-live="polite"></div>
+  <svg width="0" height="0" aria-hidden="true" class="defs"><defs>
+    <pattern id="skravering" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#d0d0d0"/><line x1="0" y1="0" x2="0" y2="8" stroke="#888" stroke-width="2"/>
+    </pattern></defs></svg>
+</div>
 <div id="oversigtskort" class="map" data-layers="{{ layers }}" data-view="{{ view }}" data-colours="{{ colours }}" data-aar="{{ aar }}"
      data-jordproever="{{ jordproever }}"></div>
 </div>

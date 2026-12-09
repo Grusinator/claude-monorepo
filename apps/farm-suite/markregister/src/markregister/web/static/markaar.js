@@ -50,6 +50,7 @@
           const c = colours[f.properties.gruppe] || "#f2c94c";
           return { color: "#ffffff", weight: 1.5, fillColor: c, fillOpacity: 0.6 };
         },
+        // "Farv efter" (U9a) restyles the same layer below
         onEachFeature: (f, l) => {
           const p = f.properties;
           l.bindTooltip(p.antal_i_mark > 1 ? p.navn : String(p.marknr), { permanent: true, direction: "center", className: "marklabel" });
@@ -57,14 +58,66 @@
           l.on("popupopen", (e) => {
             const el = e.popup.getElement();
             el.querySelector("strong").textContent = `Mark ${p.marknr}${p.antal_i_mark > 1 ? " · " + p.navn : ""} · ${fmt(p.areal_ha)} ha`;
-            el.querySelector("span").textContent = p.afgroede || "ingen afgrøde";
+            const by = overEl.farver && overEl.farver.marker[String(p.mark_id)];
+            el.querySelector("span").textContent = by ? `${overEl.farver.navn}: ${by.tekst}` : (p.afgroede || "ingen afgrøde");
           });
         },
       }).addTo(map);
       if (!map.restored && layer.getLayers().length) map.fitBounds(layer.getBounds(), { padding: [20, 20] });
       overEl.dataset.antal = String(layer.getLayers().length);
       overEl.kort = map; // for the check script
+      overEl.lag = layer;
+      paint();
     });
+
+    // --- "Farv efter" (U9a): crop as before, or a field's value from /api/kort/farver ---
+    const picker = document.getElementById("farvefter");
+    const legend = document.getElementById("farveforklaring");
+    const KEY = "mr-farv-efter";
+    if (picker) {
+      const kept = localStorage.getItem(KEY);
+      if (kept && [...picker.options].some((o) => o.value === kept)) picker.value = kept;
+      picker.addEventListener("change", () => { localStorage.setItem(KEY, picker.value); paint(); });
+    }
+    function swatch(colour, text) {
+      const item = document.createElement("span");
+      item.className = "noegle";
+      const box = document.createElement("span");
+      box.className = colour ? "farve" : "farve ingen-data-ikon";
+      if (colour) box.style.background = colour;
+      item.append(box, ` ${text}`);
+      return item;
+    }
+    function paint() {
+      const layer = overEl.lag;
+      if (!layer || !picker) return;
+      const efter = picker.value;
+      if (efter === "afgroede") {
+        overEl.farver = null;
+        layer.eachLayer((l) => {
+          const c = colours[l.feature.properties.gruppe] || "#f2c94c";
+          l.setStyle({ fillColor: c, fillOpacity: 0.6, className: "" });
+          l.getElement()?.classList.remove("ingen-data");
+        });
+        legend.replaceChildren();
+        return;
+      }
+      fetch(`/api/kort/farver?saeson=${overEl.dataset.aar}&efter=${encodeURIComponent(efter)}`, { credentials: "same-origin" })
+        .then((r) => r.json())
+        .then((data) => {
+          if (picker.value !== efter) return;  // a newer choice came first
+          overEl.farver = data;
+          layer.eachLayer((l) => {
+            const v = data.marker[String(l.feature.properties.mark_id)];
+            const none = !v || !v.farve;
+            l.setStyle({ fillColor: none ? "#bdbdbd" : v.farve, fillOpacity: none ? 0.5 : 0.8 });
+            l.getElement()?.classList.toggle("ingen-data", none);
+          });
+          const items = data.skala.map((s) => swatch(s.farve, data.type === "tal" && data.enhed !== "JB" ? `${s.tekst} ${data.enhed}` : s.tekst));
+          items.push(swatch(null, "ingen data"));
+          legend.replaceChildren(...items);
+        });
+    }
     // Soil samples as a layer, off to begin with; coloured by Rt (feedback 2026-12-09).
     const samples = JSON.parse(overEl.dataset.jordproever || "null");
     if (samples && map.layerControl) {

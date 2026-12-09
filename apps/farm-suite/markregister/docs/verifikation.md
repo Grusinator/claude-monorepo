@@ -952,3 +952,13 @@ Fuld suite: 445 passed, 8 skipped.
   tjekker nu alle `L.tileLayer`-kald. Kun appens adresse (origin) sendes, ingen sti.
 - Prøvenummeret i værktøjstippet sættes som tekst, ikke HTML (det kommer fra laboratoriets fil).
 - Skærmbilleder: `screenshots/jordproever-{knapper,tast,lag}-{desktop,mobil}.png`. Ingen vandret scroll på mobil.
+
+## U9a del 1: Farv efter på oversigtskortet (2026-12-09)
+
+- Tests: `tests/test_kortfarver.py`. Fejlede først (modulet fandtes ikke). Hvid til blå på fast skala; kvælstof
+  (0–250 kg N/ha), retention (0–100 %), JB (1–12) med værdi som tekst; vandingsbehov er Vanding-sidens underskud;
+  forfrugt i afgrødegruppens farve; status i sæsonen (planlagt, forsinket, sået, gødet, høstet) med hver sin farve;
+  ukendt valg afvises (422); siden har valget. Browsertesten (vælg Kvælstof, valget huskes, tilbage til afgrøde) blev
+  skrevet efter koden og har ikke vist rødt.
+- Marker uden værdi er grå med skravering og "ingen data" i forklaringen.
+- Skærmbilleder: `screenshots/u9a-farv-efter-{desktop,mobil}.png`. Ingen vandret scroll på mobil.

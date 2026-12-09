@@ -547,3 +547,13 @@ label.button.primary:has(> [data-kamera]) { display: inline-flex; align-items: c
   .satgraf text, .markgraf text { font-size: 22px; }
   .sattabel td, .sattabel th { padding-left: .35rem; padding-right: .35rem; }
 }
+
+/* U9a: "Farv efter" on the overview map */
+.kortvalg { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.kortvalg label { display: flex; align-items: center; gap: .4rem; margin: 0; }
+.farveforklaring { display: flex; flex-wrap: wrap; gap: .25rem .75rem; }
+.farveforklaring .noegle { display: inline-flex; align-items: center; gap: .3rem; }
+.farveforklaring .farve { display: inline-block; width: 1.1rem; height: .8rem; border: 1px solid #999; }
+.farveforklaring .ingen-data-ikon { background: repeating-linear-gradient(45deg, #d0d0d0 0 3px, #888 3px 5px); }
+svg.defs { position: absolute; }
+.leaflet-interactive.ingen-data { fill: url(#skravering); }
