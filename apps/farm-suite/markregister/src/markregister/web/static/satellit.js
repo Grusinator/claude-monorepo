@@ -13,7 +13,7 @@
   const map = L.map(el);
   const layers = JSON.parse(el.dataset.layers);
   const base = layers[0];
-  L.tileLayer(base.url, { maxZoom: base.maxZoom, maxNativeZoom: Math.min(base.maxZoom, 19), attribution: base.attribution }).addTo(map);
+  L.tileLayer(base.url, { maxZoom: base.maxZoom, maxNativeZoom: Math.min(base.maxZoom, 19), attribution: base.attribution, referrerPolicy: "strict-origin-when-cross-origin" }).addTo(map);
   const outline = JSON.parse(el.dataset.outline || "null");
   const edge = outline ? L.geoJSON(outline, {
     style: { color: "#fff", weight: 2, fill: farm, fillOpacity: 0 },

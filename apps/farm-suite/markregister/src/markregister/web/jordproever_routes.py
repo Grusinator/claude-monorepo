@@ -7,8 +7,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from markregister import auth, ejendom, jordproever, marker
-from markregister.config import get_settings
+from markregister import auth, jordproever, marker
 from markregister.db import get_session
 from markregister.web import aar_valg
 
@@ -18,8 +17,7 @@ Text = Annotated[str, Form()]
 MAX_BYTES = 2_000_000
 
 
-def _page(request, db, saeson=None, error=None, status=200, message=None):
-    import json
+def _page(request, db, saeson=None, error=None, status=200, message=None, aaben=None):
 
     years = marker.years_with_fields(db)
     year = saeson or aar_valg.pick(request, years, years[0] if years else marker.default_year())
@@ -33,9 +31,7 @@ def _page(request, db, saeson=None, error=None, status=200, message=None):
             "labels": jordproever.LABELS,
             "old_after": jordproever.OLD_AFTER_YEARS,
             "today": date.today().isoformat(),
-            "points": json.dumps(jordproever.points_geojson(db)),
-            "layers": json.dumps(get_settings().map_layers()),
-            "view": json.dumps(ejendom.map_view(db)),
+            "aaben": aaben,
             "error": error,
             "message": message,
         },
@@ -60,7 +56,7 @@ async def import_file(request: Request, db: DbDep, fil: Annotated[UploadFile, Fi
         )
     except jordproever.SoilError as e:
         db.rollback()
-        return _page(request, db, error=str(e), status=422)
+        return _page(request, db, error=str(e), status=422, aaben="jord-fil")
     auth.audit(
         db, request, "jordproever_importeret", request.state.user.id,
         {"fil": fil.filename, "antal": stored, "uden_mark": without},
@@ -97,7 +93,7 @@ def add(
         )  # fmt: skip
     except jordproever.SoilError as e:
         db.rollback()
-        return _page(request, db, error=str(e), status=422)
+        return _page(request, db, error=str(e), status=422, aaben="jord-tast")
     auth.audit(db, request, "jordproeve_oprettet", request.state.user.id, {"jordproeve": row.id})
     db.commit()
     return RedirectResponse("/bedrift/jordproever?besked=Prøven er gemt.", status_code=303)

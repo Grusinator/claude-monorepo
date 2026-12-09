@@ -7,7 +7,7 @@ from fastapi import APIRouter, Body, Depends, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from markregister import auth, display, ejendom, markaar, marker
+from markregister import auth, display, ejendom, jordproever, markaar, marker
 from markregister.adapters import datafordeler
 from markregister.config import get_settings
 from markregister.db import get_session
@@ -41,6 +41,7 @@ def overview(request: Request, db: DbDep, aar: int | None = None, besked: str | 
             "group_colours": {g: c for g, (_, c) in display.CROP_GROUPS.items()},
             "areal": sum(r.areal_ha for r in rows),
             "message": besked,
+            "jordproever": json.dumps(jordproever.points_geojson(db)),
             **_map_ctx(db),
         },
     )

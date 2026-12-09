@@ -1,11 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Jordprøver · Markregister{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">{% endblock %}
 {% block mainclass %}wide{% endblock %}
 {% block content %}
-<div class="pagehead"><h1>Jordprøver {{ saeson }}</h1></div>
+<div class="pagehead">
+  <h1>Jordprøver {{ saeson }}</h1>
+  <div class="actions">
+    <button type="button" class="primary" data-dialog="jord-fil">Indlæs fil</button>
+    <button type="button" class="secondary" data-dialog="jord-tast">Tast en prøve</button>
+  </div>
+</div>
 {% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if error and not aaben %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if aaben %}<span id="aaben-dialog" data-id="{{ aaben }}" hidden></span>{% endif %}
 
 <div class="twocol">
 <section class="panel">
@@ -31,31 +37,38 @@
   {% else %}
   <p class="hint">Ingen marker i {{ saeson }}.</p>
   {% endif %}
-  <div id="jordkort" class="map small" data-layers="{{ layers }}" data-view="{{ view }}" data-points="{{ points }}"></div>
-  <p class="hint small">Punkterne er farvet efter Rt: rød under 5,5 · gul 5,5–6,4 · grøn 6,5 og derover.</p>
+  <p class="hint small">Prøvepunkterne ses på kortet under Marker → Kort og markliste: slå laget "Jordprøver" til.</p>
 </section>
 
 <div>
-<form method="post" action="/bedrift/jordproever/import" enctype="multipart/form-data" class="panel form">
+<dialog id="jord-fil" class="popup">
+<form method="post" action="/bedrift/jordproever/import" enctype="multipart/form-data" class="form">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
   <h2>Indlæs laboratoriets fil</h2>
+  {% if error and aaben == "jord-fil" %}<p class="error" role="alert">{{ error }}</p>{% endif %}
   <label>CSV-fil <input type="file" name="fil" accept=".csv,.txt" required></label>
   <p class="hint">Kolonner som Prøvenr, Dato, Rt, Pt, Kt, Mgt, Humus og koordinater (UTM X/Y eller bredde/længde). ; eller , som
     skilletegn og decimalkomma er fint. Prøverne lægges på den mark, punktet ligger i.</p>
-  <div class="actions"><button type="submit" class="primary">Indlæs</button></div>
+  <div class="actions"><button type="submit" class="primary">Indlæs</button>
+    <button type="button" class="secondary" data-close>Annullér</button></div>
 </form>
+</dialog>
 
-<form method="post" action="/bedrift/jordproever" class="panel form grid2">
+<dialog id="jord-tast" class="popup">
+<form method="post" action="/bedrift/jordproever" class="form grid2">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
   <h2 class="wide">Tast en prøve</h2>
+  {% if error and aaben == "jord-tast" %}<p class="error wide" role="alert">{{ error }}</p>{% endif %}
   <label class="wide">Mark
     <select name="mark_id" required><option value="">–</option>{% for r in rows %}<option value="{{ r.mark_id }}">{{ r.marknr }}{% if r.navn %} {{ r.navn }}{% endif %}</option>{% endfor %}</select>
   </label>
   <label>Dato <input type="date" name="dato" value="{{ today }}"></label>
   {% for k, label in labels.items() %}<label>{{ label }} <input name="{{ k }}" inputmode="decimal" maxlength="6"></label>{% endfor %}
   <label class="wide">Note <input name="note" maxlength="500"></label>
-  <div class="actions wide"><button type="submit" class="primary">Gem</button></div>
+  <div class="actions wide"><button type="submit" class="primary">Gem</button>
+    <button type="button" class="secondary" data-close>Annullér</button></div>
 </form>
+</dialog>
 
 {% if unplaced %}
 <section class="panel">
@@ -77,6 +90,5 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
-<script src="{{ url_for('static', path='jordproever.js') }}" defer></script>
+<script src="{{ url_for('static', path='popup.js') }}" defer></script>
 {% endblock %}

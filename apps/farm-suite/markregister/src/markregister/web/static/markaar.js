@@ -29,7 +29,9 @@
       bases[l.navn] = t;
       if (i === 0) t.addTo(map);
     });
-    if (layers.length > 1) L.control.layers(bases, null, { collapsed: true }).addTo(map);
+    if (layers.length > 1 || el.dataset.jordproever) {
+      map.layerControl = L.control.layers(layers.length > 1 ? bases : {}, null, { collapsed: true }).addTo(map);
+    }
     // Field numbers only when zoomed in enough to read them.
     const labels = () => el.classList.toggle("labels-off", map.getZoom() < 15);
     map.on("zoomend", labels);
@@ -63,6 +65,25 @@
       overEl.dataset.antal = String(layer.getLayers().length);
       overEl.kort = map; // for the check script
     });
+    // Soil samples as a layer, off to begin with; coloured by Rt (feedback 2026-12-09).
+    const samples = JSON.parse(overEl.dataset.jordproever || "null");
+    if (samples && map.layerControl) {
+      const colour = (rt) => (rt == null ? "#888" : rt < 5.5 ? "#c0392b" : rt < 6.5 ? "#f1c40f" : "#27ae60");
+      const num = (v) => (v == null ? "–" : Number(v).toLocaleString("da-DK", { maximumFractionDigits: 1 }));
+      const soil = L.geoJSON(samples, {
+        pointToLayer: (f, ll) => L.circleMarker(ll, {
+          radius: 7, color: "#fff", weight: 1.5, fillColor: colour(f.properties.rt), fillOpacity: 0.95, className: "jordproeve",
+        }),
+        onEachFeature: (f, l) => {
+          const p = f.properties;
+          const tip = document.createElement("span");  // text only: the sample number comes from the lab's file
+          tip.append(`${p.nr || "Prøve"}${p.dato ? " · " + p.dato : ""}`, document.createElement("br"),
+            `Rt ${num(p.rt)} · Pt ${num(p.pt)} · Kt ${num(p.kt)} · Mgt ${num(p.mgt)}`);
+          l.bindTooltip(tip);
+        },
+      });
+      map.layerControl.addOverlay(soil, "Jordprøver");
+    }
   }
 
   // --- field-year editor ---

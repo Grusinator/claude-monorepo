@@ -941,3 +941,14 @@ Fuld suite: 445 passed, 8 skipped.
   (tidsforskel over 50 ms under belastning fra en hentning i produktion); består alene. Ruff ren.
 - Skærmbilleder (falske satellitdata, derfor urealistiske farver): `screenshots/v7b-mark-rgb-{desktop,mobil}.png`,
   `screenshots/v7b-bedrift-{desktop,mobil}.png`. Ingen vandret scroll på mobil.
+
+## Jordprøver: knapper, pop-op og lag på kortet (feedback 2026-12-09)
+
+- Tests: `tests/test_jordproever_kort.py` (5 nye; fejlede først). "Indlæs fil" og "Tast en prøve" er knapper, der åbner
+  hver sin dialog; siden har intet kort; en fejl i fil eller prøve åbner sin dialog igen med fejlen; oversigtskortet har
+  laget "Jordprøver", slukket fra start, tændt viser alle prøvepunkter (farvet efter Rt), og det slukkes igen.
+- OSM-beskeden: appens `Referrer-Policy: same-origin` sendte ingen Referer til tile.openstreetmap.org, som OSM's regler
+  kræver. Jordprøvekortet og satellitkortet manglede `referrerPolicy` på kortlaget (de andre kort havde det). En test
+  tjekker nu alle `L.tileLayer`-kald. Kun appens adresse (origin) sendes, ingen sti.
+- Prøvenummeret i værktøjstippet sættes som tekst, ikke HTML (det kommer fra laboratoriets fil).
+- Skærmbilleder: `screenshots/jordproever-{knapper,tast,lag}-{desktop,mobil}.png`. Ingen vandret scroll på mobil.
