@@ -1,6 +1,7 @@
 # Status fra natten 9.–10. december 2026 (P10: planlægningen som én proces)
 
-**Kort fortalt:** Del 1 (data) og del 2 (kvælstofkurver) af P10 er bygget med tests. Se "Spørgsmål til i morgen" nedenfor.
+**Kort fortalt:** Del 1–3 af P10 (data, kvælstofkurver, skabeloner) er bygget med tests, committet (2b13f32), pushet og
+deployet efter backup `markregister-20261209-232220` (schema 0041 → 0044). Del 4 (planlægningsbordet) og 5 (Plan-siden) mangler. Se "Spørgsmål til i morgen" nedenfor.
 Ældre nætters status står længere nede.
 
 ## P10 i nat
@@ -42,11 +43,13 @@
    stadig er der (kravet blev ændret med P10). OK?
 10. **Skabelonernes perioder** for de nye afgrøder er mine skøn ud fra almindelig praksis, uden kilde pr. afgrøde. Gennemse gerne
    især raps, kommen, pil, hamp, boghvede og quinoa.
+13. **PC'ens hukommelse** løb tør igen under skærmbillederne (commit charge 30,6 af 31,6 GB uden sidefil). Forslaget er
+   stadig `.wslconfig` med `memory=8GB` eller en sidefil. Jeg har ikke ændret noget.
 12. **`test_idag.py::test_front_page_is_i_dag`** ventede "Jordbearbejdning" på forsiden. Kørslen bruger en harve og vises nu
    som "Harvning" (P10: jordbearbejdning vises efter sin art), så testen venter nu "Harvning".
 11. **Hamp kræver tilladelse** fra Landbrugsstyrelsen hvert år (certificeret udsæd, højst 0,2 % THC). Den står i vidensbanken
    `docs/viden/afgroeder.md`, som er et første udkast. De fleste noter dér er mærket "ikke tjekket".
-7. **Produktionens dyrkningsform** sætter jeg til økologisk efter deploy, fordi du skrev "vi er øko".
+7. **Produktionens dyrkningsform** er sat til økologisk efter deploy, fordi du skrev "vi er øko". Ret under Bruger → Bedrift.
 
 # Status fra natten 4.–5. december 2026 (ældre)
 
