@@ -506,7 +506,7 @@ område), `adapters/dst.py` (Danmarks Statistik HST77 2006–2024 + HST88 2025-)
 - [ ] Sammenligning pr. jordtype. *(Danmarks Statistik deler ikke på jordtype; kræver V2 og forsøgsdata, V11)*
 - [x] Bruges som "egen-mark-faktor" i V12. *(fra 1 år, men trukket mod 100: 1 år tæller en tredjedel)*
 
-### V7 Satellit: afgrødens tilstand pr. mark (L) – brief, venter på PO's godkendelse (2026-12-09)
+### V7 Satellit: afgrødens tilstand pr. mark (L) – brief godkendt 2026-12-09, plan venter på godkendelse
 **Mål:** Se afgrødens tilstand på hver mark gennem sæsonen uden at gå dem alle, sammenligne med tidligere år og
 bygge data op til udbyttemodellen (V12). For PO og konsulenten. PO har oprettet en konto hos Copernicus Data Space
 (CDSE) og givet lov til at sende markgrænser (2026-12-09).
@@ -547,10 +547,12 @@ automatisk daglig kørsel (samme åbne spørgsmål som for `hent-vejr`).
 - Et job, der fejler for én klynge, stopper ikke de andre.
 - Afbrudt kørsel: Næste kørsel fortsætter fra den sidste gemte dato pr. mark.
 
-**Data:** Ny tabel `satellit_billede` (bedrift, klynge, dato, kilde `s2`/`s1`, indeks, gitter (hjørne, pixelstørrelse,
-bredde, højde i EPSG:25832), værdierne som komprimeret heltalsarray med "ingen data", hash af de brugte grænser):
-én række pr. klynge, dag og indeks. Plus `satellit_punkt` (bedrift, mark, navn, punkt). Begge er bedriftens egne og
-har row-level security. Skøn: under 50 MB pr. år for ca. 80 ha. Gemmes for altid og er med i den almindelige backup.
+**Data:** PostGIS' egen rastertype (udvidelsen `postgis_raster`, som findes i vores PostGIS-image). Ny tabel
+`satellit_billede` (bedrift, sæson, klynge, dato, kilde `s2`/`s1`, et raster med ét bånd pr. indeks i EPSG:25832 på et fast
+10 m-gitter, "ingen data" for skyer og alt uden for markerne, hash af de brugte grænser): én række pr. klynge og dag.
+Plus `satellit_punkt` (bedrift, mark, navn, punkt) og `satellit_koersel` (start, slut, fejl, credits brugt). Alle er
+bedriftens egne og har row-level security. Skøn: under 50 MB pr. år for ca. 80 ha. Gemmes for altid og er med i den
+almindelige backup. *(PO 2026-12-09: brug de rigtige grænser; brief godkendt; rasterpakker må tilføjes.)*
 
 **Opsætning:** `MARKREGISTER_CDSE_CLIENT_ID` og `MARKREGISTER_CDSE_CLIENT_SECRET` (OAuth-klient med Client Credentials,
 lavet af PO i Sentinel Hub Dashboard). Kun i `.env`; tomme linjer i `.env.example`.
