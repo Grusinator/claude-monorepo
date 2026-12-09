@@ -48,8 +48,6 @@ GROUPS = (
             Tab("Jordprøver", "/bedrift/jordproever", "saeson"),
             Tab("Terræn", "/bedrift/terraen", "saeson"),
             Tab("Satellit", "/bedrift/satellit", "saeson"),
-            Tab("Tegn og ret", "/bedrift/tegn", "saeson"),
-            Tab("Markår", "/bedrift/markaar"),
         ),
     ),
     Group(
@@ -65,6 +63,8 @@ GROUPS = (
             Tab("Behov", "/plan/behov", "aar"),
             Tab("Markplan", "/bedrift/markplan", "saeson"),
             Tab("Udskrift", "/bedrift/udskrift", "saeson"),
+            Tab("Tegn og ret", "/bedrift/tegn", "saeson"),
+            Tab("Markår", "/bedrift/markaar"),
         ),
     ),
     Group(

@@ -57,7 +57,9 @@ def test_the_groups_and_their_tabs(web):
         tabs["Plan"]
     )
     assert {"Markplan", "Udskrift"} <= set(tabs["Plan"])
-    assert {"Markdata", "Jordprøver", "Terræn", "Tegn og ret", "Markår"} <= set(tabs["Marker"])
+    assert {"Markdata", "Jordprøver", "Terræn", "Satellit"} <= set(tabs["Marker"])
+    assert {"Tegn og ret", "Markår"} <= set(tabs["Plan"])  # moved from Marker (PO 2026-12-09)
+    assert not {"Tegn og ret", "Markår"} & set(tabs["Marker"])
     assert tabs["Drift"] == ["Kør", "Notater", "Vejr", "Vanding"]
     assert "Maskiner" in tabs["Lager"] and not tabs["I dag"]
     assert {"Sæsonopgørelse", "Udbytte", "Dækningsbidrag", "Scenarier"} <= set(tabs["Økonomi"])
@@ -83,14 +85,14 @@ def test_every_tab_opens_and_shows_where_you_are(web):
 def test_the_season_follows_from_tab_to_tab(web):
     tabs = nav(web.get(f"/plan/behov?aar={S}").text, "Sider i Plan")
     assert f'href="/plan/saeson?saeson={S}"' in tabs and f'href="/plan?aar={S}"' in tabs
-    tabs = nav(web.get(f"/bedrift?aar={S}").text, "Sider i Marker")
-    assert f'href="/bedrift/markaar/{S}"' in tabs
+    assert f'href="/bedrift/markaar/{S}"' in tabs  # Markår is under Plan (PO 2026-12-09)
 
 
 def test_pages_below_a_tab_belong_to_it():
     for path, group, tab in (
         ("/marker/7", "Marker", "Kort og markliste"),
-        ("/bedrift/markaar/ny", "Marker", "Markår"),
+        ("/bedrift/markaar/ny", "Plan", "Markår"),
+        ("/bedrift/tegn", "Plan", "Tegn og ret"),
         ("/bedrift/optimering", "Økonomi", "Scenarier"),
         ("/plan/skabelon", "Plan", "Sæsonplan"),
         ("/plan/skabeloner/ny", "Plan", "Skabeloner"),
@@ -110,8 +112,8 @@ def test_only_the_owner_has_the_tab_for_users():
 
 def test_without_a_farm_year_the_tab_creates_one(client, user):
     login(client, user)
-    page = client.get("/bedrift").text
-    assert 'href="/bedrift/markaar/ny"' in nav(page, "Sider i Marker")
+    page = client.get("/plan/skabeloner").text
+    assert 'href="/bedrift/markaar/ny"' in nav(page, "Sider i Plan")
 
 
 def test_no_tabs_before_login(client):

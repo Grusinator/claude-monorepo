@@ -658,7 +658,7 @@ I dag kan den kun det på gårdens wifi; ude på marken venter punkterne, til de
 (VPN/Tailscale eller domæne, T0.6), så det hænger sammen med den beslutning. *(PO 2026-12-09: VPN til PO's telefon findes nu,
 så live position kan bygges.)*
 
-**Brief, første omgang (U9a) – forslag 2026-12-09, venter på PO's ja:**
+**Brief, første omgang (U9a) – godkendt af PO 2026-12-09:**
 - **Hvor:** oversigtskortet Marker → "Kort og markliste" (`/bedrift`). Et panel over kortet: "Farv efter" (én ad gangen)
   og "Lag" (afkrydsning, flere ad gangen). Valget huskes i browseren.
 - **Farv efter:** afgrøde (som i dag), forfrugt, status i sæsonen (planlagt / sået / gødet / høstet / forsinket),
