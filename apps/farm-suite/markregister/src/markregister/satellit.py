@@ -21,7 +21,7 @@ import shapely
 from geoalchemy2.shape import from_shape, to_shape
 from pyproj import Transformer
 from shapely.geometry import Point
-from sqlalchemy import LargeBinary, cast, delete, func, select
+from sqlalchemy import LargeBinary, cast, delete, exists, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
@@ -48,6 +48,16 @@ SRID = 25832
 NODATA = -9999.0
 S2_BANDS = ("ndvi", "ndre", "ndmi")
 S1_BANDS = ("vh", "vv")
+RGB_BANDS = ("blaa", "groen", "roed", "nir")  # 8-bit, 1-255 over a fixed scale, 0 = no data (V7b)
+RGB_SCALE = {"blaa": 0.3, "groen": 0.3, "roed": 0.3, "nir": 0.6}  # reflectance shown as full colour
+COLOURS = {  # picture layers in colour: their red, green and blue channels
+    "rgb": ("Farvebillede", ("roed", "groen", "blaa"), "Som øjet ser det, 10 m pixels."),
+    "falsk": (
+        "Falsk farve",
+        ("nir", "roed", "groen"),
+        "Nær-infrarød som rød: sund vækst er kraftig rød, bar jord grålig, vand mørkt.",
+    ),
+}
 ATTRIBUTION = "Contains modified Copernicus Sentinel data {year}"
 
 
@@ -106,9 +116,10 @@ class Grid:
 
     def bounds_wgs84(self) -> list[list[float]]:
         to_wgs = Transformer.from_crs(SRID, 4326, always_xy=True).transform
-        w, s = to_wgs(self.x0, self.y0 - RES * self.h)
-        e, n = to_wgs(self.x0 + RES * self.w, self.y0)
-        return [[s, w], [n, e]]
+        xs = (self.x0, self.x0 + RES * self.w)
+        ys = (self.y0 - RES * self.h, self.y0)
+        lon, lat = zip(*(to_wgs(x, y) for x in xs for y in ys), strict=True)
+        return [[min(lat), min(lon)], [max(lat), max(lon)]]  # all four corners: UTM is not square
 
 
 @dataclass
@@ -185,15 +196,33 @@ def indices(b: dict) -> dict[str, np.ndarray]:
     return {"ndvi": nd(b["B04"]), "ndre": nd(b["B05"]), "ndmi": nd(b["B11"])}
 
 
-def to_raster(g: Grid, bands: dict[str, np.ndarray]) -> bytes:
-    """PostGIS' raster WKB: little-endian, one 32-bit float band per index, NODATA for NaN."""
+def colours(b: dict) -> dict[str, np.ndarray]:
+    """Blue, green, red and near infrared on the fixed scale (1-255, the same every day), NaN where
+    not clear, so two days can be compared by eye."""
+    clear = np.isin(np.asarray(b["SCL"]), CLEAR_SCL)
+    out = {}
+    for name, band in zip(RGB_BANDS, ("B02", "B03", "B04", "B08"), strict=True):
+        v = np.asarray(b[band], dtype=np.float64) / RGB_SCALE[name]
+        v = 1 + np.round(np.clip(v, 0, 1) * 254)
+        v[~clear | ~np.isfinite(v)] = np.nan
+        out[name] = v
+    return out
+
+
+def to_raster(g: Grid, bands: dict[str, np.ndarray], byte: bool = False) -> bytes:
+    """PostGIS' raster WKB: little-endian, one 32-bit float band per index, NODATA for NaN; with
+    `byte`, 8-bit bands with 0 for NaN (the colour pictures)."""
     out = io.BytesIO()
     out.write(struct.pack("<BHH", 1, 0, len(bands)))
     out.write(struct.pack("<dddddd", RES, -RES, g.x0, g.y0, 0, 0))
     out.write(struct.pack("<iHH", SRID, g.w, g.h))
     for v in bands.values():
-        out.write(struct.pack("<Bf", 10 | 0x40, NODATA))  # 32BF with a nodata value
-        a = np.where(np.isfinite(v), v, NODATA).astype("<f4")
+        if byte:
+            out.write(struct.pack("<BB", 4 | 0x40, 0))  # 8BUI, nodata 0
+            a = np.where(np.isfinite(v), v, 0).astype(np.uint8)
+        else:
+            out.write(struct.pack("<Bf", 10 | 0x40, NODATA))  # 32BF with a nodata value
+            a = np.where(np.isfinite(v), v, NODATA).astype("<f4")
         out.write(a.tobytes(order="C"))
     return out.getvalue()
 
@@ -207,7 +236,7 @@ def from_raster(wkb: bytes, names=None) -> tuple[Grid, dict[str, np.ndarray]]:
     _, n = struct.unpack_from(e + "HH", wkb, 1)
     sx, sy, x0, y0, _, _ = struct.unpack_from(e + "dddddd", wkb, 5)
     _, w, h = struct.unpack_from(e + "iHH", wkb, 53)
-    names = names or (S2_BANDS if n == 3 else S1_BANDS if n == 2 else range(n))
+    names = names or {3: S2_BANDS, 2: S1_BANDS, 4: RGB_BANDS}.get(n, range(n))
     pos, out = 61, {}
     for name in names:
         flags = wkb[pos]
@@ -280,7 +309,7 @@ def _fetched(db: Session, farm_id: int) -> dict[str, date]:
 def _store(db, farm_id, saeson, kilde, key, ids, d, g, bands) -> None:
     stmt = insert(SatellitBillede).values(
         bedrift_id=farm_id, saeson=saeson, kilde=kilde, dato=d, klynge=key, mark_ids=ids,
-        raster=func.ST_RastFromWKB(to_raster(g, bands)),
+        raster=func.ST_RastFromWKB(to_raster(g, bands, byte=kilde == "rgb")),
     )  # fmt: skip
     db.execute(
         stmt.on_conflict_do_update(
@@ -289,15 +318,29 @@ def _store(db, farm_id, saeson, kilde, key, ids, d, g, bands) -> None:
     )
 
 
-def _s2(scenes, inside) -> list[tuple[date, dict]]:
+def _s2(scenes, inside) -> list[tuple[date, dict, dict]]:
+    """The days with anything clear on the fields: indices and the colour picture."""
     out = []
     for sc in scenes:
-        idx = indices(sc.bands)
-        for v in idx.values():
+        idx, col = indices(sc.bands), colours(sc.bands)
+        for v in (*idx.values(), *col.values()):
             v[~inside] = np.nan
         if np.isfinite(idx["ndvi"]).any():
-            out.append((sc.dato, idx))
+            out.append((sc.dato, idx, col))
     return out
+
+
+def _has(db: Session, farm_id: int, saeson: int, key: str, kilde: str) -> bool:
+    return db.scalar(
+        select(
+            exists().where(
+                SatellitBillede.bedrift_id == farm_id,
+                SatellitBillede.saeson == saeson,
+                SatellitBillede.klynge == key,
+                SatellitBillede.kilde == kilde,
+            )
+        )
+    )
 
 
 def _s1(scenes, inside) -> list[tuple[date, dict]]:
@@ -374,21 +417,33 @@ def refresh(db: Session, farm: Bedrift, adapter=None, today: date | None = None)
                 start = (
                     max(first, done[k] - timedelta(days=REFETCH_DAYS - 1)) if k in done else first
                 )
+                if (
+                    kilde == "s2"
+                    and k in done
+                    and _has(db, farm_id, saeson, key, "s2")
+                    and not _has(db, farm_id, saeson, key, "rgb")
+                ):
+                    start = first  # fetched before the colour pictures (V7b): once more, in colour
                 if start > end:
                     continue
                 try:
                     if kilde == "s2":
                         days = _s2(adapter.fetch_s2(grid, geoms, start, end), inside)
                     else:
-                        days = _s1(adapter.fetch_s1(grid, geoms, start, end), inside)
+                        days = [
+                            (d, b, None)
+                            for d, b in _s1(adapter.fetch_s1(grid, geoms, start, end), inside)
+                        ]
                 except cdse.CdseError as e:
                     names = ", ".join(f[1] for f in group)
                     result.fejl.append(f"{saeson}, mark {names}: {e}")
                     if isinstance(e, cdse.AuthError | cdse.QuotaError):
                         result.stoppet = True
                     break
-                for d, bands in days:
+                for d, bands, col in days:
                     _store(db, farm_id, saeson, kilde, key, ids, d, grid, bands)
+                    if col is not None:
+                        _store(db, farm_id, saeson, "rgb", key, ids, d, grid, col)
                 result.billeder += len(days)
                 run.hentet[k] = end.isoformat()
                 flag_modified(run, "hentet")
@@ -516,6 +571,8 @@ def too_small(db: Session, mark_id: int, saeson: int) -> bool:
 
 def days(db: Session, mark_id: int, saeson: int, indeks: str = "ndvi") -> dict:
     """The days with anything seen on the field, its mean and coverage, and the picture's bounds."""
+    if indeks in COLOURS:
+        return _colour_days(db, mark_id, saeson)
     ix = _index(indeks)
     geom = field_geom(db, mark_id, saeson)
     if geom is None:
@@ -533,34 +590,144 @@ def days(db: Session, mark_id: int, saeson: int, indeks: str = "ndvi") -> dict:
     return {"dage": out, "bounds": grid_for([geom]).bounds_wgs84()}
 
 
-def picture(db: Session, mark_id: int, d: date, indeks: str = "ndvi") -> bytes | None:
-    """The field on a day as a PNG on the field's own grid: one hue light to dark, clouds and
-    everything outside the field transparent."""
+def _colour_days(db: Session, mark_id: int, saeson: int) -> dict:
+    geom = field_geom(db, mark_id, saeson)
+    if geom is None:
+        return {"dage": [], "bounds": None}
+    out = []
+    for d, g, bands in _rows(db, mark_id, "rgb", saeson):
+        seen = np.isfinite(bands["roed"])[inside_pixels(g, geom)]
+        if seen.any():
+            out.append({"dato": d.isoformat(), "middel": None, "daekning": round(seen.mean(), 2)})
+    return {"dage": out, "bounds": grid_for([geom]).bounds_wgs84()}
+
+
+def _paste(onto: Grid, g: Grid, a: np.ndarray, out: np.ndarray) -> None:
+    """Copy the finite pixels of `a` (grid g) into `out` (grid `onto`); same 10 m grid."""
+    c0, r0 = (g.x0 - onto.x0) // RES, (onto.y0 - g.y0) // RES
+    rs, cs = max(r0, 0), max(c0, 0)
+    re_, ce = min(r0 + g.h, onto.h), min(c0 + g.w, onto.w)
+    if re_ <= rs or ce <= cs:
+        return
+    part = a[rs - r0 : re_ - r0, cs - c0 : ce - c0]
+    view = out[rs:re_, cs:ce]
+    view[np.isfinite(part)] = part[np.isfinite(part)]
+
+
+def _png(rgba: np.ndarray) -> bytes:
     from PIL import Image
 
-    ix = _index(indeks)
-    geom = field_geom(db, mark_id, d.year)
-    row = next(_rows(db, mark_id, ix.kilde, dato=d), None)
-    if geom is None or row is None:
-        return None
-    _, g, bands = row
-    fg = grid_for([geom])
-    c0, r0 = (fg.x0 - g.x0) // RES, (g.y0 - fg.y0) // RES
-    full = _values(bands, indeks)
-    v = np.full((fg.h, fg.w), np.nan)
-    rs, cs = max(r0, 0), max(c0, 0)
-    re_, ce = min(r0 + fg.h, g.h), min(c0 + fg.w, g.w)
-    if re_ > rs and ce > cs:
-        v[rs - r0 : re_ - r0, cs - c0 : ce - c0] = full[rs:re_, cs:ce]
-    v[~inside_pixels(fg, geom)] = np.nan
-    t = np.clip((v - ix.lo) / (ix.hi - ix.lo), 0, 1)
-    rgba = np.zeros((fg.h, fg.w, 4), dtype=np.uint8)
-    for i in range(3):
-        rgba[..., i] = np.nan_to_num(ix.lys[i] + t * (ix.moerk[i] - ix.lys[i])).astype(np.uint8)
-    rgba[..., 3] = np.where(np.isfinite(v), 230, 0)
     buf = io.BytesIO()
     Image.fromarray(rgba, "RGBA").save(buf, "PNG")
     return buf.getvalue()
+
+
+def _layer(rows, onto: Grid, mask: np.ndarray, indeks: str) -> bytes:
+    """The rows' pixels pasted onto one grid and coloured: an index from light to dark in one hue,
+    or a picture in true or false colour; clouds and everything outside the fields transparent."""
+    rgba = np.zeros((onto.h, onto.w, 4), dtype=np.uint8)
+    if indeks in COLOURS:
+        chans = COLOURS[indeks][1]
+        planes = {c: np.full((onto.h, onto.w), np.nan) for c in chans}
+        for g, bands in rows:
+            for c in chans:
+                _paste(onto, g, bands[c], planes[c])
+        seen = mask.copy()
+        for i, c in enumerate(chans):
+            seen &= np.isfinite(planes[c])
+            rgba[..., i] = np.nan_to_num((planes[c] - 1) / 254 * 255).clip(0, 255).round()
+        rgba[..., 3] = np.where(seen, 255, 0)
+        return _png(rgba)
+    ix = _index(indeks)
+    v = np.full((onto.h, onto.w), np.nan)
+    for g, bands in rows:
+        _paste(onto, g, _values(bands, indeks), v)
+    v[~mask] = np.nan
+    t = np.clip((v - ix.lo) / (ix.hi - ix.lo), 0, 1)
+    for i in range(3):
+        rgba[..., i] = np.nan_to_num(ix.lys[i] + t * (ix.moerk[i] - ix.lys[i])).astype(np.uint8)
+    rgba[..., 3] = np.where(np.isfinite(v), 230, 0)
+    return _png(rgba)
+
+
+def _source(indeks: str) -> str:
+    return "rgb" if indeks in COLOURS else _index(indeks).kilde
+
+
+def picture(db: Session, mark_id: int, d: date, indeks: str = "ndvi") -> bytes | None:
+    """The field on a day as a PNG on the field's own grid."""
+    kilde = _source(indeks)
+    geom = field_geom(db, mark_id, d.year)
+    row = next(_rows(db, mark_id, kilde, dato=d), None)
+    if geom is None or row is None:
+        return None
+    fg = grid_for([geom])
+    return _layer([row[1:]], fg, inside_pixels(fg, geom), indeks)
+
+
+# --- the whole farm (V7b) ------------------------------------------------------------------------
+
+
+def _farm_rows(db: Session, saeson: int, kilde: str, dato=None):
+    q = (
+        select(
+            SatellitBillede.dato,
+            SatellitBillede.mark_ids,
+            cast(SatellitBillede.raster, LargeBinary),
+        )
+        .where(SatellitBillede.kilde == kilde, SatellitBillede.saeson == saeson)
+        .order_by(SatellitBillede.dato)
+    )  # the farm's rows only: row-level security in the app
+    if dato is not None:
+        q = q.where(SatellitBillede.dato == dato)
+    for d, ids, wkb in db.execute(q):
+        g, bands = from_raster(wkb)
+        yield d, ids, g, bands
+
+
+def _farm_fields(db: Session, saeson: int, kilde: str):
+    ids = sorted({
+        i for (row_ids,) in db.execute(
+            select(SatellitBillede.mark_ids)
+            .where(SatellitBillede.kilde == kilde, SatellitBillede.saeson == saeson)
+            .distinct()
+        ) for i in row_ids
+    })  # fmt: skip
+    geoms = [field_geom(db, i, saeson) for i in ids]
+    return [(i, g) for i, g in zip(ids, geoms, strict=True) if g is not None]
+
+
+def farm_days(db: Session, saeson: int, indeks: str = "ndvi") -> dict:
+    """The days on which any field was seen, and the bounds of all the farm's fields."""
+    kilde = _source(indeks)
+    fields = _farm_fields(db, saeson, kilde)
+    if not fields:
+        return {"dage": [], "bounds": None}
+    union = shapely.union_all([g for _, g in fields])
+    seen = set()
+    for d, _, g, bands in _farm_rows(db, saeson, kilde):
+        v = bands["roed"] if kilde == "rgb" else _values(bands, indeks)
+        if d not in seen and np.isfinite(v[inside_pixels(g, union)]).any():
+            seen.add(d)
+    out = [{"dato": d.isoformat(), "middel": None, "daekning": None} for d in sorted(seen)]
+    return {"dage": out, "bounds": grid_for([g for _, g in fields]).bounds_wgs84()}
+
+
+def farm_picture(db: Session, saeson: int, d: date, indeks: str = "ndvi") -> bytes | None:
+    """All the farm's fields on a day as one PNG, on a grid round all of them."""
+    kilde = _source(indeks)
+    fields = _farm_fields(db, saeson, kilde)
+    rows = [(g, bands) for _, _, g, bands in _farm_rows(db, saeson, kilde, dato=d)]
+    if not fields or not rows:
+        return None
+    geoms = [g for _, g in fields]
+    onto = grid_for(geoms)
+    return _layer(rows, onto, inside_pixels(onto, shapely.union_all(geoms)), indeks)
+
+
+def farm_outlines(db: Session, saeson: int) -> list[tuple[int, object]]:
+    """The fields with satellite data in a season, for the farm map."""
+    return _farm_fields(db, saeson, "s2")
 
 
 # --- saved points ------------------------------------------------------------------------------

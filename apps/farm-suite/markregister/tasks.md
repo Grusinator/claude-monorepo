@@ -578,22 +578,22 @@ polygoner forlader bedriften (godkendt af PO 2026-12-09).
 punktets tidsserie, gennemsnit med dækning (samme pixels ved sammenligning), dubletter, ændret grænse og fejl.
 Browsertest af kortet: sæt et punkt, se tidsserien, blad mellem dage. Én manuel kørsel mod CDSE med rigtige nøgler. Screenshot af grafen på mobil og desktop.
 
-### V7b Satellitbilleder som lag: RGB, falsk farve, lagvælger og bedriftskort (M) – brief, venter på PO's godkendelse (2026-12-09)
+### V7b Satellitbilleder som lag: RGB, falsk farve, lagvælger og bedriftskort (M) – bygget 2026-12-09, ikke deployet (migration 0040)
 **Mål:** Se væksten med øjnene gennem sæsonen: et farvebillede pr. dag oven på luftfotoet, så man kan bladre og se,
 hvornår marken bliver grøn, gul, høstet eller pløjet, hvor der står vand, og større pletter. For PO. Ønsket 2026-12-09.
 
 **Adfærd (Given/When/Then):**
-- [ ] Givet en hentning, så hentes også blå og grøn (B02, B03), og der gemmes et RGB-lag og et falsk-farve-lag
+- [x] Givet en hentning, så hentes også blå og grøn (B02, B03), og der gemmes et RGB-lag og et falsk-farve-lag
       (nær-infrarød, rød, grøn) pr. dag, med skyer som gennemsigtige pixels, ligesom indeksene.
-- [ ] Givet dage, der allerede er hentet uden RGB, når man trykker "Hent satellitdata", så hentes de igen med de nye bånd
+- [x] Givet dage, der allerede er hentet uden RGB, når man trykker "Hent satellitdata", så hentes de igen med de nye bånd
       (én gang; derefter kun det nye).
-- [ ] På satellitsiden vælges laget direkte på kortet (NDVI, NDRE, NDMI, radar, RGB, falsk farve) uden at genindlæse siden,
+- [x] På satellitsiden vælges laget direkte på kortet (NDVI, NDRE, NDMI, radar, RGB, falsk farve) uden at genindlæse siden,
       og en skyder styrer gennemsigtigheden (0–100 %, start 85 %). Valget huskes, når man blader mellem dage.
-- [ ] Et nyt **bedriftskort** (`/bedrift/satellit`, fane under Marker) viser alle marker på én gang med samme lagvælger,
+- [x] Et nyt **bedriftskort** (`/bedrift/satellit`, fane under Marker) viser alle marker på én gang med samme lagvælger,
       skyder og bladring mellem dage. Dagene er dem, hvor mindst én mark har data; marker uden data den dag er tomme.
       Et klik på en mark åbner dens satellitside.
-- [ ] RGB og falsk farve strækkes ens for alle dage (fast skala), så dagene kan sammenlignes; ikke automatisk pr. billede.
-- [ ] Kildeteksten "Contains modified Copernicus Sentinel data <år>" står under kortet.
+- [x] RGB og falsk farve strækkes ens for alle dage (fast skala), så dagene kan sammenlignes; ikke automatisk pr. billede.
+- [x] Kildeteksten "Contains modified Copernicus Sentinel data <år>" står under kortet.
 
 **Ikke med:** billeder uden for markerne (omgivelser), egen zoneinddeling, animation/afspilning, download af billeder,
 afgrødegenkendelse (egen idé under Senere).
@@ -601,8 +601,8 @@ afgrødegenkendelse (egen idé under Senere).
 **Fejl og kanttilfælde:** Dage med lutter skyer på en mark vises tomme for den mark. Mangler RGB for en dag (hentet før
 V7b og ikke hentet igen endnu), er RGB-laget tomt, og siden siger "hentes ved næste hentning". Fejl ved hentning som i V7.
 
-**Data:** RGB og falsk farve gemmes som et ekstra raster pr. klynge og dag i `satellit_billede` (kilde `rgb`, tre bånd
-8-bit, 0 = ingen data), ikke som flere float-bånd: ca. 3 byte pr. pixel. Skøn: under 5 MB ekstra pr. år for jeres 8,8 ha.
+**Data:** RGB og falsk farve gemmes som et ekstra raster pr. klynge og dag i `satellit_billede` (kilde `rgb`, fire bånd
+8-bit: blå, grøn, rød, nær-infrarød; 0 = ingen data), ikke som float-bånd: 4 byte pr. pixel. Skøn: under 5 MB ekstra pr. år for jeres 8,8 ha.
 Ny migration udvider tjekket på `kilde`.
 
 **Opsætning og afhængigheder:** ingen nye nøgler, ingen nye pakker.
@@ -615,8 +615,10 @@ Hele bedriften i ét PNG pr. dag og lag (beskåret til markernes omrids).
 
 **Verifikation:** tests med den falske Copernicus for de nye bånd, genhentning af gamle dage, RGB-skala, bedriftsdage og
 billede; browsertest: skift lag, skyder, blad mellem dage på bedriftskortet. Skærmbilleder på mobil og desktop.
+- Skala: synlige bånd 0–0,3 og nær-infrarød 0–0,6 i reflektans; lysere klippes. Ældre dage hentes igen, når en klynge
+  har Sentinel-2-billeder, men ingen farvebilleder. *(valg ved bygning 2026-12-09)*
 
-### U9 Kortet som overblik: farvekod efter felt, lag til og fra, live position (L) – idé fra PO 2026-12-09, brief mangler
+### U9 Kortet som overblik: farvekod efter felt, lag til og fra, live position (L) – listen godkendt af PO 2026-12-09, brief skrives
 **Ønske (PO):** På kortet vælges, hvad markerne farvekodes efter, så man kan sidde og forstå bedriften. Baggrunde og lag
 slås til og fra. Live markør for en medarbejder, der kører.
 
@@ -644,6 +646,7 @@ slås til og fra. Live markør for en medarbejder, der kører.
 | Bluespots (lavninger, hvor vand samles ved skybrud) | Klimadatastyrelsen / Dataforsyningen (lagnavn tjekkes) | S–M | M–H |
 | Oversvømmelse fra hav og vandløb | Klimaatlas / Kystdirektoratet (tjekkes) | S–M | L–M (afhænger af beliggenhed) |
 | Jordbundskort, lavbund | SGAV's kort (bruges allerede som data) | S | M |
+| Kvælstofretention og udledningsgrænser 2027 | SGAV's WFS-polygoner (hentes allerede til Markdata); vises som polygoner farvet på en skala fra hvid (lav) til blå (høj) med forklaring af skalaen, og tal ved klik; ikke som GeoTIFF *(PO 2026-12-09)* | S | M–H |
 | Matrikler | Datafordeler (har nøgle) | S | M |
 | Satellit pr. dag: NDVI, RGB m.fl. | V7/V7b | M | H |
 | Jordprøvepunkter, notater med foto | har | S | M–H |
@@ -652,7 +655,8 @@ slås til og fra. Live markør for en medarbejder, der kører.
 
 **Live position:** Drift sender allerede GPS-punkter hvert 10. sekund, mens der optages, *når telefonen kan nå serveren*.
 I dag kan den kun det på gårdens wifi; ude på marken venter punkterne, til der er net. Live kræver adgang udefra
-(VPN/Tailscale eller domæne, T0.6), så det hænger sammen med den beslutning.
+(VPN/Tailscale eller domæne, T0.6), så det hænger sammen med den beslutning. *(PO 2026-12-09: VPN til PO's telefon findes nu,
+så live position kan bygges.)*
 
 **Næste skridt:** brief med PO: hvilke felter og lag først (forslag: status i sæsonen, kvælstof, vandingsbehov, forfrugt,
 skyggekort, bluespots, kørte spor), hvor kortet bor (oversigtskortet under Marker) og forklaring/legende pr. felt.

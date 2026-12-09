@@ -2,8 +2,10 @@
 // shows that point's time series as a small SVG graph. No inline scripts (CSP).
 (() => {
   "use strict";
-  const el = document.getElementById("satkort");
+  // The field's page (#satkort) and the whole farm (#bedriftsatkort, V7b) share the day map.
+  const el = document.getElementById("satkort") || document.getElementById("bedriftsatkort");
   if (!el || !window.L) return;
+  const farm = el.id === "bedriftsatkort";
   const SVG = "http://www.w3.org/2000/svg";
   const lo = Number(el.dataset.lo);
   const hi = Number(el.dataset.hi);
@@ -13,42 +15,74 @@
   const base = layers[0];
   L.tileLayer(base.url, { maxZoom: base.maxZoom, maxNativeZoom: Math.min(base.maxZoom, 19), attribution: base.attribution }).addTo(map);
   const outline = JSON.parse(el.dataset.outline || "null");
-  const edge = outline ? L.geoJSON(outline, { style: { color: "#fff", weight: 2, fill: false } }).addTo(map) : null;
-  if (edge) map.fitBounds(edge.getBounds(), { padding: [20, 20], maxZoom: 18 });
+  const edge = outline ? L.geoJSON(outline, {
+    style: { color: "#fff", weight: 2, fill: farm, fillOpacity: 0 },
+    onEachFeature: (f, layer) => {
+      if (!farm || !f.properties) return;
+      layer.bindTooltip(f.properties.navn);
+      layer.on("click", () => { window.location.href = f.properties.url; });
+    },
+  }).addTo(map) : null;
+  if (edge && edge.getLayers().length) map.fitBounds(edge.getBounds(), { padding: [20, 20], maxZoom: 18 });
   else map.setView([56, 10.5], 7);
 
   const dayLabel = document.getElementById("satdag");
   const cover = document.getElementById("satdaekning");
+  const picker = document.getElementById("satlag");
+  const opacityInput = document.getElementById("satgennemsigtig");
+  const opacityText = document.getElementById("satsynlig");
   const fmt = (v, d = 2) => Number(v).toLocaleString("da-DK", { minimumFractionDigits: d, maximumFractionDigits: d });
   const dk = (iso) => iso.split("-").reverse().join(".");
+  let lag = el.dataset.lag || "ndvi";
+  let opacity = opacityInput ? Number(opacityInput.value) / 100 : 0.85;
   let days = [];
   let at = -1;
   let overlay = null;
+  let bounds = null;
 
   function show(i) {
     if (!days.length) return;
     at = (i + days.length) % days.length;  // the days go round: after the last comes the first
     const d = days[at];
-    const url = el.dataset.billede.replace("DATO", d.dato);
-    if (overlay) overlay.setUrl(url);
-    else overlay = L.imageOverlay(url, bounds, { opacity: 0.85, className: "satbillede" }).addTo(map);
+    const url = el.dataset.billede.replace("DATO", d.dato).replace("INDEKS", lag);
+    if (overlay) { overlay.setUrl(url); overlay.setBounds(L.latLngBounds(bounds)); }
+    else overlay = L.imageOverlay(url, bounds, { opacity, className: "satbillede" }).addTo(map);
     if (edge) edge.bringToFront();
     dayLabel.textContent = `${dk(d.dato)} (${at + 1} af ${days.length})`;
-    cover.textContent = d.middel == null ? "for lidt af marken set til et middel"
-      : `middel ${fmt(d.middel)} · ${Math.round(d.daekning * 100)} % af marken set`;
+    if (d.middel != null) cover.textContent = `middel ${fmt(d.middel)} · ${Math.round(d.daekning * 100)} % af marken set`;
+    else if (d.daekning != null) cover.textContent = d.daekning ? `${Math.round(d.daekning * 100)} % af marken set` : "for lidt af marken set til et middel";
+    else cover.textContent = "";
   }
 
-  let bounds = null;
-  fetch(el.dataset.dage, { credentials: "same-origin" })
-    .then((r) => r.json())
-    .then((data) => {
-      days = data.dage || [];
-      bounds = data.bounds;
-      if (!days.length) { dayLabel.textContent = "ingen dage endnu"; return; }
-      show(days.length - 1);  // the newest day first
-    });
+  function load(keep) {
+    fetch(el.dataset.dage.replace("INDEKS", lag), { credentials: "same-origin" })
+      .then((r) => r.json())
+      .then((data) => {
+        days = data.dage || [];
+        bounds = data.bounds;
+        if (!days.length) {
+          dayLabel.textContent = "ingen dage endnu";
+          cover.textContent = "";
+          if (overlay) { overlay.remove(); overlay = null; }
+          return;
+        }
+        const same = keep ? days.findIndex((d) => d.dato === keep) : -1;
+        show(same >= 0 ? same : days.length - 1);  // the same day in the new layer, else the newest
+      });
+  }
+  load(null);
   document.querySelector("[data-forrige]").addEventListener("click", () => show(at - 1));
   document.querySelector("[data-naeste]").addEventListener("click", () => show(at + 1));
+  if (picker) picker.addEventListener("change", () => {
+    lag = picker.value;
+    load(days[at] ? days[at].dato : null);
+  });
+  if (opacityInput) opacityInput.addEventListener("input", () => {
+    opacity = Number(opacityInput.value) / 100;
+    if (overlay) overlay.setOpacity(opacity);
+    if (opacityText) opacityText.textContent = `${opacityInput.value} %`;
+  });
+  if (farm) return;
 
   // --- a point's time series ---
   const box = document.getElementById("satpunkt");

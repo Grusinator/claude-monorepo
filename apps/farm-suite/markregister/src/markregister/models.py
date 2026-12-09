@@ -1179,7 +1179,7 @@ class SatellitBillede(Base):
 
     __tablename__ = "satellit_billede"
     __table_args__ = (
-        CheckConstraint("kilde IN ('s2', 's1')", name="satellit_billede_kilde"),
+        CheckConstraint("kilde IN ('s2', 's1', 'rgb')", name="satellit_billede_kilde"),
         UniqueConstraint(
             "bedrift_id", "saeson", "kilde", "klynge", "dato", name="satellit_billede_en_gang"
         ),
@@ -1191,7 +1191,7 @@ class SatellitBillede(Base):
         ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
     )
     saeson: Mapped[int] = mapped_column(Integer)
-    kilde: Mapped[str] = mapped_column(String(2))
+    kilde: Mapped[str] = mapped_column(String(3))  # s2, s1, rgb (V7b)
     dato: Mapped[date] = mapped_column(Date)
     klynge: Mapped[str] = mapped_column(String(64))
     mark_ids: Mapped[list[int]] = mapped_column(ARRAY(Integer))

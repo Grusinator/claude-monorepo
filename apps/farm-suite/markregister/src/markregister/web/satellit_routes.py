@@ -84,6 +84,64 @@ def _indeks(indeks: str) -> str:
     return indeks if indeks in satellit.INDICES else "ndvi"
 
 
+def _lag(indeks: str) -> str:
+    """A layer on the map: an index or a colour picture (V7b)."""
+    return indeks if indeks in satellit.COLOURS else _indeks(indeks)
+
+
+def _lag_valg() -> list[tuple[str, str]]:
+    return [(k, i.navn) for k, i in satellit.INDICES.items()] + [
+        (k, c[0]) for k, c in satellit.COLOURS.items()
+    ]
+
+
+# --- the whole farm (V7b); before the field routes, whose {mark_id} would take "bedrift" ---------
+
+
+@router.get("/bedrift/satellit", response_class=HTMLResponse)
+def farm_page(request: Request, db: DbDep, saeson: int | None = None, lag: str = "ndvi"):
+    year = saeson or date.today().year
+    fields = satellit.farm_outlines(db, year)
+    names = {m.id: m for m in db.scalars(select(Mark).where(Mark.id.in_([i for i, _ in fields])))}
+    outlines = {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "geometry": marker.to_wgs84_geojson(g),
+                "properties": {
+                    "navn": f"{names[i].marknr} {names[i].navn or ''}".strip(),
+                    "url": f"/marker/{i}/satellit?saeson={year}",
+                },
+            }
+            for i, g in fields
+        ],
+    }
+    return auth.page(request, "bedrift_satellit.html", {
+        "saeson": year,
+        "lag": _lag(lag),
+        "lag_valg": _lag_valg(),
+        "marker": [(names[i], f"/marker/{i}/satellit?saeson={year}") for i, _ in fields],
+        "layers": json.dumps(get_settings().map_layers()),
+        "outline": json.dumps(outlines),
+        "attribution": satellit.ATTRIBUTION.format(year=year),
+        "sidste": satellit.last_run(db),
+    })  # fmt: skip
+
+
+@router.get("/api/satellit/bedrift/dage")
+def farm_days(db: DbDep, saeson: int | None = None, indeks: str = "ndvi"):
+    return satellit.farm_days(db, saeson or date.today().year, _lag(indeks))
+
+
+@router.get("/satellit/bedrift/billede/{dato}.png")
+def farm_picture(db: DbDep, dato: date, saeson: int | None = None, indeks: str = "ndvi"):
+    png = satellit.farm_picture(db, saeson or dato.year, dato, _lag(indeks))
+    if png is None:
+        raise HTTPException(status_code=404, detail="Intet billede den dag.")
+    return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+
+
 @router.get("/marker/{mark_id}/satellit", response_class=HTMLResponse)
 def page(
     request: Request,
@@ -117,6 +175,7 @@ def page(
         "indeks": indeks,
         "ix": satellit.INDICES[indeks],
         "indices": satellit.INDICES,
+        "lag_valg": _lag_valg(),
         "daekning": daekning,
         "har_graense": geom is not None,
         "for_lille": geom is not None and satellit.too_small(db, mark_id, year),
@@ -136,7 +195,7 @@ def page(
 @router.get("/api/satellit/{mark_id}/dage")
 def days(db: DbDep, mark_id: int, saeson: int | None = None, indeks: str = "ndvi"):
     _mark(db, mark_id)
-    return satellit.days(db, mark_id, _season(db, mark_id, saeson), _indeks(indeks))
+    return satellit.days(db, mark_id, _season(db, mark_id, saeson), _lag(indeks))
 
 
 @router.get("/api/satellit/{mark_id}/punkt")
@@ -150,7 +209,7 @@ def point(db: DbDep, mark_id: int, lat: float, lon: float, indeks: str = "ndvi")
 @router.get("/satellit/{mark_id}/billede/{dato}.png")
 def picture(db: DbDep, mark_id: int, dato: date, indeks: str = "ndvi"):
     _mark(db, mark_id)
-    png = satellit.picture(db, mark_id, dato, _indeks(indeks))
+    png = satellit.picture(db, mark_id, dato, _lag(indeks))
     if png is None:
         raise HTTPException(status_code=404, detail="Intet billede den dag.")
     return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})

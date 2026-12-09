@@ -923,3 +923,21 @@ Fuld suite: 445 passed, 8 skipped.
 - Deployet 2026-12-09 efter backup `markregister-20261209-161825` (migration 0038 → 0039). Første build manglede `libexpat`
   til `rasterio`; rettet i Dockerfilen og fanget af en ny containertest (`test_container_can_read_satellite_rasters`).
 - Hver kørsel henter de sidste 3 dage igen (PO 2026-12-09); tre tests ændret til det, og de fejlede mod den gamle kode først.
+
+## V7b Satellitbilleder som lag (2026-12-09)
+
+- Tests: `tests/test_satellit_lag.py` (8 nye; fejlede først mod koden uden farver: ukendt lag, ingen `rgb`-rækker,
+  404 for bedriftssiden, ingen `#satlag`). Ægte farve og falsk farve pr. dag med skyer gennemsigtige; fast skala, ens
+  alle dage (rød over skalaen klippes); dage hentet før V7b hentes én gang mere i farve, derefter kun det nye;
+  bedriftskortet har alle marker og dagene, hvor mindst én mark er set; siden, data og PNG; tom side henviser til
+  hentning; i browseren: vælg lag, synlighed 40 % sætter billedets opacity, laget huskes ved næste dag; bedriftskortet
+  blader.
+- To af de nye tests regnede forkert og blev rettet før grøn: mark 3 står i sky på dag 2 (3 farvebilleder, ikke 4),
+  og punktet "mellem markerne" lå i kanten af mark 2.
+- Fejl fundet undervejs: `Grid.bounds_wgs84` regnede kun to hjørner; et bredt gitter (20 km) gav syd nord for nord.
+  Nu alle fire hjørner.
+- Migration 0040 op, ned, op på `markregister_demo`; `alembic check` uden ændringer.
+- Fuld pakke: 587 bestået, 9 sprunget over, 1 fejl: `test_same_message_and_similar_time_for_unknown_user_and_wrong_password`
+  (tidsforskel over 50 ms under belastning fra en hentning i produktion); består alene. Ruff ren.
+- Skærmbilleder (falske satellitdata, derfor urealistiske farver): `screenshots/v7b-mark-rgb-{desktop,mobil}.png`,
+  `screenshots/v7b-bedrift-{desktop,mobil}.png`. Ingen vandret scroll på mobil.

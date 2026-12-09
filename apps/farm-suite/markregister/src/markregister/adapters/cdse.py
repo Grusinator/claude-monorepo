@@ -21,7 +21,7 @@ from shapely.geometry import mapping
 from shapely.ops import transform
 
 URL = "https://openeo.dataspace.copernicus.eu"
-S2_BANDS = ("B04", "B05", "B08", "B11", "SCL")
+S2_BANDS = ("B02", "B03", "B04", "B05", "B08", "B11", "SCL")  # blue, green for colour (V7b)
 DAY = re.compile(r"(\d{4})-?(\d{2})-?(\d{2})")
 
 
@@ -44,7 +44,7 @@ class ServiceError(CdseError):
 @dataclass
 class S2Scene:
     dato: date
-    bands: dict[str, np.ndarray]  # B04, B05, B08, B11 as reflectance (0-1), SCL as classes
+    bands: dict[str, np.ndarray]  # B02 ... B11 as reflectance (0-1), SCL as classes
 
 
 @dataclass
@@ -144,8 +144,8 @@ class Cdse:
         scenes = []
         for d, path in self._run(cube, "markregister S2"):
             arr = _on_grid(path, grid)
-            bands = {b: arr[i] / 10_000 for i, b in enumerate(S2_BANDS[:4])}
-            bands["SCL"] = np.nan_to_num(arr[4], nan=0).astype(np.int16)
+            bands = {b: arr[i] / 10_000 for i, b in enumerate(S2_BANDS[:-1])}
+            bands["SCL"] = np.nan_to_num(arr[-1], nan=0).astype(np.int16)
             scenes.append(S2Scene(dato=d, bands=bands))
         return scenes
 

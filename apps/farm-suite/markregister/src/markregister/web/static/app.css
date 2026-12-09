@@ -521,6 +521,10 @@ label.button.primary:has(> [data-kamera]) { display: inline-flex; align-items: c
 /* V7: satellite page */
 .satdage { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: .5rem; }
 .satdage #satdag { font-weight: 600; min-width: 9rem; text-align: center; }
+.satlag { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.satlag label { display: flex; align-items: center; gap: .4rem; margin: 0; }
+.satlag input[type="range"] { width: 9rem; }
+#bedriftsatkort { height: 60vh; min-height: 320px; }
 .satbillede { image-rendering: pixelated; }
 .satgraf, .markgraf { width: 100%; height: auto; max-width: 44rem; display: block; }
 .satgraf text, .markgraf text { font-size: 11px; fill: #555; }

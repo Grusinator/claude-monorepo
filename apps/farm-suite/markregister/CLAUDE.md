@@ -161,6 +161,12 @@ docker compose exec markregister-db dropdb -U markregister --force markregister_
   `bytea -> raster` cast, so no GDAL drivers are needed in the database. A season is the calendar year.
 - `satellit_koersel.hentet` records how far each cluster was fetched; a changed boundary is a new cluster (hash),
   fetched from the start, and the old pictures are deleted.
+- V7b (migration 0040): each Sentinel-2 day also stores a colour picture (`kilde = 'rgb'`, four 8-bit bands blue,
+  green, red, near infrared on a fixed scale, 0 = no data). Layers "rgb" and "falsk" are drawn from it
+  (`satellit.COLOURS`). `/bedrift/satellit` shows every field on one map (`farm_days`, `farm_picture`); the layer
+  picker and opacity slider are in `_satlag.html`, and `satellit.js` serves both pages.
+- A run commits at its start and after each job, so an interrupted run keeps what came home; each run fetches
+  the last 3 days again (`REFETCH_DAYS`).
 - Tests use a fake Copernicus (`tests/test_satellit.py`); nothing there touches the network.
 
 ## Several farms (M10, migration 0017)

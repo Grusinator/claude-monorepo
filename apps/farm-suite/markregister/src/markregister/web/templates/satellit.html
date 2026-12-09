@@ -29,10 +29,11 @@
     <button type="button" class="secondary small" data-naeste aria-label="Næste dag">›</button>
     <span id="satdaekning" class="muted small"></span>
   </div>
+  {% include "_satlag.html" %}
   <div id="satkort" class="map" data-layers="{{ layers }}" data-outline="{{ outline }}" data-points="{{ points_json }}"
-       data-dage="/api/satellit/{{ mark.id }}/dage?saeson={{ saeson }}&indeks={{ indeks }}"
+       data-dage="/api/satellit/{{ mark.id }}/dage?saeson={{ saeson }}&indeks=INDEKS"
        data-punkt="/api/satellit/{{ mark.id }}/punkt?indeks={{ indeks }}"
-       data-billede="/satellit/{{ mark.id }}/billede/DATO.png?indeks={{ indeks }}"
+       data-billede="/satellit/{{ mark.id }}/billede/DATO.png?indeks=INDEKS" data-lag="{{ indeks }}"
        data-lo="{{ ix.lo }}" data-hi="{{ ix.hi }}" data-saeson="{{ saeson }}"></div>
   <p class="hint">Klik på kortet for at se tidsserien for et punkt (middel af de skyfri pixels inden for 10 m).
     Lys farve er lav {{ ix.navn }}, mørk er høj; gennemsigtigt er skyer eller ingen data.</p>

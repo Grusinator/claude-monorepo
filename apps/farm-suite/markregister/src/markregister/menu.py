@@ -47,6 +47,7 @@ GROUPS = (
             Tab("Markdata", "/bedrift/markdata", "saeson"),
             Tab("Jordprøver", "/bedrift/jordproever", "saeson"),
             Tab("Terræn", "/bedrift/terraen", "saeson"),
+            Tab("Satellit", "/bedrift/satellit", "saeson"),
             Tab("Tegn og ret", "/bedrift/tegn", "saeson"),
             Tab("Markår", "/bedrift/markaar"),
         ),

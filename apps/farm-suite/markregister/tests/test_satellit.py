@@ -63,6 +63,8 @@ class Day:
     scl: object = None  # f(x, y) -> classes; all vegetation when None
     vh: float = 0.01  # radar, linear
     vv: float = 0.1
+    blue: float = 0.04  # reflectance of B02 and B03 (V7b)
+    green: float = 0.08
 
 
 class FakeCdse:
@@ -90,6 +92,7 @@ class FakeCdse:
             red = 0.5 * (1 - n) / (1 + n)
             scl = day.scl(x, y) if day.scl else np.full(x.shape, VEG)
             bands = {"B04": red, "B05": red, "B08": np.full(x.shape, 0.5), "B11": red, "SCL": scl}
+            bands |= {"B02": np.full(x.shape, day.blue), "B03": np.full(x.shape, day.green)}
             out.append(cdse.S2Scene(dato=d, bands=bands))
         return out
 
