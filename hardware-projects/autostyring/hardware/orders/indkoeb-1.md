@@ -32,7 +32,7 @@ loddekolbe og multimeter.
 ### Brugt
 | Antal | Del | Pos. | ca. kr. | Note |
 |---|---|---|---|---|
-| 1 | Windows-tablet: Panasonic FZ-G1/FZ-G2 eller Dell 5290, Intel, 8 GB, Win 10/11 | 20 | 2.000–3.000 | DBA/eBay/refurb. Ikke ARM/Android. Ikke aggps.ca. |
+| (1) | Windows-tablet: Panasonic FZ-G1/FZ-G2 eller Dell 5290, Intel, 8 GB, Win 10/11 | 20 | 2.000–3.000 | **Prøv først din egen gamle tablet** (se TASKS 7). Køb kun, hvis den ikke duer. Ikke ARM/Android. Ikke aggps.ca. |
 | 1 | Tabletholder RAM-HOL-TAB25U + kopper | 21 | 450 | Kan også købes brugt |
 
 ### FlockFence-delen af basen

@@ -10,10 +10,13 @@ Tegn: `[x]` ligger i repoet · `[ ]` mangler · **(you)** kræver dine egne hæn
 3. **Ratstamme:** Diameter og antal riller, med et billede. Det bestemmer navadapteren til Keya-motoren. **(you)**
 4. **Mobildækning i markerne:** Har telefonen data i alle marker (til NTRIP via hotspot)? **(you)**
 5. ~~RTK-base~~ **Besvaret 2026-12-09:** intet er sat op; der bygges én fælles base på masten for begge
-   projekter (docs/06). Tilbage: Ligger alle marker inden for ca. 15 km af gården? Hvilken Pi har du (4/5 eller Zero)? **(you)**
+   projekter (docs/06). Alle marker ligger inden for 15 km (svar 2026-12-09). Pi: formentlig en **Pi 3** (4 USB-porte, så ingen hub). Tjek modellen. **(you)**
 6. ~~Korrektion ude i marken~~ **Besvaret 2026-12-09:** VPN (porte åbnes senere) og telefonens hotspot. Ikke RTK2go.
    Tilbage: Hvilken router har gården, og kan den køre WireGuard? **(you)**
-7. **Tablet:** Er der en brugt Windows-tablet eller bærbar (Intel, 8 GB), der kan bruges, eller skal den købes?
+7. **Tablet:** Du har en gammel tablet med dårligt batteri (svar 2026-12-09). Den kan bruges, hvis den er Windows 10/11 på
+   Intel/AMD (ikke ARM/Android) med mindst 4 GB, helst 8 GB. Batteriet er ikke vigtigt, når den får strøm fra traktoren,
+   men det skal kunne holde den kørende et par minutter, når tændingen slås fra. Ellers kan AgOpenGPS miste den
+   sidste kørsel. Notér model, CPU, RAM og Windows-version. **(you)**
 8. **Budget:** Er ca. 13.500 kr. i orden for første byg (inkl. tablet og egen base)?
 9. **Første brug:** Hvilket arbejde skal styres først (såning, strigling, gødning, radrensning)? Det afgør, om
    fart og præcision kræver mere end en rattmotor.
