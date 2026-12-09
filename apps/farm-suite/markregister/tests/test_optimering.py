@@ -35,7 +35,7 @@ def field(db):
     return v
 
 
-def test_the_ceiling_decides_catch_crops_and_fallow(db):
+def test_the_ceiling_decides_catch_crops_and_fallow(db, no_assumed_figures):
     v = field(db)
     s = optimering.suggest(db, 2027)  # no UMR limit fetched: the plan's own emission
     assert "planens egen" in s.loft_kilde and s.valg[v.mark_id].choice == (1, False, False)
@@ -53,7 +53,7 @@ def test_the_ceiling_decides_catch_crops_and_fallow(db):
     assert scenarier.plan_crops(db, 2027) == {v.mark_id: 1}  # not in the plan until carried over
 
 
-def test_irrigation_is_a_candidate_where_the_field_can_be_irrigated(db):
+def test_irrigation_is_a_candidate_where_the_field_can_be_irrigated(db, no_assumed_figures):
     v = field(db)
     v.mark.kan_vandes = True
     s = optimering.suggest(db, 2027, D(1000))

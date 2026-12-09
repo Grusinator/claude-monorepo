@@ -1,4 +1,54 @@
-# Status fra natten 4.–5. december 2026
+# Status fra natten 9.–10. december 2026 (P10: planlægningen som én proces)
+
+**Kort fortalt:** Del 1 (data) og del 2 (kvælstofkurver) af P10 er bygget med tests. Se "Spørgsmål til i morgen" nedenfor.
+Ældre nætters status står længere nede.
+
+## P10 i nat
+- **Del 1, data (migration 0042):**
+  - 25 afgrødeprofiler (`afgroedeprofiler.py`) med antaget N-kurve og salgspris, økologisk og konventionelt.
+  - Bedriftens dyrkningsform (Bruger → Bedrift).
+  - "Låst for forslag" pr. mark på Markplan (flerårige er låst, indtil du vælger andet).
+  - Maskiner har nu effektiv ha/time, diesel l/time og maskinstation kr/ha; foreslåede tal er mærket *.
+  - Ny antagelse: dieselpris 11 kr/l.
+  - Antagne udbytter og priser er mærket på Markplan.
+- **Del 2, kvælstofkurver (migration 0043):**
+  - Ny side Bruger → Kvælstofkurver: vælg afgrøde og form, tast punkter (kg N; t/ha), tilpas med kvadratisk-plateau, Mitscherlich eller parabel.
+  - Siden viser R², kurven som graf og det økonomiske optimum.
+  - "Gem som afgrødens kurve" erstatter den antagne, og planen bruger den.
+
+- **Del 3, skabeloner (migration 0044):**
+  - Alle 25 afgrøder har en økologisk og en konventionel skabelon.
+  - To regenerative skabeloner: vinterhvede med kløverudlæg uden pløjning, og vårbyg med overfladisk fræsning.
+  - Jordbearbejdning har sin art (pløjning, harvning, stubbearbejdning, grubning, fræsning, direkte såning). Arten vises på planen.
+  - Brak har ét slæt i august (noten siger "eller marts").
+  - Slæt kan nu planlægges.
+  - Bedriftens dyrkningsformer vælger skabelonerne (`skabeloner.for_crop`).
+
+## Spørgsmål til i morgen (P10)
+1. **Fem eksisterende tests fik en fixture (`no_assumed_figures`)**: de antog, at afgrøder uden egen pris/udbytte gav "mangler".
+   Med antagne priser og kurver er det ikke længere sandt (et ændret krav). Testenes assertions er uændrede; fixturen slår
+   de antagne tal fra i netop de tests. OK, eller vil du hellere have, at de tests skrives om?
+2. **"Pris pr. time" på maskiner** betyder nu traktor og slid *uden* diesel, fordi diesel regnes for sig (l/time × dieselpris).
+   Har du skrevet priser ind, der inkluderer diesel, så ret dem.
+3. **Foreslåede maskintal** (ha/time og l/time pr. slags, gammel ~80 hk traktor) er mine skøn i `maskiner.PROPOSED`. Ret dem på
+   Maskiner, når du kender jeres egne.
+4. **Antagne kurver og priser** for de 25 afgrøder er skøn (økologiske priser omkring 2025–26). Gennemse dem gerne,
+   især hør, boghvede, linser, quinoa, hamp og kommen, hvor jeg har mindst at gå efter.
+5. **Produktion kører fra worktree'en**: efter merge bør den flyttes til hovedcheckout, og `planlaeg_backup.ps1` køres igen dér.
+6. **DB-kodeord** er stadig standard `markregister` (kun localhost). Skift det, før serveren kommer på nettet.
+8. **Vanding kun hvor marken kan vandes** er et valg (`kun_vandbare`), som P10's plan pr. mark bruger. På den gamle side
+   "Brug skabelon" er vanding stadig valgt som før, fordi en eksisterende test kræver det. Skal reglen gælde dér også?
+9. **Den gamle test `test_standards_for_four_crops_in_both_forms`** krævede præcis fire afgrøder. Den kræver nu, at de fire
+   stadig er der (kravet blev ændret med P10). OK?
+10. **Skabelonernes perioder** for de nye afgrøder er mine skøn ud fra almindelig praksis, uden kilde pr. afgrøde. Gennemse gerne
+   især raps, kommen, pil, hamp, boghvede og quinoa.
+12. **`test_idag.py::test_front_page_is_i_dag`** ventede "Jordbearbejdning" på forsiden. Kørslen bruger en harve og vises nu
+   som "Harvning" (P10: jordbearbejdning vises efter sin art), så testen venter nu "Harvning".
+11. **Hamp kræver tilladelse** fra Landbrugsstyrelsen hvert år (certificeret udsæd, højst 0,2 % THC). Den står i vidensbanken
+   `docs/viden/afgroeder.md`, som er et første udkast. De fleste noter dér er mærket "ikke tjekket".
+7. **Produktionens dyrkningsform** sætter jeg til økologisk efter deploy, fordi du skrev "vi er øko".
+
+# Status fra natten 4.–5. december 2026 (ældre)
 
 **Kort fortalt:** Natten gav forventet udbytte pr. mark, priser og aftagere, dækningsbidrag, scenarier, et forslag til
 afgrøder under et N-loft, sædskiftetjek og et årshjul, alt under Marker. Én fejl undervejs: migration 0025 blev kørt på den

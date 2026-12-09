@@ -22,6 +22,7 @@ from markregister.web import (
     invitation_routes,
     jordproever_routes,
     kvaelstof_routes,
+    kvaelstofkurver_routes,
     lager_routes,
     log_routes,
     markaar_routes,
@@ -103,6 +104,7 @@ app.include_router(udskrift_routes.router)
 app.include_router(markfakta_routes.router)
 app.include_router(midler_routes.router)
 app.include_router(bedrift_routes.router)
+app.include_router(kvaelstofkurver_routes.router)
 
 EngineDep = Annotated[Engine, Depends(get_engine)]
 

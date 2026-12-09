@@ -1061,7 +1061,7 @@ GPS i filen. De er med i den almindelige backup. På telefonen slettes de, når 
 
 ## P10: Planlægningen som én proces
 
-**Brief – PO's svar 2026-12-09 på udkastet (`docs/udkast-planlaegning.md`), opdateret efter anden runde; ikke godkendt endnu:**
+**Brief – PO's svar 2026-12-09 på udkastet (`docs/udkast-planlaegning.md`), opdateret efter anden runde; godkendt af PO 2026-12-09:**
 
 - **Mål:** Én samlet planlægning i fem trin (marker, markfakta, afgrøder og kvælstof, markplan pr. mark, behov og
   udskrift), hvor man ser konsekvensen af hvert valg med det samme og kan gå tilbage og rette. Bedriften er økologisk.
@@ -1109,3 +1109,23 @@ GPS i filen. De er med i den almindelige backup. På telefonen slettes de, når 
   eksisterende antagelsestabel. Alt i den almindelige backup.
 - **Opsætning:** ingen nye nøgler, porte eller biblioteker.
 - **Verifikation:** tests pr. adfærd ovenfor, browsertest af bordet (byt, skyder), skærmbilleder mobil og desktop.
+
+Opgaver (i fem dele; hver del med tests først, backup før migration, så deploy):
+
+- [x] Del 1, data (migration 0042):
+  - 25 afgrødeprofiler med antagne kurver og priser;
+  - bedriftens dyrkningsformer;
+  - markens lås for optimering (flerårige låst som standard);
+  - maskinens ha/time, diesel og maskinstation;
+  - dieselprisen som antagelse;
+  - "antaget" vist på Markplan.
+- [x] Del 2, kvælstofkurver (migration 0043): tilpas kvadratisk-plateau, Mitscherlich eller parabel til punkter, R², optimum, gem som afgrødens kurve, planen bruger den.
+- [x] Del 3, skabeloner (migration 0044):
+  - en økologisk og en konventionel for alle 25 afgrøder, og to regenerative;
+  - jordbearbejdningens art;
+  - brak med ét slæt;
+  - skabeloner valgt efter bedriftens former;
+  - vanding kun på marker, der kan vandes (`kun_vandbare`).
+- [ ] Del 4, planlægningsbordet: + og − mod den gemte plan, byt afgrøder, "Foreslå plan" som enkelte ændringer, kvælstofpanel med skyder, timer og udgifter hver for sig.
+- [ ] Del 5, Plan-siden med de fem trin og færre faner; markplan pr. mark fra skabelonerne med valgt kg N.
+- [ ] Skærmbilleder mobil og desktop, deploy. **(you)** gennemse antagne tal og skabelonernes perioder.

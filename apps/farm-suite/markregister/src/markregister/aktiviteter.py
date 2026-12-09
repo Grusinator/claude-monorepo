@@ -53,6 +53,23 @@ TYPE_LABELS = {
     "vanding": "Vanding",
     "andet": "Andet",
 }
+# P10: the kind of tillage, and the kind a machine does when nothing else is said
+TILLAGE_LABELS = {
+    "ploejning": "Pløjning",
+    "harvning": "Harvning",
+    "stubbearbejdning": "Stubbearbejdning",
+    "grubning": "Grubning",
+    "fraesning": "Fræsning",
+    "direkte": "Direkte såning (ingen bearbejdning)",
+}
+ART_OF_KIND = {
+    "plov": "ploejning",
+    "harve": "harvning",
+    "tallerkenharve": "stubbearbejdning",
+    "rotorharve": "harvning",
+    "grubber": "grubning",
+    "fraeser": "fraesning",
+}
 TILLAGE_TOOLS = (
     "Plov",
     "Grubber",
@@ -136,7 +153,7 @@ class Saved:
 
 # Fields a user gives per kind of work (nutrients are worked out, not given).
 DETAIL_FIELDS = {
-    "jordbearbejdning": ("redskab", "dybde_cm", "vender_jord"),
+    "jordbearbejdning": ("redskab", "dybde_cm", "vender_jord", "art"),
     "saaning": (
         "afgroede_kode",
         "sort",
@@ -205,6 +222,8 @@ def _machine(db: Session, type_: str, redskab_id: int | None, values: dict) -> d
     if type_ != "jordbearbejdning":
         return values
     out = {**values, "redskab": m.navn}
+    if not out.get("art"):
+        out["art"] = ART_OF_KIND.get(m.kategori)
     if out.get("dybde_cm") is None:
         out["dybde_cm"] = m.dybde_cm
     if out.get("vender_jord") is None:
@@ -268,6 +287,9 @@ def _details(db: Session, type_: str, values: dict) -> dict:
             raise ActivityError("Dybden skal være mellem 0 og 100 cm.")
         if v["vender_jord"] is None:
             v["vender_jord"] = default_turns_soil(v["redskab"])
+        v["art"] = v["art"] or None
+        if v["art"] is not None and v["art"] not in TILLAGE_LABELS:
+            raise ActivityError("Vælg hvilken slags jordbearbejdning det er.")
     elif type_ == "saaning":
         if v["afgroede_kode"] is not None and db.get(Afgroede, int(v["afgroede_kode"])) is None:
             raise ActivityError("Vælg en afgrøde fra listen.")
@@ -338,6 +360,15 @@ def _write_details(db: Session, a: Aktivitet, values: dict, lines) -> None:
         for k, val in values.items():
             setattr(row, k, val)
     db.add(row)
+
+
+def work_name(db: Session, a: Aktivitet) -> str:
+    """The pass's kind of work as shown: tillage by its own kind (P10)."""
+    if a.type == "jordbearbejdning":
+        art = detail_dict(db, a).get("art")
+        if art:
+            return TILLAGE_LABELS[art]
+    return TYPE_LABELS.get(a.type, a.type)
 
 
 def detail_dict(db: Session, a: Aktivitet) -> dict:

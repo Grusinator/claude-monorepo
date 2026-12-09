@@ -91,7 +91,8 @@ def _kr(x: Decimal) -> Decimal:
 def per_field(db: Session, saeson: int) -> list[FieldMargin]:
     farm = marker.default_farm(db)
     prices = priser.plan_prices(db)
-    public = priser.public_prices(db)
+    form = priser.farm_form(db)
+    public = priser.public_prices(db, form)
     unit_prices: dict[int, Decimal | None] = {}
     efficiency = antagelser.of(db).FIELD_EFFICIENCY
     out = []
@@ -109,7 +110,7 @@ def per_field(db: Session, saeson: int) -> list[FieldMargin]:
             out.append(fm)
             continue
         est = udbyttemodel.estimate(db, farm, v, saeson, crop)
-        price = priser.price_for(db, crop, prices, public=public)
+        price = priser.price_for(db, crop, prices, form, public=public)
         if est.forventet_t_ha is None:
             fm.mangler.append(f"udbytte ({est.note})")
         else:

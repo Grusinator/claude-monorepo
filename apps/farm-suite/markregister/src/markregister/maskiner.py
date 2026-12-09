@@ -76,6 +76,9 @@ class MachineForm:
     hastighed_kmt: Decimal | None = None
     note: str | None = None
     pris_kr_time: Decimal | None = None
+    kapacitet_ha_t: Decimal | None = None
+    diesel_l_t: Decimal | None = None
+    maskinstation_kr_ha: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -128,6 +131,9 @@ def parse_form(
     hastighed: str = "",
     note: str = "",
     pris: str = "",
+    kapacitet: str = "",
+    diesel: str = "",
+    maskinstation: str = "",
 ) -> MachineForm:
     navn = " ".join((navn or "").split())
     if not navn:
@@ -149,6 +155,14 @@ def parse_form(
         hastighed_kmt=_num(hastighed, "Hastigheden (km/t)", 0.5, 40),
         note=" ".join((note or "").split())[:500] or None,
         pris_kr_time=_whole(pris),
+        kapacitet_ha_t=_num(kapacitet, "Effektiv kapacitet (ha/time)", 0.01, 100),
+        diesel_l_t=_num(diesel, "Diesel (l/time)", 0, 200),
+        maskinstation_kr_ha=_num(
+            (maskinstation or "").replace(".", "").replace(" ", ""),
+            "Maskinstation (kr/ha)",
+            0,
+            100000,
+        ),
     )
 
 
@@ -260,6 +274,9 @@ def as_dict(m: Maskine) -> dict:
         "vender_jord": m.vender_jord,
         "hastighed_kmt": plain(m.hastighed_kmt),
         "pris_kr_time": plain(m.pris_kr_time),
+        "kapacitet_ha_t": plain(m.kapacitet_ha_t),
+        "diesel_l_t": plain(m.diesel_l_t),
+        "maskinstation_kr_ha": plain(m.maskinstation_kr_ha),
         "note": m.note,
     }
 
@@ -286,7 +303,10 @@ def summary(m: Maskine) -> str:
 
 
 def capacity_ha_t(m: Maskine, efficiency) -> Decimal | None:
-    """Hectares per hour: width (m) x speed (km/h) / 10 x the share of the time spent working."""
+    """Hectares per hour: the farm's own effective figure (P10), else width (m) x speed (km/h) / 10
+    x the share of the time spent working."""
+    if m.kapacitet_ha_t:
+        return D(m.kapacitet_ha_t)
     if not m.arbejdsbredde_m or not m.hastighed_kmt:
         return None
     ha = D(m.arbejdsbredde_m) * D(m.hastighed_kmt) / 10 * D(efficiency)
@@ -302,6 +322,70 @@ def cost_kr_ha(m: Maskine, efficiency) -> Decimal | None:
 
 def D(x) -> Decimal:
     return x if isinstance(x, Decimal) else Decimal(str(x))
+
+
+# P10: proposed figures per kind for an old ~80 hp tractor (IH 80s) and ordinary implements, used
+# until the farm types its own: effective ha per hour (turns and filling included) and diesel l/h.
+PROPOSED = {
+    "plov": ("0.6", "14"), "grubber": ("1.5", "14"), "harve": ("1.8", "10"),
+    "tallerkenharve": ("1.8", "14"), "rotorharve": ("0.9", "14"), "fraeser": ("0.6", "13"),
+    "tromle": ("3.5", "7"), "strigle": ("6", "6"), "radrenser": ("1.2", "6"),
+    "saamaskine": ("1.6", "8"), "goedningsspreder": ("7", "6"), "gyllevogn": ("1.5", "10"),
+    "sproejte": ("6", "6"), "mejetaersker": ("0.8", "18"), "presser": ("2", "10"),
+    "andet": ("1.5", "10"),
+}  # fmt: skip
+
+
+@dataclass
+class Proposal:
+    kapacitet_ha_t: Decimal | None
+    diesel_l_t: Decimal | None
+
+
+def proposed(m: Maskine) -> Proposal:
+    cap, diesel = PROPOSED.get(m.kategori, (None, None))
+    return Proposal(D(cap) if cap else None, D(diesel) if diesel else None)
+
+
+@dataclass
+class HoursAndCosts:
+    """One pass's hours and what it costs, kept apart (P10): diesel, contractor, own machines."""
+
+    timer: Decimal | None
+    diesel_l: Decimal = Decimal(0)
+    diesel_kr: Decimal = Decimal(0)
+    maskinstation_kr: Decimal = Decimal(0)
+    egne_kr: Decimal = Decimal(0)
+    foreslaaet: bool = False  # a proposed figure was used
+    mangler: str | None = None
+
+
+def hours_and_costs(
+    m: Maskine, areal_ha, diesel_kr_l, efficiency=None, hours: Decimal | None = None
+) -> HoursAndCosts:
+    """Hours for `areal_ha` with the machine (or the hours given, from a track), and the costs:
+    a contractor's price per ha replaces diesel and own costs."""
+    ha, guess = D(areal_ha), False
+    if m.maskinstation_kr_ha is not None:
+        return HoursAndCosts(None, maskinstation_kr=(ha * D(m.maskinstation_kr_ha)).quantize(
+            Decimal("1")))  # fmt: skip
+    prop = proposed(m)
+    if hours is None:
+        cap = capacity_ha_t(m, efficiency) if efficiency is not None else (
+            D(m.kapacitet_ha_t) if m.kapacitet_ha_t else None)  # fmt: skip
+        if cap is None:
+            cap, guess = prop.kapacitet_ha_t, True
+        if not cap:
+            return HoursAndCosts(None, mangler=f"ha/time for {m.navn}")
+        hours = (ha / cap).quantize(Decimal("0.01"))
+    per_hour = D(m.diesel_l_t) if m.diesel_l_t is not None else prop.diesel_l_t
+    if m.diesel_l_t is None and per_hour is not None:
+        guess = True
+    litres = (hours * per_hour).quantize(Decimal("0.1")) if per_hour is not None else Decimal(0)
+    own = (hours * D(m.pris_kr_time)).quantize(Decimal("1")) if m.pris_kr_time else Decimal(0)
+    return HoursAndCosts(
+        hours, litres, (litres * D(diesel_kr_l)).quantize(Decimal("1")), Decimal(0), own, guess
+    )
 
 
 @dataclass

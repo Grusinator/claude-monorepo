@@ -92,11 +92,15 @@ def passes(db):
 
 
 def test_standards_for_four_crops_in_both_forms(areas, db):
+    # P10 changed the requirement: every crop profile now has templates (test_skabeloner_p10.py
+    # also checks forms and periods). The first four crops are still here in both forms.
     std = skabeloner.STANDARD.values()
-    assert {(t.afgroede_kode, t.dyrkningsform) for t in std} == {
+    assert {(t.afgroede_kode, t.dyrkningsform) for t in std} >= {
         (c, d) for c in (1, 11, 31, 5) for d in ("oekologisk", "konventionel")
     }
     for t in std:
+        if t.afgroede_kode not in (1, 11, 31, 5):
+            continue
         kinds = [s.type for s in t.trin]
         assert "saaning" in kinds and "hoest" in kinds
         assert set(kinds) <= set(plan.PLAN_TYPES)

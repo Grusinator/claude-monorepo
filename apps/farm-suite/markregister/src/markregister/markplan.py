@@ -23,9 +23,10 @@ from typing import NamedTuple
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from markregister import antagelser as A
 from markregister import (
+    afgroedeprofiler,
     kvaelstof,
+    kvaelstofkurver,
     marker,
     priser,
     saedskifte,
@@ -34,6 +35,7 @@ from markregister import (
     udvaskning,
     vanding,
 )
+from markregister import antagelser as A
 from markregister.models import (
     Afgroede,
     Afgroedevalg,
@@ -53,6 +55,14 @@ class Choice(NamedTuple):
     efterafgroede: bool = False
 
 
+def locked(v, kode: int | None) -> bool:
+    """P10: the field is kept out of the optimiser's suggestions: its own lock, else when the crop
+    is perennial (willow, clover grass …)."""
+    if v.laast is not None:
+        return bool(v.laast)
+    return afgroedeprofiler.is_perennial(kode)
+
+
 def as_choice(c) -> Choice:
     return c if isinstance(c, Choice) else Choice(c)
 
@@ -68,6 +78,10 @@ class FieldPlan:
     efterafgroede: bool = False
     kan_vandes: bool = False
     udbytte_t_ha: float | None = None
+    udbytte_antaget: bool = False  # P10: from the assumed curve (afgroedeprofiler)
+    pris_antaget: bool = False  # P10: an assumed price
+    laast: bool = False  # P10: kept out of the optimiser's suggestions
+    laast_valg: bool | None = None  # the field's own setting (None: from the crop)
     vanding_faktor: float = 1.0
     pris_kr_t: Decimal | None = None
     pris_offentlig: bool = False
@@ -130,7 +144,8 @@ class Context:
     def __init__(self, db: Session, saeson: int):
         self.db, self.saeson = db, saeson
         self.farm = marker.default_farm(db)
-        self.own, self.public = priser.plan_prices(db), priser.public_prices(db)
+        self.form = priser.farm_form(db)  # P10: an organic farm plans with organic prices
+        self.own, self.public = priser.plan_prices(db), priser.public_prices(db, self.form)
         self.names = dict(db.execute(select(Afgroede.kode, Afgroede.navn)).all())
         self.groups = dict(db.execute(select(Afgroede.kode, Afgroede.gruppe)).all())
         self.fields = db.execute(
@@ -174,6 +189,7 @@ def field_plan(ctx: Context, v: MarkVersion, mark: Mark, choice: Choice) -> Fiel
         v.mark_id, mark.marknr, ha, kode, ctx.names.get(kode) if kode else None,
         choice.vandes, choice.efterafgroede, mark.kan_vandes,
     )  # fmt: skip
+    fp.laast, fp.laast_valg = locked(v, kode), v.laast
     facts = ctx.facts.get(v.id)
     if facts is not None and facts.kvote_kg is not None:
         fp.udledning_graense_kg = _kr(facts.kvote_kg)
@@ -185,7 +201,14 @@ def field_plan(ctx: Context, v: MarkVersion, mark: Mark, choice: Choice) -> Fiel
     col = kvaelstof.column(jb)
     # yield and price
     est = ctx.estimate(v, kode)
-    if est.forventet_t_ha is not None:
+    profile = afgroedeprofiler.for_code(kode)
+    if est.forventet_t_ha is None and profile is not None:
+        # P10: no statistics for the crop: the assumed curve at the norm (a middle field)
+        n0 = kvaelstof.norm(ctx.saeson, kode, jb, prev, False).kvote_kg_ha or 0
+        curve = kvaelstofkurver.curve_for(ctx.db, kode, ctx.form)
+        fp.udbytte_t_ha = round(curve.udbytte(float(n0)), 2)
+        fp.udbytte_antaget = True
+    elif est.forventet_t_ha is not None:
         fp.udbytte_t_ha = est.forventet_t_ha
         if choice.vandes and col in SAND:
             row = kvaelstof.table(kvaelstof.period_for(ctx.saeson)[0]).get(kode)
@@ -194,9 +217,10 @@ def field_plan(ctx: Context, v: MarkVersion, mark: Mark, choice: Choice) -> Fiel
                     float(row["udbytte_vandet_sand"]) / float(row[f"udbytte_{col}"]), 3
                 )
                 fp.udbytte_t_ha = round(fp.udbytte_t_ha * fp.vanding_faktor, 2)
-    price = priser.price_for(ctx.db, kode, ctx.own, public=ctx.public)
+    price = priser.price_for(ctx.db, kode, ctx.own, ctx.form, public=ctx.public)
     if price is not None:
         fp.pris_kr_t, fp.pris_offentlig = price.kr_pr_t, price.offentlig
+        fp.pris_antaget = price.antaget
     if fp.udbytte_t_ha is not None and fp.pris_kr_t is not None:
         fp.indtaegt_kr = _kr(Decimal(str(fp.udbytte_t_ha)) * fp.pris_kr_t * ha)
     elif group in NO_INCOME:
@@ -294,7 +318,7 @@ class PlanError(ValueError):
 
 def set_field(
     db: Session, saeson: int, mark_id: int, vandes: bool, vanding_mm: int | None,
-    efterafgroede: bool, kan_vandes: bool,
+    efterafgroede: bool, kan_vandes: bool, laast: bool | None = None,
 ) -> MarkVersion:  # fmt: skip
     v = db.scalar(
         select(MarkVersion).where(MarkVersion.mark_id == mark_id, MarkVersion.saeson == saeson)
@@ -306,5 +330,6 @@ def set_field(
     mark = db.get(Mark, mark_id)
     mark.kan_vandes = kan_vandes or vandes
     v.vandes, v.vanding_mm, v.efterafgroede = vandes, vanding_mm if vandes else None, efterafgroede
+    v.laast = laast
     db.flush()
     return v

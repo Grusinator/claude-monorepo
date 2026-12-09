@@ -65,6 +65,7 @@ async def save(request: Request, db: DbDep):
                 vandes=bool(form.get(f"vandes_{mark_id}")), vanding_mm=mm,
                 efterafgroede=bool(form.get(f"efter_{mark_id}")),
                 kan_vandes=bool(form.get(f"kan_{mark_id}")),
+                laast={"ja": True, "nej": False}.get(form.get(f"laas_{mark_id}") or ""),
             )  # fmt: skip
     except markplan.PlanError as e:
         db.rollback()

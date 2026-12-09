@@ -29,6 +29,7 @@ def _page(
             "summary": maskiner.summary,
             "eff": antagelser.of(db).FIELD_EFFICIENCY,
             "capacity": maskiner.capacity_ha_t,
+            "proposed": maskiner.proposed,
             "cost_ha": maskiner.cost_kr_ha,
             "standard": {k: s for k, s in maskiner.STANDARD.items() if k not in there},
             "standard_error": standard_error,
@@ -50,11 +51,13 @@ def _shown(m) -> dict:
     if m is None:
         return {"navn": "", "kategori": "", "arbejdsbredde_m": "", "dybde_cm": "",
                 "vender_jord": None, "hastighed_kmt": "", "note": "",
-                "pris_kr_time": ""}  # fmt: skip
+                "pris_kr_time": "", "kapacitet_ha_t": "", "diesel_l_t": "",
+                "maskinstation_kr_ha": ""}  # fmt: skip
     d = maskiner.as_dict(m)
-    for k in ("arbejdsbredde_m", "hastighed_kmt", "dybde_cm"):
+    for k in ("arbejdsbredde_m", "hastighed_kmt", "dybde_cm", "kapacitet_ha_t", "diesel_l_t"):
         d[k] = number(d[k]) if d[k] is not None else ""
-    d["pris_kr_time"] = int(d["pris_kr_time"]) if d["pris_kr_time"] is not None else ""
+    for k in ("pris_kr_time", "maskinstation_kr_ha"):
+        d[k] = int(d[k]) if d[k] is not None else ""
     return d
 
 
@@ -75,11 +78,15 @@ def page(
     return _page(request, db, edit, message=besked, new=bool(ny))
 
 
-def _form(navn, kategori, bredde, dybde, vender_jord, hastighed, note, pris):
-    return maskiner.parse_form(navn, kategori, bredde, dybde, vender_jord, hastighed, note, pris)
+def _form(navn, kategori, bredde, dybde, vender_jord, hastighed, note, pris, kap, diesel, ms):
+    return maskiner.parse_form(
+        navn, kategori, bredde, dybde, vender_jord, hastighed, note, pris, kap, diesel, ms
+    )
 
 
-def _raw(navn, kategori, bredde, dybde, vender_jord, hastighed, note, pris) -> dict:
+def _raw(
+    navn, kategori, bredde, dybde, vender_jord, hastighed, note, pris, kap, diesel, ms
+) -> dict:
     """What the user typed, to show again with an error."""
     return {
         "navn": navn,
@@ -90,6 +97,9 @@ def _raw(navn, kategori, bredde, dybde, vender_jord, hastighed, note, pris) -> d
         "hastighed_kmt": hastighed,
         "note": note,
         "pris_kr_time": pris,
+        "kapacitet_ha_t": kap,
+        "diesel_l_t": diesel,
+        "maskinstation_kr_ha": ms,
     }
 
 
@@ -105,8 +115,12 @@ def create(
     hastighed: Text = "",
     note: Text = "",
     pris: Text = "",
+    kapacitet: Text = "",
+    diesel: Text = "",
+    maskinstation: Text = "",
 ):
-    args = (navn, kategori, bredde, dybde, vender_jord, hastighed, note, pris)
+    args = (navn, kategori, bredde, dybde, vender_jord, hastighed, note, pris, kapacitet, diesel,
+            maskinstation)  # fmt: skip
     try:
         m = maskiner.create(db, _form(*args))
     except maskiner.MachineError as e:
@@ -151,8 +165,12 @@ def update(
     hastighed: Text = "",
     note: Text = "",
     pris: Text = "",
+    kapacitet: Text = "",
+    diesel: Text = "",
+    maskinstation: Text = "",
 ):
-    args = (navn, kategori, bredde, dybde, vender_jord, hastighed, note, pris)
+    args = (navn, kategori, bredde, dybde, vender_jord, hastighed, note, pris, kapacitet, diesel,
+            maskinstation)  # fmt: skip
     try:
         before, after = maskiner.update(db, machine_id, _form(*args))
     except maskiner.MachineError as e:

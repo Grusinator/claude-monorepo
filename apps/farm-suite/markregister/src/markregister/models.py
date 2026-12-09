@@ -57,6 +57,12 @@ class Base(DeclarativeBase):
 
 class Bedrift(Base):
     __tablename__ = "bedrift"
+    __table_args__ = (
+        CheckConstraint(
+            "dyrkningsformer <@ ARRAY['oekologisk','konventionel','regenerativ']::varchar[]",
+            name="bedrift_dyrkningsformer_kendte",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     navn: Mapped[str] = mapped_column(String(200))
@@ -71,6 +77,14 @@ class Bedrift(Base):
     vejr_station_temp: Mapped[str | None] = mapped_column(String(10))
     # the area of Danmarks Statistik's yields to compare with (V6); none: the whole country
     statistik_omraade: Mapped[str | None] = mapped_column(String(100))
+    # P10: how the farm grows its crops (oekologisk, konventionel, regenerativ): prices and the
+    # templates offered follow it
+    dyrkningsformer: Mapped[list[str]] = mapped_column(
+        ARRAY(String(20)), server_default=text("'{konventionel}'")
+    )
+
+
+FARMING_FORMS = ("oekologisk", "konventionel", "regenerativ")
 
 
 class Mark(Base):
@@ -115,6 +129,8 @@ class MarkVersion(Base):
     vandes: Mapped[bool] = mapped_column(server_default=text("false"))
     vanding_mm: Mapped[int | None] = mapped_column(Integer)
     efterafgroede: Mapped[bool] = mapped_column(server_default=text("false"))
+    # P10: kept out of the optimiser's suggestions; empty = locked when the crop is perennial
+    laast: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
     mark: Mapped[Mark] = relationship(back_populates="versioner")
     omraader: Mapped[list["Dyrkningsomraade"]] = relationship(
@@ -377,6 +393,8 @@ MACHINE_KINDS = (
     "vandingsmaskine", "mejetaersker", "presser", "andet",
 )  # fmt: skip
 HARVEST_METHODS = ("skoen", "laes", "vejet")
+# P10: tillage named by its kind (ploughing, harrowing …), not only "jordbearbejdning"
+TILLAGE_KINDS = ("ploejning", "harvning", "stubbearbejdning", "grubning", "fraesning", "direkte")
 
 
 def _in(column: str, values: tuple[str, ...]) -> str:
@@ -440,6 +458,17 @@ class Maskine(Base):
         CheckConstraint(
             "pris_kr_time IS NULL OR pris_kr_time BETWEEN 0 AND 100000", name="maskine_pris"
         ),
+        CheckConstraint(
+            "kapacitet_ha_t IS NULL OR kapacitet_ha_t BETWEEN 0.01 AND 100",
+            name="maskine_kapacitet",
+        ),
+        CheckConstraint(
+            "diesel_l_t IS NULL OR diesel_l_t BETWEEN 0 AND 200", name="maskine_diesel"
+        ),
+        CheckConstraint(
+            "maskinstation_kr_ha IS NULL OR maskinstation_kr_ha BETWEEN 0 AND 100000",
+            name="maskine_maskinstation",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -455,6 +484,11 @@ class Maskine(Base):
     hastighed_kmt: Mapped[float | None] = mapped_column(Numeric(4, 1))  # usual driving speed
     # kr per hour for a pass with it: tractor, diesel, wear (and own time, if the farm counts it)
     pris_kr_time: Mapped[float | None] = mapped_column(Numeric(7, 0))
+    # P10: what it really does an hour (turns and filling included), its diesel, and the
+    # contractor's price per ha when the work is bought (then no own cost or diesel)
+    kapacitet_ha_t: Mapped[float | None] = mapped_column(Numeric(6, 2))
+    diesel_l_t: Mapped[float | None] = mapped_column(Numeric(5, 1))
+    maskinstation_kr_ha: Mapped[float | None] = mapped_column(Numeric(7, 0))
     note: Mapped[str | None] = mapped_column(Text)
     standard: Mapped[str | None] = mapped_column(String(40))  # added from maskiner.STANDARD (S1)
     aktiv: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -647,6 +681,9 @@ class AktivitetJordbearbejdning(Base):
         CheckConstraint(
             "dybde_cm IS NULL OR dybde_cm BETWEEN 0 AND 100", name="jordbearbejdning_dybde"
         ),
+        CheckConstraint(
+            "art IS NULL OR " + _in("art", TILLAGE_KINDS), name="jordbearbejdning_art_kendt"
+        ),
     )
 
     aktivitet_id: Mapped[int] = mapped_column(
@@ -655,6 +692,7 @@ class AktivitetJordbearbejdning(Base):
     redskab: Mapped[str] = mapped_column(String(100))
     dybde_cm: Mapped[int | None] = mapped_column(Integer)
     vender_jord: Mapped[bool | None] = mapped_column(Boolean)
+    art: Mapped[str | None] = mapped_column(String(20))  # P10: TILLAGE_KINDS
 
 
 class AktivitetSaaning(Base):
@@ -923,6 +961,7 @@ class Skabelon(Base):
     navn: Mapped[str] = mapped_column(String(100))
     afgroede_kode: Mapped[int] = mapped_column(ForeignKey("afgroede.kode"))
     dyrkningsform: Mapped[str] = mapped_column(String(20))
+    regenerativ: Mapped[bool] = mapped_column(Boolean, server_default=text("false"), default=False)
     note: Mapped[str | None] = mapped_column(String(500))
     oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -931,6 +970,9 @@ class SkabelonTrin(Base):
     __tablename__ = "skabelon_trin"
     __table_args__ = (
         CheckConstraint(_in("type", ACTIVITY_TYPES), name="skabelon_trin_type_kendt"),
+        CheckConstraint(
+            "art IS NULL OR " + _in("art", TILLAGE_KINDS), name="skabelon_trin_art_kendt"
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -948,6 +990,7 @@ class SkabelonTrin(Base):
     input_id: Mapped[int | None] = mapped_column(ForeignKey("input.id", ondelete="SET NULL"))
     dosis_pr_ha: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
     note: Mapped[str | None] = mapped_column(String(200))
+    art: Mapped[str | None] = mapped_column(String(20))  # P10: the kind of tillage
 
 
 class StatistikPris(Base):
@@ -1187,6 +1230,38 @@ class NotatArtsbud(Base):
     dansk: Mapped[str | None] = mapped_column(String(200))
     procent: Mapped[int] = mapped_column(Integer)
     hentet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Kvaelstofkurve(Base):
+    """The farm's own nitrogen response for a crop profile and farming form (P10), fitted to
+    measured points (kvaelstofkurver.py); it replaces the assumed curve until reset."""
+
+    __tablename__ = "kvaelstofkurve"
+    __table_args__ = (
+        UniqueConstraint("bedrift_id", "profil", "form", name="kvaelstofkurve_en_pr_afgroede"),
+        CheckConstraint("form IN ('oeko', 'konv')", name="kvaelstofkurve_form"),
+        CheckConstraint(
+            "model IN ('kvadratisk_plateau', 'mitscherlich', 'parabel')",
+            name="kvaelstofkurve_model",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
+    profil: Mapped[str] = mapped_column(String(40))
+    form: Mapped[str] = mapped_column(String(4))
+    model: Mapped[str] = mapped_column(String(30))
+    y0: Mapped[Decimal] = mapped_column(Numeric(8, 3))
+    ymax: Mapped[Decimal] = mapped_column(Numeric(8, 3))
+    n_param: Mapped[Decimal] = mapped_column(Numeric(7, 1))
+    r2: Mapped[Decimal | None] = mapped_column(Numeric(6, 4))
+    punkter: Mapped[list] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    note: Mapped[str | None] = mapped_column(String(300))
+    aendret: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
 
 
 class SatellitBillede(Base):

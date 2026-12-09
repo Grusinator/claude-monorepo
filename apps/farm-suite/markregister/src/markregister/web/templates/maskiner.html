@@ -13,7 +13,7 @@
   {% if machines %}
   <div class="tablewrap">
   <table class="table">
-    <thead><tr><th>Maskine</th><th>Hvad</th><th>Normalt</th><th class="num">ha/time</th><th class="num">kr./time</th><th class="num">kr./ha</th><th></th></tr></thead>
+    <thead><tr><th>Maskine</th><th>Hvad</th><th>Normalt</th><th class="num">ha/time</th><th class="num">diesel l/time</th><th class="num">kr./time</th><th class="num">kr./ha</th><th></th></tr></thead>
     <tbody>
     {% for m in machines %}
       <tr{% if edit and edit.id == m.id %} class="valgt"{% endif %}>
@@ -21,7 +21,9 @@
         <td>{{ kinds[m.kategori] }}</td>
         <td class="small">{{ summary(m) or "–" }}</td>
         {% set c = capacity(m, eff) %}{% set k = cost_ha(m, eff) %}
-        <td class="num">{{ tal(c) if c else "–" }}</td>
+        {% set fs = proposed(m) %}
+        <td class="num">{% if c %}{{ tal(c) }}{% elif fs.kapacitet_ha_t %}<span class="muted" title="foreslået">{{ tal(fs.kapacitet_ha_t) }}*</span>{% else %}–{% endif %}</td>
+        <td class="num">{% if m.diesel_l_t is not none %}{{ tal(m.diesel_l_t) }}{% elif fs.diesel_l_t %}<span class="muted" title="foreslået">{{ tal(fs.diesel_l_t) }}*</span>{% else %}–{% endif %}</td>
         <td class="num">{{ tal(m.pris_kr_time, 0) if m.pris_kr_time is not none else "–" }}</td>
         <td class="num">{{ tal(k, 0) if k is not none else "–" }}</td>
         <td class="rowactions">
@@ -38,7 +40,8 @@
   </div>
   <p class="hint">Når du vælger en maskine på en kørsel, udfyldes dybde og "vender jorden" herfra. Du kan stadig rette dem på kørslen.
     Ændrer du en maskine her, beholder tidligere kørsler det, de blev registreret med.</p>
-  <p class="hint">ha/time = bredde × hastighed / 10 × markeffektivitet {{ tal(eff) }} (<a href="/viden/antagelser">Antagelser</a>).
+  <p class="hint">* = foreslået tal for den slags maskine (gammel traktor på ca. 80 hk); ret det, når du kender jeres egne.</p>
+  <p class="hint">ha/time = jeres effektive kapacitet, ellers bredde × hastighed / 10 × markeffektivitet {{ tal(eff) }} (<a href="/viden/antagelser">Antagelser</a>).
     Prisen pr. time kommer med i dækningsbidraget for kørsler med maskinen: timer fra GPS-sporet, ellers areal / ha pr. time.</p>
   {% else %}
   <p class="hint">Ingen maskiner endnu. Tilføj fx plov, harve og såmaskine, så kan du vælge dem på kørslerne i planen.</p>
@@ -77,7 +80,10 @@
   <label>Arbejdsbredde (m) <input name="bredde" inputmode="decimal" maxlength="6" value="{{ v.arbejdsbredde_m }}"></label>
   <label>Dybde (cm) <input name="dybde" inputmode="numeric" maxlength="3" value="{{ v.dybde_cm }}"></label>
   <label>Kørehastighed (km/t) <input name="hastighed" inputmode="decimal" maxlength="5" value="{{ v.hastighed_kmt }}"></label>
-  <label>Pris pr. time (kr.) <input name="pris" inputmode="numeric" maxlength="7" value="{{ v.pris_kr_time }}" placeholder="traktor, diesel, slid"></label>
+  <label>Pris pr. time (kr.) <input name="pris" inputmode="numeric" maxlength="7" value="{{ v.pris_kr_time }}" placeholder="traktor og slid, uden diesel"></label>
+  <label>Effektiv kapacitet (ha/time) <input name="kapacitet" inputmode="decimal" maxlength="6" value="{{ v.kapacitet_ha_t }}" placeholder="det du faktisk når"></label>
+  <label>Diesel (l/time) <input name="diesel" inputmode="decimal" maxlength="5" value="{{ v.diesel_l_t }}"></label>
+  <label>Maskinstation (kr/ha) <input name="maskinstation" inputmode="numeric" maxlength="7" value="{{ v.maskinstation_kr_ha }}" placeholder="kun hvis arbejdet købes"></label>
   <fieldset class="wide choice">
     <legend>Vender jorden</legend>
     <label class="check"><input type="radio" name="vender_jord" value="" {% if v.vender_jord is none %}checked{% endif %}> Ved ikke / ikke relevant</label>
@@ -85,7 +91,9 @@
     <label class="check"><input type="radio" name="vender_jord" value="nej" {% if v.vender_jord is false %}checked{% endif %}> Nej</label>
   </fieldset>
   <label class="wide">Note <input name="note" maxlength="500" value="{{ v.note or '' }}" placeholder="fx årgang, indstillinger, sliddele"></label>
-  <p class="hint wide">Dybde og hastighed er det, du normalt kører med. En plov sættes til at vende jorden, hvis du ikke vælger andet.</p>
+  <p class="hint wide">Dybde og hastighed er det, du normalt kører med. En plov sættes til at vende jorden, hvis du ikke vælger andet.
+    Effektiv kapacitet er de hektar, du faktisk når på en time med vendinger og påfyldning; uden den regnes med bredde × hastighed, og ellers med et foreslået tal.
+    Køber I arbejdet hos en maskinstation, så skriv prisen pr. ha: så tæller hverken diesel eller egne omkostninger.</p>
   <div class="actions wide">
     <button type="submit" class="primary">{% if edit %}Gem{% else %}Tilføj{% endif %}</button>
     <a class="button secondary" href="/maskiner">Fortryd</a>

@@ -13,7 +13,7 @@ from tests.test_udbyttemodel import setup
 RAPE = [{"aar": 2026, "kode": 22, "afgroede": "Vinterraps", "pct": 100}]
 
 
-def test_a_scenario_against_the_plan(db):
+def test_a_scenario_against_the_plan(db, no_assumed_figures):
     v = setup(db, RAPE)  # 4 ha spring barley after rape, JB 1
     priser.add_price(db, 1, date.today(), Decimal(1500), "kontrakt", None, None, None, None)
     s = scenarier.create(db, 2027, "Raps igen")

@@ -29,11 +29,36 @@ def _farm_page(request, db, error=None, status=200, message=None):
             "parcels_ha": sum(float(p.areal_ha) for p in chosen),
             "layers": json.dumps(get_settings().map_layers()),
             "view": json.dumps(ejendom.map_view(db)),
+            "form_labels": FORM_LABELS,
             "error": error,
             "message": message,
         },
         status,
     )
+
+
+FORM_LABELS = {
+    "oekologisk": "Økologisk",
+    "konventionel": "Konventionel",
+    "regenerativ": "Regenerativ",
+}
+
+
+@router.post("/bedrift/dyrkningsform", response_class=HTMLResponse)
+def farming_forms(request: Request, db: DbDep, form: Annotated[list[str] | None, Form()] = None):
+    """P10: how the farm grows its crops; prices and templates follow it."""
+    chosen = [f for f in FORM_LABELS if f in (form or [])]
+    if not chosen or ("oekologisk" in chosen and "konventionel" in chosen):
+        return _farm_page(
+            request, db, "Vælg økologisk eller konventionel (og evt. regenerativ).", 422
+        )
+    farm = marker.default_farm(db)
+    before = list(farm.dyrkningsformer or [])
+    farm.dyrkningsformer = chosen
+    auth.audit(db, request, "bedrift_dyrkningsform", request.state.user.id,
+               {"dyrkningsformer": chosen}, {"dyrkningsformer": before})  # fmt: skip
+    db.commit()
+    return RedirectResponse("/bedrift/oplysninger?besked=Dyrkningsformen er gemt.", 303)
 
 
 @router.get("/bedrift/oplysninger", response_class=HTMLResponse)

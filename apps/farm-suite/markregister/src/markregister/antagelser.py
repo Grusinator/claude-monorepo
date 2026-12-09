@@ -53,6 +53,7 @@ RETENTION_PCT = 60.0  # when the SGAV map has no retention for the field
 
 # --- economy (V18, markplan) ---
 N_KR_PER_KG = 12  # bought N (NS 27-4 at about 3.200 kr/t)
+DIESEL_KR_PER_L = 11  # P10: farm diesel without VAT, about
 # V13: the norm is the optimum at about this price ratio (kr/kg N / kr/kg grain); an estimate
 NORM_PRICE_RATIO = 6.0
 N_RESPONSE_SHIFT = 5.0  # kg N/ha the cereal optimum moves per unit of price ratio (SEGES)
@@ -205,6 +206,7 @@ def _items() -> list[Item]:
             0,
             30,
         ),  # fmt: skip
+        Item("DIESEL_KR_PER_L", ECON, "Dieselpris", "kr/l", "Uden moms.", 0, 50),
         Item("CATCH_CROP_KR_HA", ECON, "Efterafgrøde", "kr/ha", "Frø og såning.", 0, 10000),
         Item(
             "IRRIGATION_KR_PER_MM_HA",

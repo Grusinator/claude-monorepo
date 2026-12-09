@@ -31,14 +31,15 @@ def page(request: Request, db: DbDep, saeson: int | None = None):
     )
     period, exact = kvaelstof.period_for(year)
     a = antagelser.of(db)
-    own, public = priser.plan_prices(db), priser.public_prices(db)
+    form = priser.farm_form(db)
+    own, public = priser.plan_prices(db), priser.public_prices(db, form)
     optima = {}
     for r in rows:
         if r.norm is None or r.norm.norm_kg_ha is None:
             continue
         kode = r.norm.afgroede_kode
         gruppe = db.scalar(select(Afgroede.gruppe).where(Afgroede.kode == kode))
-        price = priser.price_for(db, kode, own, public=public)
+        price = priser.price_for(db, kode, own, form, public=public)
         optima[r.version_id] = noptimum.optimum(
             r.norm.norm_kg_ha - r.norm.forfrugt_kg_ha, gruppe, price.kr_pr_t if price else None,
             a.N_KR_PER_KG, a.NORM_PRICE_RATIO, a.N_RESPONSE_SHIFT,

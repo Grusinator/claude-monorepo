@@ -113,6 +113,7 @@ USER = Group(  # shown with the user's name
         ),
         Tab("Viden", "/viden"),
         Tab("Antagelser", "/viden/antagelser"),
+        Tab("Kvælstofkurver", "/viden/kvaelstofkurver"),
     ),
 )
 

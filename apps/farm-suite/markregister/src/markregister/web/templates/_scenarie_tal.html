@@ -10,8 +10,8 @@
 {% endmacro %}
 
 {% macro mark_raekke(f) %}
-<td class="num">{{ tal(f.udbytte_t_ha) if f.udbytte_t_ha is not none else "–" }}{% if f.vanding_faktor != 1 %}<br><span class="hint">vanding × {{ tal(f.vanding_faktor, 2) }}</span>{% endif %}</td>
-<td class="num">{{ tal(f.db_kr, 0) if f.db_kr is not none else "–" }}{% if f.pris_offentlig %}<br><span class="badge" title="Offentlig pris">offentlig pris</span>{% endif %}</td>
+<td class="num">{{ tal(f.udbytte_t_ha) if f.udbytte_t_ha is not none else "–" }}{% if f.udbytte_antaget %}<span title="antaget udbytte">*</span>{% endif %}{% if f.vanding_faktor != 1 %}<br><span class="hint">vanding × {{ tal(f.vanding_faktor, 2) }}</span>{% endif %}</td>
+<td class="num">{{ tal(f.db_kr, 0) if f.db_kr is not none else "–" }}{% if f.pris_antaget %}<br><span class="badge" title="Antaget pris">antaget pris</span>{% elif f.pris_offentlig %}<br><span class="badge" title="Offentlig pris">offentlig pris</span>{% endif %}</td>
 <td class="num">{{ tal(f.n_kg_ha, 0) if f.n_kg_ha is not none else "–" }}</td>
 <td class="num">{% if f.udledning_kg is not none %}<details><summary>{{ tal(f.udledning_kg, 0) }}{% if f.udledning_graense_kg is not none %} / {{ tal(f.udledning_graense_kg, 0) }}{% endif %}</summary><ul class="small">{% for t in f.udvaskning_forklaring %}<li>{{ t }}</li>{% endfor %}</ul></details>{% if f.over_graensen %}<span class="badge warn">over</span>{% endif %}{% else %}–{% endif %}</td>
 <td class="small">{% if f.saedskifte_point is not none %}{{ f.saedskifte_point }}{% for x in f.saedskifte_fund %}<br>{{ x.tekst }}{% endfor %}{% endif %}</td>

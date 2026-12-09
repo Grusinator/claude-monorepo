@@ -561,3 +561,12 @@ svg.defs { position: absolute; }
 /* D10: Pl@ntNet's guesses under a note */
 .artsbud ol { margin: .25rem 0 .5rem 1.25rem; padding: 0; }
 form.inline { display: inline; }
+
+/* P10: nitrogen response curves */
+.nkurvewrap svg { width: 100%; max-width: 640px; height: auto; display: block; }
+.nkurve .akse { stroke: #888; stroke-width: 1; }
+.nkurve .aksetal { font-size: 11px; fill: #555; }
+.nkurve .kurve { fill: none; stroke: #2e7d32; stroke-width: 2.5; }
+.nkurve .punkt { fill: #1565c0; stroke: #fff; stroke-width: 1.5; }
+.nkurve .maerke { stroke: #c62828; stroke-dasharray: 4 3; stroke-width: 1.5; }
+.nkurve .maerketekst { font-size: 12px; fill: #c62828; }

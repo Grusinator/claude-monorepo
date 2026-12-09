@@ -2,7 +2,7 @@
 {% block title %}Skabeloner · Markregister{% endblock %}
 {% macro steps(t) %}
 <details><summary>{{ t.trin|length }} trin</summary>
-<ul class="small">{% for s in t.trin %}<li>{{ "%d/%d"|format(*s.fra) }}–{{ "%d/%d"|format(*s.til) }}{% if s.aar_foer %} året før{% endif %}: {{ types[s.type] }}{% if s.note %} ({{ s.note }}){% endif %}</li>{% endfor %}</ul></details>
+<ul class="small">{% for s in t.trin %}<li>{{ "%d/%d"|format(*s.fra) }}–{{ "%d/%d"|format(*s.til) }}{% if s.aar_foer %} året før{% endif %}{% set navn = tillage_kinds.get(s.art) or types[s.type] %}: {{ navn }}{% if s.note and s.note != navn %} ({{ s.note }}){% endif %}</li>{% endfor %}</ul></details>
 {% endmacro %}
 {% macro copy(t) %}
 <form method="post" action="/plan/skabeloner/{{ t.noegle }}/kopier"><input type="hidden" name="csrf_token" value="{{ request.state.csrf }}"><button type="submit" class="secondary small">{{ "Kopiér og ret" if t.standard else "Kopiér" }}</button></form>
@@ -16,7 +16,7 @@
   <h2>Jeres egne</h2>
   {% if own %}
   <ul class="worklist">{% for t in own %}
-    <li class="workcard"><div><strong>{{ t.navn }}</strong><br><span class="small muted">{{ crops.get(t.afgroede_kode, t.afgroede_kode) }} · {{ forms[t.dyrkningsform] }}{% if t.note %} · {{ t.note }}{% endif %}</span>{{ steps(t) }}</div>
+    <li class="workcard"><div><strong>{{ t.navn }}</strong><br><span class="small muted">{{ crops.get(t.afgroede_kode, t.afgroede_kode) }} · {{ forms[t.dyrkningsform] }}{% if t.regenerativ %} · regenerativ{% endif %}{% if t.note %} · {{ t.note }}{% endif %}</span>{{ steps(t) }}</div>
       <div class="rowactions"><a class="button secondary small" href="/plan/skabeloner/{{ t.noegle }}">Ret</a>{{ copy(t) }}
         <form method="post" action="/plan/skabeloner/{{ t.noegle }}/slet"><input type="hidden" name="csrf_token" value="{{ request.state.csrf }}"><button type="submit" class="link small">Slet</button></form></div></li>
   {% endfor %}</ul>

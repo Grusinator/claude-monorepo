@@ -15,6 +15,16 @@
   <div class="actions wide"><button type="submit" class="primary">Gem</button></div>
 </form>
 
+<form method="post" action="/bedrift/dyrkningsform" class="panel form" id="dyrkningsform">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2>Dyrkningsform</h2>
+  <fieldset class="choice">
+    {% for k, label in form_labels.items() %}<label class="check"><input type="checkbox" name="form" value="{{ k }}" {% if k in (farm.dyrkningsformer or []) %}checked{% endif %}> {{ label }}</label>{% endfor %}
+  </fieldset>
+  <p class="hint">Planen regner med priser for den dyrkningsform, og kun skabeloner, der passer, bliver foreslået.</p>
+  <div class="actions"><button type="submit" class="primary">Gem</button></div>
+</form>
+
 <form method="post" action="/bedrift/adresse" class="panel form" id="adresseform">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
   <h2>Adresse</h2>

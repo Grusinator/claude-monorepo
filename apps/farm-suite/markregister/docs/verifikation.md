@@ -1002,3 +1002,38 @@ Fuld suite: 445 passed, 8 skipped.
 - Ikke testet: at opgaven faktisk kører om natten. Tjek `backup.log` i morgen.
 - Rigtigt opslag efter deploy (2026-12-09): først 403 "remote IP not allowed"; efter PO tillod serverens IP på
   my.plantnet.org svarede Pl@ntNet 200 med 3 bud (tegnet testbillede, 0 % sikkerhed) og 499 opslag tilbage.
+
+## P10 del 1–3: data, kvælstofkurver, skabeloner (2026-12-10, natten)
+
+- **Del 1, data (migration 0042):** `tests/test_afgroedeprofiler.py` (11 tests) dækker:
+  - de 25 profiler og deres koder, kurvens form og optimum;
+  - at flerårige er låst, og at en låst mark kun får sin egen afgrøde som kandidat;
+  - antaget pris efter dyrkningsform og antaget udbytte fra kurven;
+  - maskinens kapacitet, diesel og maskinstation (`hours_and_costs`);
+  - siderne Bedrift (dyrkningsform: økologisk og konventionel sammen afvises med 422), Maskiner (de tre nye felter, * = foreslået) og Markplan (låsen gemmes).
+- **Del 2, kvælstofkurver (migration 0043):** `tests/test_kvaelstofkurver.py` (7 tests) dækker:
+  - at hver model finder sin egen kurve igen fra punkterne (R² > 0,999);
+  - at en ren parabel giver et højere optimum end plateau-modellen på data, der flader ud;
+  - fejl i punkter med linjenummer;
+  - at bedriftens kurve erstatter den antagne for alle afgrødens koder, indtil den nulstilles;
+  - siden (graf, R², gem, nulstil, 422 ved for få punkter).
+  
+  Tabellen `kvaelstofkurve` er adskilt pr. bedrift (row-level security, med i `OWN` i `test_faelles_data.py`).
+- **Del 3, skabeloner (migration 0044):** `tests/test_skabeloner_p10.py` (5 tests) dækker:
+  - en økologisk og en konventionel skabelon for hver af de 25 afgrøder;
+  - ingen sprøjtning i økologiske skabeloner;
+  - at hver jordbearbejdning har sin art;
+  - at brak kun har ét slæt;
+  - at to skabeloner er regenerative, og at bedriftens dyrkningsformer vælger skabelonerne;
+  - at arten gemmes på kørslen og vises som "Pløjning" og "Harvning";
+  - at vanding kun foreslås og planlægges, hvor marken kan vandes;
+  - formularen med "Regenerativ" og "Slags jordbearbejdning".
+  
+  Slæt kan nu planlægges (`plan.PLAN_TYPES`).
+- Ændrede eksisterende tests (krav ændret af P10):
+  - `test_standards_for_four_crops_in_both_forms` kræver nu, at de fire første afgrøder stadig er der, ikke at der kun er fire.
+  - Fem tests bruger fixturen `no_assumed_figures` (se `docs/status-nat.md`).
+- Migrationerne 0042, 0043 og 0044 er kørt op, ned og op på en demo-database, og `alembic check` er ren.
+- Skærmbilleder (mobil + desktop, `scripts/screenshot_p10.py` på demo-databasen): `p10-dyrkningsform`, `p10-maskiner`, `p10-markplan`,
+  `p10-kvaelstofkurve-antaget`, `p10-kvaelstofkurve-tilpasset` (R² 0,996, optimum 173 kg N/ha) og `p10-skabeloner`.
+- Hele testpakken: 645 bestået, 2 fejl. `test_idag` er rettet for det nye krav, og `test_svoemmebaner::test_in_the_browser[1280]` var flaky (bestod ved genkørsel).

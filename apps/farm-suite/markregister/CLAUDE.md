@@ -181,6 +181,21 @@ docker compose exec markregister-db dropdb -U markregister --force markregister_
   The key is a query parameter, so the adapter never logs the URL or puts it in an error.
 - The best 3 guesses are kept in `notat_artsbud` and replaced when asked again; an error keeps the old ones.
 
+## Planning as one process (P10, migrations 0042–0044)
+
+- `afgroedeprofiler.py`: 25 crop profiles. Each has an assumed N response curve (`Kurve`: quadratic-plateau,
+  Mitscherlich or parabola) and an assumed price per farming form ("oeko"/"konv"). They are used when the farm has no
+  price or yield of its own and are marked "antaget".
+- `kvaelstofkurver.py` fits a curve to measured points with numpy (grid over the top/k, least squares for the rest).
+  A saved curve (table `kvaelstofkurve`, per farm) replaces the assumed one. Page: `/viden/kvaelstofkurver`.
+- `Bedrift.dyrkningsformer` (oekologisk/konventionel, plus regenerativ) chooses prices (`priser.farm_form`) and
+  templates (`skabeloner.for_crop`).
+- `MarkVersion.laast` overrides the default lock (perennials are locked); the optimiser keeps a locked field's crop.
+- Machines: `kapacitet_ha_t`, `diesel_l_t` and `maskinstation_kr_ha`; `maskiner.hours_and_costs` falls back to
+  `maskiner.PROPOSED`. `pris_kr_time` is the cost without diesel.
+- Tillage has a kind (`TILLAGE_KINDS`, `aktivitet_jordbearbejdning.art`, `skabelon_trin.art`), defaulting from the
+  machine's kind (`aktiviteter.ART_OF_KIND`).
+
 ## Several farms (M10, migration 0017)
 
 - The database keeps farms apart (row-level security). The web app connects as `markregister_app` (`SET ROLE`, not a

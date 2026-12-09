@@ -58,6 +58,9 @@ class Suggestion:
     muligt: bool = True
 
 
+locked = markplan.locked  # P10
+
+
 def options(db, saeson: int, ctx=None) -> tuple[dict[int, list[Option]], dict, dict]:
     """(field id -> candidates, field id -> [left out], field id -> field number)."""
     ctx = ctx or markplan.Context(db, saeson)
@@ -75,7 +78,8 @@ def options(db, saeson: int, ctx=None) -> tuple[dict[int, list[Option]], dict, d
         numbers[v.mark_id] = mark.marknr
         own = plan.get(v.mark_id, Choice(None)).kode
         opts = []
-        for kode in sorted({*crops, *([own] if own else [])}):
+        pool = {own} if own and locked(v, own) else {*crops, *([own] if own else [])}
+        for kode in sorted(pool):
             rot = rotations[kode].get(v.mark_id)
             if rot and any(f.alvor == saedskifte.SERIOUS for f in rot.fund):
                 left_out.setdefault(v.mark_id, []).append(f"{ctx.names[kode]}: sædskifte")

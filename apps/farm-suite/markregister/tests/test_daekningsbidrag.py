@@ -44,7 +44,7 @@ def field_with_costs(db):
     return v
 
 
-def test_margin_of_a_field(db):
+def test_margin_of_a_field(db, no_assumed_figures):
     v = field_with_costs(db)
     (row,) = daekningsbidrag.per_field(db, 2027)
     assert row.mangler == ["pris for afgrøden (Salg og priser)", "købspris for PK 0-4-21 (Lager)"]
@@ -58,7 +58,7 @@ def test_margin_of_a_field(db):
     assert row.mangler == ["købspris for PK 0-4-21 (Lager)"]
 
 
-def test_margin_page(client, user, app_db):
+def test_margin_page(client, user, app_db, no_assumed_figures):
     with Session(app_db) as db:
         field_with_costs(db)
         db.commit()

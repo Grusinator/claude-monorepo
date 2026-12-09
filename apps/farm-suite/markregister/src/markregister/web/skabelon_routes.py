@@ -36,6 +36,7 @@ def _choices(db: Session) -> dict:
     used = inputs.used_ids(db)
     return {
         "types": plan.PLAN_TYPES,
+        "tillage_kinds": skabeloner.TILLAGE_KINDS,
         "machines": maskiner.active(db),
         "kinds": maskiner.KIND_LABELS,
         "products": {
@@ -69,6 +70,7 @@ def list_page(request: Request, db: DbDep, besked: str | None = None):
             "crops": {k: c.navn for k in codes if (c := db.get(Afgroede, k))},
             "forms": skabeloner.FORMS,
             "types": plan.PLAN_TYPES,
+            "tillage_kinds": skabeloner.TILLAGE_KINDS,
             "message": besked,
         },
     )
@@ -122,6 +124,7 @@ def edit_page(request: Request, db: DbDep, key: str):
             "input_id": str(s.input_id or ""),
             "dosis": _num(s.dosis_pr_ha),
             "note": s.note or "",
+            "art": s.art or "",
         }
         for s in t.trin
     ]
@@ -129,6 +132,7 @@ def edit_page(request: Request, db: DbDep, key: str):
         "navn": t.navn,
         "afgroede": str(t.afgroede_kode),
         "dyrkningsform": t.dyrkningsform,
+        "regenerativ": t.regenerativ,
         "note": t.note or "",
     }
     return _edit_page(request, db, values, rows, template_id)
@@ -141,10 +145,15 @@ def _save(request: Request, db: Session, form: FormData, template_id: int | None
     if len({len(c) for c in columns}) != 1:
         raise HTTPException(status_code=400)
     rows = [dict(zip(STEP_FIELDS, r, strict=True)) for r in zip(*columns, strict=True)]
+    arts = [str(v) for v in form.getlist("art")]  # P10: the kind of tillage, per step
+    for r, art in zip(rows, arts + [""] * (len(rows) - len(arts)), strict=False):
+        r["art"] = art
+    values["regenerativ"] = bool(form.get("regenerativ"))
     try:
         parsed = skabeloner.parse_form(
-            db, values["navn"], values["afgroede"], values["dyrkningsform"], values["note"], rows
-        )
+            db, values["navn"], values["afgroede"], values["dyrkningsform"], values["note"], rows,
+            regenerativ=values["regenerativ"],
+        )  # fmt: skip
         if template_id is None:
             t = skabeloner.create(db, parsed)
         else:

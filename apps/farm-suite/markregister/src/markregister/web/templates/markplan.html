@@ -19,7 +19,7 @@
   <input type="hidden" name="saeson" value="{{ saeson }}">
   <div class="tablewrap">
   <table class="table">
-    <thead><tr><th>Mark</th><th>Afgrøde (fra planen)</th><th>Kan vandes</th><th>Vandes, mm</th><th>Efterafgrøde</th><th class="num">t/ha</th><th class="num">DB, kr.</th><th class="num">N kg/ha</th><th class="num">Udledning / grænse, kg N</th><th>Sædskifte</th></tr></thead>
+    <thead><tr><th>Mark</th><th>Afgrøde (fra planen)</th><th>Kan vandes</th><th>Vandes, mm</th><th>Efterafgrøde</th><th>Låst for forslag</th><th class="num">t/ha</th><th class="num">DB, kr.</th><th class="num">N kg/ha</th><th class="num">Udledning / grænse, kg N</th><th>Sædskifte</th></tr></thead>
     <tbody>
     {% for f in result.marker %}
       <tr><td>{{ f.marknr }} <span class="hint">{{ ha(f.areal_ha) }} ha</span></td>
@@ -28,6 +28,11 @@
         <td><input type="checkbox" name="vandes_{{ f.mark_id }}" value="1" {% if f.vandes %}checked{% endif %} aria-label="Mark {{ f.marknr }} vandes">
           <input name="mm_{{ f.mark_id }}" inputmode="numeric" size="4" value="{{ mm.get(f.mark_id) or '' }}" placeholder="{{ standard_mm }}" aria-label="mm på mark {{ f.marknr }}"></td>
         <td><input type="checkbox" name="efter_{{ f.mark_id }}" value="1" {% if f.efterafgroede %}checked{% endif %} aria-label="Efterafgrøde på mark {{ f.marknr }}"></td>
+        <td><select name="laas_{{ f.mark_id }}" aria-label="Mark {{ f.marknr }} låst for forslag">
+          <option value="" {% if f.laast_valg is none %}selected{% endif %}>Efter afgrøden ({{ "låst" if f.laast and f.laast_valg is none else "ikke låst" if f.laast_valg is none else "–" }})</option>
+          <option value="ja" {% if f.laast_valg is true %}selected{% endif %}>Låst</option>
+          <option value="nej" {% if f.laast_valg is false %}selected{% endif %}>Ikke låst</option>
+        </select></td>
         {{ mark_raekke(f) }}</tr>
     {% endfor %}
     </tbody>
@@ -36,6 +41,7 @@
   <div class="actions"><button type="submit" class="primary">Gem og regn igen</button></div>
   <p class="hint">Afgrøderne ændres under Planlæg (eller via et scenarie). DB her bruger standardomkostninger (se
     <a href="/viden/antagelser">Antagelser</a>); siden Dækningsbidrag bruger planens faktiske kørsler. Udledning = udvaskning fra
-    rodzonen × (1 − retention); tryk på tallet for udregningen. Grænsen er markens andel af bedriftens udledningskvote (UMR 2027).</p>
+    rodzonen × (1 − retention); tryk på tallet for udregningen. En låst mark ændrer beregneren aldrig; flerårige afgrøder
+    (pil, kløvergræs, kommen) er låst, indtil du vælger andet. * = antaget tal (udbytte eller pris), som kan rettes. Grænsen er markens andel af bedriftens udledningskvote (UMR 2027).</p>
 </form>
 {% endblock %}

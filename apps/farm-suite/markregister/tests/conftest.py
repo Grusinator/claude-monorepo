@@ -164,3 +164,12 @@ def make_user(app_db):
 @pytest.fixture
 def user(make_user):
     return make_user()
+
+
+@pytest.fixture
+def no_assumed_figures(monkeypatch):
+    """P10: the assumed prices and curves (afgroedeprofiler) switched off, for tests written about
+    how the plan behaves when a crop has no price or yield figures."""
+    from markregister import afgroedeprofiler
+
+    monkeypatch.setattr(afgroedeprofiler, "BY_CODE", {})

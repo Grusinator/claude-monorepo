@@ -18,7 +18,8 @@ def test_front_page_is_i_dag(web):  # noqa: F811
     page = web.get(f"/idag?aar={S}").text
     assert "<h1>I dag</h1>" in page and 'href="/idag" aria-current="page"' in page
     # the pass planned for 1 April is overdue, with links to drive it and to register it by hand
-    assert "Forfaldent" in page and "Jordbearbejdning" in page
+    # P10: tillage is shown by its kind (the pass uses a harrow), no longer as "Jordbearbejdning"
+    assert "Forfaldent" in page and "Harvning" in page
     assert f"/drift?aar={S}#opgave-{web.task}" in page
     assert f"/plan?aar={S}&amp;udfoer={web.task}" in page
     assert "Ingen udførte kørsler" in page

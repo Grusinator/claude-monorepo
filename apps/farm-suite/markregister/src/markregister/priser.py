@@ -17,8 +17,16 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from markregister import afgroedeprofiler
 from markregister.adapters import dst
-from markregister.models import PRICE_FORMS, Afgroede, Aftager, Salgspris, StatistikPris
+from markregister.models import (
+    PRICE_FORMS,
+    Afgroede,
+    Aftager,
+    Bedrift,
+    Salgspris,
+    StatistikPris,
+)
 
 FORM_LABELS = {"frit": "Frit salg", "kontrakt": "Kontrakt", "tilbud": "Tilbud"}
 
@@ -102,6 +110,7 @@ class PlanPrice:
     grundlag: str  # how it was found
     antal: int
     offentlig: bool = False  # a public average, not the farm's own price
+    antaget: bool = False  # P10: an assumed price (afgroedeprofiler), no price known
 
 
 # Danmarks Statistik's products -> our crop codes (SGAV)
@@ -168,13 +177,21 @@ def public_prices(db: Session, form: str = "konv") -> dict[str, tuple[Decimal, d
 def price_for(
     db: Session, kode: int, own: dict[int, PlanPrice], form: str = "konv", public=None
 ) -> PlanPrice | None:
-    """The farm's own price to plan with, else the public average (marked)."""
+    """The farm's own price to plan with, else the public average, else the assumed price
+    (P10, afgroedeprofiler); the last two are marked."""
     if kode in own:
         return own[kode]
     product = PRODUCT_OF_CODE.get(kode)
     public = public if public is not None else public_prices(db, form)
     if product is None or product not in public:
-        return None
+        assumed = afgroedeprofiler.assumed_price(kode, form)
+        if assumed is None:
+            return None
+        name = db.scalar(select(Afgroede.navn).where(Afgroede.kode == kode)) or str(kode)
+        return PlanPrice(
+            kode, name, assumed, f"antaget pris, {FORM_NAMES[form]} (kan rettes med en egen pris)",
+            0, True, True,
+        )  # fmt: skip
     kr, first, last = public[product]
     name = db.scalar(select(Afgroede.navn).where(Afgroede.kode == kode)) or str(kode)
     span = f"{first.strftime('%m.%Y')}–{last.strftime('%m.%Y')}"
@@ -183,6 +200,12 @@ def price_for(
         f"Danmarks Statistik {dst.PRICE_TABLE}, {product.lower()} {FORM_NAMES[form]}, snit {span}",
         0, True,
     )  # fmt: skip
+
+
+def farm_form(db: Session) -> str:
+    """'oeko' when the farm grows organically (P10), else 'konv': the prices it plans with."""
+    forms = db.scalar(select(Bedrift.dyrkningsformer).order_by(Bedrift.id).limit(1)) or []
+    return "oeko" if "oekologisk" in forms else "konv"
 
 
 def plan_prices(db: Session, today: date | None = None) -> dict[int, PlanPrice]:
