@@ -1061,7 +1061,7 @@ GPS i filen. De er med i den almindelige backup. På telefonen slettes de, når 
 
 ## P10: Planlægningen som én proces
 
-**Brief – PO's svar 2026-12-09 på udkastet (`docs/udkast-planlaegning.md`); ikke godkendt endnu:**
+**Brief – PO's svar 2026-12-09 på udkastet (`docs/udkast-planlaegning.md`), opdateret efter anden runde; ikke godkendt endnu:**
 
 - **Mål:** Én samlet planlægning i fem trin (marker, markfakta, afgrøder og kvælstof, markplan pr. mark, behov og
   udskrift), hvor man ser konsekvensen af hvert valg med det samme og kan gå tilbage og rette. Bedriften er økologisk.
@@ -1072,12 +1072,23 @@ GPS i filen. De er med i den almindelige backup. På telefonen slettes de, når 
     DB, kvælstof mod kvoten, timer pr. måned og sædskiftepoint om med det samme, som + og − mod den gemte plan.
   - Givet to marker, når man vælger "Byt med …", så bytter de afgrøde, og konsekvensen vises før man gemmer.
   - Givet "Foreslå plan", så vises beregnerens forslag som enkelte ændringer, man kan tage eller lade være.
-  - Givet en mark, der er låst for optimering (fx pil), så foreslår beregneren aldrig at ændre den; man kan stadig
-    selv rette den.
+  - Givet en mark med en flerårig afgrøde (afgrødens felt "flerårig": pil, kløvergræs, kommen …), så er marken
+    låst for optimering som standard; låsen kan slås fra og til pr. mark. En låst mark foreslår beregneren aldrig
+    at ændre; man kan stadig selv rette den.
   - Givet et klik på en mark, så vises afgrødens kvælstofkurve (ikke lineær) med norm, økonomisk optimum og valgt
     mængde; en skyder ændrer kg N/ha.
+  - Kvælstofkurven er som standard en **kvadratisk kurve med plateau** (stiger som en parabel og er flad efter toppen,
+    så den ikke giver for høje optimum, som en ren parabel kendes for). Pr. afgrøde kan man i Indstillinger →
+    Kvælstofkurver taste målepunkter (kg N, udbytte), vælge model (kvadratisk med plateau, Mitscherlich eller
+    parabel), se den tilpassede kurve med punkterne, R² og det økonomiske optimum, og gemme den som afgrødens kurve.
+    Uden punkter bruges de antagne kurver.
+  - Givet planlægningsbordet, så vises timer og udgifter hver for sig: timer i alt (og pr. måned), diesel (liter og
+    kr), maskinstation (kr) og egne maskiners øvrige omkostning (kr).
   - Givet en gemt afgrødeplan, når man laver markplanen, så får hver mark kørsler fra afgrødens skabelon med den
     valgte kvælstofmængde; vanding kun på marker, der kan vandes.
+  - Hver skabelon har en afgrøde og en eller flere dyrkningsformer (økologisk, konventionel, regenerativ). Bedriften
+    har sine dyrkningsformer som indstilling (her: økologisk), og kun passende skabeloner vises. Har en afgrøde flere
+    passende skabeloner, vælger man én pr. mark; den første er standard.
   - Givet jordbearbejdning i planen, så står den som sit eget arbejde: pløjning, harvning, stubbearbejdning, fræsning
     osv., ikke som "jordbearbejdning".
   - Intet låses: planen kan altid ændres. En kørsel, der er udført, kan som i dag kun rettes med en ny version.
@@ -1085,12 +1096,16 @@ GPS i filen. De er med i den almindelige backup. På telefonen slettes de, når 
   havre, triticale, vinterspelt, vårspelt, hestebønner, ærter, lupin, linser, vinterraps, oliehør, solsikke, hamp,
   boghvede, quinoa, kommen, majs (helsæd), kløvergræs (slæt), brak (slåning, én gang om året, august eller forår)
   og pil (flerårig, låst som standard).
-  Hver får en antaget kvælstofkurve, en antaget salgspris og en skabelon. Antagne tal er markeret og kan rettes.
-- **Maskiner:** effektiv kapacitet i ha/time pr. maskine; Claude foreslår tal for de nuværende maskiner, PO retter.
+  Hver får en antaget kvælstofkurve, en antaget salgspris og en skabelon for økologisk og en for konventionel, og
+  et par får en regenerativ (fx vinterhvede med kløverudlæg og direkte såning). Antagne tal er markeret og kan rettes.
+- **Maskiner:** effektiv kapacitet i ha/time, diesel i liter pr. time og evt. "maskinstation" med pris pr. ha, pr.
+  maskine; Claude foreslår tal for de nuværende maskiner, PO retter. Dieselprisen er en antagelse.
 - **Uden for:** kartofler, roer, grønsager; rigtige forsøgsdata; planer over flere år; låsning af planen.
 - **Fejl og kanter:** afgrøde uden pris eller kurve vises som "mangler" i trin 3 og tæller ikke med i DB; en mark uden
   jordtype bruger middelmarken; beregneren uden løsning (fx kvoten for lav) siger det og ændrer intet.
-- **Data:** nye felter: maskinens ha/time, markens lås for optimering, jordbearbejdningens art. Antagelser i den
+- **Data:** nye felter: maskinens ha/time, liter diesel pr. time og maskinstationspris, afgrødens "flerårig", markens
+  lås for optimering, skabelonens dyrkningsformer, bedriftens dyrkningsformer, jordbearbejdningens art, og
+  kvælstofkurver med deres målepunkter. Antagelser i den
   eksisterende antagelsestabel. Alt i den almindelige backup.
 - **Opsætning:** ingen nye nøgler, porte eller biblioteker.
 - **Verifikation:** tests pr. adfærd ovenfor, browsertest af bordet (byt, skyder), skærmbilleder mobil og desktop.
