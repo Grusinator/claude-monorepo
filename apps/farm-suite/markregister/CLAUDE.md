@@ -108,6 +108,11 @@ uv run python scripts/restore.py backups\markregister-YYYYMMDD-HHMMSS   # REPLAC
 $env:MARKREGISTER_DOCKER_TESTS=1; uv run pytest tests/test_backup.py    # round trip on a throwaway stack
 ```
 
+Automatic backup (approved by PO 2026-12-09): the Windows scheduled task "markregister backup" runs
+`scripts/auto_backup.ps1` every night at 02:43 (or when the PC is on again), into `%USERPROFILE%\markregister-backups`,
+outside the repo, keeping the newest 30; the log is `backup.log` there. `scripts/planlaeg_backup.ps1` registers it for the
+checkout it lives in: run it again if production moves to another checkout.
+
 The Docker volumes have fixed names (`markregister_markregister-*`), the same from the repo root and from this folder.
 Never rename them, and never run `docker compose down -v` on the real stack.
 

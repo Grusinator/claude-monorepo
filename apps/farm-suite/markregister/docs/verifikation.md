@@ -991,3 +991,12 @@ Fuld suite: 445 passed, 8 skipped.
   nøglen, og nøglen er aldrig i siden.
 - Migration 0041 op, ned og op på `markregister_demo`; `alembic check` uden ændringer.
 - Skærmbilleder: `screenshots/d10-plante-{desktop,mobil}.png` (falsk Pl@ntNet-svar).
+
+## Automatisk backup (2026-12-09)
+
+- PO godkendte automatisk backup 2026-12-09. `scripts/auto_backup.ps1` kørt to gange i hånden: kode 0,
+  `C:\Users\willi\markregister-backups\markregister-20261209-215802` med schema 0040 og 580 satellitbilleder i manifestet.
+  Loggen `backup.log` er UTF-8 og læsbar.
+- `scripts/planlaeg_backup.ps1` har registreret opgaven "markregister backup" for brugeren (uden administrator):
+  tilstand Ready, næste kørsel 10-12-2026 02:43. De ældre backups fra `backups/` er kopieret til samme mappe (32 i alt).
+- Ikke testet: at opgaven faktisk kører om natten. Tjek `backup.log` i morgen.
