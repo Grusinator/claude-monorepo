@@ -538,3 +538,8 @@ label.button.primary:has(> [data-kamera]) { display: inline-flex; align-items: c
 .satforklaring .noegle[data-farve="nu"] { background: #2e7d32; }
 .satforklaring .noegle[data-farve="1"] { background: #8a8a8a; }
 .satforklaring .noegle[data-farve="2"] { background: #bdbdbd; }
+.sattabel td.num { white-space: normal; }
+@media (max-width: 600px) {
+  .satgraf text, .markgraf text { font-size: 22px; }
+  .sattabel td, .sattabel th { padding-left: .35rem; padding-right: .35rem; }
+}

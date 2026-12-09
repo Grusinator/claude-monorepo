@@ -3,6 +3,7 @@
 {% block mainclass %}wide{% endblock %}
 {% block content %}
 <div class="pagehead"><h1>Markdata {{ saeson }}</h1>
+  <div class="actions">
   <form method="post" action="/bedrift/markdata/hent?saeson={{ saeson }}">
     <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
     <button type="submit" class="primary small">Hent fra Landbrugsstyrelsen</button>
@@ -11,6 +12,7 @@
     <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
     <button type="submit" class="secondary small"{% if satellit_koerer %} disabled{% endif %}>Hent satellitdata</button>
   </form>
+  </div>
 </div>
 {% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}

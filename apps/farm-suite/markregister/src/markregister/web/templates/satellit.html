@@ -77,7 +77,7 @@
     <label>Vis dage med mindst <input type="number" name="daekning" value="{{ daekning }}" min="0" max="100" step="10" class="short"> % af marken set</label>
     <button type="submit" class="secondary small">Vis</button>
   </form>
-  <div class="tablewrap"><table class="table">
+  <div class="tablewrap"><table class="table sattabel">
     <thead><tr><th>Dato</th><th class="num">{{ ix.navn }}, middel</th><th class="num">Set</th></tr></thead>
     <tbody>{% for f in serie %}
       <tr{% if f.daekning * 100 < daekning %} class="muted"{% endif %}><td>{{ f.dato.strftime("%d.%m.%Y") }}</td>
