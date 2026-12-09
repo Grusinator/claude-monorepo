@@ -506,34 +506,36 @@ område), `adapters/dst.py` (Danmarks Statistik HST77 2006–2024 + HST88 2025-)
 - [ ] Sammenligning pr. jordtype. *(Danmarks Statistik deler ikke på jordtype; kræver V2 og forsøgsdata, V11)*
 - [x] Bruges som "egen-mark-faktor" i V12. *(fra 1 år, men trukket mod 100: 1 år tæller en tredjedel)*
 
-### V7 Satellit: afgrødens tilstand pr. mark (L) – brief godkendt 2026-12-09, plan venter på godkendelse
+### V7 Satellit: afgrødens tilstand pr. mark (L) – bygget 2026-12-09, ikke deployet (migration 0039)
 **Mål:** Se afgrødens tilstand på hver mark gennem sæsonen uden at gå dem alle, sammenligne med tidligere år og
 bygge data op til udbyttemodellen (V12). For PO og konsulenten. PO har oprettet en konto hos Copernicus Data Space
 (CDSE) og givet lov til at sende markgrænser (2026-12-09).
 
 **Adfærd (Given/When/Then):**
-- [ ] Givet nøglerne i `.env`, når "Hent satellitdata" (eller `markregister hent-satellit`) køres, så hentes
+- [x] Givet nøglerne i `.env`, når "Hent satellitdata" (eller `markregister hent-satellit`) køres, så hentes
       **pixelværdierne** (10 m) fra Sentinel-2 (NDVI, NDRE, NDMI) inden for markerne for alle datoer siden sidste
       hentning, første gang fra 1/1-2024 (tre sæsoner), og gemmes lokalt. Alt videre regnes lokalt, uden nye kald.
-- [ ] Hentningen sker for **hele bedriften på én gang**: markerne samles i klynger (marker inden for ca. 5 km af
+      **Åbent (2026-12-09):** der hentes kun for sæsoner, hvor marken har en grænse. Bedriften har kun marker i 2026
+      og 2027, så 2024–25 hentes ikke endnu. Spørgsmål til PO: skal 2026-grænserne bruges bagud?
+- [x] Hentningen sker for **hele bedriften på én gang**: markerne samles i klynger (marker inden for ca. 5 km af
       hinanden), og hver klynge er ét openEO-job med alle markernes polygoner. Kun polygoner sendes, ingen navne.
-- [ ] Skyer pr. pixel: kun pixels, som Sentinel-2's egen klassificering (SCL) kalder vegetation eller bar jord, får en
+- [x] Skyer pr. pixel: kun pixels, som Sentinel-2's egen klassificering (SCL) kalder vegetation eller bar jord, får en
       værdi; resten gemmes som "ingen data". En dag gemmes, så snart én pixel i marken er gyldig. *(PO 2026-12-09:
       også en dag med 20 % skyfri er brugbar.)*
-- [ ] **Kort med punkter:** På et satellitkort over marken kan man sætte et eller flere punkter. Ved siden af vises
+- [x] **Kort med punkter:** På et satellitkort over marken kan man sætte et eller flere punkter. Ved siden af vises
       tidsserien for hvert punkt (gennemsnit af pixels inden for 10 m af punktet, kun gyldige). Punkterne kan gemmes
       pr. mark og bruges igen næste år.
-- [ ] Kortet viser valgfri dag som farvelag (NDVI m.fl.) med skyer som tomme pixels, og man kan bladre mellem dage.
-- [ ] Markens gennemsnit vises **med dækning**: hver dag har et tal og "x % af marken set". Dage under 50 % dækning
+- [x] Kortet viser valgfri dag som farvelag (NDVI m.fl.) med skyer som tomme pixels, og man kan bladre mellem dage.
+- [x] Markens gennemsnit vises **med dækning**: hver dag har et tal og "x % af marken set". Dage under 50 % dækning
       vises tydeligt svagere, og man kan selv vælge grænsen. Gennemsnittet regnes kun over de samme pixels, når to
       dage sammenlignes, så skyer ikke flytter tallet. *(PO: forsigtighed med middelværdier.)*
-- [ ] Kantpixels: pixels, der ikke ligger helt inden for marken (10 m indad), bruges ikke. En mark med under 10
+- [x] Kantpixels: pixels, der ikke ligger helt inden for marken (10 m indad), bruges ikke. En mark med under 10
       pixels tilbage vises som "for lille eller smal til satellit".
-- [ ] Sentinel-1-radar (VH/VV) hentes på samme måde (radaren har ingen skyer), så der også er data i overskyede perioder.
-- [ ] Graferne viser i år mod de tidligere år; radaren som en separat graf (ingen dobbelt y-akse); og teksten
+- [x] Sentinel-1-radar (VH/VV) hentes på samme måde (radaren har ingen skyer), så der også er data i overskyede perioder.
+- [x] Graferne viser i år mod de tidligere år; radaren som en separat graf (ingen dobbelt y-akse); og teksten
       "Contains modified Copernicus Sentinel data <år>" under kort og grafer.
-- [ ] Ændres en marks grænse, hentes sæsonen for den mark igen, og tallene for den gamle grænse slettes.
-- [ ] En ny kørsel samme dag laver ingen dubletter.
+- [x] Ændres en marks grænse, hentes sæsonen for den mark igen, og tallene for den gamle grænse slettes.
+- [x] En ny kørsel samme dag laver ingen dubletter.
 
 **Ikke med (senere, egne opgaver):** automatisk zoneinddeling (kortet viser pixels, men inddeler ikke selv), varsel om
 tynde efterafgrøder, forslag til journalen
@@ -557,8 +559,8 @@ almindelige backup. *(PO 2026-12-09: brug de rigtige grænser; brief godkendt; r
 **Opsætning:** `MARKREGISTER_CDSE_CLIENT_ID` og `MARKREGISTER_CDSE_CLIENT_SECRET` (OAuth-klient med Client Credentials,
 lavet af PO i Sentinel Hub Dashboard). Kun i `.env`; tomme linjer i `.env.example`.
 **Ny afhængighed:** Python-pakken `openeo` (Apache-2.0), låst med `uv add`. *(godkendt af PO 2026-12-09)*
-Måske én pakke mere til at læse rasterfilerne fra CDSE (fx `rasterio` eller `h5netcdf`); den spørges der om, når
-det er prøvet, hvilket format CDSE leverer bedst. OAuth-klienten er **ikke** en "single page application".
+Plus `rasterio` til CDSE's GeoTIFF'er (godkendt af PO 2026-12-09). Client credentials virkede i openEO (prøvet
+2026-12-09), så reserven med Sentinel Hubs Process API blev ikke brugt. OAuth-klienten er **ikke** en "single page application".
 Client credentials i openEO kaldes "eksperimentel" af CDSE; virker det ikke, er reserven at hente via Sentinel Hubs
 Process API med samme klient.
 

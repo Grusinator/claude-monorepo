@@ -898,3 +898,25 @@ Fuld suite: 445 passed, 8 skipped.
 ![Kladde mobil](screenshots/d9-kladde-mobil.png) ![Uden net mobil](screenshots/d9-uden-net-mobil.png)
 ![Notater mobil](screenshots/d9-notater-mobil.png) ![Notater desktop](screenshots/d9-notater-desktop.png)
 ![I dag desktop](screenshots/d9-idag-desktop.png)
+
+## V7 Satellit pr. mark (2026-12-09)
+
+- Tests: `tests/test_satellit.py` (26) med en falsk Copernicus (intet net): klynger inden for 5 km, fast 10 m-gitter, indeks og
+  skyer pr. pixel (SCL), raster til PostGIS og tilbage, kantpixels og "for lille eller smal", fejl (401/403, 402/429, 500,
+  timeout), manglende nøgler, hentning fra første dag og derefter kun det nye, ingen dubletter, ændret grænse, en klynge der
+  fejler, kvote brugt op, punktets tidsserie, markens middel med dækning, sammenligning på samme pixels, radar som VH/VV i dB,
+  tidligere år på grafen, knappen på Markdata, siden, punkter der gemmes, adskilt pr. bedrift. Én kører i Edge: klik på kortet,
+  se grafen, blad mellem dage.
+- Migration 0039 prøvet op, ned og op på demo-databasen; `alembic check` uden forskel.
+- Fuld testkørsel: 576 bestået, 8 sprunget over (inden de to tests blev rettet efter aftale; derefter 26/26 i `test_satellit.py`).
+  Kørt med `MARKREGISTER_DATAFORDELER_API_KEY=` tom: med nøglen henter browsertestene rigtige luftfoto-fliser, og
+  `test_saaning_saasaed` gik i timeout, da Datafordeler var langsom. Ruff uden fejl. Ingen vandret overflow i 390 og 1280 px.
+- Prøvekørsel mod Copernicus med rigtige nøgler og bedriftens ene mark i 2026 (8,8 ha, 880 pixels), maj 2026, uden at gemme:
+  - Sentinel-2: 16 billeder på 119 s, 7 dage med skyfri pixels (10–100 % af marken). NDVI (median) 0,46 den 1/5 og 0,81 den
+    28/5. Skyede dage havde SCL 9 og blev sorteret fra.
+  - Sentinel-1: 19 dage på 190 s, VH/VV mellem −8,7 og −6,1 dB.
+  - Forbrug: 4 credits pr. job (8 i alt) af 10.000 pr. måned. En hel sæson pr. job er ikke målt endnu.
+- Skærmbillederne bruger tegnede data på testmarken, ikke bedriftens.
+
+![Satellit desktop](screenshots/v7-satellit-desktop.png) ![Satellit mobil](screenshots/v7-satellit-mobil.png)
+![Markdata desktop](screenshots/v7-markdata-desktop.png) ![Markdata mobil](screenshots/v7-markdata-mobil.png)
