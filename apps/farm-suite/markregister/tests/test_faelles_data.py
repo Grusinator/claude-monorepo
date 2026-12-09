@@ -67,6 +67,7 @@ THROUGH_PARENT = {
     "scenarie_mark",
     "skabelon_trin",
     "notat_foto",
+    "notat_artsbud",
 }
 # V7: satellite pictures, saved points and fetch runs carry their own bedrift_id
 OWN |= {"satellit_billede", "satellit_punkt", "satellit_koersel"}
