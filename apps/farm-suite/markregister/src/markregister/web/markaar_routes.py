@@ -1,10 +1,11 @@
 """The farm's overview (fields per season on a map) and the field-year editor (markår)."""
 
 import json
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
 from markregister import auth, display, ejendom, jordproever, kortfarver, kortlag, markaar, marker
@@ -56,6 +57,14 @@ def _layers() -> list[dict]:
         out.append(
             {"key": "skygge", "navn": "Hældning (skyggekort)", "fliser": "/kort/skygge/{z}/{x}/{y}"}
         )
+        out.append(
+            {
+                "key": "lavninger",
+                "navn": "Lavninger (bluespots)",
+                "url": "/api/kort/lag/lavninger",
+                "billede": True,
+            }
+        )
     out += [
         {"key": "retention", "navn": "Kvælstofretention", "url": "/api/kort/lag/retention"},
         {"key": "udledning", "navn": "Udledningsgrænser 2027", "url": "/api/kort/lag/udledning"},
@@ -66,15 +75,31 @@ def _layers() -> list[dict]:
 
 
 @router.get("/api/kort/lag/{navn}")
-def map_layer(db: DbDep, navn: str, saeson: int):
+def map_layer(db: DbDep, navn: str, saeson: int | None = None):
     if navn == "spor":
-        return kortlag.tracks(db, saeson)
+        return kortlag.tracks(db, saeson or date.today().year)
+    if navn == "lavninger":
+        try:
+            return kortlag.hollows(db) or {"bounds": None}
+        except kortlag.LayerError as e:
+            raise HTTPException(status_code=502, detail=str(e)) from e
     if navn not in kortlag.REGULATION:
         raise HTTPException(status_code=404, detail="Ukendt lag.")
     try:
         return kortlag.regulation(db, navn)
     except kortlag.LayerError as e:
         raise HTTPException(status_code=502, detail=str(e)) from e
+
+
+@router.get("/kort/lavninger.png")
+def hollows_picture(db: DbDep):
+    try:
+        png = kortlag.hollows_png(db)
+    except kortlag.LayerError as e:
+        raise HTTPException(status_code=502, detail=str(e)) from e
+    if png is None:
+        raise HTTPException(status_code=404, detail="Ingen marker.")
+    return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.get("/api/kort/live")

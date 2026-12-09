@@ -239,3 +239,95 @@ def test_switch_retention_and_live_positions_on_and_off(live_page, app_db, monke
     page.get_by_role("checkbox", name="Live position").uncheck()
     assert page.locator("#oversigtskort path.liveposition").count() == 0
     assert page.errors == []
+
+
+# --- hollows ("bluespots"), worked out from the terrain model (PO 2026-12-09) -------------------
+
+
+def pit_dem(bbox, http=None):
+    """A slope with a 0.8 m deep pit in the middle; 10 m cells."""
+    import numpy as np
+
+    minx, miny, maxx, maxy = bbox
+    w, h = int((maxx - minx) // 10), int((maxy - miny) // 10)
+    dem = np.add.outer(np.arange(h) * 0.01, np.arange(w) * 0.01) + 20.0
+    dem[h // 2 - 2 : h // 2 + 2, w // 2 - 2 : w // 2 + 2] -= 0.8
+    return dem, 10.0
+
+
+def test_hollows_are_where_water_would_stand_deeper_than_20_cm(db, field, monkeypatch):
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    from markregister import terraen
+
+    calls = []
+    monkeypatch.setattr(terraen, "fetch_dem", lambda b, http=None: calls.append(b) or pit_dem(b))
+    kortlag.HOLLOW_CACHE.clear()
+    h = kortlag.hollows(db)
+    (s, w), (n, e) = h["bounds"]
+    assert s < n and w < e and (h["enhed"], h["lo"], h["hi"]) == ("m", 0, 1)
+    img = np.asarray(Image.open(io.BytesIO(kortlag.hollows_png(db))).convert("RGBA"))
+    rows, cols = img.shape[:2]
+    assert img[rows // 2, cols // 2][3] > 0  # the pit
+    assert img[2, 2][3] == 0 and img[rows - 3, cols - 3][3] == 0  # the slope drains
+    kortlag.hollows(db)
+    assert len(calls) == 1  # worked out once, then kept
+
+
+def test_no_fields_no_hollows(db):
+    kortlag.HOLLOW_CACHE.clear()
+    assert kortlag.hollows(db) is None
+
+
+def test_the_hollows_layer_on_the_page(web, monkeypatch):
+    from markregister import terraen
+    from markregister.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "datafordeler_api_key", "noeglen")
+    monkeypatch.setattr(terraen, "fetch_dem", lambda b, http=None: pit_dem(b))
+    kortlag.HOLLOW_CACHE.clear()
+    assert "Lavninger (bluespots)" in web.get(f"/bedrift?aar={S}").text
+    r = web.get("/api/kort/lag/lavninger")
+    assert r.status_code == 200 and r.json()["billede"] == "/kort/lavninger.png"
+    png = web.get("/kort/lavninger.png")
+    assert png.status_code == 200 and png.content[:4] == b"\x89PNG"
+
+    def down(b, http=None):
+        raise terraen.TerrainError("Højdemodellen svarede 503.")
+
+    monkeypatch.setattr(terraen, "fetch_dem", down)
+    kortlag.HOLLOW_CACHE.clear()
+    r = web.get("/api/kort/lag/lavninger")
+    assert r.status_code == 502 and "kunne ikke" in r.json()["detail"]
+
+
+def test_switch_the_hollows_on_and_off(live_page, monkeypatch):  # noqa: F811
+    from markregister import terraen
+    from markregister.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "datafordeler_api_key", "noeglen")
+    monkeypatch.setattr(terraen, "fetch_dem", lambda b, http=None: pit_dem(b))
+    monkeypatch.setattr(
+        datafordeler,
+        "orthophoto_tile",
+        lambda z, x, y, key, http=None: datafordeler.Tile(b"", "image/png"),
+    )
+    monkeypatch.setattr(
+        datafordeler,
+        "hillshade_tile",
+        lambda z, x, y, key, http=None: datafordeler.Tile(b"", "image/png"),
+    )
+    kortlag.HOLLOW_CACHE.clear()
+    page = live_page
+    page.goto(f"/bedrift?aar={Y}")
+    page.wait_for_selector("#oversigtskort .leaflet-control-layers", state="attached")
+    page.hover("#oversigtskort .leaflet-control-layers")
+    page.get_by_role("checkbox", name="Lavninger (bluespots)").check()
+    page.wait_for_selector("#oversigtskort img.lavninger", state="attached")
+    assert "1 m" in page.inner_text("#lagforklaring")
+    page.get_by_role("checkbox", name="Lavninger (bluespots)").uncheck()
+    assert page.locator("#oversigtskort img.lavninger").count() == 0
+    assert page.errors == []

@@ -128,3 +128,74 @@ def live(db: Session, now: datetime | None = None) -> list[dict]:
         }
         for name, t, lon, lat in rows
     ]
+
+
+# --- hollows ("bluespots"): where water would stand, from the terrain model (PO 2026-12-09) ---
+
+HOLLOW_CACHE: dict = {}  # bbox -> (time, bounds, png); the terrain changes rarely
+HOLLOW_KEEP = timedelta(hours=24)
+HOLLOW_MAX_M = 1.0  # the colour scale: 0-1 m of water
+
+
+def _hollows(db: Session):
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    from markregister import terraen
+
+    box = _bounds(db)
+    if box is None:
+        return None
+    hit = HOLLOW_CACHE.get(box)
+    if hit and datetime.now(UTC) - hit[0] < HOLLOW_KEEP:
+        return hit
+    try:
+        dem, cell = terraen.fetch_dem(box)
+    except terraen.TerrainError as e:
+        raise LayerError(f"Lavningerne kunne ikke beregnes: {e}") from e
+    depth = terraen.fill(dem) - dem
+    h, w = dem.shape
+    wet = np.isfinite(depth) & (depth > terraen.HOLLOW_M)
+    t = np.clip(np.nan_to_num(depth) / HOLLOW_MAX_M, 0, 1)
+    rgba = np.zeros((h, w, 4), dtype=np.uint8)
+    for i, (lo, hi) in enumerate(zip(kortfarver.WHITE, kortfarver.BLUE, strict=True)):
+        rgba[..., i] = np.round(lo + t * (hi - lo)).astype(np.uint8)
+    rgba[..., 3] = np.where(wet, 210, 0)
+    buf = io.BytesIO()
+    Image.fromarray(rgba, "RGBA").save(buf, "PNG")
+    minx, miny = box[0], box[1]
+    to_wgs = Transformer.from_crs(25832, 4326, always_xy=True).transform
+    corners = [to_wgs(x, y) for x in (minx, minx + w * cell) for y in (miny, miny + h * cell)]
+    lons, lats = zip(*corners, strict=True)
+    bounds = [[min(lats), min(lons)], [max(lats), max(lons)]]
+    hit = (datetime.now(UTC), bounds, buf.getvalue())
+    HOLLOW_CACHE[box] = hit
+    return hit
+
+
+def hollows(db: Session) -> dict | None:
+    """The hollows round the fields as one picture: deeper than terraen.HOLLOW_M, white to blue."""
+    hit = _hollows(db)
+    if hit is None:
+        return None
+    return {
+        "bounds": hit[1],
+        "billede": "/kort/lavninger.png",
+        "enhed": "m",
+        "lo": 0,
+        "hi": 1,
+        "skala": [
+            {
+                "farve": kortfarver.blue(i / 4),
+                "tekst": f"{HOLLOW_MAX_M * i / 4:g} m".replace(".", ","),
+            }
+            for i in range(5)
+        ],
+    }
+
+
+def hollows_png(db: Session) -> bytes | None:
+    hit = _hollows(db)
+    return hit[2] if hit else None

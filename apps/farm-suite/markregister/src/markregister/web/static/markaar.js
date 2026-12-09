@@ -149,15 +149,33 @@
         const row = document.createElement("div");
         row.append(text(`${name}: `));
         data.skala.forEach((st) => row.append(swatch(st.farve, st.tekst)));
-        row.append(swatch(null, "ingen data"));
+        if (data.enhed !== "m") row.append(swatch(null, "ingen data"));  // the hollows picture has no gaps
         layerLegend.append(row);
       });
     }
     let liveTimer = null;
     map.createPane("regulering").style.zIndex = 350;  // below the fields (400), above the background
+    const hollowPane = map.createPane("lavninger");  // above the fields: water stands in them
+    hollowPane.style.zIndex = 450;
+    hollowPane.style.pointerEvents = "none";
     extra.forEach((cfg) => {
       let layer;
-      if (cfg.fliser) {
+      if (cfg.billede) {
+        layer = L.layerGroup();
+        layer.on("add", () => {
+          fetch(cfg.url, { credentials: "same-origin" })
+            .then((r) => r.ok ? r.json() : r.json().then((e) => Promise.reject(e.detail)))
+            .then((data) => {
+              if (!data.bounds || !map.hasLayer(layer)) return;
+              layer.clearLayers();
+              L.imageOverlay(data.billede, data.bounds, { opacity: 0.85, pane: "lavninger", className: "lavninger" }).addTo(layer);
+              legends.set(cfg.navn, data);
+              showLegends();
+            })
+            .catch((why) => layerLegend.append(text(`${cfg.navn} kunne ikke hentes. ${why || ""}`)));
+        });
+        layer.on("remove", () => { legends.delete(cfg.navn); showLegends(); });
+      } else if (cfg.fliser) {
         layer = L.tileLayer(cfg.fliser, { maxZoom: 20, opacity: 0.5, referrerPolicy: "strict-origin-when-cross-origin" });
       } else if (cfg.key === "live") {
         layer = L.layerGroup();

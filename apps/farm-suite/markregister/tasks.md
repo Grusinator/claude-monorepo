@@ -658,7 +658,7 @@ I dag kan den kun det på gårdens wifi; ude på marken venter punkterne, til de
 (VPN/Tailscale eller domæne, T0.6), så det hænger sammen med den beslutning. *(PO 2026-12-09: VPN til PO's telefon findes nu,
 så live position kan bygges.)*
 
-**Brief, første omgang (U9a) – godkendt af PO 2026-12-09; bygget 2026-12-09 undtagen bluespots (se nederst):**
+**Brief, første omgang (U9a) – godkendt af PO 2026-12-09; bygget 2026-12-09:**
 - **Hvor:** oversigtskortet Marker → "Kort og markliste" (`/bedrift`). Et panel over kortet: "Farv efter" (én ad gangen)
   og "Lag" (afkrydsning, flere ad gangen). Valget huskes i browseren.
 - **Farv efter:** afgrøde (som i dag), forfrugt, status i sæsonen (planlagt / sået / gødet / høstet / forsinket),
@@ -680,9 +680,8 @@ så live position kan bygges.)*
 - [x] Farv efter: afgrøde, forfrugt, status, kvælstof, vandingsbehov, retention, JB (`kortfarver.py`).
 - [x] Lag: jordprøver, hældning (Datafordeler `dhm_terraen_skyggekort`), kvælstofretention og udledningsgrænser 2027
       (under markerne), kørte spor, live position (`kortlag.py`).
-- [ ] Bluespots: **ikke bygget.** Datafordelerens højdemodel-WMS har intet bluespot-lag. Muligheder: Dataforsyningens
-      bluespot-lag (kræver en token fra dataforsyningen.dk, **(you)**), eller vi beregner lavninger selv ud fra
-      højdemodellen (Terræn gør det allerede pr. mark). Venter på PO's valg.
+- [x] Bluespots: beregnet selv ud fra højdemodellen (PO 2026-12-09), samme metode som Terræn: fyldt til overløbspunktet,
+      vand dybere end 20 cm vises hvid til blå (0–1 m). Hele området rundt om markerne i ét billede; huskes et døgn.
 - Live position i dag: én markør pr. optagelse, der ikke er afsluttet, med det nyeste punkt inden for 12 timer;
   grå efter 2 minutter uden nye punkter. Opdateres hvert 10. s, mens laget er tændt.
 

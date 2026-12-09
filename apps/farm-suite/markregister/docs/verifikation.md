@@ -974,3 +974,10 @@ Fuld suite: 445 passed, 8 skipped.
   transaktion; brugeren oprettes nu i testens egen session.
 - Bluespots er ikke bygget (ingen kilde fundet hos Datafordeler); se `tasks.md`.
 - Skærmbilleder: `screenshots/u9a-lag-{desktop,mobil}.png` (taget før retentionslaget blev lagt under markerne).
+
+## U9a: lavninger (bluespots) beregnet fra højdemodellen (2026-12-09)
+
+- Tests i `tests/test_kortlag.py`: en hældende flade med en 0,8 m dyb grube giver farve i gruben og intet på skrånin-
+  gen; beregnes én gang og huskes; ingen marker, intet billede; siden har laget med nøglen, data og PNG serveres, fejl
+  i højdemodellen giver 502. De tre første fejlede først; browsertesten (slå til og fra) blev skrevet efter koden.
+- Prøve mod produktionens marker og den rigtige højdemodel (kun læsning): område 2,4 × 2,9 km, 3,5 s, PNG 137 kB.
