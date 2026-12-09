@@ -1058,3 +1058,39 @@ GPS i filen. De er med i den almindelige backup. På telefonen slettes de, når 
 - **Verifikation:** tests med en falsk Pl@ntNet (svar, intet fundet, kvote brugt, nede, ingen nøgle, EXIF-frit),
   skærmbillede mobil og desktop, ét rigtigt opslag efter deploy.
 - [x] Bygget 2026-12-09 (migration 0041): `adapters/plantnet.py`, `notater.ask_plant`, knap på Notater.
+
+## P10: Planlægningen som én proces
+
+**Brief – PO's svar 2026-12-09 på udkastet (`docs/udkast-planlaegning.md`); ikke godkendt endnu:**
+
+- **Mål:** Én samlet planlægning i fem trin (marker, markfakta, afgrøder og kvælstof, markplan pr. mark, behov og
+  udskrift), hvor man ser konsekvensen af hvert valg med det samme og kan gå tilbage og rette. Bedriften er økologisk.
+- **Adfærd:**
+  - Givet Plan, så vises én side med de fem trin og for hvert trin "klar" eller hvad der mangler.
+  - Givet en rettelse i et tidligere trin, så markeres senere trin "skal tjekkes igen"; intet slettes.
+  - Givet planlægningsbordet, når man skifter afgrøde, efterafgrøde, vanding eller kg N på en mark, så regnes udbytte,
+    DB, kvælstof mod kvoten, timer pr. måned og sædskiftepoint om med det samme, som + og − mod den gemte plan.
+  - Givet to marker, når man vælger "Byt med …", så bytter de afgrøde, og konsekvensen vises før man gemmer.
+  - Givet "Foreslå plan", så vises beregnerens forslag som enkelte ændringer, man kan tage eller lade være.
+  - Givet en mark, der er låst for optimering (fx pil), så foreslår beregneren aldrig at ændre den; man kan stadig
+    selv rette den.
+  - Givet et klik på en mark, så vises afgrødens kvælstofkurve (ikke lineær) med norm, økonomisk optimum og valgt
+    mængde; en skyder ændrer kg N/ha.
+  - Givet en gemt afgrødeplan, når man laver markplanen, så får hver mark kørsler fra afgrødens skabelon med den
+    valgte kvælstofmængde; vanding kun på marker, der kan vandes.
+  - Givet jordbearbejdning i planen, så står den som sit eget arbejde: pløjning, harvning, stubbearbejdning, fræsning
+    osv., ikke som "jordbearbejdning".
+  - Intet låses: planen kan altid ændres. En kørsel, der er udført, kan som i dag kun rettes med en ny version.
+- **Afgrøder (økologisk, almindelige og lidt skæve):** vinterhvede, vårhvede, vinterrug, vårrug, vinterbyg, vårbyg,
+  havre, triticale, vinterspelt, vårspelt, hestebønner, ærter, lupin, linser, vinterraps, oliehør, solsikke, hamp,
+  boghvede, quinoa, kommen, majs (helsæd), kløvergræs (slæt), brak (slåning, én gang om året, august eller forår)
+  og pil (flerårig, låst som standard).
+  Hver får en antaget kvælstofkurve, en antaget salgspris og en skabelon. Antagne tal er markeret og kan rettes.
+- **Maskiner:** effektiv kapacitet i ha/time pr. maskine; Claude foreslår tal for de nuværende maskiner, PO retter.
+- **Uden for:** kartofler, roer, grønsager; rigtige forsøgsdata; planer over flere år; låsning af planen.
+- **Fejl og kanter:** afgrøde uden pris eller kurve vises som "mangler" i trin 3 og tæller ikke med i DB; en mark uden
+  jordtype bruger middelmarken; beregneren uden løsning (fx kvoten for lav) siger det og ændrer intet.
+- **Data:** nye felter: maskinens ha/time, markens lås for optimering, jordbearbejdningens art. Antagelser i den
+  eksisterende antagelsestabel. Alt i den almindelige backup.
+- **Opsætning:** ingen nye nøgler, porte eller biblioteker.
+- **Verifikation:** tests pr. adfærd ovenfor, browsertest af bordet (byt, skyder), skærmbilleder mobil og desktop.
