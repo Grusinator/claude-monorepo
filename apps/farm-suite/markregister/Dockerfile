@@ -23,6 +23,9 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # ---- runtime stage ----
 FROM python:3.12-slim AS runtime
 
+# rasterio's bundled GDAL (V7 satellite data) needs libexpat, which the slim image leaves out.
+RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 \
+    && rm -rf /var/lib/apt/lists/*
 RUN useradd --create-home --uid 1000 app
 WORKDIR /app
 COPY --from=builder --chown=app:app /app /app

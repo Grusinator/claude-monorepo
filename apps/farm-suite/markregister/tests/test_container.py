@@ -47,3 +47,13 @@ def test_container_migrates_database_on_start():
         "SELECT tablename FROM pg_tables WHERE schemaname = 'public'",
     ).split()
     assert {"mark", "mark_version", "dyrkningsomraade", "afgroede", "afgroedevalg"} <= set(tables)
+
+
+def test_container_can_read_satellite_rasters():
+    """V7: rasterio needs system libraries the slim image lacks unless the Dockerfile adds them."""
+    _compose("build", "markregister")
+    out = _compose(
+        "run", "--rm", "--no-deps", "--entrypoint", "python", "markregister", "-c",
+        "import openeo, rasterio; print('ok', rasterio.__gdal_version__)",
+    )  # fmt: skip
+    assert out.splitlines()[-1].startswith("ok")
