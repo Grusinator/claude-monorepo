@@ -616,6 +616,47 @@ Hele bedriften i ét PNG pr. dag og lag (beskåret til markernes omrids).
 **Verifikation:** tests med den falske Copernicus for de nye bånd, genhentning af gamle dage, RGB-skala, bedriftsdage og
 billede; browsertest: skift lag, skyder, blad mellem dage på bedriftskortet. Skærmbilleder på mobil og desktop.
 
+### U9 Kortet som overblik: farvekod efter felt, lag til og fra, live position (L) – idé fra PO 2026-12-09, brief mangler
+**Ønske (PO):** På kortet vælges, hvad markerne farvekodes efter, så man kan sidde og forstå bedriften. Baggrunde og lag
+slås til og fra. Live markør for en medarbejder, der kører.
+
+**Farvekod efter (K = kompleksitet, V = værdi; S/M/L):**
+| Felt | Kilde (har vi?) | K | V |
+|---|---|---|---|
+| Afgrøde | har (i dag) | – | H |
+| Forfrugt / sidste års afgrøde | sædskifte, Markdata-historik (har) | S | H |
+| Status i sæsonen: sået, gødet, høstet, forsinket arbejde | kørsler (har) | S | H |
+| Planlagt og givet kvælstof, kg N/ha | Kvælstof (har) | S | H |
+| Vandingsbehov: underskud i rodzonen, mm | Vanding (har, pr. mark) | S | H (vandede marker) |
+| Jordtype (JB) | Markdata (har) | S | M |
+| Kalkbehov (Rt) og Pt/Kt | Jordprøver (har, punkter → middel pr. mark) | S | M |
+| Hældning og lavninger | Terræn (har) | S | M |
+| Tørverig lavbund og udledningsgrænse | Markdata (har) | S | M |
+| Udbytte t/ha og dækningsbidrag kr/ha | Udbytte, DB (har) | S–M | M |
+| NDVI seneste dag og ændring på 14 dage | V7 (har efter hentning) | M | H |
+| Nattetemperatur pr. mark | DMI har kun stationer og 2,5 km-prognose: ens for alle marker inden for 15 km. Frostlommer kan anslås fra terrænet (lavninger) | M–L | L–M |
+
+**Lag og baggrunde til og fra:**
+| Lag | Kilde | K | V |
+|---|---|---|---|
+| Luftfoto, OpenStreetMap | har | – | H |
+| Skyggekort / hældning | Danmarks Højdemodel via Datafordeler (samme nøgle) | S | M |
+| Bluespots (lavninger, hvor vand samles ved skybrud) | Klimadatastyrelsen / Dataforsyningen (lagnavn tjekkes) | S–M | M–H |
+| Oversvømmelse fra hav og vandløb | Klimaatlas / Kystdirektoratet (tjekkes) | S–M | L–M (afhænger af beliggenhed) |
+| Jordbundskort, lavbund | SGAV's kort (bruges allerede som data) | S | M |
+| Matrikler | Datafordeler (har nøgle) | S | M |
+| Satellit pr. dag: NDVI, RGB m.fl. | V7/V7b | M | H |
+| Jordprøvepunkter, notater med foto | har | S | M–H |
+| Udførte kørsler med GPS-spor | har sporene | S–M | H |
+| Live position af en, der kører | Drift sender punkter hvert 10. s, når der er net | M | M–H |
+
+**Live position:** Drift sender allerede GPS-punkter hvert 10. sekund, mens der optages, *når telefonen kan nå serveren*.
+I dag kan den kun det på gårdens wifi; ude på marken venter punkterne, til der er net. Live kræver adgang udefra
+(VPN/Tailscale eller domæne, T0.6), så det hænger sammen med den beslutning.
+
+**Næste skridt:** brief med PO: hvilke felter og lag først (forslag: status i sæsonen, kvælstof, vandingsbehov, forfrugt,
+skyggekort, bluespots, kørte spor), hvor kortet bor (oversigtskortet under Marker) og forklaring/legende pr. felt.
+
 ### Fase 2 – regler og tilskud
 
 ### V8 Tilskudskatalog (L) – færdig 2026-12-05 (lavbund og kortlag ikke tjekket)
