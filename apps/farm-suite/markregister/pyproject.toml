@@ -23,6 +23,8 @@ dependencies = [
     "pyproj>=3.8.0",
     "httpx>=0.28",
     "pillow>=13.0.0",
+    "openeo>=0.55.1",
+    "rasterio>=1.5.2",
 ]
 
 [project.scripts]

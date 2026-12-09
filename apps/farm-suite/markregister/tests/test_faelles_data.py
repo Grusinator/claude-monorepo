@@ -68,6 +68,8 @@ THROUGH_PARENT = {
     "skabelon_trin",
     "notat_foto",
 }
+# V7: satellite pictures, saved points and fetch runs carry their own bedrift_id
+OWN |= {"satellit_billede", "satellit_punkt", "satellit_koersel"}
 
 
 def test_every_table_is_shared_or_kept_apart(migrated_engine):
