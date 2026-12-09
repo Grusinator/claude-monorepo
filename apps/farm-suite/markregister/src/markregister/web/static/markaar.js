@@ -29,7 +29,7 @@
       bases[l.navn] = t;
       if (i === 0) t.addTo(map);
     });
-    if (layers.length > 1 || el.dataset.jordproever) {
+    if (layers.length > 1 || el.dataset.jordproever || el.dataset.lag) {
       map.layerControl = L.control.layers(layers.length > 1 ? bases : {}, null, { collapsed: true }).addTo(map);
     }
     // Field numbers only when zoomed in enough to read them.
@@ -137,6 +137,71 @@
       });
       map.layerControl.addOverlay(soil, "Jordprøver");
     }
+
+    // --- layers on and off (U9a): hillshade, regulation, driven tracks, live positions ---
+    const extra = JSON.parse(overEl.dataset.lag || "[]");
+    const layerLegend = document.getElementById("lagforklaring");
+    const text = (t) => { const s = document.createElement("span"); s.textContent = t; return s; };
+    const legends = new Map();
+    function showLegends() {
+      layerLegend.replaceChildren();
+      legends.forEach((data, name) => {
+        const row = document.createElement("div");
+        row.append(text(`${name}: `));
+        data.skala.forEach((st) => row.append(swatch(st.farve, st.tekst)));
+        row.append(swatch(null, "ingen data"));
+        layerLegend.append(row);
+      });
+    }
+    let liveTimer = null;
+    map.createPane("regulering").style.zIndex = 350;  // below the fields (400), above the background
+    extra.forEach((cfg) => {
+      let layer;
+      if (cfg.fliser) {
+        layer = L.tileLayer(cfg.fliser, { maxZoom: 20, opacity: 0.5, referrerPolicy: "strict-origin-when-cross-origin" });
+      } else if (cfg.key === "live") {
+        layer = L.layerGroup();
+        const refresh = () => fetch(cfg.url, { credentials: "same-origin" }).then((r) => r.json()).then((data) => {
+          layer.clearLayers();
+          data.positioner.forEach((p) => {
+            const tid = new Date(p.tid).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
+            L.circleMarker([p.lat, p.lon], {
+              radius: 8, color: "#fff", weight: 2, fillColor: p.gammel ? "#9e9e9e" : "#1565c0", fillOpacity: 1, className: "liveposition",
+            }).bindTooltip(text(p.gammel ? `${p.navn} · sidst set kl. ${tid}` : `${p.navn} · kl. ${tid}`), { permanent: true, direction: "top" })
+              .addTo(layer);
+          });
+        });
+        layer.on("add", () => { refresh(); liveTimer = setInterval(refresh, 10000); });
+        layer.on("remove", () => { clearInterval(liveTimer); liveTimer = null; });
+      } else {
+        layer = L.geoJSON(null, {
+          pane: cfg.key === "spor" ? "overlayPane" : "regulering",
+          style: (f) => cfg.key === "spor"
+            ? { color: "#1565c0", weight: 3, opacity: 0.9 }
+            : { color: "#5c6bc0", weight: 0.5, fillColor: f.properties.farve || "#bdbdbd", fillOpacity: f.properties.farve ? 0.7 : 0.4 },
+          onEachFeature: (f, l) => {
+            const t = f.properties.tekst || f.properties.dato;
+            if (t) l.bindTooltip(text(cfg.key === "spor" ? `Kørt ${t}` : `${cfg.navn}: ${t}`));
+          },
+        });
+        let loaded = false;
+        layer.on("add", () => {
+          if (!loaded) {
+            loaded = true;
+            fetch(`${cfg.url}?saeson=${overEl.dataset.aar}`, { credentials: "same-origin" })
+              .then((r) => r.ok ? r.json() : r.json().then((e) => Promise.reject(e.detail)))
+              .then((data) => {
+                layer.addData(data);
+                if (data.skala) { legends.set(cfg.navn, data); showLegends(); }
+                layer.eachLayer((l) => { if (!l.feature.properties.farve && cfg.key !== "spor") l.getElement()?.classList.add("ingen-data"); });
+              })
+              .catch((why) => { loaded = false; layerLegend.append(text(`${cfg.navn} kunne ikke hentes. ${why || ""}`)); });
+          } else if (layer.data) { legends.set(cfg.navn, layer.data); showLegends(); }
+        });
+        layer.on("remove", () => { layer.data = legends.get(cfg.navn); legends.delete(cfg.navn); showLegends(); });
+      }
+      map.layerControl.addOverlay(layer, cfg.navn);
+    });
   }
 
   // --- field-year editor ---

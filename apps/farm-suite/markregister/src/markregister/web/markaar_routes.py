@@ -7,7 +7,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from markregister import auth, display, ejendom, jordproever, kortfarver, markaar, marker
+from markregister import auth, display, ejendom, jordproever, kortfarver, kortlag, markaar, marker
 from markregister.adapters import datafordeler
 from markregister.config import get_settings
 from markregister.db import get_session
@@ -43,9 +43,43 @@ def overview(request: Request, db: DbDep, aar: int | None = None, besked: str | 
             "message": besked,
             "jordproever": json.dumps(jordproever.points_geojson(db)),
             "farv_valg": kortfarver.CHOICES,
+            "lag": json.dumps(_layers(), ensure_ascii=False),
             **_map_ctx(db),
         },
     )
+
+
+def _layers() -> list[dict]:
+    """The overview map's layers, switched on and off (U9a); all off to begin with."""
+    out = []
+    if get_settings().datafordeler_api_key:
+        out.append(
+            {"key": "skygge", "navn": "Hældning (skyggekort)", "fliser": "/kort/skygge/{z}/{x}/{y}"}
+        )
+    out += [
+        {"key": "retention", "navn": "Kvælstofretention", "url": "/api/kort/lag/retention"},
+        {"key": "udledning", "navn": "Udledningsgrænser 2027", "url": "/api/kort/lag/udledning"},
+        {"key": "spor", "navn": "Kørte spor", "url": "/api/kort/lag/spor"},
+        {"key": "live", "navn": "Live position", "url": "/api/kort/live"},
+    ]
+    return out
+
+
+@router.get("/api/kort/lag/{navn}")
+def map_layer(db: DbDep, navn: str, saeson: int):
+    if navn == "spor":
+        return kortlag.tracks(db, saeson)
+    if navn not in kortlag.REGULATION:
+        raise HTTPException(status_code=404, detail="Ukendt lag.")
+    try:
+        return kortlag.regulation(db, navn)
+    except kortlag.LayerError as e:
+        raise HTTPException(status_code=502, detail=str(e)) from e
+
+
+@router.get("/api/kort/live")
+def live_positions(db: DbDep):
+    return {"positioner": kortlag.live(db)}
 
 
 @router.get("/api/kort/farver")

@@ -216,6 +216,25 @@ def orthophoto_tile(z: int, x: int, y: int) -> Response:
     )
 
 
+@router.get("/kort/skygge/{z}/{x}/{y}")
+def hillshade_tile(z: int, x: int, y: int) -> Response:
+    """Hillshade tile (U9a) from Datafordeler's terrain model; the key stays on the server."""
+    key = get_settings().datafordeler_api_key
+    if not key:
+        raise HTTPException(status_code=404, detail="Der er ingen API-nøgle til højdemodellen.")
+    try:
+        tile = datafordeler.hillshade_tile(z, x, y, key)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except datafordeler.DatafordelerError as e:
+        raise HTTPException(status_code=502, detail="Skyggekortet kunne ikke hentes.") from e
+    return Response(
+        tile.content,
+        media_type=tile.media_type,
+        headers={"Cache-Control": "private, max-age=604800"},
+    )
+
+
 @router.get("/kort")
 def old_map_page(saeson: int | None = None):
     """The Kort tab is gone (U3): its drawing tools live under Marker."""

@@ -87,6 +87,43 @@ def orthophoto_tile(z: int, x: int, y: int, api_key: str, http: httpx.Client | N
     raise DatafordelerError(f"Datafordeler svarede {status}.")
 
 
+# --- Hillshade (U9a): the terrain model's shaded relief as Web Mercator tiles, via WMS ---
+HILLSHADE_URL = "https://wms.datafordeler.dk/DHMNedboer/dhm/1.0.0/WMS"
+HILLSHADE_LAYER = "dhm_terraen_skyggekort"
+MERCATOR_HALF = 20037508.342789244
+
+
+def hillshade_tile(z: int, x: int, y: int, api_key: str, http: httpx.Client | None = None) -> Tile:
+    if not (0 <= z <= MAX_ZOOM and 0 <= x < 2**z and 0 <= y < 2**z):
+        raise ValueError("Ugyldigt kortfelt.")
+    size = 2 * MERCATOR_HALF / 2**z
+    minx, maxy = -MERCATOR_HALF + x * size, MERCATOR_HALF - y * size
+    params = {
+        "service": "WMS", "version": "1.3.0", "request": "GetMap", "layers": HILLSHADE_LAYER,
+        "styles": "", "crs": "EPSG:3857", "bbox": f"{minx},{maxy - size},{minx + size},{maxy}",
+        "width": "256", "height": "256", "format": "image/png", "transparent": "true",
+        "apikey": api_key,
+    }  # fmt: skip
+    http = http or client()
+    status = None
+    for attempt in range(ATTEMPTS):
+        try:
+            r = http.get(HILLSHADE_URL, params=params)
+        except httpx.HTTPError as e:
+            status = type(e).__name__
+        else:
+            status = r.status_code
+            ctype = r.headers.get("content-type", "")
+            if r.status_code == 200 and ctype.startswith("image/"):
+                return Tile(r.content, ctype.split(";")[0])
+            if r.status_code not in RETRY_STATUS:
+                break
+        if attempt < ATTEMPTS - 1:
+            time.sleep(0.2 * (attempt + 1))
+    log.warning("Skyggekort %s/%s/%s: Datafordeler svarede %s", z, x, y, status)
+    raise DatafordelerError(f"Datafordeler svarede {status}.")
+
+
 # --- Cadastral parcels (jordstykker), Matriklen2 (B1) ---
 
 MATRIKEL_URL = "https://wfs.datafordeler.dk/MATRIKLEN2/MatGaeldendeOgForeloebigWFS/1.0.0/WFS"

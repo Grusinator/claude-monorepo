@@ -962,3 +962,15 @@ Fuld suite: 445 passed, 8 skipped.
   skrevet efter koden og har ikke vist rødt.
 - Marker uden værdi er grå med skravering og "ingen data" i forklaringen.
 - Skærmbilleder: `screenshots/u9a-farv-efter-{desktop,mobil}.png`. Ingen vandret scroll på mobil.
+
+## U9a del 2: lag til og fra på oversigtskortet (2026-12-09)
+
+- Tests: `tests/test_kortlag.py` (10; de 9 første fejlede først, fordi modulet ikke fandtes). Retention og
+  udledningsgrænser fra SGAV hvid til blå med værdi som tekst, "ingen data" uden værdi, fejl hos SGAV giver 502 med
+  "kunne ikke hentes", intet hentes uden marker; skyggekortets felt spørger Datafordeler om det rigtige område i
+  EPSG:3857 og nøglen når aldrig siden; årets kørte spor; live position (kun uafsluttede optagelser, nyeste punkt, grå
+  efter 2 min, glemt efter 12 t); browsertest slår retention og live position til og fra.
+- En testfejl undervejs: live-testen hang, fordi `user`-fixturen skriver i en anden forbindelse end testens
+  transaktion; brugeren oprettes nu i testens egen session.
+- Bluespots er ikke bygget (ingen kilde fundet hos Datafordeler); se `tasks.md`.
+- Skærmbilleder: `screenshots/u9a-lag-{desktop,mobil}.png` (taget før retentionslaget blev lagt under markerne).
