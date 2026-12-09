@@ -15,6 +15,8 @@ styringstype og ratstammens riller (splines) kendes ikke endnu, se de åbne spø
 | BOM | ☑ udkast ([docs/03-bom.md](docs/03-bom.md), [hardware/bom.csv](hardware/bom.csv)) |
 | Samlevejledning | ☑ udkast ([docs/04-samlevejledning.md](docs/04-samlevejledning.md)) |
 | Sikkerhed | ☑ udkast ([docs/05-sikkerhed.md](docs/05-sikkerhed.md)) |
+| Fælles base og VPN | ☑ udkast ([docs/06-gaardens-base-og-forbindelse.md](docs/06-gaardens-base-og-forbindelse.md)) |
+| Indkøbsliste | ☑ udkast ([hardware/orders/indkoeb-1.md](hardware/orders/indkoeb-1.md)) |
 | Indkøb | ☐ |
 | Prototype bygget | ☐ |
 | Afprøvet i marken | ☐ |
@@ -43,7 +45,7 @@ ud til tabletten som KML, og den udførte kørsel kommer hjem som filer, når ta
 ## Hurtigt overblik
 
 1. Svar på de åbne spørgsmål i [TASKS.md](TASKS.md): traktor, styring og ratstamme.
-2. Bestil delene: [docs/03-bom.md](docs/03-bom.md). Det koster ca. **13.500 kr.** inkl. en brugt tablet og egen RTK-base (delt med FlockFence).
+2. Bestil bølge A nu og bølge B efter traktormålene: [hardware/orders/indkoeb-1.md](hardware/orders/indkoeb-1.md). Det koster ca. **13.500 kr.** inkl. en brugt tablet og egen RTK-base (delt med FlockFence).
 3. Saml og test på bordet, derefter i traktoren: [docs/04-samlevejledning.md](docs/04-samlevejledning.md).
 4. Læs [docs/05-sikkerhed.md](docs/05-sikkerhed.md), før traktoren kører selv første gang.
 

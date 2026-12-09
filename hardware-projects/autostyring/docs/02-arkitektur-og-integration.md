@@ -41,11 +41,9 @@ korrektionerne kan deles med GPS-styring på traktorer. Der skal derfor kun vær
 - Én `str2str` sender korrektionerne to steder hen:
   1. **Lokal caster på Pi'en** (`ntripc://:2101/FARM`). Den bruges af FlockFence' opmålingsstang og af
      tabletten, når den er på gårdens net.
-  2. **Ud i marken.** Tabletten kører på mobilnet og kan ikke nå gårdens lokale net. Der er tre muligheder:
-     - **RTK2go** (gratis): Basens position bliver offentligt synlig i RTK2go's liste, altså gårdens placering.
-       Det er et privatlivsvalg, som du skal tage.
-     - **Tailscale** på tablet og Pi: Ingen offentlig position, men Tailscale er udskudt indtil videre.
-     - **GPSnet-abonnement**: Ingen egen base nødvendig i marken.
+  2. **Ud i marken:** Tabletten får net via telefonens hotspot og kobler på gårdens **VPN**, når den er sat op.
+     Indtil da virker RTK kun inden for gårdens wifi. RTK2go bruges ikke, fordi gårdens position så bliver
+     offentligt synlig. Se den samlede løsning i [06-gaardens-base-og-forbindelse.md](06-gaardens-base-og-forbindelse.md).
 - **Opmåling går begge veje:** Traktoren med RTK kan køre en markgrænse eller et hegn op. AgOpenGPS gemmer
   den i `Field.kml`, og FlockFence kan importere KML som hegn ([docs/09](../../sheep-virtual-fence/docs/09-boundary-setup.md)).
   Projekterne deler kun filer, ikke kode.

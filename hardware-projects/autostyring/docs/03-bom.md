@@ -6,8 +6,9 @@ Den fulde liste med kilder og noter er [`../hardware/bom.csv`](../hardware/bom.c
 RTK-basen er **fælles med FlockFence** (se [02](02-arkitektur-og-integration.md#fælles-rtk-base-med-flockfence)):
 den sidder på samme mast og bruger samme Raspberry Pi og PoE. Bestil derfor ingen ekstra Pi.
 
-**Bestil intet, før spørgsmålene i [TASKS.md](../TASKS.md) er besvaret**, især navadapteren til
-ratstammen (pos. 10), som afhænger af traktoren.
+**Indkøbslisten** pr. forhandler står i [`../hardware/orders/indkoeb-1.md`](../hardware/orders/indkoeb-1.md). Den er delt i
+bølge A (kan bestilles nu: GPS, base, board, tablet) og bølge B (efter traktormålene: Keya-motor, navadapter,
+hjulvinkelsensor, strøm).
 
 ## Sum pr. gruppe (ca., inkl. moms, ekskl. fragt)
 

@@ -24,5 +24,6 @@ pos,gruppe,antal,del,specifikation,eksempel_kilde,ca_eur_stk,pris_status,note
 23,tablet,1,USB-Ethernet-adapter + kort netkabel,Hvis tabletten ikke har Ethernet,elektronikbutik,15,skøn,Boardet taler UDP over Ethernet
 24,rtk-base,1,ArduSimple simpleRTK2B Basic starter kit (ZED-F9P),Til basestation på laden,ardusimple.com,180,skøn (156-199 € set),Eller genbrug en Micro + carrier
 25,rtk-base,1,Multiband landmålerantenne + 10 m kabel,ArduSimple survey GNSS multiband,ardusimple.com,90,skøn,Fri himmel; fast monteret
-26,rtk-base,0,Raspberry Pi (deles med FlockFence-basen),str2str (RTKLIB): lokal caster + evt. RTK2go,har du allerede,60,skøn,Antal 0: FlockFence-Pi'en på masten bruges; se docs/02
+26,rtk-base,0,Raspberry Pi (deles med FlockFence-basen),str2str (RTKLIB): NTRIP-caster :2101/FARM,har du allerede,60,skøn,Antal 0: din egen Pi bruges; se docs/06
 27,rtk-base,1,Beslag til GNSS-antenne på FlockFence-masten,Ca. 1 m over 868 MHz-antennen,byggemarked,20,skøn,Masten og PoE deles med FlockFence
+28,rtk-base,0,Lille USB-hub med strøm,Kun hvis Pi'en er en Zero 2 W (én USB-port),elektronikbutik,15,skøn,Antal 0: sæt 1 hvis Pi'en er en Zero

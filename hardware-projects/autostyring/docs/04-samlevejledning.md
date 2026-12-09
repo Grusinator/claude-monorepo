@@ -84,7 +84,7 @@ Benumre gælder AiO **v4.x** (på v2.x betyder ben 18/19 noget andet). Tjek alti
 2. **Redskaber:** én profil pr. maskine med **samme arbejdsbredde som i markregister** (fx spreder 15 m).
 3. **WAS:** Kør ligeud på fast underlag og nulstil. Kalibrér tællinger pr. grad efter vejledningen.
 4. **IMU:** Stil traktoren på plant underlag og nulstil hældningen. Tjek fortegnet ved at køre på skrå.
-5. **RTK:** AgIO → NTRIP: caster (egen base via RTK2go, eller GPSnet), port 2101, mountpoint, brugernavn og
+5. **RTK:** AgIO → NTRIP: caster (gårdens base: Pi'ens adresse på wifi eller VPN, se [06](06-gaardens-base-og-forbindelse.md); reserve: GPSnet), port 2101, mountpoint, brugernavn og
    kodeord. Slå "send GGA" til, hvis casteren kræver det. Tabletten får net via telefonens hotspot.
    ☐ Status viser **RTK fix**, og positionen står stille inden for et par cm, når traktoren holder stille.
 6. **Styregevinst:** Start med lave værdier og hæv langsomt (se trin 5).

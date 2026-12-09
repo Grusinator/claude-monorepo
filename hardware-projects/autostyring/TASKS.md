@@ -9,10 +9,10 @@ Tegn: `[x]` ligger i repoet · `[ ]` mangler · **(you)** kræver dine egne hæn
 2. **Styring:** Hydrostatisk (orbitrol) eller mekanisk med servo? **(you)**
 3. **Ratstamme:** Diameter og antal riller, med et billede. Det bestemmer navadapteren til Keya-motoren. **(you)**
 4. **Mobildækning i markerne:** Har telefonen data i alle marker (til NTRIP via hotspot)? **(you)**
-5. **RTK-base:** Basen deles med FlockFence-masten. Er FlockFence-basen sat op, eller skal masten op først?
-   Ligger alle marker inden for ca. 15 km af gården? **(you)**
-6. **Korrektion ude i marken:** RTK2go (gratis, men gårdens position bliver offentligt synlig), Tailscale
-   (udskudt) eller et GPSnet-abonnement? **(you)**
+5. ~~RTK-base~~ **Besvaret 2026-12-09:** intet er sat op; der bygges én fælles base på masten for begge
+   projekter (docs/06). Tilbage: Ligger alle marker inden for ca. 15 km af gården? Hvilken Pi har du (4/5 eller Zero)? **(you)**
+6. ~~Korrektion ude i marken~~ **Besvaret 2026-12-09:** VPN (porte åbnes senere) og telefonens hotspot. Ikke RTK2go.
+   Tilbage: Hvilken router har gården, og kan den køre WireGuard? **(you)**
 7. **Tablet:** Er der en brugt Windows-tablet eller bærbar (Intel, 8 GB), der kan bruges, eller skal den købes?
 8. **Budget:** Er ca. 13.500 kr. i orden for første byg (inkl. tablet og egen base)?
 9. **Første brug:** Hvilket arbejde skal styres først (såning, strigling, gødning, radrensning)? Det afgør, om
@@ -31,12 +31,15 @@ Tegn: `[x]` ligger i repoet · `[ ]` mangler · **(you)** kræver dine egne hæn
 ## 3. Arkitektur
 - [x] Blokdiagram (README)
 - [x] Forskelle fra den anbefalede opsætning og integration med markregister (docs/02)
-- [x] Fælles RTK-base med FlockFence (docs/02)
+- [x] Fælles RTK-base med FlockFence (docs/02, docs/06)
+- [x] Forbindelse ud i marken: VPN via telefonens hotspot (docs/06)
 
 ## 4. Komponenter og BOM
 - [x] Udkast til BOM (docs/03-bom.md, hardware/bom.csv)
 - [ ] Ret BOM efter traktoren (navadapter, WAS-beslag, strømstik)
-- [ ] Indkøb **(you)**
+- [x] Indkøbsliste pr. forhandler i to bølger (hardware/orders/indkoeb-1.md)
+- [ ] Indkøb bølge A (GPS, base, board, tablet) **(you)**
+- [ ] Indkøb bølge B efter traktormålene **(you)**
 
 ## 6. Ledningsføring
 - [x] Ampseal-ben til Keya-opsætningen (docs/04, trin 3.5)
@@ -53,6 +56,12 @@ Tegn: `[x]` ligger i repoet · `[ ]` mangler · **(you)** kræver dine egne hæn
 - [ ] Eksport af markgrænser som KML til AgOpenGPS
 - [ ] Import af markmappe (Field.kml / Sections.txt / TrackLines.txt) som spor og kørsel (`kilde = aog_fil`)
 - [ ] Senere: logger til live-data (`aog_live`)
+
+## 10. Basen og forbindelsen
+- [ ] Byg den fælles boks på masten (FlockFence docs/06 + docs/06 her) **(you)**
+- [ ] ZED-F9P som base, survey-in, `str2str` som tjeneste på Pi'en **(you)**
+- [ ] Mål basens position ind til cm (en dags GPSnet eller PPP) **(you)**
+- [ ] VPN på router eller Tailscale, og test fra telefonens hotspot **(you)**
 
 ## 11–13. Byg og test
 - [x] Udkast til samlevejledning med kontrolpunkter (docs/04-samlevejledning.md)
