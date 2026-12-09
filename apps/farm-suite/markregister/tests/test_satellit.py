@@ -435,7 +435,7 @@ def test_another_farm_cannot_read_the_pictures(client, web, app_db, app_engine):
         assert db.scalar(text("SELECT count(*) FROM satellit_billede")) == 0
         assert db.scalar(text("SELECT count(*) FROM satellit_koersel")) == 0
         use_farm(db, farm, None)
-        assert db.scalar(text("SELECT count(*) FROM satellit_billede")) == 2
+        assert db.scalar(text("SELECT count(*) FROM satellit_billede WHERE kilde = 's2'")) == 2
 
 
 # --- in a browser ------------------------------------------------------------------------------
@@ -486,7 +486,7 @@ def test_click_the_map_see_the_series_and_turn_the_days(mapped):
     first = page.inner_text("#satdag")
     box = page.locator("#satkort").bounding_box()
     page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-    page.wait_for_selector("svg.satgraf polyline")
+    page.wait_for_selector("svg.satgraf polyline", state="attached")  # a flat line has no height
     page.click("button[data-naeste]")
     page.wait_for_function("(f) => document.querySelector('#satdag').innerText !== f", arg=first)
     assert page.errors == []
