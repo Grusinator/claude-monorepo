@@ -1000,3 +1000,5 @@ Fuld suite: 445 passed, 8 skipped.
 - `scripts/planlaeg_backup.ps1` har registreret opgaven "markregister backup" for brugeren (uden administrator):
   tilstand Ready, næste kørsel 10-12-2026 02:43. De ældre backups fra `backups/` er kopieret til samme mappe (32 i alt).
 - Ikke testet: at opgaven faktisk kører om natten. Tjek `backup.log` i morgen.
+- Rigtigt opslag efter deploy (2026-12-09): først 403 "remote IP not allowed"; efter PO tillod serverens IP på
+  my.plantnet.org svarede Pl@ntNet 200 med 3 bud (tegnet testbillede, 0 % sikkerhed) og 499 opslag tilbage.
