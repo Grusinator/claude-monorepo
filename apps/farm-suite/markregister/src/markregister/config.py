@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     # Check it with: markregister tjek-luftfoto
     osm_url: str = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
     datafordeler_api_key: str | None = None
+    # Satellite data (V7) from Copernicus Data Space: an OAuth client (client credentials) made in
+    # the user's CDSE account. Secret: only in .env. Fetch with: markregister hent-satellit
+    cdse_client_id: str | None = None
+    cdse_client_secret: str | None = None
 
     def map_layers(self) -> list[dict]:
         """Background layers for the map page; the orthophoto only when an API key is set."""

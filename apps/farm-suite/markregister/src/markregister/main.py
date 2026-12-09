@@ -37,6 +37,7 @@ from markregister.web import (
     saasaed_routes,
     saedskifte_routes,
     saesonplan_routes,
+    satellit_routes,
     scenarier_routes,
     skabelon_routes,
     terraen_routes,
@@ -80,6 +81,7 @@ app.include_router(saasaed_routes.router)
 app.include_router(jordproever_routes.router)
 app.include_router(lager_routes.router)
 app.include_router(vejr_routes.router)
+app.include_router(satellit_routes.router)
 app.include_router(udbytte_routes.router)
 app.include_router(viden_routes.router)
 app.include_router(saedskifte_routes.router)

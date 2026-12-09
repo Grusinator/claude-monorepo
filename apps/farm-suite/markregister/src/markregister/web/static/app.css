@@ -517,3 +517,24 @@ label.button.primary:has(> [data-kamera]) { display: inline-flex; align-items: c
 .notekort { align-items: flex-start; }
 .notekort .actions { align-items: center; flex: none; }
 @media (max-width: 640px) { .notekort { flex-direction: column; align-items: stretch; } }
+
+/* V7: satellite page */
+.satdage { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.satdage #satdag { font-weight: 600; min-width: 9rem; text-align: center; }
+.satbillede { image-rendering: pixelated; }
+.satgraf, .markgraf { width: 100%; height: auto; max-width: 44rem; display: block; }
+.satgraf text, .markgraf text { font-size: 11px; fill: #555; }
+.satgraf .axis, .markgraf .axis { stroke: #bbb; stroke-width: 1; }
+.satgraf .grid, .markgraf .grid { stroke: #eee; stroke-width: 1; }
+.satgraf .line, .markgraf .line { fill: none; stroke: #2e7d32; stroke-width: 2; }
+.satgraf .dot, .markgraf .dot { fill: #2e7d32; stroke: #fff; stroke-width: 2; }
+.markgraf .svag { fill: #b8cdb9; stroke: #fff; stroke-width: 2; }
+.satpunkter { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+.satgraf .tidligere, .markgraf .tidligere { fill: none; stroke-width: 2; }
+.satgraf .tidligere.aar1 { stroke: #8a8a8a; }
+.satgraf .tidligere.aar2 { stroke: #bdbdbd; }
+.satforklaring { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; margin: .25rem 0; }
+.satforklaring .noegle { display: inline-block; width: 1.2rem; height: 3px; border-radius: 2px; margin-left: .5rem; }
+.satforklaring .noegle[data-farve="nu"] { background: #2e7d32; }
+.satforklaring .noegle[data-farve="1"] { background: #8a8a8a; }
+.satforklaring .noegle[data-farve="2"] { background: #bdbdbd; }

@@ -8,7 +8,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from geoalchemy2 import Geometry
+from geoalchemy2 import Geometry, Raster
 from sqlalchemy import (
     BigInteger,
     Boolean,
@@ -1169,3 +1169,63 @@ class NotatFoto(Base):
     notat_id: Mapped[int] = mapped_column(ForeignKey("notat.id", ondelete="CASCADE"), index=True)
     klient_uuid: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     billede: Mapped[bytes] = mapped_column(LargeBinary)
+
+
+class SatellitBillede(Base):
+    """One day of satellite data for a cluster of nearby fields (V7): a PostGIS raster on a fixed
+    10 m grid in EPSG:25832, one band per index (Sentinel-2: NDVI, NDRE, NDMI; Sentinel-1: VH and VV
+    in dB). Clouds and everything outside the fields are "no data". `klynge` is a hash of the
+    cluster's fields and boundaries: a changed boundary is a new cluster, fetched again."""
+
+    __tablename__ = "satellit_billede"
+    __table_args__ = (
+        CheckConstraint("kilde IN ('s2', 's1')", name="satellit_billede_kilde"),
+        UniqueConstraint(
+            "bedrift_id", "saeson", "kilde", "klynge", "dato", name="satellit_billede_en_gang"
+        ),
+        Index("ix_satellit_billede_mark_ids", "mark_ids", postgresql_using="gin"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
+    saeson: Mapped[int] = mapped_column(Integer)
+    kilde: Mapped[str] = mapped_column(String(2))
+    dato: Mapped[date] = mapped_column(Date)
+    klynge: Mapped[str] = mapped_column(String(64))
+    mark_ids: Mapped[list[int]] = mapped_column(ARRAY(Integer))
+    raster = mapped_column(Raster(spatial_index=False), nullable=False)
+
+
+class SatellitPunkt(Base):
+    """A point on a field the user keeps, to follow its time series (V7)."""
+
+    __tablename__ = "satellit_punkt"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
+    mark_id: Mapped[int] = mapped_column(ForeignKey("mark.id", ondelete="CASCADE"), index=True)
+    navn: Mapped[str] = mapped_column(String(60))
+    punkt = mapped_column(Geometry("POINT", srid=SRID, spatial_index=False), nullable=False)
+    oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SatellitKoersel(Base):
+    """A fetch from Copernicus (V7). `hentet` says how far each cluster and source was fetched
+    ("saeson:kilde:klynge" -> ISO date), so the next run asks only for what is new."""
+
+    __tablename__ = "satellit_koersel"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
+    start: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    slut: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    billeder: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    fejl: Mapped[str | None] = mapped_column(Text)
+    credits: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    hentet: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))

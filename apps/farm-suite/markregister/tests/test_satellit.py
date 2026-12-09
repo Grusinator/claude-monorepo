@@ -68,13 +68,13 @@ class Day:
 class FakeCdse:
     def __init__(self, days: dict, fail: dict | None = None):
         self.days = days
-        self.fail = fail or {}  # (kind, call number) -> exception
+        self.fail = fail or {}  # (kind, call number) -> exception, raised once
         self.calls = []
 
     def _check(self, kind):
         n = sum(1 for c in self.calls if c[0] == kind)
         if (kind, n) in self.fail:
-            raise self.fail[(kind, n)]
+            raise self.fail.pop((kind, n))
 
     def fetch_s2(self, grid, geoms, start, end):
         from markregister.adapters import cdse
@@ -331,6 +331,24 @@ def test_a_field_too_narrow_for_the_satellite_says_so(db, farm, S):
     m = marker.create_field(db, 2026, "9", "Striben", rect(500, 0, 25, 500), True).mark_id
     db.flush()
     assert S.too_small(db, m, 2026) and not S.too_small(db, farm.ids["1"], 2026)
+
+
+def test_the_graph_shows_this_year_against_earlier_years(db, farm, S, monkeypatch):
+    monkeypatch.setattr(S, "FIRST_DAY", date(2025, 1, 1))
+    marker.create_field(db, 2025, "1", "Bakken", rect(0, 0, 100, 100), confirm_overlap=True)
+    db.flush()
+    last_year = date(2025, 5, 3)
+    fake = FakeCdse({last_year: Day(everywhere(0.3)), D1: Day(everywhere(0.7))})
+    S.refresh(db, farm, adapter=fake, today=date(2026, 5, 8))
+    m = farm.ids["1"]
+    assert S.earlier_seasons(db, m, 2026, "ndvi") == [2025]
+    earlier = {2025: S.field_series(db, m, 2025, "ndvi")}
+    g = S.chart(S.field_series(db, m, 2026, "ndvi"), 2026, "ndvi", 0.5, earlier)
+    (t,) = g["tidligere"]
+    x, y = (float(v) for v in t["line"].split(","))
+    now_x = float(g["line"].split(",")[0])
+    assert t["aar"] == 2025 and x > now_x  # 3 May 2025 sits just after 1 May on this year's axis
+    assert y > float(g["line"].split(",")[1])  # 0.3 lies below 0.7
 
 
 # --- pages -------------------------------------------------------------------------------------

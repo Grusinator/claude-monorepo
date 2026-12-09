@@ -4,6 +4,7 @@
 <div class="pagehead">
   <h1>Mark {{ mark.marknr }}{% if mark.navn %} · {{ mark.navn }}{% endif %}</h1>
   <div class="actions">
+    <a class="button secondary" href="/marker/{{ mark.id }}/satellit?saeson={{ saeson }}">Satellit</a>
     <a class="button secondary" href="/bedrift/tegn?saeson={{ saeson }}">Tegn og ret</a>
     <a class="button secondary" href="/marker?saeson={{ saeson }}">Alle marker</a>
   </div>

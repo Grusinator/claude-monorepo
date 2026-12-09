@@ -39,6 +39,8 @@ src/markregister/spor.py       GPS tracks: points in (numbered batches, stored o
 src/markregister/drift.py      the Drift tab: planned work carried out with a track (surface clipped to the pass's areas)
 src/markregister/markaar.py   field years: choosing a season's fields from reported fields (SGAV)
 src/markregister/ejendom.py   farm, CVR, address, parcels, reported fields (SGAV, Datafordeler)
+src/markregister/satellit.py  satellite data (V7): clusters of fields, PostGIS rasters per day, point series, field means with coverage
+src/markregister/adapters/cdse.py Copernicus Data Space through openEO: Sentinel-2 bands and Sentinel-1 radar per cluster
 tests/                        pytest; conftest creates the test DB markregister_test
 scripts/screenshot.py         documentation screenshots to docs/screenshots/
 compose.yaml                  app (127.0.0.1:8001), PostGIS (127.0.0.1:5433), Caddy (80/443, the only public part)
@@ -147,6 +149,19 @@ docker compose exec markregister-db dropdb -U markregister --force markregister_
   twice harmless. `tests/test_kamera.py` runs it in Edge against a live server, with the real service worker.
 - Areas that are split or joined are retired (`mark_version_id` empty, `nedlagt`), not deleted, when work points to them.
   An area with a done sowing is locked: split and join are refused.
+
+## Satellite data (V7, migration 0039)
+
+- `uv run markregister hent-satellit` or "Hent satellitdata" on Markdata (runs in the background). Needs
+  `MARKREGISTER_CDSE_CLIENT_ID`/`_SECRET` (an OAuth client from dataspace.copernicus.eu) in `.env`. Only the fields'
+  polygons go to Copernicus, never names. Free tier: 10,000 openEO credits a month; each run records its credits.
+- Fields within 5 km form a cluster: one openEO batch job per cluster and source (S2, S1). Each day is one PostGIS
+  raster (`satellit_billede`, 32-bit float bands, no data for clouds and outside the fields) on a fixed 10 m grid in
+  EPSG:25832. The raster is built in Python (`satellit.to_raster`) and sent as WKB; migration 0039 adds a
+  `bytea -> raster` cast, so no GDAL drivers are needed in the database. A season is the calendar year.
+- `satellit_koersel.hentet` records how far each cluster was fetched; a changed boundary is a new cluster (hash),
+  fetched from the start, and the old pictures are deleted.
+- Tests use a fake Copernicus (`tests/test_satellit.py`); nothing there touches the network.
 
 ## Several farms (M10, migration 0017)
 

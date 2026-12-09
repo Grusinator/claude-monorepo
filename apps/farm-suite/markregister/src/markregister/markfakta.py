@@ -186,6 +186,7 @@ class FieldFacts:
     navn: str | None
     areal_ha: float
     f: MarkFakta | None
+    mark_id: int | None = None
 
     @property
     def forfrugt(self) -> dict | None:
@@ -201,6 +202,6 @@ def per_field(db: Session, saeson: int) -> list[FieldFacts]:
         .order_by(Mark.marknr)
     ).all()
     return [
-        FieldFacts(v.id, nr, navn, float(v.areal_ha or 0), db.get(MarkFakta, v.id))
+        FieldFacts(v.id, nr, navn, float(v.areal_ha or 0), db.get(MarkFakta, v.id), v.mark_id)
         for v, nr, navn in rows
     ]

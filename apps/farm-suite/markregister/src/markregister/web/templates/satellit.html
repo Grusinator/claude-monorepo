@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Satellit · Mark {{ mark.marknr }} {{ saeson }} · Markregister{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Satellit · mark {{ mark.marknr }}{% if mark.navn %} {{ mark.navn }}{% endif %} {{ saeson }}</h1>
+  <div class="actions">
+    <a class="button secondary" href="/marker/{{ mark.id }}?saeson={{ saeson }}">Til marken</a>
+    <a class="button secondary" href="/bedrift/markdata?saeson={{ saeson }}">Hent nye data</a>
+  </div>
+</div>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+<nav class="tabs" aria-label="Indeks">
+  {% for key, i in indices.items() %}<a href="/marker/{{ mark.id }}/satellit?saeson={{ saeson }}&indeks={{ key }}&daekning={{ daekning }}"{% if key == indeks %} aria-current="page" class="active"{% endif %}>{{ i.navn }}</a>{% endfor %}
+</nav>
+<p class="hint">{{ ix.forklaring }}</p>
+
+{% if not har_graense %}
+<section class="panel"><p class="muted">Marken har ingen grænse i {{ saeson }}.</p></section>
+{% else %}
+{% if for_lille %}<p class="mapmsg" role="status">Marken er for lille eller smal til satellitten: under {{ 10 }} pixels på 10 × 10 m ligger mindst 10 m inde i marken, så markens middel siger ikke meget. Punkter på kortet virker stadig.</p>{% endif %}
+
+<section class="panel satpanel">
+  <div class="satdage" aria-live="polite">
+    <button type="button" class="secondary small" data-forrige aria-label="Forrige dag">‹</button>
+    <span id="satdag">–</span>
+    <button type="button" class="secondary small" data-naeste aria-label="Næste dag">›</button>
+    <span id="satdaekning" class="muted small"></span>
+  </div>
+  <div id="satkort" class="map" data-layers="{{ layers }}" data-outline="{{ outline }}" data-points="{{ points_json }}"
+       data-dage="/api/satellit/{{ mark.id }}/dage?saeson={{ saeson }}&indeks={{ indeks }}"
+       data-punkt="/api/satellit/{{ mark.id }}/punkt?indeks={{ indeks }}"
+       data-billede="/satellit/{{ mark.id }}/billede/DATO.png?indeks={{ indeks }}"
+       data-lo="{{ ix.lo }}" data-hi="{{ ix.hi }}" data-saeson="{{ saeson }}"></div>
+  <p class="hint">Klik på kortet for at se tidsserien for et punkt (middel af de skyfri pixels inden for 10 m).
+    Lys farve er lav {{ ix.navn }}, mørk er høj; gennemsigtigt er skyer eller ingen data.</p>
+  <div id="satpunkt" hidden>
+    <h2 class="small">Punktet <span id="satpunkttekst" class="muted small"></span></h2>
+    <svg class="satgraf" viewBox="0 0 640 200" role="img" aria-label="Tidsserie for det valgte punkt"></svg>
+    <p id="satpunktnoegle" class="satforklaring small" hidden></p>
+    <form method="post" action="/marker/{{ mark.id }}/satellit/punkter?saeson={{ saeson }}" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+      <input type="hidden" name="lat" id="satlat"><input type="hidden" name="lon" id="satlon">
+      <label>Gem punktet som <input name="navn" maxlength="60" required placeholder="fx Lavningen"></label>
+      <button type="submit" class="secondary small">Gem</button>
+    </form>
+  </div>
+  {% if punkter %}
+  <h2 class="small">Gemte punkter</h2>
+  <ul class="satpunkter">{% for p in punkter %}
+    <li><button type="button" class="link" data-punkt-lat="{{ p.lat }}" data-punkt-lon="{{ p.lon }}">{{ p.navn }}</button>
+      <form method="post" action="/marker/{{ mark.id }}/satellit/punkter/{{ p.id }}/slet?saeson={{ saeson }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+        <button type="submit" class="link small" aria-label="Slet {{ p.navn }}">slet</button>
+      </form></li>
+  {% endfor %}</ul>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Markens middel {{ saeson }}</h2>
+  {% if graf %}
+  <svg class="markgraf" viewBox="0 0 {{ graf.w }} {{ graf.h }}" role="img" aria-label="{{ ix.navn }} for mark {{ mark.marknr }} gennem {{ saeson }}">
+    <line class="axis" x1="{{ graf.x0 }}" x2="{{ graf.x1 }}" y1="{{ graf.ybase }}" y2="{{ graf.ybase }}"></line>
+    {% for t in graf.ylabels %}<line class="grid" x1="{{ graf.x0 }}" x2="{{ graf.x1 }}" y1="{{ t.y }}" y2="{{ t.y }}"></line><text x="{{ graf.x0 - 6 }}" y="{{ t.y + 4 }}" text-anchor="end">{{ t.label }}</text>{% endfor %}
+    {% for t in graf.ticks %}<text x="{{ t.x }}" y="{{ graf.h - 6 }}">{{ t.label }}</text>{% endfor %}
+    {% for t in graf.tidligere %}{% if t.line %}<polyline class="tidligere" stroke="{{ t.farve }}" points="{{ t.line }}"></polyline>{% endif %}{% endfor %}
+    {% if graf.line %}<polyline class="line" points="{{ graf.line }}"></polyline>{% endif %}
+    {% for p in graf.points %}<circle class="{{ 'svag' if p.svag else 'dot' }}" cx="{{ p.x }}" cy="{{ p.y }}" r="4"><title>{{ p.titel }}</title></circle>{% endfor %}
+  </svg>
+  {% if graf.tidligere %}<p class="satforklaring small"><span class="noegle" data-farve="nu"></span>{{ saeson }}
+    {% for t in graf.tidligere %}<span class="noegle" data-farve="{{ loop.index }}"></span>{{ t.aar }} {% endfor %}<span class="muted">(samme dage på året)</span></p>{% endif %}
+  <form method="get" class="inline">
+    <input type="hidden" name="saeson" value="{{ saeson }}"><input type="hidden" name="indeks" value="{{ indeks }}">
+    <label>Vis dage med mindst <input type="number" name="daekning" value="{{ daekning }}" min="0" max="100" step="10" class="short"> % af marken set</label>
+    <button type="submit" class="secondary small">Vis</button>
+  </form>
+  <div class="tablewrap"><table class="table">
+    <thead><tr><th>Dato</th><th class="num">{{ ix.navn }}, middel</th><th class="num">Set</th></tr></thead>
+    <tbody>{% for f in serie %}
+      <tr{% if f.daekning * 100 < daekning %} class="muted"{% endif %}><td>{{ f.dato.strftime("%d.%m.%Y") }}</td>
+        <td class="num">{{ tal(f.middel, 2) }}</td><td class="num">{{ (f.daekning * 100)|round|int }} % af marken set</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  <form method="get" class="inline">
+    <input type="hidden" name="saeson" value="{{ saeson }}"><input type="hidden" name="indeks" value="{{ indeks }}">
+    <label>Sammenlign <select name="fra">{% for f in serie %}<option value="{{ f.dato }}"{% if (sammenlign and sammenlign.fra == f.dato) or (not sammenlign and loop.last) %} selected{% endif %}>{{ f.dato.strftime("%d.%m") }}</option>{% endfor %}</select></label>
+    <label>med <select name="til">{% for f in serie %}<option value="{{ f.dato }}"{% if (sammenlign and sammenlign.til == f.dato) or (not sammenlign and loop.first) %} selected{% endif %}>{{ f.dato.strftime("%d.%m") }}</option>{% endfor %}</select></label>
+    <button type="submit" class="secondary small">Sammenlign</button>
+  </form>
+  {% if sammenlign %}<p>{% if sammenlign.n %}På de {{ sammenlign.n }} pixels, der var set begge dage: {{ tal(sammenlign.m1, 2) }} den {{ sammenlign.fra.strftime("%d.%m") }} og {{ tal(sammenlign.m2, 2) }} den {{ sammenlign.til.strftime("%d.%m") }}.{% else %}Ingen pixels var set begge dage.{% endif %}</p>{% endif %}
+  {% else %}
+  <p class="muted">Ingen satellitdata endnu{% if sidste and sidste.slut is none %} (de hentes nu){% endif %}. Hent dem fra <a href="/bedrift/markdata?saeson={{ saeson }}">Markdata</a>.</p>
+  {% endif %}
+  <p class="hint">Middel over pixels mindst 10 m inde i marken; dage med mindre end {{ daekning }} % af marken set er blege og
+    ikke med i linjen. Sammenligninger bruger kun de pixels, der var set begge dage.</p>
+</section>
+{% endif %}
+<p class="hint small">{{ attribution }} (Copernicus Data Space Ecosystem, ESA). 10 m pixels.</p>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', path='satellit.js') }}" defer></script>
+{% endblock %}

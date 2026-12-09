@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from markregister import auth, marker, markfakta
+from markregister import auth, marker, markfakta, satellit
 from markregister.db import get_session
 from markregister.web import aar_valg
 
@@ -42,6 +42,8 @@ def page(
             "kvote_ha": area,
             "message": besked,
             "error": fejl,
+            "satellit": satellit.last_run(db),
+            "satellit_koerer": satellit.running(db),
         },
     )
 

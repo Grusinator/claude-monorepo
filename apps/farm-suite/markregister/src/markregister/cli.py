@@ -119,6 +119,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser(
         "hent-vejr", help="Hent vejrdata fra DMI for hver bedrift (første gang fra 2000)"
     )
+    sub.add_parser(
+        "hent-satellit",
+        help="Hent satellitdata (Copernicus Sentinel) for hver bedrift (første gang fra 2024)",
+    )
 
     args = p.parse_args(argv)
 
@@ -202,6 +206,28 @@ def main(argv: list[str] | None = None) -> int:
                     except vejr.WeatherError as e:
                         db.rollback()
                         print(f"{farm.navn}: {e}", file=sys.stderr)
+            elif args.cmd == "hent-satellit":
+                from sqlalchemy import select
+
+                from markregister import satellit
+                from markregister.db import use_farm
+                from markregister.models import Bedrift
+
+                try:
+                    adapter = satellit.make_adapter(get_settings())
+                except satellit.NotConfigured as e:
+                    print(e, file=sys.stderr)
+                    return 1
+                for farm_id in db.scalars(select(Bedrift.id).order_by(Bedrift.id)).all():
+                    use_farm(db, farm_id)
+                    farm = db.get(Bedrift, farm_id)
+                    r = satellit.refresh(db, farm, adapter=adapter)
+                    db.commit()
+                    print(f"{farm.navn}: {r.billeder} nye dage.")
+                    for f in r.fejl:
+                        print(f"  {f}", file=sys.stderr)
+                    if r.stoppet:
+                        return 1
             elif args.cmd == "nyt-kodeord":
                 users.set_password(db, args.email, _ask_password())
                 db.commit()

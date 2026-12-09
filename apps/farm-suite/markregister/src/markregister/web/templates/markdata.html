@@ -7,9 +7,17 @@
     <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
     <button type="submit" class="primary small">Hent fra Landbrugsstyrelsen</button>
   </form>
+  <form method="post" action="/bedrift/satellit/hent?saeson={{ saeson }}">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+    <button type="submit" class="secondary small"{% if satellit_koerer %} disabled{% endif %}>Hent satellitdata</button>
+  </form>
 </div>
 {% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if satellit %}<p class="hint">Satellitdata (Copernicus Sentinel):
+  {% if satellit.slut is none %}hentes nu (startet {{ satellit.start.astimezone().strftime("%d.%m kl. %H:%M") }}); genindlæs siden for at se status.
+  {% else %}sidst hentet {{ satellit.slut.astimezone().strftime("%d.%m.%Y kl. %H:%M") }}, {{ satellit.billeder }} nye dage{% if satellit.credits %}, {{ tal(satellit.credits|float, 0) }} credits{% endif %}.
+  {% if satellit.fejl %}<br><span class="error">{{ satellit.fejl }}</span>{% endif %}{% endif %}</p>{% endif %}
 {% if kvote_kg %}
 <section class="panel">
   <h2>Kvælstof 2027 (estimat)</h2>
@@ -26,7 +34,8 @@
     <tbody>
     {% for r in rows %}
       <tr>
-        <td><strong>{{ r.marknr }}</strong>{% if r.navn %} {{ r.navn }}{% endif %}<br><span class="muted small">{{ ha(r.areal_ha) }} ha</span></td>
+        <td><strong>{{ r.marknr }}</strong>{% if r.navn %} {{ r.navn }}{% endif %}<br><span class="muted small">{{ ha(r.areal_ha) }} ha</span>
+          {% if r.mark_id %}<br><a class="small" href="/marker/{{ r.mark_id }}/satellit?saeson={{ saeson }}">Satellit</a>{% endif %}</td>
         {% if r.f %}
         <td>{% if r.f.dominerende_jb %}<strong>JB {{ r.f.dominerende_jb }}</strong> {{ jb_names[r.f.dominerende_jb] }}{% else %}–{% endif %}
           {% if r.f.jordbund and r.f.jordbund|length > 1 %}<br><span class="muted small">{% for j in r.f.jordbund %}JB {{ j.jb }} {{ tal(j.pct, 0) }} %{% if not loop.last %} · {% endif %}{% endfor %}</span>{% endif %}
