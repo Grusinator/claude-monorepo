@@ -215,6 +215,8 @@ def test_without_keys_it_says_how_to_get_them(S):
 
 
 def test_the_whole_farm_per_cluster_from_the_first_day_then_only_what_is_new(db, farm, S):
+    """After the first run, each run fetches from three days before the last one again (PO
+    2026-12-09), for pictures Copernicus finished after that run; the days are not doubled."""
     fake = FakeCdse({D1: Day(everywhere(0.5)), D2: Day(everywhere(0.6)), D3: Day(everywhere(0.7))})
     r = S.refresh(db, farm, adapter=fake, today=date(2026, 5, 8))
     calls = fake.s2_calls()
@@ -225,9 +227,11 @@ def test_the_whole_farm_per_cluster_from_the_first_day_then_only_what_is_new(db,
     assert r.fejl == [] and rows(db) == 2 * 2 and rows(db, "s1") == 2 * 2
     fake.calls.clear()
     S.refresh(db, farm, adapter=fake, today=date(2026, 5, 12))
-    assert [(c[3], c[4]) for c in fake.s2_calls()] == [(date(2026, 5, 9), date(2026, 5, 12))] * 2
+    assert [(c[3], c[4]) for c in fake.s2_calls()] == [(date(2026, 5, 6), date(2026, 5, 12))] * 2
     assert rows(db) == 2 * 3
+    fake.calls.clear()
     S.refresh(db, farm, adapter=fake, today=date(2026, 5, 12))  # again the same day
+    assert [(c[3], c[4]) for c in fake.s2_calls()] == [(date(2026, 5, 10), date(2026, 5, 12))] * 2
     assert rows(db) == 2 * 3 and rows(db, "s1") == 2 * 3
 
 
@@ -266,7 +270,8 @@ def test_a_changed_boundary_fetches_its_season_again(db, farm, S):
     S.refresh(db, farm, adapter=fake, today=date(2026, 5, 8))
     again = [c for c in fake.s2_calls() if len(c[2]) == 2]
     assert [(c[3], c[4]) for c in again] == [(date(2026, 1, 1), date(2026, 5, 8))]
-    assert [c for c in fake.s2_calls() if len(c[2]) == 1] == []  # field 3 did not change
+    alone = [(c[3], c[4]) for c in fake.s2_calls() if len(c[2]) == 1]
+    assert alone == [(date(2026, 5, 6), date(2026, 5, 8))]  # field 3: only the last three days
     assert rows(db) == 2 * 2  # the old pictures of fields 1 + 2 are replaced, not kept as well
 
 
@@ -277,7 +282,27 @@ def test_a_cluster_that_fails_does_not_stop_the_others(db, farm, S, C):
     assert rows(db) == 1  # the other cluster came home
     fake.calls.clear()
     S.refresh(db, farm, adapter=fake, today=date(2026, 5, 8))
-    assert len(fake.s2_calls()) == 1 and fake.s2_calls()[0][3] == date(2026, 1, 1)  # tried again
+    starts = sorted(c[3] for c in fake.s2_calls())
+    assert starts == [date(2026, 1, 1), date(2026, 5, 6)]  # tried again from the start
+    assert rows(db) == 2
+
+
+def test_an_interrupted_run_keeps_what_came_home_and_shows_while_running(db, farm, S):
+    """Saved as it goes: the run is visible from the start, and each job's pictures are kept even
+    if the run dies later (a restart, the PC going to sleep)."""
+    from markregister.models import SatellitKoersel
+
+    fake = FakeCdse({D1: Day(everywhere(0.5))}, fail={("s1", 0): RuntimeError("strømmen gik")})
+    with pytest.raises(RuntimeError):
+        S.refresh(db, farm, adapter=fake, today=date(2026, 5, 8))
+    db.rollback()
+    assert rows(db) == 1  # the first cluster's Sentinel-2 came home before the crash
+    run = db.scalar(select(SatellitKoersel))
+    assert run is not None and run.slut is None
+    assert [k.split(":")[:2] for k in run.hentet] == [["2026", "s2"]]
+    fake.calls.clear()
+    S.refresh(db, farm, adapter=fake, today=date(2026, 5, 8))
+    assert sorted(c[3] for c in fake.s2_calls()) == [date(2026, 1, 1), date(2026, 5, 6)]
     assert rows(db) == 2
 
 

@@ -379,6 +379,7 @@ decimalkomma og BOM, så dansk Excel åbner den.
 | Udledningsgrænser og kvælstofretention (N-regulering 2027) som lag | SGAV's lag er afprøvet (`decisions/003-datakilder.md`) |
 | Jordprøver, næringsstoffer pr. mark, N-register | Inputs har N/P/K; notater har punkter |
 | Lager, fuld eksport, API | Kernen er adskilt fra adaptere |
+| Afgrødegenkendelse fra satellit (radar + Sentinel-2): tjek af registrerede afgrøder, tidlig fremspiring, høst og pløjning set fra radar. Træning på Landbrugsstyrelsens åbne indberetninger i området, test på bedriftens egne 5 år. Først en prøve: ca. 500 marker i 2025, kan byg og havre skelnes? *(idé fra PO 2026-12-09)* | V7 gemmer radar pr. dag; openEO kan regne middel pr. mark hos CDSE |
 
 ---
 
@@ -506,7 +507,7 @@ område), `adapters/dst.py` (Danmarks Statistik HST77 2006–2024 + HST88 2025-)
 - [ ] Sammenligning pr. jordtype. *(Danmarks Statistik deler ikke på jordtype; kræver V2 og forsøgsdata, V11)*
 - [x] Bruges som "egen-mark-faktor" i V12. *(fra 1 år, men trukket mod 100: 1 år tæller en tredjedel)*
 
-### V7 Satellit: afgrødens tilstand pr. mark (L) – bygget 2026-12-09, ikke deployet (migration 0039)
+### V7 Satellit: afgrødens tilstand pr. mark (L) – færdig og deployet 2026-12-09 (migration 0039)
 **Mål:** Se afgrødens tilstand på hver mark gennem sæsonen uden at gå dem alle, sammenligne med tidligere år og
 bygge data op til udbyttemodellen (V12). For PO og konsulenten. PO har oprettet en konto hos Copernicus Data Space
 (CDSE) og givet lov til at sende markgrænser (2026-12-09).
@@ -536,6 +537,8 @@ bygge data op til udbyttemodellen (V12). For PO og konsulenten. PO har oprettet 
       "Contains modified Copernicus Sentinel data <år>" under kort og grafer.
 - [x] Ændres en marks grænse, hentes sæsonen for den mark igen, og tallene for den gamle grænse slettes.
 - [x] En ny kørsel samme dag laver ingen dubletter.
+- [x] Hver kørsel henter de sidste 3 dage igen, så billeder, som Copernicus først gør færdige senere, kommer med
+      (ingen dubletter; koster ikke flere jobs). *(PO 2026-12-09)*
 
 **Ikke med (senere, egne opgaver):** automatisk zoneinddeling (kortet viser pixels, men inddeler ikke selv), varsel om
 tynde efterafgrøder, forslag til journalen
@@ -574,6 +577,44 @@ polygoner forlader bedriften (godkendt af PO 2026-12-09).
 **Verifikation:** Tests med optagede svar (ingen net i testene) for klynger, skyfilter pr. pixel, kantpixels,
 punktets tidsserie, gennemsnit med dækning (samme pixels ved sammenligning), dubletter, ændret grænse og fejl.
 Browsertest af kortet: sæt et punkt, se tidsserien, blad mellem dage. Én manuel kørsel mod CDSE med rigtige nøgler. Screenshot af grafen på mobil og desktop.
+
+### V7b Satellitbilleder som lag: RGB, falsk farve, lagvælger og bedriftskort (M) – brief, venter på PO's godkendelse (2026-12-09)
+**Mål:** Se væksten med øjnene gennem sæsonen: et farvebillede pr. dag oven på luftfotoet, så man kan bladre og se,
+hvornår marken bliver grøn, gul, høstet eller pløjet, hvor der står vand, og større pletter. For PO. Ønsket 2026-12-09.
+
+**Adfærd (Given/When/Then):**
+- [ ] Givet en hentning, så hentes også blå og grøn (B02, B03), og der gemmes et RGB-lag og et falsk-farve-lag
+      (nær-infrarød, rød, grøn) pr. dag, med skyer som gennemsigtige pixels, ligesom indeksene.
+- [ ] Givet dage, der allerede er hentet uden RGB, når man trykker "Hent satellitdata", så hentes de igen med de nye bånd
+      (én gang; derefter kun det nye).
+- [ ] På satellitsiden vælges laget direkte på kortet (NDVI, NDRE, NDMI, radar, RGB, falsk farve) uden at genindlæse siden,
+      og en skyder styrer gennemsigtigheden (0–100 %, start 85 %). Valget huskes, når man blader mellem dage.
+- [ ] Et nyt **bedriftskort** (`/bedrift/satellit`, fane under Marker) viser alle marker på én gang med samme lagvælger,
+      skyder og bladring mellem dage. Dagene er dem, hvor mindst én mark har data; marker uden data den dag er tomme.
+      Et klik på en mark åbner dens satellitside.
+- [ ] RGB og falsk farve strækkes ens for alle dage (fast skala), så dagene kan sammenlignes; ikke automatisk pr. billede.
+- [ ] Kildeteksten "Contains modified Copernicus Sentinel data <år>" står under kortet.
+
+**Ikke med:** billeder uden for markerne (omgivelser), egen zoneinddeling, animation/afspilning, download af billeder,
+afgrødegenkendelse (egen idé under Senere).
+
+**Fejl og kanttilfælde:** Dage med lutter skyer på en mark vises tomme for den mark. Mangler RGB for en dag (hentet før
+V7b og ikke hentet igen endnu), er RGB-laget tomt, og siden siger "hentes ved næste hentning". Fejl ved hentning som i V7.
+
+**Data:** RGB og falsk farve gemmes som et ekstra raster pr. klynge og dag i `satellit_billede` (kilde `rgb`, tre bånd
+8-bit, 0 = ingen data), ikke som flere float-bånd: ca. 3 byte pr. pixel. Skøn: under 5 MB ekstra pr. år for jeres 8,8 ha.
+Ny migration udvider tjekket på `kilde`.
+
+**Opsætning og afhængigheder:** ingen nye nøgler, ingen nye pakker.
+
+**Grænseflader:** `/bedrift/satellit` (ny side), `/api/satellit/bedrift/dage`, `/satellit/bedrift/billede/<dato>.png`;
+lagvælger og skyder på `/marker/<id>/satellit`. Ingen nye porte.
+
+**Begrænsninger:** credits: samme antal jobs, lidt mere data pr. job; den første genhentning er 6 jobs for 2024–26.
+Hele bedriften i ét PNG pr. dag og lag (beskåret til markernes omrids).
+
+**Verifikation:** tests med den falske Copernicus for de nye bånd, genhentning af gamle dage, RGB-skala, bedriftsdage og
+billede; browsertest: skift lag, skyder, blad mellem dage på bedriftskortet. Skærmbilleder på mobil og desktop.
 
 ### Fase 2 – regler og tilskud
 

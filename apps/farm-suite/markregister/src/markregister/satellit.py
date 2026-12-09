@@ -41,6 +41,7 @@ CLUSTER_GAP_M = 5_000
 RES = 10  # m
 EDGE_M = 10  # a field's mean leaves out pixels whose centre is closer to the edge than this
 NEAR_M = 10  # a point's value: the clear pixels with their centre this close
+REFETCH_DAYS = 3  # the last days are fetched again: Copernicus finishes some pictures later
 MIN_PIXELS = 10  # fewer inner pixels: the field is too small or narrow for the satellite
 CLEAR_SCL = (4, 5)  # Sentinel-2's own classes: vegetation, bare soil
 SRID = 25832
@@ -342,22 +343,23 @@ def refresh(db: Session, farm: Bedrift, adapter=None, today: date | None = None)
 
     today = today or date.today()
     adapter = adapter or make_adapter(get_settings())
-    run = SatellitKoersel(bedrift_id=farm.id, hentet={})
+    farm_id = farm.id
+    run = SatellitKoersel(bedrift_id=farm_id, hentet={})
     db.add(run)
-    db.flush()
-    done = _fetched(db, farm.id)
+    db.commit()  # saved as it goes: the run shows while it works, and each job's pictures stay
+    done = _fetched(db, farm_id)
     result = Result()
-    for saeson in seasons(db, farm.id, today):
+    for saeson in seasons(db, farm_id, today):
         first, end = max(FIRST_DAY, date(saeson, 1, 1)), min(today, date(saeson, 12, 31))
         if first > end:
             continue
-        fields = _fields(db, farm.id, _boundary_season(db, farm.id, saeson) or saeson)
+        fields = _fields(db, farm_id, _boundary_season(db, farm_id, saeson) or saeson)
         by_id = {f[0]: f for f in fields}
         groups = [[by_id[i] for i in g] for g in clusters([(f[0], f[2]) for f in fields])]
         keys = [_key(g) for g in groups]
         db.execute(
             delete(SatellitBillede).where(
-                SatellitBillede.bedrift_id == farm.id,
+                SatellitBillede.bedrift_id == farm_id,
                 SatellitBillede.saeson == saeson,
                 SatellitBillede.klynge.not_in(keys),
             )
@@ -369,7 +371,9 @@ def refresh(db: Session, farm: Bedrift, adapter=None, today: date | None = None)
             inside = inside_pixels(grid, shapely.union_all(geoms))
             for kilde in ("s2", "s1"):
                 k = f"{saeson}:{kilde}:{key}"
-                start = done[k] + timedelta(days=1) if k in done else first
+                start = (
+                    max(first, done[k] - timedelta(days=REFETCH_DAYS - 1)) if k in done else first
+                )
                 if start > end:
                     continue
                 try:
@@ -384,11 +388,11 @@ def refresh(db: Session, farm: Bedrift, adapter=None, today: date | None = None)
                         result.stoppet = True
                     break
                 for d, bands in days:
-                    _store(db, farm.id, saeson, kilde, key, ids, d, grid, bands)
+                    _store(db, farm_id, saeson, kilde, key, ids, d, grid, bands)
                 result.billeder += len(days)
                 run.hentet[k] = end.isoformat()
                 flag_modified(run, "hentet")
-                db.flush()
+                db.commit()
             if result.stoppet:
                 break
         if result.stoppet:

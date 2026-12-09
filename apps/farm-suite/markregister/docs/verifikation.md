@@ -920,3 +920,6 @@ Fuld suite: 445 passed, 8 skipped.
 
 ![Satellit desktop](screenshots/v7-satellit-desktop.png) ![Satellit mobil](screenshots/v7-satellit-mobil.png)
 ![Markdata desktop](screenshots/v7-markdata-desktop.png) ![Markdata mobil](screenshots/v7-markdata-mobil.png)
+- Deployet 2026-12-09 efter backup `markregister-20261209-161825` (migration 0038 → 0039). Første build manglede `libexpat`
+  til `rasterio`; rettet i Dockerfilen og fanget af en ny containertest (`test_container_can_read_satellite_rasters`).
+- Hver kørsel henter de sidste 3 dage igen (PO 2026-12-09); tre tests ændret til det, og de fejlede mod den gamle kode først.
