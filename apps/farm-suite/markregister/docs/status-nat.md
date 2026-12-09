@@ -1,7 +1,7 @@
 # Status fra natten 9.–10. december 2026 (P10: planlægningen som én proces)
 
 **Kort fortalt:** Del 1–3 af P10 (data, kvælstofkurver, skabeloner) er bygget med tests, committet (2b13f32), pushet og
-deployet efter backup `markregister-20261209-232220` (schema 0041 → 0044). Del 4 (planlægningsbordet) og 5 (Plan-siden) mangler. Se "Spørgsmål til i morgen" nedenfor.
+deployet efter backup `markregister-20261209-232220` (schema 0041 → 0044). Del 4 (planlægningsbordet, bf05b6e) er deployet efter backup `markregister-20261209-233816` (schema 0044 → 0045); hele testpakken: 655 bestået, 9 sprunget over. Del 5 (Plan-siden) mangler. Se "Spørgsmål til i morgen" nedenfor.
 Ældre nætters status står længere nede.
 
 ## P10 i nat
