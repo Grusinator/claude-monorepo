@@ -515,8 +515,8 @@ bygge data op til udbyttemodellen (V12). For PO og konsulenten. PO har oprettet 
 - [x] Givet nøglerne i `.env`, når "Hent satellitdata" (eller `markregister hent-satellit`) køres, så hentes
       **pixelværdierne** (10 m) fra Sentinel-2 (NDVI, NDRE, NDMI) inden for markerne for alle datoer siden sidste
       hentning, første gang fra 1/1-2024 (tre sæsoner), og gemmes lokalt. Alt videre regnes lokalt, uden nye kald.
-      **Åbent (2026-12-09):** der hentes kun for sæsoner, hvor marken har en grænse. Bedriften har kun marker i 2026
-      og 2027, så 2024–25 hentes ikke endnu. Spørgsmål til PO: skal 2026-grænserne bruges bagud?
+      *(PO 2026-12-09: år før bedriftens første markgrænser bruger de første grænser, så 2024–25 hentes med
+      2026-grænserne.)*
 - [x] Hentningen sker for **hele bedriften på én gang**: markerne samles i klynger (marker inden for ca. 5 km af
       hinanden), og hver klynge er ét openEO-job med alle markernes polygoner. Kun polygoner sendes, ingen navne.
 - [x] Skyer pr. pixel: kun pixels, som Sentinel-2's egen klassificering (SCL) kalder vegetation eller bar jord, får en

@@ -231,11 +231,19 @@ def test_the_whole_farm_per_cluster_from_the_first_day_then_only_what_is_new(db,
     assert rows(db) == 2 * 3 and rows(db, "s1") == 2 * 3
 
 
-def test_a_year_without_fields_is_not_fetched(db, farm, S, monkeypatch):
+def test_years_before_the_first_boundaries_use_the_first_ones(db, farm, S, monkeypatch):
+    """PO 2026-12-09: the fields have boundaries from 2026 on; earlier years use those."""
     monkeypatch.setattr(S, "FIRST_DAY", date(2025, 1, 1))
-    fake = FakeCdse({D1: Day(everywhere(0.5))})
+    last_year = date(2025, 6, 1)
+    fake = FakeCdse({last_year: Day(everywhere(0.4)), D1: Day(everywhere(0.7))})
     S.refresh(db, farm, adapter=fake, today=date(2026, 5, 8))
-    assert {c[3] for c in fake.s2_calls()} == {date(2026, 1, 1)}
+    spans = sorted((c[3], c[4]) for c in fake.s2_calls())
+    year_2025 = (date(2025, 1, 1), date(2025, 12, 31))
+    assert spans == [year_2025] * 2 + [(date(2026, 1, 1), date(2026, 5, 8))] * 2  # two clusters
+    m = farm.ids["1"]
+    assert [(f.dato, round(f.middel, 2)) for f in S.field_series(db, m, 2025)] == [(last_year, 0.4)]
+    assert S.earlier_seasons(db, m, 2026, "ndvi") == [2025]
+    assert not S.too_small(db, m, 2025)
 
 
 def test_a_day_is_kept_when_any_pixel_of_a_field_is_clear(db, farm, S):

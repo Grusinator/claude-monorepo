@@ -310,18 +310,28 @@ def _s1(scenes, inside) -> list[tuple[date, dict]]:
     return out
 
 
+def _boundary_season(db: Session, farm_id: int, saeson: int) -> int | None:
+    """The season whose boundaries describe this one: its own, or, before the farm's first
+    boundaries, the first season that has some (PO 2026-12-09)."""
+    return db.scalar(
+        select(func.min(MarkVersion.saeson))
+        .join(Mark, Mark.id == MarkVersion.mark_id)
+        .where(Mark.bedrift_id == farm_id, MarkVersion.saeson >= saeson)
+    )
+
+
 def seasons(db: Session, farm_id: int, today: date) -> list[int]:
-    years = db.scalars(
+    """Every season from FIRST_DAY to today that has boundaries of its own or a later one."""
+    first = _boundary_season(db, farm_id, FIRST_DAY.year)
+    if first is None:
+        return []
+    own = db.scalars(
         select(MarkVersion.saeson)
         .join(Mark, Mark.id == MarkVersion.mark_id)
-        .where(
-            Mark.bedrift_id == farm_id,
-            MarkVersion.saeson.between(FIRST_DAY.year, today.year),
-        )
+        .where(Mark.bedrift_id == farm_id, MarkVersion.saeson.between(first, today.year))
         .distinct()
-        .order_by(MarkVersion.saeson)
     ).all()
-    return list(years)
+    return sorted({*range(FIRST_DAY.year, min(first, today.year + 1)), *own})
 
 
 def refresh(db: Session, farm: Bedrift, adapter=None, today: date | None = None) -> Result:
@@ -341,7 +351,7 @@ def refresh(db: Session, farm: Bedrift, adapter=None, today: date | None = None)
         first, end = max(FIRST_DAY, date(saeson, 1, 1)), min(today, date(saeson, 12, 31))
         if first > end:
             continue
-        fields = _fields(db, farm.id, saeson)
+        fields = _fields(db, farm.id, _boundary_season(db, farm.id, saeson) or saeson)
         by_id = {f[0]: f for f in fields}
         groups = [[by_id[i] for i in g] for g in clusters([(f[0], f[2]) for f in fields])]
         keys = [_key(g) for g in groups]
@@ -435,10 +445,12 @@ def _values(bands: dict, indeks: str) -> np.ndarray:
 
 
 def field_geom(db: Session, mark_id: int, saeson: int):
+    """The field's boundary in a season; before its first boundary, the first one."""
     g = db.scalar(
-        select(MarkVersion.geometri).where(
-            MarkVersion.mark_id == mark_id, MarkVersion.saeson == saeson
-        )
+        select(MarkVersion.geometri)
+        .where(MarkVersion.mark_id == mark_id, MarkVersion.saeson >= saeson)
+        .order_by(MarkVersion.saeson)
+        .limit(1)
     )
     return to_shape(g) if g is not None else None
 
