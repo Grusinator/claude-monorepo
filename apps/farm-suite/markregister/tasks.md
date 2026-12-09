@@ -506,9 +506,56 @@ område), `adapters/dst.py` (Danmarks Statistik HST77 2006–2024 + HST88 2025-)
 - [ ] Sammenligning pr. jordtype. *(Danmarks Statistik deler ikke på jordtype; kræver V2 og forsøgsdata, V11)*
 - [x] Bruges som "egen-mark-faktor" i V12. *(fra 1 år, men trukket mod 100: 1 år tæller en tredjedel)*
 
-### V7 Satellit: biomasse pr. mark (L, kan vente)
-**AC:**
-- [ ] NDVI-tidsserie fra Sentinel-2 pr. mark (skyfrie billeder), kort over svage zoner.
+### V7 Satellit: afgrødens tilstand pr. mark (L) – brief, venter på PO's godkendelse (2026-12-09)
+**Mål:** Se afgrødens tilstand på hver mark gennem sæsonen uden at gå dem alle, sammenligne med tidligere år og
+bygge data op til udbyttemodellen (V12). For PO og konsulenten. PO har oprettet en konto hos Copernicus Data Space
+(CDSE) og givet lov til at sende markgrænser (2026-12-09).
+
+**Adfærd (Given/When/Then):**
+- [ ] Givet nøglerne i `.env`, når "Hent satellitdata" (eller `markregister hent-satellit`) køres, så hentes
+      gennemsnit pr. mark og dag fra Sentinel-2 (NDVI, NDRE, NDMI) for alle datoer siden sidste hentning;
+      første gang fra 1/1-2024 (tre sæsoner).
+- [ ] Hentningen sker for **hele bedriften på én gang**: markerne samles i klynger (marker inden for ca. 5 km af
+      hinanden), og hver klynge er ét openEO-job med alle markernes polygoner. Kun polygoner sendes, ingen navne.
+- [ ] Skyer: kun pixels, som Sentinel-2's egen klassificering (SCL) kalder vegetation eller bar jord, tæller. En dag
+      gemmes for en mark kun, hvis mindst 80 % af markens pixels er gyldige; ellers noteres den som "skyet".
+- [ ] Kantpixels undgås: markens polygon skrumpes 10 m indad før beregningen. En mark med under 10 gyldige pixels
+      vises som "for lille eller smal til satellit".
+- [ ] Sentinel-1-radar (VH/VV) hentes på samme måde, så der også er data i overskyede perioder.
+- [ ] Marksiden viser en graf over sæsonen: NDVI i år mod de tidligere år, radarens VH/VV som en separat graf (ingen
+      dobbelt y-akse), og teksten "Contains modified Copernicus Sentinel data <år>".
+- [ ] Ændres en marks grænse, hentes sæsonen for den mark igen, og tallene for den gamle grænse slettes.
+- [ ] En ny kørsel samme dag laver ingen dubletter.
+
+**Ikke med (senere, egne opgaver):** kort over svage zoner, varsel om tynde efterafgrøder, forslag til journalen
+ud fra høst og pløjning set fra radar, HR-VPP, data fra før 2024, kommercielle satellitter (Contributing Missions) og
+automatisk daglig kørsel (samme åbne spørgsmål som for `hent-vejr`).
+
+**Fejl og kanttilfælde:**
+- Ingen nøgler: Knappen og kommandoen forklarer, hvordan man opretter en OAuth-klient. Intet går i stykker.
+- CDSE nede, timeout eller afvist (401/403): De gemte tal bevares, fejlen vises og logges, og næste kørsel prøver igen.
+- Kvoten brugt op (402/429): Kørslen stopper pænt, og det, der nåede at komme hjem, gemmes.
+- Et job, der fejler for én klynge, stopper ikke de andre.
+- Afbrudt kørsel: Næste kørsel fortsætter fra den sidste gemte dato pr. mark.
+
+**Data:** Ny tabel `satellit_maaling` (bedrift, mark, dato, kilde `s2`/`s1`, indeks, middel, spredning, andel gyldige
+pixels, antal pixels, hash af den brugte grænse). Den er bedriftens egen og har row-level security. Ca. 100 rækker
+pr. mark pr. sæson pr. indeks. Gemmes for altid og er med i den almindelige backup.
+
+**Opsætning:** `MARKREGISTER_CDSE_CLIENT_ID` og `MARKREGISTER_CDSE_CLIENT_SECRET` (OAuth-klient med Client Credentials,
+lavet af PO i Sentinel Hub Dashboard). Kun i `.env`; tomme linjer i `.env.example`.
+**Ny afhængighed (kræver ja):** Python-pakken `openeo` (Apache-2.0, fra openEO-projektet), låst med `uv add`.
+Alternativet er at skrive openEO-kaldene direkte med `httpx`, men det er mere kode at vedligeholde.
+
+**Grænseflader:** Udgående HTTPS til `openeo.dataspace.copernicus.eu` og `identity.dataspace.copernicus.eu`. Knap på
+Markdata-siden, kommandoen `hent-satellit` og en graf på marksiden. Ingen nye porte.
+
+**Begrænsninger:** Skal holde sig inden for den gratis kvote (10.000 openEO-credits pr. måned). Forbruget måles ved
+første rigtige kørsel og skrives i `docs/verifikation.md`. Beregningen sker hos CDSE, ikke på pc'en. Privatliv: kun
+polygoner forlader bedriften (godkendt af PO 2026-12-09).
+
+**Verifikation:** Tests med optagede svar (ingen net i testene) for klynger, skyfilter, kantbuffer, dubletter,
+ændret grænse og fejl. Én manuel kørsel mod CDSE med rigtige nøgler. Screenshot af grafen på mobil og desktop.
 
 ### Fase 2 – regler og tilskud
 
