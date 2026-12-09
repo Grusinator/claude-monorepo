@@ -61,6 +61,7 @@ GROUPS = (
             Tab("Sædskifte", "/plan/saedskifte", "saeson", ("/bedrift/saedskifte",)),
             Tab("Kvælstof", "/bedrift/kvaelstof", "saeson"),
             Tab("Behov", "/plan/behov", "aar"),
+            Tab("Planlægningsbord", "/plan/bord", "saeson"),
             Tab("Markplan", "/bedrift/markplan", "saeson"),
             Tab("Udskrift", "/bedrift/udskrift", "saeson"),
             Tab("Tegn og ret", "/bedrift/tegn", "saeson"),

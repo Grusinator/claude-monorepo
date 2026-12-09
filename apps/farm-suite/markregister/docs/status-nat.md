@@ -24,6 +24,13 @@ deployet efter backup `markregister-20261209-232220` (schema 0041 → 0044). Del
   - Brak har ét slæt i august (noten siger "eller marts").
   - Slæt kan nu planlægges.
   - Bedriftens dyrkningsformer vælger skabelonerne (`skabeloner.for_crop`).
+- **Del 4, planlægningsbordet (migration 0045):** Plan → Planlægningsbord.
+  - Skift afgrøde, vanding, efterafgrøde pr. mark: DB, kvælstof, udledning og sædskiftepoint regnes straks som + og − mod den gemte plan. Ændrede marker er gule; "ikke gemt" står øverst.
+  - Kvælstofpanel pr. mark: kurven med norm, økonomisk optimum og valgt mængde, og en skyder (0–300 kg N/ha). Udbyttet følger kurven; omkostning og udvaskning følger valgt N, kvoten følger normen.
+  - "Byt" to marker (vanding og efterafgrøde bliver på marken).
+  - "Foreslå plan": beregnerens plan som enkelte ændringer med "Tag"-knap. Låste marker røres ikke; finder den ingen løsning, vises ingen forslag.
+  - Timer i alt og pr. måned, diesel (l og kr), maskinstation og egne maskiners øvrige omkostninger, hver for sig, fra afgrødens første skabelon og jeres maskiner.
+  - "Gem i planen" skriver afgrøder, vanding, efterafgrøde og valgt kg N (`mark_version.planlagt_n_kg_ha`).
 
 ## Spørgsmål til i morgen (P10)
 1. **Fem eksisterende tests fik en fixture (`no_assumed_figures`)**: de antog, at afgrøder uden egen pris/udbytte gav "mangler".
@@ -41,6 +48,14 @@ deployet efter backup `markregister-20261209-232220` (schema 0041 → 0044). Del
    "Brug skabelon" er vanding stadig valgt som før, fordi en eksisterende test kræver det. Skal reglen gælde dér også?
 9. **Den gamle test `test_standards_for_four_crops_in_both_forms`** krævede præcis fire afgrøder. Den kræver nu, at de fire
    stadig er der (kravet blev ændret med P10). OK?
+14. **Bordet, "Foreslå plan" på demo-data** foreslår hestebønner på næsten alle marker: beregneren maksimerer DB under
+   udledningskvoten, og de antagne hestebønnetal er gode. Sædskiftet (point) begrænser ikke beregneren i dag. Skal
+   beregneren have et loft pr. afgrøde eller et krav om sædskiftepoint? (Ikke bygget; spørger først.)
+15. **Normen er 0 kg N/ha** på bordet for marker uden kendt jordtype/forfrugt (demo-data), så skyderen starter på 0. På jeres
+   marker vil den normalt starte på normen. Græs- og permanente græsmarker har ingen skabelon og står som "ingen skabelon"
+   under timer og udgifter.
+16. **Ét krav fortolket:** "en afgrøde uden pris eller kurve vises som mangler": bordet viser "–" i t/ha og DB for den
+   slags marker (som Markplan), ikke ordet "mangler". Sig til, hvis det skal stå med ord.
 10. **Skabelonernes perioder** for de nye afgrøder er mine skøn ud fra almindelig praksis, uden kilde pr. afgrøde. Gennemse gerne
    især raps, kommen, pil, hamp, boghvede og quinoa.
 13. **PC'ens hukommelse** løb tør igen under skærmbillederne (commit charge 30,6 af 31,6 GB uden sidefil). Forslaget er

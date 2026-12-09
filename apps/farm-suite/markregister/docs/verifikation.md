@@ -1037,3 +1037,18 @@ Fuld suite: 445 passed, 8 skipped.
 - Skærmbilleder (mobil + desktop, `scripts/screenshot_p10.py` på demo-databasen): `p10-dyrkningsform`, `p10-maskiner`, `p10-markplan`,
   `p10-kvaelstofkurve-antaget`, `p10-kvaelstofkurve-tilpasset` (R² 0,996, optimum 173 kg N/ha) og `p10-skabeloner`.
 - Hele testpakken: 645 bestået, 2 fejl. `test_idag` er rettet for det nye krav, og `test_svoemmebaner::test_in_the_browser[1280]` var flaky (bestod ved genkørsel).
+
+## P10 del 4: planlægningsbordet (2026-12-10, natten)
+
+- `tests/test_bord.py` (8 tests) dækker:
+  - en ændring vises som + og − mod den gemte plan, pr. mark og i alt, og intet gemmes ved at se;
+  - kg N flytter udbyttet langs kurven (0 giver mindre, over plateauet giver det samme), og omkostningen følger N; kvælstofpanelet har graf, norm, optimum og valgt;
+  - byt afgrøder mellem to marker (vanding bliver på marken);
+  - beregnerens plan som enkelte ændringer, og ingen forslag, når de er taget;
+  - timer, diesel, maskinstation og egne omkostninger hver for sig, timer pr. måned; en maskinstationspris erstatter timer og diesel;
+  - "Gem i planen" skriver afgrøde, efterafgrøde og valgt kg N;
+  - siden (felter, skyder, graf, byt uden at gemme, gem med 303);
+  - i browseren (390 px, ingen vandret rulning): skyderen regner igen og markerer marken ændret, og byt virker uden at gemme.
+- "Ingen løsning" giver en besked og ændrer intet (`NoSolution`, testet). Låste marker dækkes af `test_a_locked_field_keeps_its_crop_in_the_suggestion`; bordet bruger beregneren uændret.
+- Migration 0045 (`mark_version.planlagt_n_kg_ha`) er kørt op, ned og op på en demo-database, og `alembic check` er ren.
+- Skærmbilleder: `p10-bord` og `p10-bord-forslag` (mobil + desktop).

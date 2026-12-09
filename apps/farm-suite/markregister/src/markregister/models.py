@@ -114,6 +114,10 @@ class MarkVersion(Base):
         CheckConstraint(
             "vanding_mm IS NULL OR vanding_mm BETWEEN 0 AND 500", name="mark_version_vanding_mm"
         ),
+        CheckConstraint(
+            "planlagt_n_kg_ha IS NULL OR planlagt_n_kg_ha BETWEEN 0 AND 600",
+            name="mark_version_planlagt_n",
+        ),
         Index("ix_mark_version_geometri", "geometri", postgresql_using="gist"),
     )
 
@@ -131,6 +135,7 @@ class MarkVersion(Base):
     efterafgroede: Mapped[bool] = mapped_column(server_default=text("false"))
     # P10: kept out of the optimiser's suggestions; empty = locked when the crop is perennial
     laast: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    planlagt_n_kg_ha: Mapped[Decimal | None] = mapped_column(Numeric(5, 0))  # P10: the board's kg N
 
     mark: Mapped[Mark] = relationship(back_populates="versioner")
     omraader: Mapped[list["Dyrkningsomraade"]] = relationship(

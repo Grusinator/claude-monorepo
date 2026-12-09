@@ -570,3 +570,10 @@ form.inline { display: inline; }
 .nkurve .punkt { fill: #1565c0; stroke: #fff; stroke-width: 1.5; }
 .nkurve .maerke { stroke: #c62828; stroke-dasharray: 4 3; stroke-width: 1.5; }
 .nkurve .maerketekst { font-size: 12px; fill: #c62828; }
+
+/* P10: planning board */
+.delta { font-size: 0.8em; margin-left: 0.25em; white-space: nowrap; }
+.delta.op { color: #2e7d32; }
+.delta.ned { color: #c62828; }
+tr.aendret td { background: #fff8e1; }
+tr.panelrow td { padding-top: 0; border-top: none; }

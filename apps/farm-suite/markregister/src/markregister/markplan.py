@@ -182,7 +182,10 @@ def _kr(x) -> Decimal:
     return Decimal(str(x)).quantize(Decimal("1"))
 
 
-def field_plan(ctx: Context, v: MarkVersion, mark: Mark, choice: Choice) -> FieldPlan:
+def field_plan(
+    ctx: Context, v: MarkVersion, mark: Mark, choice: Choice, n_kg_ha: Decimal | None = None
+) -> FieldPlan:
+    """`n_kg_ha`: the kg N chosen on the board (P10); else the field's saved one, else the norm."""
     ha = Decimal(str(v.areal_ha or 0))
     kode = choice.kode
     fp = FieldPlan(
@@ -202,11 +205,15 @@ def field_plan(ctx: Context, v: MarkVersion, mark: Mark, choice: Choice) -> Fiel
     # yield and price
     est = ctx.estimate(v, kode)
     profile = afgroedeprofiler.for_code(kode)
-    if est.forventet_t_ha is None and profile is not None:
-        # P10: no statistics for the crop: the assumed curve at the norm (a middle field)
-        n0 = kvaelstof.norm(ctx.saeson, kode, jb, prev, False).kvote_kg_ha or 0
-        curve = kvaelstofkurver.curve_for(ctx.db, kode, ctx.form)
-        fp.udbytte_t_ha = round(curve.udbytte(float(n0)), 2)
+    n = kvaelstof.norm(ctx.saeson, kode, jb, prev, choice.vandes and jb is not None and jb <= 4)
+    norm_ha = n.kvote_kg_ha if n.kvote_kg_ha is not None else Decimal(0)
+    if n_kg_ha is None and v.planlagt_n_kg_ha is not None:
+        n_kg_ha = Decimal(v.planlagt_n_kg_ha)
+    n_ha = norm_ha if n_kg_ha is None else Decimal(n_kg_ha)
+    curve = kvaelstofkurver.curve_for(ctx.db, kode, ctx.form) if profile is not None else None
+    if est.forventet_t_ha is None and curve is not None:
+        # P10: no statistics for the crop: the assumed curve at the chosen N (the norm)
+        fp.udbytte_t_ha = round(curve.udbytte(float(n_ha)), 2)
         fp.udbytte_antaget = True
     elif est.forventet_t_ha is not None:
         fp.udbytte_t_ha = est.forventet_t_ha
@@ -217,6 +224,10 @@ def field_plan(ctx: Context, v: MarkVersion, mark: Mark, choice: Choice) -> Fiel
                     float(row["udbytte_vandet_sand"]) / float(row[f"udbytte_{col}"]), 3
                 )
                 fp.udbytte_t_ha = round(fp.udbytte_t_ha * fp.vanding_faktor, 2)
+        if curve is not None and n_ha != norm_ha and curve.udbytte(float(norm_ha)) > 0:
+            # P10: the estimate is at the norm; another N moves it along the crop's curve
+            ratio = curve.udbytte(float(n_ha)) / curve.udbytte(float(norm_ha))
+            fp.udbytte_t_ha = round(fp.udbytte_t_ha * ratio, 2)
     price = priser.price_for(ctx.db, kode, ctx.own, ctx.form, public=ctx.public)
     if price is not None:
         fp.pris_kr_t, fp.pris_offentlig = price.kr_pr_t, price.offentlig
@@ -227,11 +238,9 @@ def field_plan(ctx: Context, v: MarkVersion, mark: Mark, choice: Choice) -> Fiel
         fp.indtaegt_kr = Decimal(0)
     else:
         fp.mangler.append("udbytte" if fp.udbytte_t_ha is None else "pris")
-    # nitrogen
-    n = kvaelstof.norm(ctx.saeson, kode, jb, prev, choice.vandes and jb is not None and jb <= 4)
-    n_ha = n.kvote_kg_ha if n.kvote_kg_ha is not None else Decimal(0)
+    # nitrogen: the quota follows the norm, the cost and leaching the N given
     fp.n_kg_ha = n_ha
-    fp.n_kvote_kg = _kr(n_ha * ha)
+    fp.n_kvote_kg = _kr(norm_ha * ha)
     # costs (standard, see antagelser)
     a = ctx.a
     per_ha = _d(a.DIRECT_COSTS.get(group or "andet", 1500)) + n_ha * _d(a.N_KR_PER_KG)
@@ -246,7 +255,7 @@ def field_plan(ctx: Context, v: MarkVersion, mark: Mark, choice: Choice) -> Fiel
     # leaching and emission (N applied = the quota: fertilised to the norm)
     lea = udvaskning.leaching(
         col, fp.afgroede or str(kode), group, choice.efterafgroede,
-        float(n_ha), float(n_ha), retention_pct=retention, code=kode, a=a,
+        float(n_ha), float(norm_ha), retention_pct=retention, code=kode, a=a,
     )  # fmt: skip
     fp.udvaskning_kg_ha = lea.rodzone_kg_ha
     fp.udledning_kg = _kr(Decimal(str(lea.udledning_kg_ha)) * ha)
@@ -255,8 +264,9 @@ def field_plan(ctx: Context, v: MarkVersion, mark: Mark, choice: Choice) -> Fiel
 
 
 def evaluate(
-    db: Session, saeson: int, choices: dict, navn: str, ctx: Context | None = None
-) -> Result:
+    db: Session, saeson: int, choices: dict, navn: str, ctx: Context | None = None,
+    n_valg: dict | None = None,
+) -> Result:  # fmt: skip
     ctx = ctx or Context(db, saeson)
     choices = {m: as_choice(c) for m, c in choices.items()}
     rotation = {
@@ -266,7 +276,8 @@ def evaluate(
     out = Result(navn, [])
     points, weight, quota = Decimal(0), Decimal(0), None
     for v, mark in ctx.fields:
-        fp = field_plan(ctx, v, mark, choices.get(v.mark_id, Choice(None)))
+        n_given = (n_valg or {}).get(v.mark_id)
+        fp = field_plan(ctx, v, mark, choices.get(v.mark_id, Choice(None)), n_given)
         out.marker.append(fp)
         if fp.udledning_graense_kg is not None:
             quota = (quota or Decimal(0)) + fp.udledning_graense_kg

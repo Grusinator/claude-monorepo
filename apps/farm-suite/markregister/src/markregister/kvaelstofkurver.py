@@ -160,8 +160,9 @@ def svg(kurve: P.Kurve, points=(), marks=(), width=560, height=300) -> str:
         cx, cy = px(n, y)
         out.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="4" class="punkt"><title>{n:g} kg N: '
                    f'{y:g} t/ha</title></circle>')  # fmt: skip
-    for label, n in marks:
+    for i, (label, n) in enumerate(marks):
         x, y = px(n, kurve.udbytte(n))
+        y -= 14 * i  # marks at the same N keep their labels apart
         out.append(f'<line x1="{x:.1f}" y1="{y0}" x2="{x:.1f}" y2="{y:.1f}" class="maerke"/>')
         out.append(f'<text x="{x + 3:.1f}" y="{y - 6:.1f}" class="maerketekst">{label}</text>')
     end = 'class="aksetal" text-anchor="end"'
