@@ -658,8 +658,25 @@ I dag kan den kun det på gårdens wifi; ude på marken venter punkterne, til de
 (VPN/Tailscale eller domæne, T0.6), så det hænger sammen med den beslutning. *(PO 2026-12-09: VPN til PO's telefon findes nu,
 så live position kan bygges.)*
 
-**Næste skridt:** brief med PO: hvilke felter og lag først (forslag: status i sæsonen, kvælstof, vandingsbehov, forfrugt,
-skyggekort, bluespots, kørte spor), hvor kortet bor (oversigtskortet under Marker) og forklaring/legende pr. felt.
+**Brief, første omgang (U9a) – forslag 2026-12-09, venter på PO's ja:**
+- **Hvor:** oversigtskortet Marker → "Kort og markliste" (`/bedrift`). Et panel over kortet: "Farv efter" (én ad gangen)
+  og "Lag" (afkrydsning, flere ad gangen). Valget huskes i browseren.
+- **Farv efter:** afgrøde (som i dag), forfrugt, status i sæsonen (planlagt / sået / gødet / høstet / forsinket),
+  kvælstof givet og planlagt (kg N/ha), vandingsbehov (underskud i mm), retention (%), jordtype (JB).
+  Talværdier på en fast skala i én farve, hvid til blå; kategorier med faste farver. Forklaring under kortet, og et klik på
+  en mark viser værdien. Mangler en værdi, er marken grå med skraveringen "ingen data".
+- **Lag:** hældning (skyggekort fra Danmarks Højdemodel via Datafordeler), bluespots (Klimadatastyrelsen, lagnavn
+  bekræftes), kvælstofretention og udledningsgrænser 2027 (SGAV-polygoner, hvid til blå, tal ved klik), kørte spor i året,
+  live position.
+- **Live position:** en markør pr. igangværende optagelse i Drift med førerens navn, opdateret hvert 10. s fra de punkter,
+  der allerede sendes. Ældre end 2 minutter: grå og "sidst set kl. …". Kun brugere i samme bedrift.
+- **Ikke med:** nattetemperatur, NDVI som farve (V7b dækker det), udbytte og DB som farve (U9b), oversvømmelse fra hav
+  (U9b, efter tjek af kilde), nye datakilder ud over de nævnte.
+- **Fejl:** en ekstern kilde, der ikke svarer, giver laget "kunne ikke hentes" og resten virker. Ingen nøgle til
+  Datafordeler: hældningslaget er skjult med en forklaring.
+- **Data:** intet nyt gemt; eksterne lag caches som i dag. Ingen migration.
+- **Verifikation:** tests pr. farvning (værdier og forklaring), lag-endpoints med falske kilder, live-API (kun aktive
+  optagelser, kun egen bedrift), browsertest (skift farvning, slå lag til og fra); skærmbilleder mobil og desktop.
 
 ### Fase 2 – regler og tilskud
 
