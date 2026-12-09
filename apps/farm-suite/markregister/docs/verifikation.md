@@ -981,3 +981,13 @@ Fuld suite: 445 passed, 8 skipped.
   gen; beregnes én gang og huskes; ingen marker, intet billede; siden har laget med nøglen, data og PNG serveres, fejl
   i højdemodellen giver 502. De tre første fejlede først; browsertesten (slå til og fra) blev skrevet efter koden.
 - Prøve mod produktionens marker og den rigtige højdemodel (kun læsning): område 2,4 × 2,9 km, 3,5 s, PNG 137 kB.
+
+## D10: Hvilken plante er det? (Pl@ntNet, 2026-12-09)
+
+- Tests: `tests/test_plantnet.py` (9, alle fejlede først, fordi modulet ikke fandtes). Højst 5 fotos sendes, uden
+  EXIF, med `lang=da` og organ "auto"; de 3 bedste bud med dansk navn, latinsk navn og procent; ingen art fundet,
+  kvoten brugt, nede, timeout og afvist nøgle giver hver sin besked uden nøglen; notat uden fotos sendes ikke; bud
+  gemmes, "Spørg igen" erstatter dem, en fejl beholder de gamle, buddene slettes med notatet; knappen vises kun med
+  nøglen, og nøglen er aldrig i siden.
+- Migration 0041 op, ned og op på `markregister_demo`; `alembic check` uden ændringer.
+- Skærmbilleder: `screenshots/d10-plante-{desktop,mobil}.png` (falsk Pl@ntNet-svar).

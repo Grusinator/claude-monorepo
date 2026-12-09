@@ -169,6 +169,13 @@ docker compose exec markregister-db dropdb -U markregister --force markregister_
   the last 3 days again (`REFETCH_DAYS`).
 - Tests use a fake Copernicus (`tests/test_satellit.py`); nothing there touches the network.
 
+## Plant recognition (D10, migration 0041)
+
+- "Hvilken plante?" on a note with photos sends up to 5 of its photos (already EXIF-free) to Pl@ntNet
+  (`adapters/plantnet.py`), only when pressed. Needs `MARKREGISTER_PLANTNET_API_KEY`; without it the button is hidden.
+  The key is a query parameter, so the adapter never logs the URL or puts it in an error.
+- The best 3 guesses are kept in `notat_artsbud` and replaced when asked again; an error keeps the old ones.
+
 ## Several farms (M10, migration 0017)
 
 - The database keeps farms apart (row-level security). The web app connects as `markregister_app` (`SET ROLE`, not a

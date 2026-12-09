@@ -12,6 +12,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from markregister import auth, marker, notater
+from markregister.adapters import plantnet
+from markregister.config import get_settings
 from markregister.db import get_session
 from markregister.models import Notat, NotatFoto
 from markregister.web import aar_valg
@@ -77,6 +79,7 @@ def page(
         "lat": lat,
         "lon": lon,
         "sted": sted,
+        "plantnet": bool(get_settings().plantnet_api_key),
     })  # fmt: skip
 
 
@@ -142,6 +145,23 @@ def remove(request: Request, db: DbDep, note_id: int, aar: Annotated[int, Form()
     auth.audit(db, request, "notat_slettet", request.state.user.id, {"notat": note_id})
     db.commit()
     return RedirectResponse(f"/notater?aar={aar}&besked={quote('Notatet er slettet.')}", 303)
+
+
+@router.post("/notater/{note_id}/plante")
+def ask_plant(request: Request, db: DbDep, note_id: int, aar: Annotated[int, Form()]):
+    """D10: ask Pl@ntNet which plant is on the note's photos."""
+    key = get_settings().plantnet_api_key
+    if not key:
+        raise HTTPException(404, "Plantegenkendelse er ikke sat op.")
+    try:
+        left = notater.ask_plant(db, note_id, key)
+    except (notater.NoteError, plantnet.PlantNetError) as e:
+        db.rollback()
+        return RedirectResponse(f"/notater?aar={aar}&fejl={quote(str(e))}#notat-{note_id}", 303)
+    auth.audit(db, request, "notat_plante", request.state.user.id, {"notat": note_id})
+    db.commit()
+    msg = "Pl@ntNet har svaret." + (f" {left} opslag tilbage i dag." if left is not None else "")
+    return RedirectResponse(f"/notater?aar={aar}&besked={quote(msg)}#notat-{note_id}", 303)
 
 
 @router.get("/notater/{note_id}/foto")

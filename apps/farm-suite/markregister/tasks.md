@@ -1035,3 +1035,26 @@ login af samme bruger på samme bedrift. Telefonen er fuld, eller filen er ikke 
 **Data:** billeder skaleres på telefonen til højst 2000 px og gemmes i databasen i en ny tabel, `notat_foto` (adskilt pr. bedrift), uden
 GPS i filen. De er med i den almindelige backup. På telefonen slettes de, når serveren har dem. **Opsætning:** ingen nye nøgler, porte eller biblioteker.
 **Kontrol:** automatiske tests, også i en rigtig browser uden net, og screenshots på mobil og pc.
+
+## D10: Hvilken plante er det? (Pl@ntNet)
+
+**Brief – godkendt af PO 2026-12-09 ("kør på med plante genkendelse"); standardvalg foreslået af Claude:**
+
+- **Mål:** Kend ukrudt og andre planter fra et notats fotos, gratis, uden at skulle slå op selv.
+- **Adfærd:**
+  - Givet et notat med fotos og nøglen sat, når man trykker "Hvilken plante?", så sendes op til 5 af notatets fotos
+    til Pl@ntNet (nedskaleret JPEG uden EXIF: ingen GPS, intet navn, ingen tekst), og de 3 bedste bud vises under
+    notatet med dansk navn (hvis Pl@ntNet har et), latinsk navn og sikkerhed i procent.
+  - Givet et notat, der allerede har bud, så vises de uden nyt opslag; "Spørg igen" henter nye og erstatter dem.
+  - Givet ingen nøgle, så vises knappen ikke.
+  - Givet at Pl@ntNet ikke kender nogen art på billederne, så står der det, og intet gemmes.
+  - Givet at dagens 500 opslag er brugt, eller at Pl@ntNet ikke svarer (fejl eller 30 s), så står der det, og intet gemmes.
+- **Uden for:** sygdomme, automatisk opslag på hvert foto, Claude/betalt AI, opslag uden net (knappen kræver net).
+- **Data:** tabellen `notat_artsbud` (notat, nr, latinsk navn, dansk navn, sikkerhed, hentet). Slettes med notatet.
+  Med i den almindelige backup.
+- **Opsætning:** `MARKREGISTER_PLANTNET_API_KEY` i `.env` (lagt af PO). Nøglen når aldrig browseren eller loggen.
+- **Grænseflade:** knap pr. notat på Notater; `POST /notater/{id}/plante`. Pl@ntNet `v2/identify/all`, `lang=da`,
+  organ "auto".
+- **Verifikation:** tests med en falsk Pl@ntNet (svar, intet fundet, kvote brugt, nede, ingen nøgle, EXIF-frit),
+  skærmbillede mobil og desktop, ét rigtigt opslag efter deploy.
+- [x] Bygget 2026-12-09 (migration 0041): `adapters/plantnet.py`, `notater.ask_plant`, knap på Notater.

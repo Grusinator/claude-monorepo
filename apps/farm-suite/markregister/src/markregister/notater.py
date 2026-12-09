@@ -11,13 +11,14 @@ come through `receive`, which may get the same note more than once.
 """
 
 import io
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from uuid import UUID
 
 from geoalchemy2.shape import from_shape, to_shape
 from pyproj import Transformer
 from shapely.geometry import Point
+from sqlalchemy import delete as delete_
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -27,6 +28,7 @@ from markregister.models import (
     Mark,
     MarkVersion,
     Notat,
+    NotatArtsbud,
     NotatFoto,
 )
 
@@ -209,6 +211,7 @@ class NoteRow:
     fotos: list[int]  # ids
     lat: float | None
     lon: float | None
+    artsbud: list = field(default_factory=list)  # Pl@ntNet's guesses (D10)
 
     @property
     def har_foto(self) -> bool:
@@ -242,6 +245,14 @@ def notes(db: Session, saeson: int, mark_id: int | None = None) -> list[NoteRow]
     )
     if mark_id is not None:
         q = q.where(Notat.mark_id == mark_id)
+    guesses: dict[int, list[NotatArtsbud]] = {}
+    for g in db.scalars(
+        select(NotatArtsbud)
+        .join(Notat, Notat.id == NotatArtsbud.notat_id)
+        .where(Notat.saeson == saeson)
+        .order_by(NotatArtsbud.nr)
+    ):
+        guesses.setdefault(g.notat_id, []).append(g)
     out = []
     for nid, d, tekst, punkt, mid, emne, marknr, navn in db.execute(q):
         lat = lon = None
@@ -252,7 +263,9 @@ def notes(db: Session, saeson: int, mark_id: int | None = None) -> list[NoteRow]
             sted = navn or f"Mark {marknr}"
         else:
             sted = "uden for markerne" if punkt is not None else "uden position"
-        out.append(NoteRow(nid, d, tekst, sted, mid, emne, photos.get(nid, []), lat, lon))
+        row = NoteRow(nid, d, tekst, sted, mid, emne, photos.get(nid, []), lat, lon)
+        row.artsbud = guesses.get(nid, [])
+        out.append(row)
     return out
 
 
@@ -283,3 +296,24 @@ def delete(db: Session, note_id: int) -> None:
     if note is None:
         raise NoteError("Notatet findes ikke.")
     db.delete(note)
+
+
+def ask_plant(db: Session, note_id: int, api_key: str, http=None) -> int | None:
+    """Ask Pl@ntNet about the note's photos (D10) and keep its best guesses in place of any older
+    ones. Returns how many identifications are left today. On an error nothing changes."""
+    from markregister.adapters import plantnet
+
+    note = db.get(Notat, note_id)
+    if note is None:
+        raise NoteError("Notatet findes ikke.")
+    if not note.fotos:
+        raise NoteError("Notatet har ingen fotos at spørge om.")
+    guesses, left = plantnet.identify([f.billede for f in note.fotos], api_key, http)
+    db.execute(delete_(NotatArtsbud).where(NotatArtsbud.notat_id == note_id))
+    for nr, g in enumerate(guesses, 1):
+        db.add(
+            NotatArtsbud(notat_id=note_id, nr=nr, latin=g.latin, dansk=g.dansk, procent=g.procent)
+        )
+    db.flush()
+    db.expire(note, ["artsbud"])
+    return left

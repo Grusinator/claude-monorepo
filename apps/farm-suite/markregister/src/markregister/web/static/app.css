@@ -557,3 +557,7 @@ label.button.primary:has(> [data-kamera]) { display: inline-flex; align-items: c
 .farveforklaring .ingen-data-ikon { background: repeating-linear-gradient(45deg, #d0d0d0 0 3px, #888 3px 5px); }
 svg.defs { position: absolute; }
 .leaflet-interactive.ingen-data { fill: url(#skravering); }
+
+/* D10: Pl@ntNet's guesses under a note */
+.artsbud ol { margin: .25rem 0 .5rem 1.25rem; padding: 0; }
+form.inline { display: inline; }

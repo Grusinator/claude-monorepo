@@ -36,11 +36,17 @@
   {% if notes %}
   <ul class="worklist">
     {% for n in notes %}
-    <li class="workcard notekort">
+    <li class="workcard notekort" id="notat-{{ n.id }}">
       <div>
         <strong>{{ n.sted }}</strong> <span class="muted">{{ n.dato.strftime('%d.%m.%Y') }}</span>{% if n.emne %} <span class="badge">{{ topics[n.emne] }}</span>{% endif %}<br>
         {% if n.tekst %}<span class="small">{{ n.tekst }}</span>{% endif %}
         {% if n.fotos %}<div class="notefotos">{% for f in n.fotos %}<a href="{% if loop.first %}/notater/{{ n.id }}/foto{% else %}/notater/foto/{{ f }}{% endif %}"><img class="notefoto" src="/notater/foto/{{ f }}" alt="Foto {{ loop.index }} til notatet" loading="lazy"></a>{% endfor %}</div>{% endif %}
+        {% if n.artsbud %}<div class="artsbud small"><strong>Pl@ntNet:</strong>
+          <ol>{% for g in n.artsbud %}<li>{% if g.dansk %}{{ g.dansk }} <i class="muted">{{ g.latin }}</i>{% else %}<i>{{ g.latin }}</i>{% endif %} · {{ g.procent }} %</li>{% endfor %}</ol></div>{% endif %}
+        {% if plantnet and n.fotos %}<form method="post" action="/notater/{{ n.id }}/plante" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}"><input type="hidden" name="aar" value="{{ aar }}">
+          <button type="submit" class="secondary small">{% if n.artsbud %}Spørg igen{% else %}Hvilken plante?{% endif %}</button>
+        </form>{% endif %}
         <details class="small"><summary>Ret tekst og mærke</summary>
           <form method="post" action="/notater/{{ n.id }}/ret" class="form">
             <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}"><input type="hidden" name="aar" value="{{ aar }}">

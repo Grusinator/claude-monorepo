@@ -1152,6 +1152,9 @@ class Notat(Base):
     fotos: Mapped[list["NotatFoto"]] = relationship(
         order_by="NotatFoto.id", cascade="all, delete-orphan", passive_deletes=True
     )
+    artsbud: Mapped[list["NotatArtsbud"]] = relationship(
+        order_by="NotatArtsbud.nr", cascade="all, delete-orphan", passive_deletes=True
+    )
 
     @property
     def foto(self) -> bytes | None:
@@ -1169,6 +1172,21 @@ class NotatFoto(Base):
     notat_id: Mapped[int] = mapped_column(ForeignKey("notat.id", ondelete="CASCADE"), index=True)
     klient_uuid: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     billede: Mapped[bytes] = mapped_column(LargeBinary)
+
+
+class NotatArtsbud(Base):
+    """Pl@ntNet's best guesses for a note's photos (D10), best first. Asking again replaces them."""
+
+    __tablename__ = "notat_artsbud"
+    __table_args__ = (UniqueConstraint("notat_id", "nr", name="notat_artsbud_nr"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    notat_id: Mapped[int] = mapped_column(ForeignKey("notat.id", ondelete="CASCADE"), index=True)
+    nr: Mapped[int] = mapped_column(Integer)
+    latin: Mapped[str] = mapped_column(String(200))
+    dansk: Mapped[str | None] = mapped_column(String(200))
+    procent: Mapped[int] = mapped_column(Integer)
+    hentet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class SatellitBillede(Base):

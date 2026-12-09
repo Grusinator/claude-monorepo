@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     # Satellite data (V7) from Copernicus Data Space: an OAuth client (client credentials) made in
     # the user's CDSE account. Secret: only in .env. Fetch with: markregister hent-satellit
     cdse_client_id: str | None = None
+    plantnet_api_key: str | None = None  # D10: my.plantnet.org, free up to 500 a day
     cdse_client_secret: str | None = None
 
     def map_layers(self) -> list[dict]:
