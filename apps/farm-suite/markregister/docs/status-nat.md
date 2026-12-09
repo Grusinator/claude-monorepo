@@ -6,9 +6,9 @@
 > Forslag (sletter kun cache og stoppede containere, ikke volumes):
 > `docker builder prune -f` og `docker container prune -f`, derefter evt. `docker image prune -a -f`
 > (fjerner images, der ikke bruges af en kørende container; de hentes/bygges igen ved behov).
-> Det frigør plads inde i Dockers disk; for at give C: pladsen tilbage skal Docker Desktop også komprimere sin disk
-> (Settings → Resources → "Clean / Purge data" er IKKE det rigtige; brug Troubleshoot → "Clean up disk"), hvilket
-> genstarter Docker og dermed produktionen et øjeblik. Jeg har stoppet arbejde, der fylder disken (builds, skærmbilleder).
+> Det frigør plads inde i Dockers disk (så databasen kan skrive igen), men C: får først pladsen tilbage, når Docker
+> Desktops disk komprimeres. Jeg kender ikke den præcise menu i din version, så det ser vi på sammen; det genstarter
+> Docker og dermed produktionen et øjeblik. Brug IKKE "Purge data", det sletter volumes med databasen. Jeg har stoppet arbejde, der fylder disken (builds, skærmbilleder).
 
 **Kort fortalt:** Del 1–3 af P10 (data, kvælstofkurver, skabeloner) er bygget med tests, committet (2b13f32), pushet og
 deployet efter backup `markregister-20261209-232220` (schema 0041 → 0044). Del 4 (planlægningsbordet, bf05b6e) er deployet efter backup `markregister-20261209-233816` (schema 0044 → 0045); hele testpakken: 655 bestået, 9 sprunget over. Del 5 (Plan-siden med de fem trin, migration 0046) er bygget; se nederst i P10-afsnittet. Se "Spørgsmål til i morgen" nedenfor.
