@@ -1128,5 +1128,6 @@ Opgaver (i fem dele; hver del med tests først, backup før migration, så deplo
   - vanding kun på marker, der kan vandes (`kun_vandbare`).
 - [x] Del 4, planlægningsbordet (migration 0045, `/plan/bord`): + og − mod den gemte plan, byt afgrøder, "Foreslå plan" som enkelte ændringer, kvælstofpanel med skyder, timer og udgifter hver for sig.
 - [x] Del 5 (migration 0046, `/plan/trin`): Plan-siden "Plan {år}" med de fem trin (klar, mangler, godkendt, skal tjekkes igen); markplan pr. mark fra skabelonerne med valgt kg N.
-- [ ] Færre faner i Plan: forslag i `docs/status-nat.md` (spørgsmål 17), venter på PO.
+- [x] Færre faner i Plan (PO 2026-12-10): Oversigt, Kort, Planlægningsbord, Sæsonplan, Skabeloner, Behov; resten nås fra trinene.
+- [x] Beregneren højst 34 % af arealet pr. afgrøde (antagelse `MAX_CROP_SHARE_PCT`, PO 2026-12-10).
 - [ ] Skærmbilleder mobil og desktop, deploy. **(you)** gennemse antagne tal og skabelonernes perioder.

@@ -80,6 +80,7 @@
 
 <section class="panel">
   <h2>Forslag fra beregneren</h2>
+  {% for t in notes %}<p class="hint">{{ t }}</p>{% endfor %}
   {% if suggestions is none %}
   <p class="hint">Beregneren finder det højeste dækningsbidrag under udledningskvoten. Hvert forslag er en ændring, du kan tage eller lade være. Låste marker ændres aldrig.</p>
   <div class="actions"><button type="submit" name="handling" value="foreslaa" class="secondary">Foreslå plan</button></div>

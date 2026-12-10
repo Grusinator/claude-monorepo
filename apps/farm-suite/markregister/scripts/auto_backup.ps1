@@ -12,8 +12,17 @@ $log = Join-Path $Out "backup.log"
 Set-Location $app
 "$(Get-Date -Format s) start ($app)" | Add-Content -Encoding utf8 $log
 $env:PYTHONIOENCODING = "utf-8"
-$output = & (Join-Path $app ".venv\Scripts\python.exe") scripts\backup.py --out $Out --keep $Keep 2>&1
-$code = $LASTEXITCODE
-$output | ForEach-Object { "$_" } | Add-Content -Encoding utf8 $log
+$free = [math]::Round((Get-PSDrive C).Free / 1GB, 1)
+"fri plads på C: $free GB" | Add-Content -Encoding utf8 $log
+# Up to three tries, two minutes apart: on 2026-12-10 the first run failed at once ("No Python at",
+# code 103) while C: was full, and a later run by hand worked.
+for ($try = 1; $try -le 3; $try++) {
+    $output = & (Join-Path $app ".venv\Scripts\python.exe") scripts\backup.py --out $Out --keep $Keep 2>&1
+    $code = $LASTEXITCODE
+    $output | ForEach-Object { "$_" } | Add-Content -Encoding utf8 $log
+    if ($code -eq 0) { break }
+    "forsøg $try fejlede (kode $code)" | Add-Content -Encoding utf8 $log
+    if ($try -lt 3) { Start-Sleep -Seconds 120 }
+}
 "$(Get-Date -Format s) slut, kode $code" | Add-Content -Encoding utf8 $log
 exit $code

@@ -54,6 +54,7 @@ RETENTION_PCT = 60.0  # when the SGAV map has no retention for the field
 # --- economy (V18, markplan) ---
 N_KR_PER_KG = 12  # bought N (NS 27-4 at about 3.200 kr/t)
 DIESEL_KR_PER_L = 11  # P10: farm diesel without VAT, about
+MAX_CROP_SHARE_PCT = 34  # P10: the optimiser keeps each crop to at most this share of the area
 # V13: the norm is the optimum at about this price ratio (kr/kg N / kr/kg grain); an estimate
 NORM_PRICE_RATIO = 6.0
 N_RESPONSE_SHIFT = 5.0  # kg N/ha the cereal optimum moves per unit of price ratio (SEGES)
@@ -207,6 +208,15 @@ def _items() -> list[Item]:
             30,
         ),  # fmt: skip
         Item("DIESEL_KR_PER_L", ECON, "Dieselpris", "kr/l", "Uden moms.", 0, 50),
+        Item(
+            "MAX_CROP_SHARE_PCT",
+            ECON,
+            "Største andel pr. afgrøde i forslag",
+            "%",
+            "Beregneren foreslår en afgrøde på højst så stor en del af arealet (én mark må altid).",
+            10,
+            100,
+        ),  # fmt: skip
         Item("CATCH_CROP_KR_HA", ECON, "Efterafgrøde", "kr/ha", "Frø og såning.", 0, 10000),
         Item(
             "IRRIGATION_KR_PER_MM_HA",

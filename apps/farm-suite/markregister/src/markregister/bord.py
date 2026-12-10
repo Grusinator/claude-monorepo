@@ -157,10 +157,15 @@ def _describe(fra: Choice, til: Choice, names: dict) -> str:
     return ", ".join(out)
 
 
-def suggestions(db: Session, saeson: int, choices: dict[int, Choice],
-                ceiling: Decimal | None = None) -> list[Change]:  # fmt: skip
-    """The optimiser's plan as single changes against the draft, best gross margin first."""
+def suggestions(
+    db: Session, saeson: int, choices: dict[int, Choice], ceiling: Decimal | None = None,
+    notes: list | None = None,
+) -> list[Change]:  # fmt: skip
+    """The optimiser's plan as single changes against the draft, best gross margin first.
+    The optimiser's notes (the crop share ceiling) are added to `notes`."""
     s = optimering.suggest(db, saeson, ceiling)
+    if notes is not None:
+        notes.extend(s.noter)
     if not s.muligt:
         raise NoSolution("Beregneren fandt ingen plan under udledningskvoten. Intet er ændret.")
     ctx = markplan.Context(db, saeson)

@@ -13,6 +13,7 @@
 <section class="panel">
   {% if not s.muligt %}<p class="error" role="alert">Ingen plan holder udledningen under {{ tal(s.loft_kg, 0) }} kg med de kandidater, der er. Hæv loftet,
     eller sæt efterafgrøder/brak på flere marker.</p>{% endif %}
+  {% for n in s.noter %}<p class="hint">{{ n }}</p>{% endfor %}
   <dl class="facts">
     <dt>Forslaget</dt><dd><strong>{{ tal(s.db_kr, 0) }} kr.</strong> dækningsbidrag, {{ tal(s.udledning_kg, 0) }} kg N-udledning, {{ tal(s.n_kg, 0) }} kg N-kvote</dd>
     <dt>Planen</dt><dd>{{ tal(plan.db_kr, 0) }} kr., {{ tal(plan.udledning_kg, 0) }} kg N-udledning{% if plan.udledning_kvote_kg is not none %} (kvote {{ tal(plan.udledning_kvote_kg, 0) }} kg){% endif %}</dd>

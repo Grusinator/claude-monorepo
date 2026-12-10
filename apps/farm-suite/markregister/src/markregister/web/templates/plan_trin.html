@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Plan {{ saeson }} · Markregister{% endblock %}
+{% block content %}
 {% set labels = {"klar": "klar", "mangler": "mangler", "godkendt": "godkendt", "skal tjekkes igen": "skal tjekkes igen"} %}
 {% set links = {
-  1: [("Markår", "/bedrift/markaar/" ~ saeson), ("Tegn og ret", "/bedrift/tegn?saeson=" ~ saeson), ("Kort", "/plan?aar=" ~ saeson)],
+  1: [("Markår", "/bedrift/markaar/" ~ (saeson if fields else "ny")), ("Tegn og ret", "/bedrift/tegn?saeson=" ~ saeson), ("Kort", "/plan?aar=" ~ saeson)],
   2: [("Markdata", "/bedrift/markdata?saeson=" ~ saeson), ("Markplan (vanding og lås)", "/bedrift/markplan?saeson=" ~ saeson)],
   3: [("Planlægningsbord", "/plan/bord?saeson=" ~ saeson), ("Kvælstof", "/bedrift/kvaelstof?saeson=" ~ saeson), ("Sædskifte", "/plan/saedskifte?saeson=" ~ saeson), ("Kvælstofkurver", "/viden/kvaelstofkurver")],
   4: [("Sæsonplan", "/plan/saeson?saeson=" ~ saeson), ("Årshjul", "/bedrift/aarshjul?saeson=" ~ saeson), ("Skabeloner", "/plan/skabeloner")],
   5: [("Behov", "/plan/behov?aar=" ~ saeson), ("Udskrift", "/bedrift/udskrift?saeson=" ~ saeson)],
 } %}
-{% block content %}
 <h1>Plan {{ saeson }}</h1>
 {% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
 <p class="hint">Fem trin i den rækkefølge, beslutningerne bygger på hinanden. Du kan altid gå tilbage og rette;

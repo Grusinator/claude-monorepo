@@ -1,14 +1,20 @@
 # Status fra natten 9.–10. december 2026 (P10: planlægningen som én proces)
 
-> **VIGTIGT, C: er fuld (0 GB fri) kl. ca. 00:55.** Produktionen svarer stadig (`/health` ok, schema 0046), men
-> databasen kan ikke vokse, og nattens backup kl. 02:43 fejler sandsynligvis. Docker-disken fylder 196 GB:
-> build-cache 65 GB (21 GB kan frigøres), stoppede containere 51 GB, ubrugte images 55 GB. Jeg har ikke slettet noget.
-> Forslag (sletter kun cache og stoppede containere, ikke volumes):
-> `docker builder prune -f` og `docker container prune -f`, derefter evt. `docker image prune -a -f`
-> (fjerner images, der ikke bruges af en kørende container; de hentes/bygges igen ved behov).
-> Det frigør plads inde i Dockers disk (så databasen kan skrive igen), men C: får først pladsen tilbage, når Docker
-> Desktops disk komprimeres. Jeg kender ikke den præcise menu i din version, så det ser vi på sammen; det genstarter
-> Docker og dermed produktionen et øjeblik. Brug IKKE "Purge data", det sletter volumes med databasen. Jeg har stoppet arbejde, der fylder disken (builds, skærmbilleder).
+> **Opdatering 10. december, eftermiddag (PO: "du kører bare, det er fint det du foreslår"):**
+> - Docker ryddet: build-cache (21 GB) og stoppede containere (51 GB) fjernet; ingen volumes rørt. Det giver plads
+>   inde i Dockers disk, så databasen kan skrive. C: har stadig kun ca. 0,5 GB fri: Dockers diskfil (196 GB) skal
+>   komprimeres, og det kræver administrator (se "Komprimer Dockers disk" nedenfor). **(you)**
+> - Nattens automatiske backup fejlede ("No Python at …", kode 103), sandsynligvis fordi C: var fuld. Backup taget i
+>   hånden (`markregister-20261210-154656` og `-155837`, schema 0046). `auto_backup.ps1` prøver nu tre gange og skriver
+>   den frie plads i loggen.
+> - Spørgsmål 17 (færre faner: seks faner plus en linje "Mere:" med resten) og 14 (loft pr. afgrøde, 34 %) er bygget
+>   og deployet; de øvrige forslag står ved magt. Hele testpakken: 665 bestået.
+>
+> **Komprimer Dockers disk (administrator, genstarter produktionen et par minutter):** luk Docker Desktop, kør
+> `wsl --shutdown`, og så i en PowerShell som administrator:
+> `Optimize-VHD -Path "$env:LOCALAPPDATA\Docker\wsl\disk\docker_data.vhdx" -Mode Full` (kræver Hyper-V-modulet;
+> ellers `diskpart`: `select vdisk file="…\docker_data.vhdx"`, `attach vdisk readonly`, `compact vdisk`, `detach vdisk`).
+> Start Docker Desktop igen; produktionen starter selv (`restart: unless-stopped`).
 
 **Kort fortalt:** Del 1–3 af P10 (data, kvælstofkurver, skabeloner) er bygget med tests, committet (2b13f32), pushet og
 deployet efter backup `markregister-20261209-232220` (schema 0041 → 0044). Del 4 (planlægningsbordet, bf05b6e) er deployet efter backup `markregister-20261209-233816` (schema 0044 → 0045); hele testpakken: 655 bestået, 9 sprunget over. Del 5 (Plan-siden med de fem trin, migration 0046) er bygget; se nederst i P10-afsnittet. Se "Spørgsmål til i morgen" nedenfor.
@@ -62,7 +68,7 @@ deployet efter backup `markregister-20261209-232220` (schema 0041 → 0044). Del
    "Brug skabelon" er vanding stadig valgt som før, fordi en eksisterende test kræver det. Skal reglen gælde dér også?
 9. **Den gamle test `test_standards_for_four_crops_in_both_forms`** krævede præcis fire afgrøder. Den kræver nu, at de fire
    stadig er der (kravet blev ændret med P10). OK?
-17. **Færre faner i Plan (ikke gjort):** Plan har nu "Oversigt" (de fem trin) som første fane, og "Plan" i topmenuen
+17. **Færre faner i Plan (bygget 10/12 efter PO's ja):** Plan har nu "Oversigt" (de fem trin) som første fane, og "Plan" i topmenuen
    åbner den. At fjerne faner kræver, at fire eksisterende menutests ændres, så jeg foreslår først: behold Oversigt,
    Kort, Planlægningsbord, Sæsonplan, Skabeloner og Behov som faner; Markår, Tegn og ret, Markplan, Kvælstof, Sædskifte,
    Årshjul og Udskrift nås fra trinene (de hører stadig til Plan i menuen). Sig ja eller ret listen.
@@ -70,7 +76,7 @@ deployet efter backup `markregister-20261209-232220` (schema 0041 → 0044). Del
    udelades; såning uden udsæd i kataloget og gødning uden valgt gødningstype udelades og står i beskeden. Uden kg N
    (økologisk norm 0) laves ingen gødningskørsel. Arbejde, der allerede er planlagt i perioden, laves ikke igen.
 19. **"Skal tjekkes igen"** gælder også et godkendt trin, hvis det selv er ændret bagefter (ikke kun tidligere trin).
-14. **Bordet, "Foreslå plan" på demo-data** foreslår hestebønner på næsten alle marker: beregneren maksimerer DB under
+14. **(Bygget 10/12: højst 34 % af arealet pr. afgrøde, antagelse.) Bordet, "Foreslå plan" på demo-data** foreslår hestebønner på næsten alle marker: beregneren maksimerer DB under
    udledningskvoten, og de antagne hestebønnetal er gode. Sædskiftet (point) begrænser ikke beregneren i dag. Skal
    beregneren have et loft pr. afgrøde eller et krav om sædskiftepoint? (Ikke bygget; spørger først.)
 15. **Normen er 0 kg N/ha** på bordet for marker uden kendt jordtype/forfrugt (demo-data), så skyderen starter på 0. På jeres

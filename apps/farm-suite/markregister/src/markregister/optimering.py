@@ -56,6 +56,7 @@ class Suggestion:
     udeladt: dict = field(default_factory=dict)  # field id -> [why a crop was left out]
     marknr: dict = field(default_factory=dict)
     muligt: bool = True
+    noter: list = field(default_factory=list)  # P10: what the crop share ceiling did
 
 
 locked = markplan.locked  # P10
@@ -126,6 +127,54 @@ def solve(opts: dict[int, list[Option]], ceiling: Decimal) -> dict[int, Option] 
     return dict(max(best, key=lambda t: t[1])[2])
 
 
+def limit_shares(
+    opts: dict[int, list[Option]], picks: dict[int, Option], areas: dict[int, Decimal],
+    cap_pct: Decimal, ceiling: Decimal, names: dict,
+) -> list[str]:  # fmt: skip
+    """P10: no crop on more than `cap_pct` of the area (one field of a crop is always allowed).
+    The dynamic programme cannot hold this, so it is repaired afterwards: the field whose next
+    best choice costs the least gross margin changes, as long as the emission stays under the
+    ceiling and the new crop stays under its share. Changes `picks`; returns notes."""
+    total = sum((areas[m] for m in picks), Decimal(0))
+    limit = total * Decimal(cap_pct) / 100
+    notes, changed, given_up = [], 0, set()
+
+    def area_of(kode):
+        return sum((areas[m] for m, o in picks.items() if o.kode == kode), Decimal(0))
+
+    while True:
+        over = [k for k in {o.kode for o in picks.values()} - given_up
+                if area_of(k) > limit and sum(o.kode == k for o in picks.values()) > 1]  # fmt: skip
+        if not over:
+            break
+        k = max(over, key=area_of)
+        used = sum((o.udledning_kg for o in picks.values()), Decimal(0))
+        best = None
+        for m, now in picks.items():
+            if now.kode != k:
+                continue
+            for o in opts.get(m, []):
+                fits = area_of(o.kode) + areas[m] <= limit or area_of(o.kode) == 0
+                if o.kode == k or not fits or used - now.udledning_kg + o.udledning_kg > ceiling:
+                    continue
+                loss = now.db_kr - o.db_kr
+                if best is None or loss < best[0]:
+                    best = (loss, m, o)
+        if best is None:
+            given_up.add(k)
+            fields = [m for m, o in picks.items() if o.kode == k]
+            locked_all = all({o.kode for o in opts.get(m, [])} == {k} for m in fields)
+            why = "markerne er låst" if locked_all else "ingen anden afgrøde passer under loftet"
+            notes.append(f"{names.get(k, k)} fylder mere end {cap_pct} % af arealet: {why}.")
+            continue
+        picks[best[1]] = best[2]
+        changed += 1
+    if changed:
+        notes.insert(0, f"Hver afgrøde højst {cap_pct} % af arealet (Antagelser): {changed} "
+                        f"mark{'er' if changed > 1 else ''} fik et andet forslag.")  # fmt: skip
+    return notes
+
+
 def suggest(db, saeson: int, ceiling: Decimal | None = None) -> Suggestion:
     ctx = markplan.Context(db, saeson)
     opts, left_out, numbers = options(db, saeson, ctx)
@@ -142,6 +191,10 @@ def suggest(db, saeson: int, ceiling: Decimal | None = None) -> Suggestion:
     if picks is None:
         s.muligt = False
         picks = {}
+    if picks:
+        areas = {v.mark_id: Decimal(str(v.areal_ha or 0)) for v, _ in ctx.fields}
+        cap = Decimal(str(ctx.a.MAX_CROP_SHARE_PCT))
+        s.noter = limit_shares(opts, picks, areas, cap, s.loft_kg, ctx.names)
     s.valg = picks
     s.db_kr = sum((o.db_kr for o in picks.values()), Decimal(0))
     s.udledning_kg = sum((o.udledning_kg for o in picks.values()), Decimal(0))

@@ -1064,3 +1064,19 @@ Fuld suite: 445 passed, 8 skipped.
 - Tabellen `plan_trin` er adskilt pr. bedrift (row-level security, med i `OWN`). Migration 0046 er kørt op, ned og op på en demo-database, og `alembic check` er ren.
 - På demo-databasen lavede "Lav kørsler fra skabelonerne" 28 kørsler på 8 marker; anden gang 0.
 - Skærmbilleder: `p10-trin` og `p10-trin-lavet` (mobil + desktop).
+
+## P10: færre faner og loft pr. afgrøde (2026-12-10, PO: "det er fint det du foreslår")
+
+- **Færre faner i Plan:** Oversigt, Kort, Planlægningsbord, Sæsonplan, Skabeloner og Behov. Markår og Tegn og ret hører
+  under Oversigt (trin 1), Markplan, Kvælstof og Sædskifte under Planlægningsbord, Årshjul under Sæsonplan og Udskrift
+  under Behov. Trinsiden linker til dem alle (linkene manglede før: Jinja springer `set` uden for en blok over; rettet).
+- Ændrede eksisterende tests i `tests/test_menu.py` (kravet ændret af PO): fanelisten for Plan, hvor Markår-linket står
+  (nu på trinsiden), hvilke fane siderne under hører til, og "uden markår" linker til `/bedrift/markaar/ny` fra trin 1.
+- **Loft pr. afgrøde:** `tests/test_optimering_andel.py` (5 tests): tre ens marker får hver sin afgrøde ved 34 %; 100 %
+  giver samme afgrøde overalt og 67 % to afgrøder; kan loftet ikke holdes, siger beregneren det; låste marker ændres
+  ikke; bordets forslag viser beskeden. Antagelsen `MAX_CROP_SHARE_PCT` kan rettes under Antagelser.
+- `scripts/auto_backup.ps1`: tre forsøg og fri plads i loggen; kørt i hånd med kode 0.
+- Under fanerne står nu en linje "Mere:" med Plan-siderne uden egen fane (Markår, Tegn og ret, Markplan, Kvælstof,
+  Sædskifte, Årshjul, Udskrift). Fem eksisterende tests (`test_aarshjul`, `test_kvaelstof`, `test_markplan`,
+  `test_notater`, `test_saedskifte`) forventer et link til deres side fra Plan-kortet; de består uændret.
+- Skærmbilleder: `p10-trin` og `p10-trin-lavet` (mobil + desktop) taget igen med de nye faner.

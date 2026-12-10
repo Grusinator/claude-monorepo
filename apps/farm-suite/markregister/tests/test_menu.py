@@ -53,13 +53,12 @@ def test_the_groups_and_their_tabs(web):
         "Sæsonplan"
     ]
     tabs = {g.navn: [t.navn for t in g.faner] for g in menu.GROUPS}
-    assert {"Kort", "Sæsonplan", "Skabeloner", "Sædskifte", "Kvælstof", "Behov", "Årshjul"} <= set(
-        tabs["Plan"]
-    )
-    assert {"Markplan", "Udskrift"} <= set(tabs["Plan"])
+    # P10 (PO 2026-12-10): six tabs; the other Plan pages are reached from the steps on Oversigt
+    assert tabs["Plan"] == [
+        "Oversigt", "Kort", "Planlægningsbord", "Sæsonplan", "Skabeloner", "Behov"
+    ]  # fmt: skip
     assert {"Markdata", "Jordprøver", "Terræn", "Satellit"} <= set(tabs["Marker"])
-    assert {"Tegn og ret", "Markår"} <= set(tabs["Plan"])  # moved from Marker (PO 2026-12-09)
-    assert not {"Tegn og ret", "Markår"} & set(tabs["Marker"])
+    assert not {"Tegn og ret", "Markår"} & set(tabs["Marker"])  # under Plan (PO 2026-12-09)
     assert tabs["Drift"] == ["Kør", "Notater", "Vejr", "Vanding"]
     assert "Maskiner" in tabs["Lager"] and not tabs["I dag"]
     assert {"Sæsonopgørelse", "Udbytte", "Dækningsbidrag", "Scenarier"} <= set(tabs["Økonomi"])
@@ -85,18 +84,24 @@ def test_every_tab_opens_and_shows_where_you_are(web):
 def test_the_season_follows_from_tab_to_tab(web):
     tabs = nav(web.get(f"/plan/behov?aar={S}").text, "Sider i Plan")
     assert f'href="/plan/saeson?saeson={S}"' in tabs and f'href="/plan?aar={S}"' in tabs
-    assert f'href="/bedrift/markaar/{S}"' in tabs  # Markår is under Plan (PO 2026-12-09)
+    assert f'href="/plan/trin?saeson={S}"' in tabs
+    steps = web.get(f"/plan/trin?saeson={S}").text
+    assert f'href="/bedrift/markaar/{S}"' in steps  # Markår is reached from step 1 (P10)
 
 
 def test_pages_below_a_tab_belong_to_it():
     for path, group, tab in (
         ("/marker/7", "Marker", "Kort og markliste"),
-        ("/bedrift/markaar/ny", "Plan", "Markår"),
-        ("/bedrift/tegn", "Plan", "Tegn og ret"),
+        ("/bedrift/markaar/ny", "Plan", "Oversigt"),  # P10: from step 1
+        ("/bedrift/tegn", "Plan", "Oversigt"),
+        ("/bedrift/markplan", "Plan", "Planlægningsbord"),  # P10: from step 3
+        ("/bedrift/kvaelstof", "Plan", "Planlægningsbord"),
+        ("/bedrift/aarshjul", "Plan", "Sæsonplan"),
+        ("/bedrift/udskrift", "Plan", "Behov"),
         ("/bedrift/optimering", "Økonomi", "Scenarier"),
         ("/plan/skabelon", "Plan", "Sæsonplan"),
         ("/plan/skabeloner/ny", "Plan", "Skabeloner"),
-        ("/bedrift/saedskifte", "Plan", "Sædskifte"),
+        ("/bedrift/saedskifte", "Plan", "Planlægningsbord"),
         ("/bedrift/ejendom", "Bruger", "Bedrift"),
     ):
         g, t = menu.find(path)
@@ -110,10 +115,10 @@ def test_only_the_owner_has_the_tab_for_users():
     assert "Brugere" in shown(True) and "Brugere" not in shown(False)
 
 
-def test_without_a_farm_year_the_tab_creates_one(client, user):
+def test_without_a_farm_year_step_one_creates_one(client, user):
     login(client, user)
-    page = client.get("/plan/skabeloner").text
-    assert 'href="/bedrift/markaar/ny"' in nav(page, "Sider i Plan")
+    page = client.get("/plan/trin").text  # P10: Markår is reached from step 1
+    assert 'href="/bedrift/markaar/ny"' in page
 
 
 def test_no_tabs_before_login(client):

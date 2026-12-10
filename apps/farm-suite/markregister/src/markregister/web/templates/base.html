@@ -78,6 +78,7 @@
   </header>
   {% if request.state.user and menu.faner %}
   <nav class="faner" aria-label="Sider i {{ menu.gruppe }}">{% for t in menu.faner %}<a href="{{ t.href }}"{% if t.valgt %} aria-current="page"{% endif %}>{{ t.navn }}</a>{% endfor %}</nav>
+  {% if menu.mere %}<nav class="mere" aria-label="Flere sider i {{ menu.gruppe }}"><span>Mere:</span>{% for t in menu.mere %}<a href="{{ t.href }}"{% if t.valgt %} class="valgt"{% endif %}>{{ t.navn }}</a>{% endfor %}</nav>{% endif %}
   {% endif %}
   <main class="content {% block mainclass %}{% endblock %}">
     {% block content %}{% endblock %}

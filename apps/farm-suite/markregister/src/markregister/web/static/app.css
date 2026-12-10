@@ -583,3 +583,10 @@ tr.panelrow td { padding-top: 0; border-top: none; }
 .trinlinje li { padding: 0.4rem 0.6rem; border: 1px solid #c8d6c9; border-radius: 6px; background: #fff; }
 .trinlinje li.trin-godkendt { border-color: var(--green); }
 .trinlinje li.trin-mangler, .trinlinje li.trin-skal-tjekkes-igen { border-color: #c62828; }
+
+/* P10: Plan's pages without a tab, one line below the tabs */
+.mere { display: flex; gap: 0.75rem; overflow-x: auto; padding: 0.3rem 0.75rem; background: var(--card);
+  border-bottom: 1px solid #e2e6e1; font-size: 0.9rem; white-space: nowrap; }
+.mere span { color: #6b6b6b; }
+.mere a.valgt { font-weight: 600; }
+@media print { .mere { display: none !important; } }

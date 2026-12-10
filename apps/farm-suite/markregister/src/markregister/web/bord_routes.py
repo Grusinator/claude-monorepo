@@ -37,7 +37,7 @@ def _form_state(form, ids) -> tuple[dict, dict]:
 
 
 def _page(request, db, year, changes=None, n=None, suggestions=None, message=None, error=None,
-          status=200):  # fmt: skip
+          status=200, notes=()):  # fmt: skip
     ctx = markplan.Context(db, year)
     board = bord.compute(db, year, changes or {}, n or {}, ctx)
     choices = {r.mark_id: r.valg for r in board.rows}
@@ -57,7 +57,7 @@ def _page(request, db, year, changes=None, n=None, suggestions=None, message=Non
         "saeson": year, "board": board, "crops": dict(sorted(crops.items(), key=lambda c: c[1])),
         "panels": panels, "work": bord.work(db, year, choices), "suggestions": suggestions,
         "n_max": N_MAX, "message": message, "error": error,
-        "n_sat": set((n or {}).keys()),
+        "n_sat": set((n or {}).keys()), "notes": notes,
     }, status)  # fmt: skip
 
 
@@ -78,7 +78,7 @@ async def post(request: Request, db: DbDep):
     ids = [v.mark_id for v, _ in markplan.Context(db, year).fields]
     changes, n = _form_state(form, ids)
     action = form.get("handling") or "regn"
-    suggestions = None
+    suggestions, notes = None, []
     if action == "byt":
         try:
             a, b = int(form.get("byt_a") or 0), int(form.get("byt_b") or 0)
@@ -89,7 +89,7 @@ async def post(request: Request, db: DbDep):
     elif action.startswith("tag:") or action == "foreslaa":
         draft = bord.draft(db, year, changes)
         try:
-            suggestions = bord.suggestions(db, year, draft)
+            suggestions = bord.suggestions(db, year, draft, notes=notes)
         except bord.NoSolution as e:
             return _page(request, db, year, changes, n, error=str(e))
         if action.startswith("tag:"):
@@ -108,4 +108,4 @@ async def post(request: Request, db: DbDep):
         db.commit()
         msg = f"Gemt i planen: {', '.join(done)}." if done else "Ingen ændringer at gemme."
         return RedirectResponse(f"/plan/bord?saeson={year}&besked={quote(msg)}", 303)
-    return _page(request, db, year, changes, n, suggestions)
+    return _page(request, db, year, changes, n, suggestions, notes=notes)
