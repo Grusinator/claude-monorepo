@@ -4,6 +4,9 @@
 > - Docker ryddet: build-cache (21 GB) og stoppede containere (51 GB) fjernet; ingen volumes rørt. Det giver plads
 >   inde i Dockers disk, så databasen kan skrive. C: har stadig kun ca. 0,5 GB fri: Dockers diskfil (196 GB) skal
 >   komprimeres, og det kræver administrator (se "Komprimer Dockers disk" nedenfor). **(you)**
+> - **11/12:** Backup-opgaven fejlede også natten til 11/12 med 3 GB fri: fra Windows-opgaven svarer både venv'ens Python
+>   og uv's Python "No Python at …" (kode 103), men ikke fra en almindelig terminal. `auto_backup.ps1` prøver nu også
+>   Windows' `py`; opgaven er kørt med succes (`markregister-20261211-155834`). Gamle backups fylder kun 74 MB.
 > - Nattens automatiske backup fejlede ("No Python at …", kode 103), sandsynligvis fordi C: var fuld. Backup taget i
 >   hånden (`markregister-20261210-154656` og `-155837`, schema 0046). `auto_backup.ps1` prøver nu tre gange og skriver
 >   den frie plads i loggen.

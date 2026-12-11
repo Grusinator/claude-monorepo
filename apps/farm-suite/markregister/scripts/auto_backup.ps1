@@ -14,11 +14,26 @@ Set-Location $app
 $env:PYTHONIOENCODING = "utf-8"
 $free = [math]::Round((Get-PSDrive C).Free / 1GB, 1)
 "fri plads på C: $free GB" | Add-Content -Encoding utf8 $log
+# backup.py needs only the standard library. Run from the scheduled task, the venv's launcher
+# answered "No Python at ..." (code 103) every time (2026-12-10/11), so other Pythons are tried too:
+# the venv's base interpreter (pyvenv.cfg "home"), then the Windows py launcher.
+$pythons = @((Join-Path $app ".venv\Scripts\python.exe"))
+$cfg = Join-Path $app ".venv\pyvenv.cfg"
+if (Test-Path $cfg) {
+    $home_ = (Get-Content $cfg | Where-Object { $_ -match '^home\s*=' }) -replace '^home\s*=\s*', ''
+    if ($home_) { $pythons += (Join-Path $home_.Trim() "python.exe") }
+}
+if (Get-Command py -ErrorAction SilentlyContinue) { $pythons += "py" }
 # Up to three tries, two minutes apart: on 2026-12-10 the first run failed at once ("No Python at",
 # code 103) while C: was full, and a later run by hand worked.
 for ($try = 1; $try -le 3; $try++) {
-    $output = & (Join-Path $app ".venv\Scripts\python.exe") scripts\backup.py --out $Out --keep $Keep 2>&1
-    $code = $LASTEXITCODE
+    $code = 1
+    foreach ($py in $pythons) {
+        $output = & $py scripts\backup.py --out $Out --keep $Keep 2>&1
+        $code = $LASTEXITCODE
+        if ($code -ne 103) { "python: $py" | Add-Content -Encoding utf8 $log; break }
+        "ikke fundet: $py" | Add-Content -Encoding utf8 $log
+    }
     $output | ForEach-Object { "$_" } | Add-Content -Encoding utf8 $log
     if ($code -eq 0) { break }
     "forsøg $try fejlede (kode $code)" | Add-Content -Encoding utf8 $log
