@@ -35,7 +35,6 @@ class Group:
     navn: str
     sti: str
     faner: tuple[Tab, ...] = ()
-    mere: tuple[Tab, ...] = ()  # P10: pages without a tab, shown as one line of links below
 
 
 GROUPS = (
@@ -55,9 +54,8 @@ GROUPS = (
         "Plan",
         "/plan/trin",
         (
-            # P10 (PO 2026-12-10): fewer tabs; the other pages are reached from the steps
+            # P10 (PO 2026-12-11): five tabs; the other pages are linked from the steps on Oversigt
             Tab("Oversigt", "/plan/trin", "saeson", ("/bedrift/markaar", "/bedrift/tegn")),
-            Tab("Kort", "/plan", "aar", kun_denne=True),
             Tab(
                 "Planlægningsbord",
                 "/plan/bord",
@@ -67,25 +65,18 @@ GROUPS = (
                     "/bedrift/kvaelstof",
                     "/plan/saedskifte",
                     "/bedrift/saedskifte",
+                    "/bedrift/scenarier",
+                    "/bedrift/optimering",
                 ),
             ),
+            Tab("Kort", "/plan", "aar", kun_denne=True),
             Tab(
                 "Sæsonplan",
                 "/plan/saeson",
                 "saeson",
-                ("/plan/kopier", "/plan/skabelon", "/bedrift/aarshjul"),
+                ("/plan/kopier", "/plan/skabelon", "/bedrift/aarshjul", "/plan/skabeloner"),
             ),
-            Tab("Skabeloner", "/plan/skabeloner"),
             Tab("Behov", "/plan/behov", "aar", ("/bedrift/udskrift",)),
-        ),
-        (
-            Tab("Markår", "/bedrift/markaar"),
-            Tab("Tegn og ret", "/bedrift/tegn", "saeson"),
-            Tab("Markplan", "/bedrift/markplan", "saeson"),
-            Tab("Kvælstof", "/bedrift/kvaelstof", "saeson"),
-            Tab("Sædskifte", "/plan/saedskifte", "saeson"),
-            Tab("Årshjul", "/bedrift/aarshjul", "saeson"),
-            Tab("Udskrift", "/bedrift/udskrift", "saeson"),
         ),
     ),
     Group(
@@ -114,7 +105,6 @@ GROUPS = (
             Tab("Sæsonopgørelse", "/overblik", "saeson"),
             Tab("Udbytte", "/bedrift/udbytte", "saeson"),
             Tab("Dækningsbidrag", "/bedrift/daekningsbidrag", "saeson"),
-            Tab("Scenarier", "/bedrift/scenarier", "saeson", ("/bedrift/optimering",)),
             Tab("Priser", "/priser"),
             Tab("Tilskud", "/bedrift/tilskud", "saeson"),
             Tab("Fællesskema", "/bedrift/indberetning", "saeson"),
@@ -165,12 +155,4 @@ def build(path: str, year: int | None, years: list[int], owner: bool) -> dict:
             for t in (group.faner if group else ())
             if owner or not t.kun_ejer
         ],
-        "mere": [
-            {
-                "navn": t.navn,
-                "href": t.href(year, years),
-                "valgt": path == t.sti or path.startswith(t.sti + "/"),
-            }
-            for t in (group.mere if group else ())
-        ],  # fmt: skip
     }

@@ -102,7 +102,10 @@ def test_here_finds_the_area_at_the_position(client, field):  # noqa: F811
     assert client.get("/api/her?saeson=2027&lat=200&lon=0").status_code == 422
     page = client.get("/plan?aar=2027").text
     assert 'data-action="her"' in page
-    assert "/plan/saedskifte?saeson=2027" in page
+    steps = client.get(
+        "/plan/trin?saeson=2027"
+    ).text  # P10 (PO 2026-12-11): linked from step 3, not a tab
+    assert "/plan/saedskifte?saeson=2027" in steps
 
 
 def test_note_here_from_the_map_keeps_the_tapped_place(client, field):  # noqa: F811

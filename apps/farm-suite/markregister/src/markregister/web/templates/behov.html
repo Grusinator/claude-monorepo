@@ -3,6 +3,7 @@
 {% block mainclass %}wide{% endblock %}
 {% block content %}
 <div class="pagehead"><h1>Behov {{ aar }}</h1></div>
+<p class="visning"><a class="button secondary" href="/bedrift/udskrift?saeson={{ aar }}">Udskrift til traktoren</a></p>
 {% if years|length > 1 %}
 <p class="actions">{% for y in years %}<a href="/plan/behov?aar={{ y }}"{% if y == aar %} aria-current="page"{% endif %}>{{ y }}</a> {% endfor %}</p>
 {% endif %}

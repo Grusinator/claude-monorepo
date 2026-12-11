@@ -11,6 +11,7 @@ to take or leave. Hours and costs come from the first fitting template of each f
 from collections import defaultdict
 from dataclasses import dataclass, field
 from decimal import Decimal
+from typing import NamedTuple
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -300,4 +301,32 @@ def save(db: Session, saeson: int, changes: dict, n: dict | None = None) -> list
             if touched:
                 done.append(f"Mark {v.mark.marknr}")
         db.flush()
+    return done
+
+
+class Fact(NamedTuple):
+    """A field's facts set on the board (moved from Markplan, P10): can it be irrigated, the
+    water in mm, and its lock for the optimiser (None: from the crop)."""
+
+    kan_vandes: bool
+    vanding_mm: int | None
+    laast: bool | None
+
+
+def apply_facts(db: Session, saeson: int, facts: dict[int, Fact]) -> list[str]:
+    """Set the facts on the season's fields, without committing: the board and its suggestions
+    then use them, and they are kept only if the board is saved. Returns the fields changed."""
+    done = []
+    for v in db.scalars(select(MarkVersion).where(MarkVersion.saeson == saeson)):
+        f = facts.get(v.mark_id)
+        if f is None:
+            continue
+        if f.vanding_mm is not None and not 0 <= f.vanding_mm <= 500:
+            raise plan.PlanError("Vandmængden skal være mellem 0 og 500 mm.")
+        kan = f.kan_vandes or bool(v.vandes)
+        mm = f.vanding_mm if kan else None
+        if (v.mark.kan_vandes, v.vanding_mm, v.laast) != (kan, mm, f.laast):
+            v.mark.kan_vandes, v.vanding_mm, v.laast = kan, mm, f.laast
+            done.append(f"Mark {v.mark.marknr}")
+    db.flush()
     return done

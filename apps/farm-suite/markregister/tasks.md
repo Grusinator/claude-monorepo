@@ -1129,5 +1129,6 @@ Opgaver (i fem dele; hver del med tests først, backup før migration, så deplo
 - [x] Del 4, planlægningsbordet (migration 0045, `/plan/bord`): + og − mod den gemte plan, byt afgrøder, "Foreslå plan" som enkelte ændringer, kvælstofpanel med skyder, timer og udgifter hver for sig.
 - [x] Del 5 (migration 0046, `/plan/trin`): Plan-siden "Plan {år}" med de fem trin (klar, mangler, godkendt, skal tjekkes igen); markplan pr. mark fra skabelonerne med valgt kg N.
 - [x] Færre faner i Plan (PO 2026-12-10): Oversigt, Kort, Planlægningsbord, Sæsonplan, Skabeloner, Behov; resten nås fra trinene.
+- [x] Menuen ryddet (PO 2026-12-11): Plan med fem faner, Scenarier ud af Økonomi, vanding og lås på bordet.
 - [x] Beregneren højst 34 % af arealet pr. afgrøde (antagelse `MAX_CROP_SHARE_PCT`, PO 2026-12-10).
 - [ ] Skærmbilleder mobil og desktop, deploy. **(you)** gennemse antagne tal og skabelonernes perioder.

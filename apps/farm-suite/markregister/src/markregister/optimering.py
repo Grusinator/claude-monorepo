@@ -77,17 +77,23 @@ def options(db, saeson: int, ctx=None) -> tuple[dict[int, list[Option]], dict, d
     numbers = {}
     for v, mark in ctx.fields:
         numbers[v.mark_id] = mark.marknr
-        own = plan.get(v.mark_id, Choice(None)).kode
+        mine = plan.get(v.mark_id, Choice(None))
+        own = mine.kode
         opts = []
-        pool = {own} if own and locked(v, own) else {*crops, *([own] if own else [])}
+        fixed = bool(own and locked(v, own))  # P10: a locked field keeps its whole choice
+        pool = {own} if fixed else {*crops, *([own] if own else [])}
         for kode in sorted(pool):
             rot = rotations[kode].get(v.mark_id)
             if rot and any(f.alvor == saedskifte.SERIOUS for f in rot.fund):
                 left_out.setdefault(v.mark_id, []).append(f"{ctx.names[kode]}: sædskifte")
                 continue
             group = ctx.groups.get(kode)
-            for vandes in (False, True) if mark.kan_vandes else (False,):
-                for catch in (False, True) if group in A.CATCH_CROP_GROUPS else (False,):
+            waters = (False, True) if mark.kan_vandes else (False,)
+            catches = (False, True) if group in A.CATCH_CROP_GROUPS else (False,)
+            if fixed:
+                waters, catches = (bool(mine.vandes),), (bool(mine.efterafgroede),)
+            for vandes in waters:
+                for catch in catches:
                     fp = markplan.field_plan(ctx, v, mark, Choice(kode, vandes, catch))
                     if fp.db_kr is None:
                         break  # no figures for the crop: not a candidate

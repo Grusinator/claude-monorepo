@@ -45,4 +45,7 @@ def test_wheel_page(client, user, app_db):
     login(client, user)
     page = client.get("/bedrift/aarshjul?saeson=2027").text
     assert "Årshjul 2026/2027" in page and "ikke bekræftet" in page and "lbst.dk" in page
-    assert "/bedrift/aarshjul?saeson=2027" in client.get("/plan?aar=2027").text
+    page = client.get(
+        "/plan/saeson?saeson=2027"
+    ).text  # P10 (PO 2026-12-11): linked from Sæsonplan, not a tab
+    assert "/bedrift/aarshjul?saeson=2027" in page

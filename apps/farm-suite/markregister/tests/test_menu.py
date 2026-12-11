@@ -53,15 +53,14 @@ def test_the_groups_and_their_tabs(web):
         "Sæsonplan"
     ]
     tabs = {g.navn: [t.navn for t in g.faner] for g in menu.GROUPS}
-    # P10 (PO 2026-12-10): six tabs; the other Plan pages are reached from the steps on Oversigt
-    assert tabs["Plan"] == [
-        "Oversigt", "Kort", "Planlægningsbord", "Sæsonplan", "Skabeloner", "Behov"
-    ]  # fmt: skip
+    # P10 (PO 2026-12-11): five tabs; the other Plan pages are linked from the steps on Oversigt
+    assert tabs["Plan"] == ["Oversigt", "Planlægningsbord", "Kort", "Sæsonplan", "Behov"]
     assert {"Markdata", "Jordprøver", "Terræn", "Satellit"} <= set(tabs["Marker"])
     assert not {"Tegn og ret", "Markår"} & set(tabs["Marker"])  # under Plan (PO 2026-12-09)
     assert tabs["Drift"] == ["Kør", "Notater", "Vejr", "Vanding"]
     assert "Maskiner" in tabs["Lager"] and not tabs["I dag"]
-    assert {"Sæsonopgørelse", "Udbytte", "Dækningsbidrag", "Scenarier"} <= set(tabs["Økonomi"])
+    assert {"Sæsonopgørelse", "Udbytte", "Dækningsbidrag"} <= set(tabs["Økonomi"])
+    assert "Scenarier" not in tabs["Økonomi"]  # P10 (PO 2026-12-11): the board replaces it
     assert {"Priser", "Tilskud", "Fællesskema"} <= set(tabs["Økonomi"])
     assert {"Brugere", "Viden", "Antagelser"} <= {t.navn for t in menu.USER.faner}
 
@@ -98,9 +97,10 @@ def test_pages_below_a_tab_belong_to_it():
         ("/bedrift/kvaelstof", "Plan", "Planlægningsbord"),
         ("/bedrift/aarshjul", "Plan", "Sæsonplan"),
         ("/bedrift/udskrift", "Plan", "Behov"),
-        ("/bedrift/optimering", "Økonomi", "Scenarier"),
+        ("/bedrift/optimering", "Plan", "Planlægningsbord"),  # P10: the board replaces it
+        ("/bedrift/scenarier", "Plan", "Planlægningsbord"),
         ("/plan/skabelon", "Plan", "Sæsonplan"),
-        ("/plan/skabeloner/ny", "Plan", "Skabeloner"),
+        ("/plan/skabeloner/ny", "Plan", "Sæsonplan"),  # P10 (PO 2026-12-11): not a tab
         ("/bedrift/saedskifte", "Plan", "Planlægningsbord"),
         ("/bedrift/ejendom", "Bruger", "Bedrift"),
     ):

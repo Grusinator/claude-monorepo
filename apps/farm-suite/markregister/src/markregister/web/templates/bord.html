@@ -50,17 +50,28 @@
         <td class="num">{{ tal(k.udledning_kg, 0) if k.udledning_kg is not none else "–" }} {{ delta(r.delta_udledning_kg, "", 0, True) }}</td>
         <td class="num">{{ k.saedskifte_point if k.saedskifte_point is not none else "–" }} {{ delta(r.delta_point) }}</td>
       </tr>
-      {% set p = panels.get(r.mark_id) %}{% if p %}
-      <tr class="panelrow"><td colspan="9"><details><summary>Kvælstof på mark {{ k.marknr }}: {{ p.valgt_kg_ha }} kg N/ha (norm {{ p.norm_kg_ha }}{% if p.optimum_kg_ha is not none %}, økonomisk optimum {{ p.optimum_kg_ha }}{% endif %})</summary>
-        <div class="nkurvewrap">{{ p.svg }}</div>
+      {% set p = panels.get(r.mark_id) %}
+      <tr class="panelrow"><td colspan="9"><details><summary>Mark {{ k.marknr }}: {% if p %}{{ p.valgt_kg_ha }} kg N/ha (norm {{ p.norm_kg_ha }}{% if p.optimum_kg_ha is not none %}, økonomisk optimum {{ p.optimum_kg_ha }}{% endif %}), {% endif %}vanding og lås</summary>
+        {% if p %}<div class="nkurvewrap">{{ p.svg }}</div>
         <label>kg N/ha <input type="range" name="n_{{ r.mark_id }}" min="0" max="{{ n_max }}" step="5" value="{{ p.valgt_kg_ha }}" data-regn><output>{{ p.valgt_kg_ha }}</output></label>
         <input type="hidden" name="n0_{{ r.mark_id }}" value="{{ p.valgt_kg_ha }}">
-        {% if r.mark_id in n_sat %}<input type="hidden" name="nsat_{{ r.mark_id }}" value="1">{% endif %}
-      </details></td></tr>{% endif %}
+        {% if r.mark_id in n_sat %}<input type="hidden" name="nsat_{{ r.mark_id }}" value="1">{% endif %}{% endif %}
+        <div class="faktarad">
+          <label class="check"><input type="checkbox" name="kan_{{ r.mark_id }}" value="1"{% if k.kan_vandes %} checked{% endif %}> Kan vandes</label>
+          <label>Vanding, mm <input name="mm_{{ r.mark_id }}" inputmode="numeric" size="4" value="{{ mm.get(r.mark_id) or '' }}" placeholder="{{ standard_mm }}"></label>
+          <label>Låst for forslag <select name="laas_{{ r.mark_id }}">
+            <option value=""{% if k.laast_valg is none %} selected{% endif %}>Efter afgrøden ({{ "låst" if k.laast and k.laast_valg is none else "ikke låst" if k.laast_valg is none else "–" }})</option>
+            <option value="ja"{% if k.laast_valg is true %} selected{% endif %}>Låst</option>
+            <option value="nej"{% if k.laast_valg is false %} selected{% endif %}>Ikke låst</option>
+          </select></label>
+        </div>
+      </details></td></tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
+  <p class="hint"><a href="/bedrift/markplan?saeson={{ saeson }}">Detaljer pr. mark (udledning, DB og udregninger)</a> ·
+    <a href="/bedrift/scenarier?saeson={{ saeson }}">Gemte scenarier</a></p>
   <p class="hint">* = antaget udbytte. Kvælstof på en mark gemmes som markens planlagte mængde; uden den bruges normen.</p>
   <div class="actions">
     <button type="submit" name="handling" value="regn" class="secondary">Regn igen</button>

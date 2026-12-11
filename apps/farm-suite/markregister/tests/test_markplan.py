@@ -82,5 +82,8 @@ def test_markplan_page(client, user, app_db):
         "/bedrift/markplan", data={"csrf_token": token, "saeson": "2027", f"mm_{mark_id}": "x"}
     )
     assert bad.status_code == 422
-    assert "/bedrift/markplan?saeson=2027" in client.get("/plan?aar=2027").text
+    board = client.get(
+        "/plan/bord?saeson=2027"
+    ).text  # P10 (PO 2026-12-11): linked from the board, not a tab
+    assert "/bedrift/markplan?saeson=2027" in board
     assert "Kvælstofpris" in client.get("/viden/antagelser").text

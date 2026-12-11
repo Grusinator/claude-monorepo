@@ -158,3 +158,38 @@ def test_the_board_in_the_browser(open_page, web, app_db):  # noqa: F811
     assert not page.errors
     with Session(app_db) as db:
         assert markplan.plan_choices(db, 2027)[ids[0]].kode == 1  # still not saved
+
+
+def test_irrigation_and_the_lock_are_set_on_the_board(client, user, app_db):
+    """P10 (PO 2026-12-10): Markplan leaves the menu; can be irrigated, mm and the lock move here.
+    They count for the board's suggestions at once and are kept only when the board is saved."""
+    with Session(app_db) as db:
+        a, b = field(db), second_field(db)
+        ids = a.mark_id, b.mark_id
+        db.commit()
+    login(client, user)
+    page = client.get("/plan/bord?saeson=2027")
+    for name in (f"kan_{ids[0]}", f"mm_{ids[0]}", f"laas_{ids[0]}"):
+        assert f'name="{name}"' in page.text
+    base = {"csrf_token": csrf_from(page), "saeson": "2027", f"kode_{ids[0]}": "1",
+            f"kode_{ids[1]}": str(WHEAT)}  # fmt: skip
+    facts = {f"kan_{ids[0]}": "1", f"mm_{ids[0]}": "80", f"laas_{ids[1]}": "ja"}
+    r = client.post("/plan/bord", data={**base, **facts, "handling": "regn"})
+    assert r.status_code == 200 and f'name="vandes_{ids[0]}"' in r.text  # can be irrigated now
+    with Session(app_db) as db:  # not saved by looking
+        v = db.scalar(select(MarkVersion).where(MarkVersion.mark_id == ids[0]))
+        assert not v.mark.kan_vandes and v.vanding_mm is None
+    bad = client.post("/plan/bord", data={**base, f"mm_{ids[0]}": "900", "handling": "gem"})
+    assert bad.status_code == 422 and "mellem 0 og 500 mm" in bad.text
+    r = client.post("/plan/bord", data={**base, **facts, "handling": "gem"}, follow_redirects=False)
+    assert r.status_code == 303
+    with Session(app_db) as db:
+        va = db.scalar(select(MarkVersion).where(MarkVersion.mark_id == ids[0]))
+        vb = db.scalar(select(MarkVersion).where(MarkVersion.mark_id == ids[1]))
+        assert va.mark.kan_vandes and va.vanding_mm == 80 and vb.laast is True
+
+
+def test_a_lock_set_on_the_board_holds_for_its_suggestions(db, no_assumed_figures):
+    v = field(db)
+    bord.apply_facts(db, 2027, {v.mark_id: bord.Fact(False, None, True)})
+    assert bord.suggestions(db, 2027, bord.draft(db, 2027, {}), D(1000)) == []  # locked: kept

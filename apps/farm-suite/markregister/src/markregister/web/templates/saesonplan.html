@@ -3,6 +3,7 @@
 {% block mainclass %}wide{% endblock %}
 {% block content %}
 <div class="pagehead"><h1>Sæsonplan {{ aar }}</h1></div>
+<p class="visning">Vis: <strong>Liste</strong> · <a href="/bedrift/aarshjul?saeson={{ aar }}">Årshjul</a> · <a href="/plan/skabeloner">Skabeloner</a></p>
 {% if planlagt %}<p class="mapmsg" role="status">{{ planlagt }} {{ "kørsel" if planlagt == 1 else "kørsler" }} planlagt fra skabelonen.</p>{% endif %}
 {% if kopieret %}<p class="mapmsg" role="status">{{ kopieret }} {{ "kørsel" if kopieret == 1 else "kørsler" }} kopieret som planlagt.</p>{% endif %}
 {% if not rows %}

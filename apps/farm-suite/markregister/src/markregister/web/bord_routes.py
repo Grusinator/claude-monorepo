@@ -8,16 +8,30 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from markupsafe import Markup
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from markregister import afgroedeprofiler, auth, bord, marker, markplan, plan
+from markregister import afgroedeprofiler, antagelser, auth, bord, marker, markplan, plan
 from markregister.db import get_session
 from markregister.markplan import Choice
+from markregister.models import MarkVersion
 from markregister.web import aar_valg
 
 router = APIRouter()
 DbDep = Annotated[Session, Depends(get_session)]
 N_MAX = 300
+
+
+def _facts(form, ids) -> dict:
+    """Can be irrigated, mm and the lock per field (P10: moved here from Markplan)."""
+    out = {}
+    for m in ids:
+        text = (form.get(f"mm_{m}") or "").strip()
+        if text and not text.isdigit():
+            raise plan.PlanError("Vandmængden skal være et helt antal mm.")
+        lock = {"ja": True, "nej": False}.get(form.get(f"laas_{m}") or "")
+        out[m] = bord.Fact(bool(form.get(f"kan_{m}")), int(text) if text else None, lock)
+    return out
 
 
 def _form_state(form, ids) -> tuple[dict, dict]:
@@ -53,11 +67,14 @@ def _page(request, db, year, changes=None, n=None, suggestions=None, message=Non
         if p is not None:
             p.svg = Markup(p.svg)
             panels[r.mark_id] = p
+    mm = dict(db.execute(select(MarkVersion.mark_id, MarkVersion.vanding_mm)
+                         .where(MarkVersion.saeson == year)).all())  # fmt: skip
     return auth.page(request, "bord.html", {
         "saeson": year, "board": board, "crops": dict(sorted(crops.items(), key=lambda c: c[1])),
         "panels": panels, "work": bord.work(db, year, choices), "suggestions": suggestions,
         "n_max": N_MAX, "message": message, "error": error,
-        "n_sat": set((n or {}).keys()), "notes": notes,
+        "n_sat": set((n or {}).keys()), "notes": notes, "mm": mm,
+        "standard_mm": antagelser.of(db).IRRIGATION_MM,
     }, status)  # fmt: skip
 
 
@@ -77,6 +94,11 @@ async def post(request: Request, db: DbDep):
         return RedirectResponse("/plan/bord", status_code=303)
     ids = [v.mark_id for v, _ in markplan.Context(db, year).fields]
     changes, n = _form_state(form, ids)
+    try:  # the facts count at once (not committed unless saved)
+        facts_done = bord.apply_facts(db, year, _facts(form, ids))
+    except plan.PlanError as e:
+        db.rollback()
+        return _page(request, db, year, changes, n, error=str(e), status=422)
     action = form.get("handling") or "regn"
     suggestions, notes = None, []
     if action == "byt":
@@ -100,6 +122,7 @@ async def post(request: Request, db: DbDep):
     elif action == "gem":
         try:
             done = bord.save(db, year, changes, n)
+            done += [f for f in facts_done if f not in done]
         except plan.PlanError as e:
             db.rollback()
             return _page(request, db, year, changes, n, error=str(e), status=422)

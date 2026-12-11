@@ -1080,3 +1080,19 @@ Fuld suite: 445 passed, 8 skipped.
   Sædskifte, Årshjul, Udskrift). Fem eksisterende tests (`test_aarshjul`, `test_kvaelstof`, `test_markplan`,
   `test_notater`, `test_saedskifte`) forventer et link til deres side fra Plan-kortet; de består uændret.
 - Skærmbilleder: `p10-trin` og `p10-trin-lavet` (mobil + desktop) taget igen med de nye faner.
+
+## P10: menuen ryddet op (2026-12-11, PO: "prøv det så kigger jeg på det")
+
+- **Plan har fem faner:** Oversigt, Planlægningsbord, Kort, Sæsonplan, Behov. Linjen "Mere:" er fjernet igen.
+  Markår og Tegn og ret nås fra trin 1, Kvælstof og Sædskifte fra trin 3, Skabeloner og Årshjul fra Sæsonplan
+  ("Vis: Liste · Årshjul · Skabeloner"), Udskrift er en knap på Behov. Markplan (detaljer pr. mark) og gemte scenarier
+  linkes fra bordet. **Økonomi → Scenarier** er fjernet som fane (bordet erstatter den). Ingen sider er slettet.
+- **Kan vandes, vanding i mm og "Låst for forslag"** er flyttet til bordet (panelet under hver mark). De gælder med det
+  samme for bordets tal og forslag og gemmes først med "Gem i planen"; mm uden for 0–500 afvises med 422.
+- **En låst mark beholder hele sit valg** (også efterafgrøde og vanding) i beregnerens forslag, som briefen siger
+  ("aldrig ændre"); før kunne beregneren foreslå en efterafgrøde på en låst mark.
+- Nye tests i `tests/test_bord.py`: felterne på bordet (vises, gælder uden at gemme, gemmes, 422) og låsen i forslagene.
+- Ændrede eksisterende tests (kravet ændret af PO): `test_menu.py` (fanelisten, Scenarier ikke i Økonomi, hvilken fane
+  siderne under hører til) og fem tests, der fandt linket til deres side på Plan-kortet, finder det nu dér, hvor det
+  linkes fra: `test_aarshjul` (Sæsonplan), `test_kvaelstof`, `test_saedskifte`, `test_notater` (trin 3) og
+  `test_markplan` (bordet).

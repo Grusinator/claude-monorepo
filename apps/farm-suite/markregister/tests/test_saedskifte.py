@@ -69,7 +69,10 @@ def test_rotation_page(client, user, app_db):
     login(client, user)
     page = client.get("/bedrift/saedskifte?saeson=2027").text
     assert "Sædskifte 2027" in page and "korsblomstrede" in page and "<strong>70</strong>" in page
-    assert "/plan/saedskifte?saeson=2027" in client.get("/plan?aar=2027").text
+    steps = client.get(
+        "/plan/trin?saeson=2027"
+    ).text  # P10 (PO 2026-12-11): linked from step 3, not a tab
+    assert "/plan/saedskifte?saeson=2027" in steps
 
 
 def test_matrix_takes_the_most_overlapping_area_then_markdata(db):
