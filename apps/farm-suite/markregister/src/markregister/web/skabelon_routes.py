@@ -221,7 +221,7 @@ def delete(request: Request, db: DbDep, key: str):
 def _use_page(request, db, year, area_ids, key, rows=None, error=None):
     chosen = [r for r in saesonplan.areas(db, year) if r.id in set(area_ids)]
     if not chosen:
-        return RedirectResponse(f"/plan/saeson?saeson={year}", status_code=303)
+        return RedirectResponse(f"/plan?aar={year}", status_code=303)
     templates = [*skabeloner.own(db), *skabeloner.STANDARD.values()]
     codes = {r.kode for r in chosen if r.kode}
     fitting = [t for t in templates if any(map(t.fits, codes))]
@@ -325,4 +325,4 @@ def use(request: Request, db: DbDep, form: FormDep):
         },
     )
     db.commit()
-    return RedirectResponse(f"/plan/saeson?saeson={year}&planlagt={len(made)}", status_code=303)
+    return RedirectResponse(f"/plan?aar={year}&planlagt={len(made)}", status_code=303)

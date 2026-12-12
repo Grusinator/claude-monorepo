@@ -25,6 +25,6 @@
 {% if chart.idag is not none %}<p class="hint">Den lodrette sorte streg er i dag.</p>{% endif %}
 {% endif %}
 {% if vis == "marker" and not chart.raekker %}<p>Ingen marker i {{ saeson }}. <a href="/bedrift?aar={{ saeson }}">Vælg sæsonens marker</a> først.</p>
-{% elif not har_maerker %}<p>Intet arbejde planlagt i {{ saeson }}. Gå til <a href="/plan/saeson?saeson={{ saeson }}">Sæsonplan</a>, sæt flueben ved områderne, og tryk "Brug skabelon".</p>{% endif %}
+{% elif not har_maerker %}<p>Intet arbejde planlagt i {{ saeson }}. Gå til <a href="/plan?aar={{ saeson }}">Markplan</a>, sæt flueben ved områderne, og tryk "Brug skabelon".</p>{% endif %}
 {% if chart.ubrugte %}<p class="hint">Uden arbejde i {{ saeson }}: {{ chart.ubrugte|join(", ") }}.</p>{% endif %}
 {% if chart.udenfor %}<p class="hint">{{ chart.udenfor }} {{ "kørsel" if chart.udenfor == 1 else "kørsler" }} ligger uden for perioden og vises ikke her. Se dem i <a href="/plan?aar={{ saeson }}">Plan</a>.</p>{% endif %}

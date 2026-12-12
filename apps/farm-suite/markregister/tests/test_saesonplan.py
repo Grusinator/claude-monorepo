@@ -83,11 +83,11 @@ def test_season_plan_shows_areas_crops_passes_and_totals(client, app_db, parts):
     with_crop, without = saesonplan.totals(rows)
     assert (with_crop.sort, with_crop.areal_ha) == ("Laurikka", 4)
     assert (without.afgroede, without.areal_ha) == ("Ingen afgrøde", 6)
-    page = client.get("/plan/saeson?saeson=2027")
+    page = client.get("/plan?aar=2027")  # P11 (PO 2026-12-12): the table is part of Markplan
     assert page.status_code == 200
     assert "Laurikka" in page.text and "20.03.2027 Jordbearbejdning" in page.text
     assert f"vis={tillage_id}" in page.text and "10,00 ha" in page.text
-    assert 'href="/plan/saeson?saeson=2027"' in client.get("/plan?saeson=2027").text
+    assert 'href="/plan?aar=2027"' in client.get("/plan/bord?saeson=2027").text
 
 
 def test_planning_a_crop_keeps_the_row_spacing_of_the_same_crop(app_db, parts):  # noqa: F811

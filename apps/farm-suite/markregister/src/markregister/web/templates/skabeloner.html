@@ -8,9 +8,9 @@
 <form method="post" action="/plan/skabeloner/{{ t.noegle }}/kopier"><input type="hidden" name="csrf_token" value="{{ request.state.csrf }}"><button type="submit" class="secondary small">{{ "Kopiér og ret" if t.standard else "Kopiér" }}</button></form>
 {% endmacro %}
 {% block content %}
-<div class="pagehead"><h1>Skabeloner</h1><div class="actions"><a class="button primary" href="/plan/skabeloner/ny">Ny skabelon</a><a class="button secondary" href="/plan/saeson">Sæsonplan</a></div></div>
+<div class="pagehead"><h1>Skabeloner</h1><div class="actions"><a class="button primary" href="/plan/skabeloner/ny">Ny skabelon</a><a class="button secondary" href="/plan">Markplan</a></div></div>
 {% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
-<p class="hint">En skabelon er en afgrødes arbejde gennem sæsonen. Brug den i <a href="/plan/saeson">Sæsonplan</a>: sæt flueben ved områderne, og tryk "Brug skabelon".</p>
+<p class="hint">En skabelon er en afgrødes arbejde gennem sæsonen. Brug den i <a href="/plan">Markplan</a>: sæt flueben ved områderne, og tryk "Brug skabelon".</p>
 
 <section class="panel">
   <h2>Jeres egne</h2>

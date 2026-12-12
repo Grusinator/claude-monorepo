@@ -14,7 +14,6 @@
   const fmt = (n) => Number(n).toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const $ = (id) => document.getElementById(id);
   const msg = $("planbesked");
-  const KEEP = "plankort-besked";
   const DETAIL_FIELDS = ["redskab", "dybde_cm", "vender_jord", "afgroede_kode", "sort", "udsaed_maengde",
     "udsaed_enhed", "parti", "raekkeafstand_cm", "formaal", "vand_l_ha", "maengde_t", "maengde_t_ha", "vand_pct", "metode",
     "halm_baller", "halm_t_balle", "halm_t", "halm_metode"];
@@ -39,21 +38,46 @@
     return { status: r.status, data };
   }
 
-  // Reload to show the server's lists; the map view is kept by mrKortvisning.
+  // Show the server's lists and areas after a change, without loading the page again (P11): the
+  // scroll position, the map view and the chosen areas stay.
+  // table: also the table of areas (not after an edit in it, which would take the field in use).
+  let freshNo = 0;
+  async function fresh(table) {
+    const no = ++freshNo;
+    const [page, fc] = await Promise.all([
+      fetch(`/plan?aar=${aar}`).then((r) => r.text()),
+      fetch(`/api/omraader?saeson=${aar}`).then((r) => r.json()),
+    ]);
+    if (no !== freshNo) return; // a later change is on its way
+    const doc = new DOMParser().parseFromString(page, "text/html");
+    if (!doc.getElementById("arbejde")) { location.reload(); return; } // logged out
+    const y = window.scrollY;
+    const box = document.querySelector("#omraader .tablewrap");
+    const [top, left] = [box.scrollTop, box.scrollLeft];
+    for (const id of ["arbejde", "afgroedetotal"]) $(id).replaceChildren(...doc.getElementById(id).childNodes);
+    if (table) {
+      $("saesonplan").tBodies[0].replaceWith(doc.getElementById("saesonplan").tBodies[0]);
+      window.mrOmraadetabel($("saesonplan"), () => fresh(false));
+    }
+    document.querySelectorAll("#afgroedetotal [data-colour]").forEach((s) => { s.style.background = s.dataset.colour; });
+    showAreas(fc);
+    refresh();
+    [box.scrollTop, box.scrollLeft] = [top, left];
+    window.scrollTo(window.scrollX, y);
+  }
   // The address loses ?gentag=, ?omraade= and the like, so a saved form does not open again.
   function reload(text) {
-    sessionStorage.setItem(KEEP, text);
     history.replaceState(null, "", `/plan?aar=${aar}`);
-    location.reload();
+    closePanels();
+    say(text);
+    window.mrOpdater.say(text);
+    return fresh(true).catch(() => say(`${text} Listen kunne ikke opdateres; genindlæs siden.`, "error"));
   }
 
   // --- map ---
   const layersCfg = JSON.parse(el.dataset.layers);
   const view = JSON.parse(el.dataset.view || "null");
   const map = L.map(el);
-  const kept = sessionStorage.getItem(KEEP);
-  sessionStorage.removeItem(KEEP);
-  if (kept) say(kept);
   const restored = window.mrKortvisning.restore(map);
   if (restored) { /* the view from the last map or year */ }
   else if (view && view.bounds) map.fitBounds(view.bounds, { padding: [20, 20] });
@@ -93,10 +117,17 @@
     },
   }).addTo(map);
 
-  fetch(`/api/omraader?saeson=${aar}`).then((r) => r.json()).then((fc) => {
+  function showAreas(fc) {
+    layer.clearLayers();
+    areas.clear();
     layer.addData(fc);
-    if (!restored && layer.getLayers().length) map.fitBounds(layer.getBounds(), { padding: [20, 20] });
+    [...selected].forEach((id) => { if (!areas.has(id)) selected.delete(id); }); // split or joined
     el.dataset.antal = String(areas.size);
+  }
+
+  fetch(`/api/omraader?saeson=${aar}`).then((r) => r.json()).then((fc) => {
+    showAreas(fc);
+    if (!restored && layer.getLayers().length) map.fitBounds(layer.getBounds(), { padding: [20, 20] });
     // "Ny kørsel her" from the map (O2): /plan?aar=…&omraade=<id> starts with that area chosen.
     // From the season plan (P5): several omraade=<id>, and koersel=<type> opens that form.
     const q = new URLSearchParams(location.search);
@@ -113,9 +144,61 @@
   });
 
   function toggle(id) {
-    if (selected.has(id)) selected.delete(id); else selected.add(id);
+    if (selected.has(id)) selected.delete(id);
+    else {
+      selected.add(id);
+      window.mrVisRaekke(document.querySelector(`#saesonplan tr[data-omraade="${id}"]`));
+    }
     refresh();
   }
+
+  // --- the table of areas: the same choice as on the map ---
+  const tableRows = () => [...document.querySelectorAll("#saesonplan tr[data-omraade]")];
+  const idOf = (tr) => Number(tr.dataset.omraade);
+  $("omraader").addEventListener("change", (e) => {
+    if (e.target.name !== "valgt") return;
+    const id = idOf(e.target.closest("tr"));
+    if (e.target.checked && areas.has(id)) selected.add(id); else selected.delete(id);
+    refresh();
+  });
+  $("omraader").addEventListener("click", (e) => {
+    const link = e.target.closest('a[href*="vis="]'); // a pass: open it here
+    if (link && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+      e.preventDefault();
+      const id = new URL(link.href).searchParams.get("vis");
+      openEdit(id, "ret");
+      return;
+    }
+    const tr = e.target.closest("tr[data-omraade]");
+    if (!tr || drawing || !areas.has(idOf(tr)) || e.target.closest("a, button, input, select, label, .soegeliste")) return;
+    if (selected.has(idOf(tr))) selected.delete(idOf(tr)); else selected.add(idOf(tr));
+    refresh();
+  });
+  window.mrOmraadetabel($("saesonplan"), () => fresh(false));
+  $("vaelgalle").addEventListener("click", () => {
+    const all = selected.size === areas.size;
+    selected.clear();
+    if (!all) areas.forEach((_, id) => selected.add(id));
+    refresh();
+  });
+  const query = () => new URLSearchParams([["aar", aar], ...[...selected].map((id) => ["omraade", id])]);
+  $("skabelon").addEventListener("click", () => location.assign(`/plan/skabelon?${query()}`));
+  $("kopier").addEventListener("click", () => location.assign(`/plan/kopier?${query()}`));
+
+  // --- fold the map (the same choice as the map panel on the other pages) ---
+  const FOLD = "mr-kort-skjult";
+  function fold(hide) {
+    el.closest(".split").classList.toggle("kort-skjult", hide);
+    $("kortknap").textContent = hide ? "Vis kort" : "Skjul kort";
+    $("kortknap").setAttribute("aria-expanded", String(!hide));
+    if (!hide) map.invalidateSize();
+  }
+  $("kortknap").addEventListener("click", () => {
+    const hide = !el.closest(".split").classList.contains("kort-skjult");
+    try { localStorage.setItem(FOLD, hide ? "1" : ""); } catch (e) { /* not remembered */ }
+    fold(hide);
+  });
+  try { if (localStorage.getItem(FOLD)) fold(true); } catch (e) { /* shown */ }
   const chosen = () => [...selected].map((id) => areas.get(id).p);
   const haOf = (ps) => ps.reduce((s, p) => s + p.areal_ha, 0);
 
@@ -123,9 +206,15 @@
     areas.forEach(({ layer: l, p }) => l.setStyle(style(p)));
     const c = chosen();
     const fields = new Set(c.map((p) => p.mark_id));
+    tableRows().forEach((tr) => {
+      const on = selected.has(idOf(tr));
+      tr.classList.toggle("valgt", on);
+      tr.querySelector('[name="valgt"]').checked = on;
+    });
+    $("vaelgalle").textContent = areas.size && selected.size === areas.size ? "Fravælg alle" : "Vælg alle";
     $("planvalg").textContent = c.length
       ? `${c.length} ${c.length === 1 ? "område" : "områder"} valgt i ${fields.size} ${fields.size === 1 ? "mark" : "marker"} · ${fmt(haOf(c))} ha`
-      : "Tryk på områder på kortet for at vælge dem.";
+      : "Vælg områder på kortet eller i tabellen.";
     document.querySelectorAll(".planbar [data-min], .planbar [data-exactly]").forEach((b) => {
       let ok = c.length >= Number(b.dataset.min || 0);
       if (b.dataset.exactly) ok = c.length === Number(b.dataset.exactly);
@@ -309,9 +398,16 @@
       if (data && data.id) openForm(data.type, data.status === "planlagt" ? "ret" : "rettelse", data);
     });
   }
-  for (const [attr, mode] of [["udfoer", "udfoer"], ["ret", "ret"], ["rettelse", "rettelse"]]) {
-    document.querySelectorAll(`[data-${attr}]`).forEach((b) => b.addEventListener("click", () => openEdit(b.dataset[attr], mode)));
-  }
+  // The lists are replaced after each change, so their buttons are handled here.
+  $("arbejde").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.udfoer) openEdit(b.dataset.udfoer, "udfoer");
+    else if (b.dataset.ret) openEdit(b.dataset.ret, "ret");
+    else if (b.dataset.rettelse) openEdit(b.dataset.rettelse, "rettelse");
+    else if (b.dataset.slet) remove(b.dataset.slet);
+    else if (b.dataset.annuller) askCancel(b.dataset.annuller);
+  });
 
   // The amount shown three ways while typing: per ha, in total and kg N/P/K per ha, from the area
   // the pass covers (the chosen areas, or the chosen pieces). The server works it out again.
@@ -534,23 +630,23 @@
       reload(`Områderne er ${label}` + (r.data.mark ? ` (mark ${r.data.mark}).` : ` (${r.data.omraade}).`));
     });
   }
-  document.querySelectorAll("[data-slet]").forEach((b) => b.addEventListener("click", async () => {
-    const r = await send(`/api/plan/arbejde/${b.dataset.slet}/slet`);
+  async function remove(id) {
+    const r = await send(`/api/plan/arbejde/${id}/slet`);
     if (r.status !== 200) { say(r.data.detail || "Det lykkedes ikke.", "error"); return; }
     reload("Den planlagte opgave er slettet.");
-  }));
+  }
   const cancelForm = $("panel-annuller");
   let cancelling = null;
-  document.querySelectorAll("[data-annuller]").forEach((b) => b.addEventListener("click", async () => {
-    const r = await fetch(`/api/plan/arbejde/${b.dataset.annuller}`);
+  async function askCancel(id) {
+    const r = await fetch(`/api/plan/arbejde/${id}`);
     const data = await r.json();
     closePanels();
-    cancelling = b.dataset.annuller;
+    cancelling = id;
     cancelForm.reset();
     field(cancelForm, "hvad").textContent = `${data.label}, ${data.dato}`;
     cancelForm.hidden = false;
     cancelForm.scrollIntoView({ block: "nearest" });
-  }));
+  }
   cancelForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const r = await send(`/api/plan/arbejde/${cancelling}/annuller`, { grund: cancelForm.elements.grund.value });

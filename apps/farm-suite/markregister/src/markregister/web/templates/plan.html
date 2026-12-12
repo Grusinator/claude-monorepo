@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Plan {{ aar }} · Markregister{% endblock %}
+{% block title %}Markplan {{ aar }} · Markregister{% endblock %}
 {% block head %}
   <link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='vendor/geoman/leaflet-geoman.css') }}">
@@ -89,13 +89,16 @@
 
 {% block content %}
 <div class="pagehead">
-  <h1>Plan {{ aar }}</h1>
+  <h1>Markplan {{ aar }}</h1>
+  <p class="visning">Vis: <strong>Liste</strong> · <a href="/bedrift/aarshjul?saeson={{ aar }}">Årshjul</a> · <a href="/plan/skabeloner">Skabeloner</a></p>
 </div>
+{% if planlagt %}<p class="mapmsg" role="status">{{ planlagt }} {{ "kørsel" if planlagt == 1 else "kørsler" }} planlagt fra skabelonen.</p>{% endif %}
+{% if kopieret %}<p class="mapmsg" role="status">{{ kopieret }} {{ "kørsel" if kopieret == 1 else "kørsler" }} kopieret som planlagt.</p>{% endif %}
 
-<div class="split">
+<div class="split markplan">
 <div class="split-top">
 <div class="savebar planbar">
-  <span id="planvalg" role="status">Tryk på områder på kortet for at vælge dem.</span>
+  <span id="planvalg" role="status">Vælg områder på kortet eller i tabellen.</span>
   <div class="actions">
     <details class="dropdown" data-min="1">
       <summary class="button primary small">Kørsel ▾</summary>
@@ -112,7 +115,10 @@
         <button type="button" class="link" data-action="saml-marker" data-min="2">Saml til én mark</button>
       </div>
     </details>
+    <button type="button" class="secondary small" id="skabelon" data-min="1">Brug skabelon</button>
+    <button type="button" class="secondary small" id="kopier" data-min="1">Kopiér kørsler hertil</button>
     <button type="button" class="secondary small" data-action="her" title="Vælg området, du står i">Her</button>
+    <button type="button" class="link" id="vaelgalle">Vælg alle</button>
     <button type="button" class="link" data-action="ryd">Ryd valg</button>
   </div>
 </div>
@@ -120,6 +126,7 @@
 </div>
 
 <div class="split-map">
+<p class="kortpanel-top"><button type="button" class="link" id="kortknap" aria-expanded="true" aria-controls="plankort">Skjul kort</button></p>
 <div id="plankort" class="map" data-layers="{{ layers }}" data-view="{{ view }}" data-colours="{{ colours }}" data-aar="{{ aar }}"></div>
 <ul class="legend">{% for g, (label, colour) in legend.items() %}<li><span class="swatch" data-colour="{{ colour }}"></span>{{ label }}</li>{% endfor %}<li><span class="swatch" data-colour="#1e5bb8"></span>Valgt</li><li><span class="swatch" data-colour="#e67e22"></span>Udsnit</li></ul>
 </div>
@@ -242,6 +249,32 @@
   <div class="actions"><button type="submit" class="primary">Annullér registreringen</button><button type="button" class="secondary" data-action="luk">Fortryd</button></div>
 </form>
 
+<section class="panel" id="omraader">
+  <h2>Områder og kørsler</h2>
+  <p class="hint">Afgrøde, sort og efterafgrøde gemmes med det samme. Vælg områder, og tryk "Kørsel" for at planlægge på dem; tryk på en kørsel for at rette den.</p>
+  <div class="tablewrap rul" tabindex="0" role="region" aria-label="Områder">
+  <table class="table stack saesonplan" id="saesonplan" data-aar="{{ aar }}">
+    <thead><tr><th>Område</th><th>Afgrøde</th><th>Sort</th><th>Efterafgrøde</th><th>Planlagte kørsler</th></tr></thead>
+    <tbody>
+    {% for r in areas %}
+      <tr data-omraade="{{ r.id }}" data-ha="{{ r.areal_ha }}">
+        <td><label class="check"><input type="checkbox" name="valgt" aria-label="Vælg {{ r.titel }}"> <strong>{{ r.titel }}</strong></label>
+          <span class="small muted">{{ ha(r.areal_ha) }} ha</span><br>
+          <a class="small" href="/marker/{{ r.mark_id }}?saeson={{ aar }}">Mark {{ r.marknr }}{% if r.marknavn %} · {{ r.marknavn }}{% endif %}</a></td>
+        <td class="wide"><select name="kode" data-soeg="kode" aria-label="Afgrøde på {{ r.titel }}" data-valgt="{{ r.kode or '' }}">
+          <option value="{{ r.kode or '' }}" selected>{{ r.afgroede or "– ingen –" }}</option></select>
+          <span class="small muted">kode <span data-field="kode">{{ r.kode or "–" }}</span></span> <span class="small" data-field="besked" role="status"></span></td>
+        <td><input name="sort" maxlength="100" value="{{ r.sort or '' }}" placeholder="Sort" aria-label="Sort på {{ r.titel }}"{% if not r.kode %} disabled{% endif %}></td>
+        <td><input name="efterafgroede" maxlength="100" value="{{ r.efterafgroede or '' }}" list="efterafgroeder" placeholder="Efterafgrøde" aria-label="Efterafgrøde på {{ r.titel }}"{% if not r.kode %} disabled{% endif %}></td>
+        <td class="wide small">{% for p in r.planlagt %}<a href="/plan?aar={{ aar }}&amp;vis={{ p.id }}">{{ periode(p) }} {{ p.label }}</a>{% if not loop.last %}<br>{% endif %}{% else %}<span class="muted">Ingen planlagt</span>{% endfor %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<div id="arbejde">
 <section class="panel">
   <h2>Planlagt arbejde {{ aar }}</h2>
   {% if rows %}
@@ -294,7 +327,31 @@
   {% endif %}
 </section>
 </div>
+
+<section class="panel" id="afgroedetotal">
+  <h2>Areal pr. afgrøde</h2>
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Afgrøde</th><th>Sort</th><th class="num">Områder</th><th class="num">Areal</th></tr></thead>
+    <tbody>
+    {% for t in totals %}
+      <tr><td><span class="swatch inline"{% if t.gruppe in groups %} data-colour="{{ groups[t.gruppe][1] }}"{% endif %}></span> {{ t.afgroede }}</td><td>{{ t.sort or "–" }}</td><td class="num">{{ t.omraader }}</td><td class="num">{{ ha(t.areal_ha) }} ha</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th>I alt</th><th></th><th class="num">{{ areas|length }}</th><th class="num">{{ ha(total_ha) }} ha</th></tr></tfoot>
+  </table>
+  </div>
+</section>
+
 </div>
+</div>
+
+<template id="afgroeder">
+  <option value="">– ingen –</option>
+  {% if own_seed %}<optgroup label="Egen såsæd">{% for i in own_seed %}<option value="saasaed:{{ i.id }}" data-kode="{{ i.afgroede_kode }}" data-sort="{{ i.sort or '' }}">{{ i.navn }} ({{ i.afgroede_kode }})</option>{% endfor %}</optgroup>{% endif %}
+  {% if used_crops %}<optgroup label="Brugt før">{% for c in used_crops %}<option value="{{ c.kode }}">{{ c.navn }}</option>{% endfor %}</optgroup>{% endif %}
+  {% for g, crops in crop_groups.items() %}<optgroup label="{{ group_labels.get(g, g) }}">{% for c in crops %}<option value="{{ c.kode }}">{{ c.navn }}</option>{% endfor %}</optgroup>{% endfor %}
+</template>
 
 <dialog id="ny-saasaed" class="popup">
   <form class="form grid2">
@@ -310,5 +367,6 @@
 <script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
 <script src="{{ url_for('static', path='vendor/geoman/leaflet-geoman.min.js') }}" defer></script>
 <script src="{{ url_for('static', path='popup.js') }}" defer></script>
+<script src="{{ url_for('static', path='saesonplan.js') }}" defer></script>
 <script src="{{ url_for('static', path='plan.js') }}" defer></script>
 {% endblock %}

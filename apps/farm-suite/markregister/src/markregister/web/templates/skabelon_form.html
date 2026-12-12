@@ -19,7 +19,7 @@
 {% block content %}
 <div class="pagehead"><h1>{{ "Ret skabelon" if id else "Ny skabelon" }}</h1><a class="button secondary" href="/plan/skabeloner">Fortryd</a></div>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-<form class="panel form" method="post" action="/plan/skabeloner/{{ id or 'ny' }}" id="skabelonform">
+<form class="panel form" method="post" action="/plan/skabeloner/{{ id or 'ny' }}" id="skabelonform" data-fuld>
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
   <div class="trin top">
     <label>Navn <input name="navn" maxlength="100" required value="{{ v.navn or '' }}" placeholder="fx Majs med 3 sprøjtninger"></label>

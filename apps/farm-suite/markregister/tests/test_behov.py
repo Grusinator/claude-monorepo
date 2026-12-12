@@ -70,7 +70,9 @@ def test_planned_amounts_stock_and_seed(client, app_db, field, parts):  # noqa: 
     assert page.status_code == 200
     assert "NS 27-4" in page.text and "Sheriff" in page.text and "1.800 kg" in page.text
     assert "1.900 kg" in page.text  # what must be bought
-    assert 'href="/plan/behov?aar=2027"' in client.get("/plan?aar=2027").text
+    assert (
+        'href="/plan/behov?aar=2027"' in client.get("/drift?aar=2027").text
+    )  # P11 (PO 2026-12-12): in Drift
 
 
 def test_no_planned_work_says_so(client, field):  # noqa: F811

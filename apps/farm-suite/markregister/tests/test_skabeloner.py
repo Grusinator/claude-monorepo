@@ -336,7 +336,7 @@ def post(web, path, **data):
 def test_make_and_use_a_template_on_the_pages(web, app_db):
     page = web.get("/plan/skabeloner").text
     assert "Majs, konventionel" in page and "Majs, økologisk" in page and "skøn" in page
-    assert 'href="/plan/skabeloner"' in web.get(f"/plan/saeson?saeson={S}").text
+    assert 'href="/plan/skabeloner"' in web.get(f"/plan?aar={S}").text
     steps = {
         k: [v] for k, v in row("jordbearbejdning", "1/4", "20/4", redskab="slags:plov").items()
     }
@@ -370,7 +370,7 @@ def test_make_and_use_a_template_on_the_pages(web, app_db):
     with Session(app_db) as db:
         assert len(passes(db)) == 2
         assert db.scalar(select(AuditLog).where(AuditLog.handling == "skabelon_brugt"))
-    season = web.get(f"/plan/saeson?saeson={S}").text
+    season = web.get(f"/plan?aar={S}").text
     assert "02.04–09.04.2027" in season
     assert post(web, f"/plan/skabeloner/{tid}/slet").status_code == 303
     assert "Min majs" not in web.get("/plan/skabeloner").text

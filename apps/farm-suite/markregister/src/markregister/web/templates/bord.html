@@ -1,8 +1,32 @@
 {% extends "base.html" %}
-{% block title %}Planlægningsbord {{ saeson }} · Markregister{% endblock %}
+{% block title %}Sæsonplan {{ saeson }} · Markregister{% endblock %}
 {% macro delta(x, unit="", digits=0, worse_up=False) %}{% if x %}<span class="delta {{ 'ned' if (x > 0) == worse_up else 'op' }}">{{ "+" if x > 0 else "" }}{{ tal(x, digits) }}{{ unit }}</span>{% endif %}{% endmacro %}
+{% block sidetal %}
+{% set ns = namespace(n=0) %}{% for r in board.rows %}{% if r.kladde.n_kg_ha is not none %}{% set ns.n = ns.n + r.kladde.n_kg_ha * r.kladde.areal_ha %}{% endif %}{% endfor %}
+<section class="noegletal" aria-label="Nøgletal for sæsonen">
+  <h2>Nøgletal {{ saeson }} {% if board.aendret %}<span class="badge warn">ikke gemt</span>{% endif %}</h2>
+  <dl>
+    <div><dt>Dækningsbidrag</dt><dd>{{ tal(board.kladde.db_kr, 0) }} kr. {{ delta(board.delta_db_kr, " kr.") }}</dd></div>
+    <div><dt>Udgifter, maskiner</dt><dd>{{ tal(work.diesel_kr + work.maskinstation_kr + work.egne_kr, 0) }} kr.</dd></div>
+    <div><dt>Kvælstof</dt><dd>{{ tal(ns.n, 0) }} kg {{ delta(board.delta_n_kg, " kg") }}</dd></div>
+    <div><dt>N-udledning til kysten</dt><dd>{{ tal(board.kladde.udledning_kg, 0) }} kg{% if board.kladde.udledning_kvote_kg is not none %} af {{ tal(board.kladde.udledning_kvote_kg, 0) }}{% endif %} {{ delta(board.delta_udledning_kg, " kg", 0, True) }}</dd></div>
+    <div><dt>Sædskifte</dt><dd>{{ board.kladde.saedskifte_point if board.kladde.saedskifte_point is not none else "–" }} point {{ delta(board.delta_point) }}</dd></div>
+    <div><dt>Timer i alt</dt><dd>{{ tal(work.timer, 0) }} t</dd></div>
+  </dl>
+  <details>
+    <summary>Timer og udgifter</summary>
+    <table class="table compact">
+      <tr><th>Diesel</th><td class="num">{{ tal(work.diesel_l, 0) }} l · {{ tal(work.diesel_kr, 0) }} kr.</td></tr>
+      <tr><th>Maskinstation</th><td class="num">{{ tal(work.maskinstation_kr, 0) }} kr.</td></tr>
+      <tr><th>Egne maskiner, øvrige</th><td class="num">{{ tal(work.egne_kr, 0) }} kr.</td></tr>
+    </table>
+    {% if work.timer_pr_maaned %}<p class="small">Timer pr. måned: {% for m, t in work.timer_pr_maaned.items() %}{{ ["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"][m-1] }} {{ tal(t, 0) }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+    <p class="hint">Fra afgrødernes skabeloner og jeres maskiner{% if work.foreslaaet %}; nogle tal er foreslåede (Maskiner){% endif %}. Udsæd og gødning er med i dækningsbidraget, ikke her.{% if work.mangler %} Mangler: {{ work.mangler|join(", ") }}.{% endif %}</p>
+  </details>
+</section>
+{% endblock %}
 {% block content %}
-<h1>Planlægningsbord {{ saeson }}</h1>
+<h1>Sæsonplan {{ saeson }}</h1>
 {% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <p class="hint">Prøv ændringer af afgrøde, efterafgrøde, vanding og kvælstof. Tallene regnes med det samme som + og − mod den gemte plan.
@@ -13,33 +37,18 @@
 <input type="hidden" name="saeson" value="{{ saeson }}">
 
 <section class="panel">
-  <h2>I alt {% if board.aendret %}<span class="badge warn">ikke gemt</span>{% endif %}</h2>
-  <table class="table compact">
-    <tr><th>Dækningsbidrag</th><td class="num">{{ tal(board.kladde.db_kr, 0) }} kr. {{ delta(board.delta_db_kr, " kr.") }}</td></tr>
-    <tr><th>Kvælstof</th><td class="num">{{ delta(board.delta_n_kg, " kg") or "uændret" }}</td></tr>
-    <tr><th>N-udledning til kysten</th><td class="num">{{ tal(board.kladde.udledning_kg, 0) }} kg{% if board.kladde.udledning_kvote_kg is not none %} af {{ tal(board.kladde.udledning_kvote_kg, 0) }}{% endif %} {{ delta(board.delta_udledning_kg, " kg", 0, True) }}</td></tr>
-    <tr><th>Sædskifte, point</th><td class="num">{{ board.kladde.saedskifte_point if board.kladde.saedskifte_point is not none else "–" }} {{ delta(board.delta_point) }}</td></tr>
-  </table>
-  <h3>Timer og udgifter</h3>
-  <table class="table compact">
-    <tr><th>Timer i alt</th><td class="num">{{ tal(work.timer, 0) }} t</td></tr>
-    <tr><th>Diesel</th><td class="num">{{ tal(work.diesel_l, 0) }} l · {{ tal(work.diesel_kr, 0) }} kr.</td></tr>
-    <tr><th>Maskinstation</th><td class="num">{{ tal(work.maskinstation_kr, 0) }} kr.</td></tr>
-    <tr><th>Egne maskiner, øvrige</th><td class="num">{{ tal(work.egne_kr, 0) }} kr.</td></tr>
-  </table>
-  {% if work.timer_pr_maaned %}<p class="small">Timer pr. måned: {% for m, t in work.timer_pr_maaned.items() %}{{ ["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"][m-1] }} {{ tal(t, 0) }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
-  <p class="hint">Fra afgrødernes skabeloner og jeres maskiner{% if work.foreslaaet %}; nogle tal er foreslåede (Maskiner){% endif %}.{% if work.mangler %} Mangler: {{ work.mangler|join(", ") }}.{% endif %}</p>
-</section>
-
-<section class="panel">
   <h2>Marker</h2>
-  <div class="tablewrap">
+  <div class="valgbar" id="valgbar" hidden>
+    <span data-field="antal"></span>
+    <select id="valgt-afgroede" aria-label="Afgrøde på de valgte marker"><option value="">Afgrøde på de valgte …</option>{% for code, name in crops.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}</select>
+  </div>
+  <div class="tablewrap rul bordtabel" tabindex="0" role="region" aria-label="Marker">
   <table class="table">
     <thead><tr><th>Mark</th><th>Afgrøde</th><th>Vandes</th><th>Efterafgrøde</th><th class="num">kg N/ha</th><th class="num">t/ha</th><th class="num">DB, kr.</th><th class="num">Udledning, kg</th><th class="num">Point</th></tr></thead>
     <tbody>
     {% for r in board.rows %}{% set k = r.kladde %}
-      <tr data-mark="{{ r.mark_id }}" data-kode="{{ r.valg.kode or '' }}"{% if r.aendret %} class="aendret"{% endif %}>
-        <td>{{ k.marknr }} <span class="hint">{{ ha(k.areal_ha) }} ha</span>{% if k.laast %} <span class="badge" title="Låst for forslag">låst</span>{% endif %}</td>
+      <tr data-mark="{{ r.mark_id }}" data-kode="{{ r.valg.kode or '' }}" data-marknr="{{ k.marknr }}"{% if r.aendret %} class="aendret"{% endif %}>
+        <td>{{ k.marknr }} <span class="hint nowrap">{{ ha(k.areal_ha) }} ha</span>{% if k.laast %} <span class="badge" title="Låst for forslag">låst</span>{% endif %}</td>
         <td><select name="kode_{{ r.mark_id }}" aria-label="Afgrøde på mark {{ k.marknr }}"><option value="">–</option>{% for code, name in crops.items() %}<option value="{{ code }}"{% if code == r.valg.kode %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
           {% if r.aendret and r.plan.afgroede_kode != k.afgroede_kode %}<br><span class="hint">var {{ r.plan.afgroede or "–" }}</span>{% endif %}</td>
         <td>{% if k.kan_vandes %}<input type="checkbox" name="vandes_{{ r.mark_id }}" value="1"{% if r.valg.vandes %} checked{% endif %} aria-label="Mark {{ k.marknr }} vandes">{% else %}<span class="hint">kan ikke</span>{% endif %}</td>
@@ -70,14 +79,14 @@
     </tbody>
   </table>
   </div>
-  <p class="hint"><a href="/bedrift/markplan?saeson={{ saeson }}">Detaljer pr. mark (udledning, DB og udregninger)</a> ·
-    <a href="/bedrift/scenarier?saeson={{ saeson }}">Gemte scenarier</a></p>
-  <p class="hint">* = antaget udbytte. Kvælstof på en mark gemmes som markens planlagte mængde; uden den bruges normen.</p>
-  <div class="actions">
+  <div class="actions gembar">
     <button type="submit" name="handling" value="regn" class="secondary">Regn igen</button>
     <button type="submit" name="handling" value="gem" class="primary">Gem i planen</button>
     <a class="button secondary" href="/plan/bord?saeson={{ saeson }}">Kassér ændringerne</a>
   </div>
+  <p class="hint"><a href="/bedrift/markplan?saeson={{ saeson }}">Detaljer pr. mark (udledning, DB og udregninger)</a> ·
+    <a href="/bedrift/scenarier?saeson={{ saeson }}">Gemte scenarier</a></p>
+  <p class="hint">* = antaget udbytte. Kvælstof på en mark gemmes som markens planlagte mængde; uden den bruges normen.</p>
 </section>
 
 <section class="panel">

@@ -10,7 +10,7 @@
     <thead><tr><th>Mark</th><th>Afgrødefølge</th><th class="num">Point</th><th>Bemærkninger</th></tr></thead>
     <tbody>
     {% for r in rows %}
-      <tr><td>{{ r.marknr }}{% if r.navn %} {{ r.navn }}{% endif %}</td>
+      <tr data-marknr="{{ r.marknr }}"><td>{{ r.marknr }}{% if r.navn %} {{ r.navn }}{% endif %}</td>
         <td>{% for y, kode, navn, planlagt in r.folge %}{% if not loop.first %} → {% endif %}<span title="{{ y }}{% if planlagt %} (plan){% endif %}">{% if loop.last %}<strong>{{ navn }}</strong>{% else %}{{ navn }}{% endif %} <span class="hint">{{ y }}</span></span>{% endfor %}</td>
         <td class="num">{% if r.score is not none %}<strong>{{ r.score }}</strong>{% else %}–{% endif %}</td>
         <td>{% if r.fund %}<ul>{% for f in r.fund %}<li>{% if f.alvor == "alvorlig" %}<span class="badge warn">alvorlig</span>{% endif %} {{ f.tekst }}</li>{% endfor %}</ul>{% elif r.score is not none %}Ingen{% endif %}</td></tr>
@@ -32,7 +32,7 @@
     <thead><tr><th>Område</th>{% for y in cols %}<th>{{ y }}</th>{% endfor %}</tr></thead>
     <tbody>
     {% for r in matrix %}
-      <tr><th scope="row"><a href="/marker/{{ r.mark_id }}?aar={{ saeson }}">{{ r.navn or ("Mark " ~ r.marknr) }}</a><br><span class="hint">{{ ("%.2f" % r.areal_ha)|replace(".", ",") }} ha</span></th>
+      <tr data-marknr="{{ r.marknr }}"><th scope="row"><a href="/marker/{{ r.mark_id }}?aar={{ saeson }}">{{ r.navn or ("Mark " ~ r.marknr) }}</a><br><span class="hint">{{ ("%.2f" % r.areal_ha)|replace(".", ",") }} ha</span></th>
       {% for y in cols %}{% set c = r.celler[y] %}
         <td>{% if c %}<span class="cropcell{% if c.kilde == 'Markdata' %} reported{% endif %}" data-colour="{{ groups.get(c.gruppe, ('', '#cccccc'))[1] if c.gruppe else '#cccccc' }}" title="{{ groups.get(c.gruppe, ('',''))[0] }}{% if c.kilde == 'Markdata' %} · indberettet (Markdata){% endif %}">{{ c.navn }}</span>{% else %}<span class="hint">–</span>{% endif %}</td>
       {% endfor %}</tr>

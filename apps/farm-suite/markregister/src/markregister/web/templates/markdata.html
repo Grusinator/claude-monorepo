@@ -35,7 +35,7 @@
     <thead><tr><th>Mark</th><th>Jordtype</th><th class="num">Tørverig lavbund</th><th class="num">Udledningsgrænse</th><th>Afgrøder før</th></tr></thead>
     <tbody>
     {% for r in rows %}
-      <tr>
+      <tr data-marknr="{{ r.marknr }}">
         <td><strong>{{ r.marknr }}</strong>{% if r.navn %} {{ r.navn }}{% endif %}<br><span class="muted small">{{ ha(r.areal_ha) }} ha</span>
           {% if r.mark_id %}<br><a class="small" href="/marker/{{ r.mark_id }}/satellit?saeson={{ saeson }}">Satellit</a>{% endif %}</td>
         {% if r.f %}

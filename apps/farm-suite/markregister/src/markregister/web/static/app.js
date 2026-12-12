@@ -27,9 +27,11 @@ document.addEventListener("change", (event) => {
 });
 
 // Colour swatches: <span data-colour="#e2b54a">. Set via the DOM, since the CSP forbids style="".
-document.querySelectorAll("[data-colour]").forEach((el) => {
+const mrColours = () => document.querySelectorAll("[data-colour]").forEach((el) => {
   el.style.background = el.dataset.colour;
 });
+mrColours();
+document.addEventListener("mr:indhold", mrColours); // content replaced (opdater.js)
 
 // The map view follows you: switching year or page keeps where you were looking (this tab only).
 window.mrKortvisning = {
@@ -89,10 +91,24 @@ document.addEventListener("click", (event) => {
   const b = event.target instanceof HTMLElement ? event.target.closest("[data-geo]") : null;
   if (b && b.form) { event.preventDefault(); mrPosition(b.form); }
 });
-document.querySelectorAll("[data-geo-auto]").forEach((b) => { if (b.form) mrPosition(b.form); });
+const mrGeoAuto = () => document.querySelectorAll("[data-geo-auto]").forEach((b) => { if (b.form) mrPosition(b.form); });
+mrGeoAuto();
+document.addEventListener("mr:indhold", mrGeoAuto);
 
 // <form data-confirm="Slet notatet?">: ask before sending.
 document.addEventListener("submit", (event) => {
   const msg = event.target.dataset ? event.target.dataset.confirm : null;
   if (msg && !window.confirm(msg)) event.preventDefault();
 });
+
+// A field chosen on a map: bring its row into view inside the scrolling table (.rul). The page itself
+// does not move, so the map stays under the finger.
+window.mrVisRaekke = (tr) => {
+  const box = tr && tr.closest(".rul");
+  if (!box) return;
+  const [b, r] = [box.getBoundingClientRect(), tr.getBoundingClientRect()];
+  const head = box.querySelector("thead");
+  const top = b.top + (head ? head.offsetHeight : 0);
+  if (r.top < top) box.scrollTop -= top - r.top;
+  else if (r.bottom > b.bottom) box.scrollTop += Math.min(r.bottom - b.bottom, r.top - top);
+};

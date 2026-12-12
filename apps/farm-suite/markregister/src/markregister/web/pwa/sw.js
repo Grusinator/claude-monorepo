@@ -4,13 +4,13 @@
 // no farm data; notekoe.js also fetches it ahead). They are always fetched from the network first;
 // the copies are only used offline, and deleted when the login page is shown (see app.js). Orthophoto tiles that have been shown are kept for the map.
 // Without network, other page loads fall back to /offline.
-const CACHE = "markregister-v4"; // a new name clears the old cache on the phones
+const CACHE = "markregister-v5"; // a new name clears the old cache on the phones
 const DRIFT = "markregister-drift-v1";
 const TILES = "markregister-tiles-v1";
 const MAX_TILES = 3000;
 const SHELL = ["/offline", "/static/app.css", "/static/icons/icon-192.png"];
 // What the Drift page needs; cached when it is used with network.
-const DRIFT_FILES = ["/static/app.js", "/static/soegeliste.js", "/static/drift.js", "/static/notekoe.js", "/static/kamera.js", "/static/vejr.js", "/static/vendor/leaflet/leaflet.js", "/static/vendor/leaflet/leaflet.css"];
+const DRIFT_FILES = ["/static/app.js", "/static/soegeliste.js", "/static/opdater.js", "/static/drift.js", "/static/notekoe.js", "/static/kamera.js", "/static/vejr.js", "/static/vendor/leaflet/leaflet.js", "/static/vendor/leaflet/leaflet.css"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

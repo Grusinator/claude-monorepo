@@ -3,7 +3,7 @@
 {% block title %}Markplan · Markregister{% endblock %}
 {% block mainclass %}wide{% endblock %}
 {% block content %}
-<div class="pagehead"><h1>Markplan {{ saeson }}</h1>
+<div class="pagehead"><h1>Beregning pr. mark {{ saeson }}</h1>
   <div class="actions"><a class="button primary" href="/bedrift/optimering?saeson={{ saeson }}">Foreslå en bedre plan</a>
   <a class="button secondary" href="/bedrift/scenarier?saeson={{ saeson }}">Scenarier</a>
   <a class="button secondary" href="/bedrift/tilskud?saeson={{ saeson }}">Tilskud</a>
@@ -22,7 +22,7 @@
     <thead><tr><th>Mark</th><th>Afgrøde (fra planen)</th><th>Kan vandes</th><th>Vandes, mm</th><th>Efterafgrøde</th><th>Låst for forslag</th><th class="num">t/ha</th><th class="num">DB, kr.</th><th class="num">N kg/ha</th><th class="num">Udledning / grænse, kg N</th><th>Sædskifte</th></tr></thead>
     <tbody>
     {% for f in result.marker %}
-      <tr><td>{{ f.marknr }} <span class="hint">{{ ha(f.areal_ha) }} ha</span></td>
+      <tr data-marknr="{{ f.marknr }}"><td>{{ f.marknr }} <span class="hint">{{ ha(f.areal_ha) }} ha</span></td>
         <td>{{ f.afgroede or "–" }}</td>
         <td><input type="checkbox" name="kan_{{ f.mark_id }}" value="1" {% if f.kan_vandes %}checked{% endif %} aria-label="Mark {{ f.marknr }} kan vandes"></td>
         <td><input type="checkbox" name="vandes_{{ f.mark_id }}" value="1" {% if f.vandes %}checked{% endif %} aria-label="Mark {{ f.marknr }} vandes">

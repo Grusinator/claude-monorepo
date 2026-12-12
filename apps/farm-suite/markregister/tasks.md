@@ -1132,3 +1132,16 @@ Opgaver (i fem dele; hver del med tests først, backup før migration, så deplo
 - [x] Menuen ryddet (PO 2026-12-11): Plan med fem faner, Scenarier ud af Økonomi, vanding og lås på bordet.
 - [x] Beregneren højst 34 % af arealet pr. afgrøde (antagelse `MAX_CROP_SHARE_PCT`, PO 2026-12-10).
 - [ ] Skærmbilleder mobil og desktop, deploy. **(you)** gennemse antagne tal og skabelonernes perioder.
+
+### P11: kort i siden og tabeller, der gemmes på stedet (PO 2026-12-12)
+
+Brief fra PO, 12/12: "sørg for at alle tabeller kan opdateres uden at siden scroller op", "kort siden skal ikke være en
+separat side", "på pc split left right … på mobile i toppen", nøgletal "ud til siden og være låst", "behov skal over i
+drift, lager skal også over under drift", "den menu man er i, være tydeligt markeret".
+
+- [x] Formularer i sidens indhold sendes i baggrunden (`opdater.js`); rulning, åbne felter og kortvalg bliver.
+- [x] Kortet er et panel, der kan foldes, på sider med en række pr. mark (`menu.KORTPANEL`, `kortpanel.js`); valg på kort og i tabel er det samme valg.
+- [x] Planlægningsbordet hedder Sæsonplan; nøgletallene står i siden og bliver stående; marktabellen ruller i sin egen boks.
+- [x] Kort og den gamle Sæsonplan er samlet i Markplan (`/plan`); `/plan/saeson` sender videre.
+- [x] Behov, Lager og Maskiner ligger under Drift; aktiv gruppe og fane er tydeligt markeret, og mobilen viser gruppens navn.
+- [ ] **(you)** Prøv det på pc og telefon, og sig, hvad der skal justeres.

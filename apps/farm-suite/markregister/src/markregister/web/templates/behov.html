@@ -9,7 +9,7 @@
 {% endif %}
 <p class="hint">Det, de planlagte kørsler i sæson {{ aar }} skal bruge. Lager er det, der er på lager nu (udført arbejde er trukket fra).</p>
 {% if not groups and not seed %}
-<section class="panel"><p>Ingen planlagte kørsler med mængder i {{ aar }}. Planlæg kørsler under <a href="/plan?aar={{ aar }}">Plan</a>.</p></section>
+<section class="panel"><p>Ingen planlagte kørsler med mængder i {{ aar }}. Planlæg kørsler under <a href="/plan?aar={{ aar }}">Markplan</a>.</p></section>
 {% endif %}
 {% for g in groups %}
 <section class="panel">

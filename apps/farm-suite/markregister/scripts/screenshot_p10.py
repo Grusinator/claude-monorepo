@@ -102,7 +102,7 @@ def main() -> None:
             page.goto(f"{URL}/plan/skabeloner")
             page.click("main .workcard details >> nth=0")
             shot("p10-skabeloner", full=False)
-            page.goto(f"{URL}/plan/saeson?saeson={S}")
+            page.goto(f"{URL}/plan?aar={S}")
             shot("p10-saesonplan", full=False)
             page.goto(f"{URL}/plan/behov?aar={S}")
             shot("p10-behov", full=False)

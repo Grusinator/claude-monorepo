@@ -1,0 +1,8 @@
+<section class="kortpanel" id="kortpanel">
+  <div class="kortpanel-top">
+    <button type="button" class="link" id="kortknap" aria-expanded="true" aria-controls="kortflade">Skjul kort</button>
+    <span id="kortvalg" class="small" role="status">Vælg marker på kortet eller i tabellen.</span>
+    <button type="button" class="link small" id="kortryd" hidden>Ryd valg</button>
+  </div>
+  <div id="kortflade" class="map" data-layers="{{ kortpanel.layers }}" data-colours="{{ kortpanel.colours }}" data-aar="{{ kortpanel.aar }}"></div>
+</section>

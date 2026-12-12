@@ -112,7 +112,7 @@ def test_the_board_page(client, user, app_db):
         db.commit()
     login(client, user)
     page = client.get("/plan/bord?saeson=2027")
-    assert page.status_code == 200 and "Planlægningsbord" in page.text
+    assert page.status_code == 200 and "Sæsonplan 2027" in page.text
     assert f'name="kode_{ids[1]}"' in page.text and f'name="n_{ids[1]}"' in page.text
     assert 'type="range"' in page.text and "<svg" in page.text
     assert "Timer i alt" in page.text and "Maskinstation" in page.text

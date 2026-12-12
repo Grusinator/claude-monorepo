@@ -11,16 +11,21 @@
   <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
   <script src="{{ url_for('static', path='app.js') }}" defer></script>
   <script src="{{ url_for('static', path='soegeliste.js') }}" defer></script>
+  <script src="{{ url_for('static', path='opdater.js') }}" defer></script>
   {% set kan_skrive = request.state.user and request.state.farm and request.state.farm.rolle != "konsulent" %}
   {% if kan_skrive %}<meta name="mr-noter" data-bruger="{{ request.state.user.id }}" data-bedrift="{{ request.state.farm.bedrift_id }}" data-aar="{{ request.state.foto_aar }}">
   <script src="{{ url_for('static', path='notekoe.js') }}" defer></script>{% endif %}
   {% if request.state.csrf %}<meta name="csrf-token" content="{{ request.state.csrf }}">{% endif %}
+  {% if kortpanel %}<link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
+  <script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
+  <script src="{{ url_for('static', path='kortpanel.js') }}" defer></script>{% endif %}
   {% block head %}{% endblock %}
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="/idag">Markregister</a>
     {% if request.state.user %}
+    {% if menu.gruppe %}<span class="hersted">{{ menu.gruppe }}</span>{% endif %}
     {% macro links() %}
       {% for g in menu.grupper %}<a href="{{ g.href }}"{% if g.valgt %} aria-current="page"{% endif %}>{{ g.navn }}</a>
       {% endfor %}
@@ -79,10 +84,21 @@
   {% if request.state.user and menu.faner %}
   <nav class="faner" aria-label="Sider i {{ menu.gruppe }}">{% for t in menu.faner %}<a href="{{ t.href }}"{% if t.valgt %} aria-current="page"{% endif %}>{{ t.navn }}</a>{% endfor %}</nav>
   {% endif %}
-  <main class="content {% block mainclass %}{% endblock %}">
-    {% block content %}{% endblock %}
+  {% if kortpanel %}
+  <main class="content wide medkort">
+    <aside class="sidekolonne" aria-label="Kort og nøgletal">
+      {% include "_kortpanel.html" %}
+      <div id="sidetal">{% block sidetal %}{% endblock %}</div>
+    </aside>
+    <div id="indhold" class="hovedkolonne">{{ self.content() }}</div>
   </main>
+  {% else %}
+  <main class="content {% block mainclass %}{% endblock %}">
+    <div id="indhold">{% block content %}{% endblock %}</div>
+  </main>
+  {% endif %}
+  <p id="kvittering" role="status" hidden></p>
   <footer class="footer">farm-suite · v{{ version }}</footer>
-  {% block scripts %}{% endblock %}
+  <div id="sidescripts">{% block scripts %}{% endblock %}</div>
 </body>
 </html>

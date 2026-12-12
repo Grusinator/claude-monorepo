@@ -17,7 +17,7 @@
     <thead><tr><th>Mark</th><th class="num">Højde (m)</th><th class="num">Hældning, middel</th><th class="num">Hældning, stejlest</th><th class="num">Lavninger</th><th class="num">Dybeste</th></tr></thead>
     <tbody>
     {% for r in rows %}
-      <tr{% if r.vaerd_at_undersoege %} class="mangler"{% endif %}>
+      <tr data-marknr="{{ r.marknr }}"{% if r.vaerd_at_undersoege %} class="mangler"{% endif %}>
         <td><strong>{{ r.marknr }}</strong>{% if r.navn %} {{ r.navn }}{% endif %}<br><span class="muted small">{{ ha(r.areal_ha) }} ha</span>
           {% if r.vaerd_at_undersoege %}<br><span class="small">{{ r.vaerd_at_undersoege }}</span>{% endif %}</td>
         {% if r.t %}

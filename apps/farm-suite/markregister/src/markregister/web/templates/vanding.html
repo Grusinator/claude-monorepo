@@ -20,7 +20,7 @@
     <thead><tr><th>#</th><th>Mark</th><th>Afgrøde</th><th class="num">Vand tilbage</th><th class="num">Underskud</th><th class="num">Dage til tærskel</th><th>Status</th></tr></thead>
     <tbody>
     {% for f in order %}
-      <tr><td>{{ loop.index }}</td><td>{{ f.marknr }}{% if f.navn %} {{ f.navn }}{% endif %}</td><td>{{ f.afgroede or "–" }}</td>
+      <tr data-marknr="{{ f.marknr }}"><td>{{ loop.index }}</td><td>{{ f.marknr }}{% if f.navn %} {{ f.navn }}{% endif %}</td><td>{{ f.afgroede or "–" }}</td>
         <td class="num">{{ f.vand_pct }} %</td>
         <td class="num">{{ tal(f.underskud_mm, 0) }} / {{ tal(f.taerskel_mm, 0) }} mm</td>
         <td class="num">{% if f.dage_til_taerskel == 0 %}nu{% elif f.dage_til_taerskel is not none %}{{ f.dage_til_taerskel }}{% elif overview.prognose %}&gt; 10{% else %}–{% endif %}</td>
@@ -29,10 +29,10 @@
     </tbody>
   </table>
   </div>
-  <p class="hint">Kun marker, der kan vandes (sæt det på markplanen). Den mest presserende først.
+  <p class="hint">Kun marker, der kan vandes (sæt det på sæsonplanen). Den mest presserende først.
     {% if overview.prognose %}Fremad: DMI's prognose for nedbør de første dage, derefter tørvejr og sidste uges fordampning.{% endif %}</p>
   {% elif overview.seneste_dato %}
-  <p class="hint">Ingen marker kan vandes i {{ saeson }}. Markér dem på <a href="/bedrift/markplan?saeson={{ saeson }}">markplanen</a>.</p>
+  <p class="hint">Ingen marker kan vandes i {{ saeson }}. Markér dem på <a href="/plan/bord?saeson={{ saeson }}">sæsonplanen</a>.</p>
   {% else %}
   <p class="hint">Ingen vejrdata for sæsonen endnu. Tryk "Hent fra DMI".</p>
   {% endif %}

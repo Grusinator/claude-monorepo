@@ -188,7 +188,6 @@ def test_without_the_script_it_is_an_ordinary_list(browser):
     ("template", "names"),
     [
         ("plan.html", {"afgroede_kode", "kode", "input_id"}),
-        ("saesonplan.html", {"kode"}),
         ("lager.html", {"afgroede", "input_id", "standard"}),
         ("priser.html", {"afgroede"}),
         ("udbytte.html", {"afgroede"}),

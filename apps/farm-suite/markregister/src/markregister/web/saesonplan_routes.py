@@ -6,51 +6,18 @@ from fastapi import APIRouter, Depends, Form, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from markregister import auth, display, marker, plan, saasaed, saesonplan, striber
+from markregister import auth, plan, saesonplan
 from markregister.db import get_session
-from markregister.web import aar_valg
-from markregister.web.plan_routes import WORK_TYPES
 
 router = APIRouter()
 DbDep = Annotated[Session, Depends(get_session)]
 
 
-@router.get("/plan/saeson", response_class=HTMLResponse)
-def season_page(
-    request: Request,
-    db: DbDep,
-    saeson: int | None = None,
-    aar: int | None = None,
-    kopieret: int | None = None,
-    planlagt: int | None = None,
-):
-    years = marker.years_with_fields(db)
-    if not years:
-        return RedirectResponse("/bedrift", status_code=303)
-    wanted = saeson if saeson is not None else aar
-    year = wanted if wanted in years else aar_valg.pick(request, years, years[0])
-    rows = saesonplan.areas(db, year)
-    used, groups = striber.crops_for_picker(db)
-    own_seed, own_catch = saasaed.for_crop_picker(db)
-    return auth.page(
-        request,
-        "saesonplan.html",
-        {
-            "aar": year,
-            "rows": rows,
-            "totals": saesonplan.totals(rows),
-            "total_ha": sum(r.areal_ha for r in rows),
-            "work_types": WORK_TYPES,
-            "used_crops": used,
-            "crop_groups": groups,
-            "groups": display.CROP_GROUPS,
-            "group_labels": {g: label for g, (label, _) in display.CROP_GROUPS.items()},
-            "own_seed": own_seed,
-            "catch_crops": list(dict.fromkeys([*own_catch, *striber.CATCH_CROP_SUGGESTIONS])),
-            "kopieret": kopieret,
-            "planlagt": planlagt,
-        },
-    )
+@router.get("/plan/saeson")
+def season_page(request: Request):
+    """The table is part of Markplan since P11; old links and bookmarks go there."""
+    q = request.url.query
+    return RedirectResponse("/plan" + (f"?{q}" if q else ""), status_code=303)
 
 
 def _copy_page(
@@ -64,7 +31,7 @@ def _copy_page(
     rows = saesonplan.areas(db, year)
     chosen = [r for r in rows if r.id in set(targets)]
     if not chosen:
-        return RedirectResponse(f"/plan/saeson?saeson={year}", status_code=303)
+        return RedirectResponse(f"/plan?aar={year}", status_code=303)
     found = None
     if source is not None:
         try:
@@ -131,4 +98,4 @@ def copy_passes(
         },
     )
     db.commit()
-    return RedirectResponse(f"/plan/saeson?saeson={aar}&kopieret={len(created)}", status_code=303)
+    return RedirectResponse(f"/plan?aar={aar}&kopieret={len(created)}", status_code=303)

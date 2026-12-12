@@ -19,7 +19,7 @@
     <thead><tr><th>Mark</th><th>Afgrøde</th><th class="num">ha</th><th class="num">t/ha</th><th class="num">kr./t</th><th class="num">Indtægt</th><th class="num">Omkostninger</th><th class="num">DB</th><th class="num">DB/ha</th><th>Mangler</th></tr></thead>
     <tbody>
     {% for r in rows %}
-      <tr><td>{{ r.marknr }}{% if r.navn %} {{ r.navn }}{% endif %}</td><td>{{ r.afgroede or "–" }}</td><td class="num">{{ ha(r.areal_ha) }}</td>
+      <tr data-marknr="{{ r.marknr }}"><td>{{ r.marknr }}{% if r.navn %} {{ r.navn }}{% endif %}</td><td>{{ r.afgroede or "–" }}</td><td class="num">{{ ha(r.areal_ha) }}</td>
         <td class="num">{{ tal(r.udbytte_t_ha) if r.udbytte_t_ha is not none else "–" }}</td>
         <td class="num">{% if r.pris_kr_t is not none %}<span title="{{ r.pris_grundlag }}">{{ tal(r.pris_kr_t, 0) }}</span>{% if r.pris_offentlig %}<br><span class="badge" title="{{ r.pris_grundlag }}">offentlig</span>{% endif %}{% else %}–{% endif %}</td>
         <td class="num">{{ tal(r.indtaegt_kr, 0) if r.indtaegt_kr is not none else "–" }}</td>

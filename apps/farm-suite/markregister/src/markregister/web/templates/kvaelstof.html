@@ -25,7 +25,7 @@
     <thead><tr><th>Mark</th><th>Afgrøde</th><th>Jord</th><th class="num">Norm</th><th class="num">Forfrugt</th><th class="num">Kvote</th><th class="num">Økonomisk optimum</th><th class="num">Tilført</th><th class="num">Balance</th><th class="num">Fosfor</th><th>Jordprøve</th></tr></thead>
     <tbody>
     {% for r in rows %}
-      <tr{% if r.balance_kg is not none and r.balance_kg < 0 %} class="mangler"{% endif %}>
+      <tr data-marknr="{{ r.marknr }}"{% if r.balance_kg is not none and r.balance_kg < 0 %} class="mangler"{% endif %}>
         <td><strong>{{ r.marknr }}</strong>{% if r.navn %} {{ r.navn }}{% endif %}<br><span class="muted small">{{ ha(r.areal_ha) }} ha</span></td>
         <td>{% if r.norm %}{{ r.norm.afgroede }}{% else %}<span class="muted">ingen afgrøde</span>{% endif %}</td>
         <td class="small">{% if r.jb %}JB {{ r.jb }}{% if r.norm and r.norm.kolonne %}<br><span class="muted">{{ labels[r.norm.kolonne] }}</span>{% endif %}{% else %}–{% endif %}</td>

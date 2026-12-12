@@ -8,6 +8,7 @@ at login. Everything except PUBLIC_PATHS and /static requires a full session.
 
 import hmac
 import ipaddress
+import json
 import logging
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -285,6 +286,12 @@ def page(request: Request, name: str, ctx: dict, status: int = 200) -> HTMLRespo
         farm = request.state.farm
         owner = bool(farm and farm.rolle == "ejer")
         ctx = {"menu": menu.build(request.url.path, year, request.state.years, owner), **ctx}
+        if ctx["menu"]["kortpanel"]:
+            ctx["kortpanel"] = {
+                "aar": year,
+                "layers": json.dumps(get_settings().map_layers()),
+                "colours": json.dumps({g: c for g, (_, c) in display.CROP_GROUPS.items()}),
+            }
     helpers = {
         "local_time": display.local_time,
         "device_name": display.device_name,

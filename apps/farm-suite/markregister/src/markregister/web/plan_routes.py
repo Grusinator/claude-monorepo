@@ -24,6 +24,7 @@ from markregister import (
     omraader,
     plan,
     saasaed,
+    saesonplan,
     striber,
 )
 from markregister.config import get_settings
@@ -84,7 +85,15 @@ def behov_page(request: Request, db: DbDep, aar: int | None = None, saeson: int 
 
 
 @router.get("/plan", response_class=HTMLResponse)
-def plan_page(request: Request, db: DbDep, aar: int | None = None, saeson: int | None = None):
+def plan_page(
+    request: Request,
+    db: DbDep,
+    aar: int | None = None,
+    saeson: int | None = None,
+    kopieret: int | None = None,
+    planlagt: int | None = None,
+):
+    """Markplan (P11): the map, each area's crop and passes, and the work planned and done."""
     years = marker.years_with_fields(db)
     if not years:
         return RedirectResponse("/bedrift", status_code=303)
@@ -92,11 +101,18 @@ def plan_page(request: Request, db: DbDep, aar: int | None = None, saeson: int |
     year = wanted if wanted in years else aar_valg.pick(request, years, years[0])
     used, groups = striber.crops_for_picker(db)
     own_seed, own_catch = saasaed.for_crop_picker(db)
+    areas = saesonplan.areas(db, year)
     return auth.page(
         request,
         "plan.html",
         {
             "aar": year,
+            "areas": areas,
+            "totals": saesonplan.totals(areas),
+            "total_ha": sum(a.areal_ha for a in areas),
+            "groups": display.CROP_GROUPS,
+            "kopieret": kopieret,
+            "planlagt": planlagt,
             "years": years,
             "rows": plan.planned(db, year),
             "done": plan.done(db, year),

@@ -195,12 +195,22 @@ docker compose exec markregister-db dropdb -U markregister --force markregister_
   `maskiner.PROPOSED`. `pris_kr_time` is the cost without diesel.
 - Tillage has a kind (`TILLAGE_KINDS`, `aktivitet_jordbearbejdning.art`, `skabelon_trin.art`), defaulting from the
   machine's kind (`aktiviteter.ART_OF_KIND`).
-- `bord.py` (`/plan/bord`): the planning board. The draft travels in the form; `markplan.evaluate` works out the
+- `bord.py` (`/plan/bord`, called Sæsonplan in the app): the planning board. The draft travels in the form; `markplan.evaluate` works out the
   draft and the saved plan with one context, shown as + and −. A chosen kg N (`MarkVersion.planlagt_n_kg_ha`) moves
   the yield along the crop's curve; the quota follows the norm. Nothing is saved before "Gem i planen".
 - `proces.py` (`/plan/trin`, tab "Oversigt"): the five steps. Approving stores fingerprints of the step and the ones
   before it (`plan_trin`); a changed fingerprint shows "skal tjekkes igen". `make_field_plan` makes step 4's passes
   from the templates; steps already planned in the period are not made twice.
+
+## Layout and saving in place (P11)
+
+- `static/opdater.js` sends every form in `#indhold` with fetch and replaces `#indhold` (and `#sidetal`) with the
+  answer's; then `mr:indhold` fires and the scripts in the page's `scripts` block run again. So page scripts must be
+  safe to run twice: bind to elements in the content, not to `document`/`window` (or remove the listener). Put
+  `data-fuld` on a form that should load a page as usual.
+- A page with one row per field gets the map panel: add its path to `menu.KORTPANEL` and `data-marknr` to its rows.
+- Names: Sæsonplan = `/plan/bord` (bord.py), Markplan = `/plan` (plan.js + saesonplan.js; `/plan/saeson` redirects),
+  "Beregning pr. mark" = `/bedrift/markplan` (markplan.py).
 
 ## Several farms (M10, migration 0017)
 

@@ -10,7 +10,7 @@
   const MAX_PX = 2000;
   const MAX_PHOTOS = 5;
   const ALONE_MS = 10 * 60 * 1000;
-  const KAMERA = ["/kamera", "/static/kamera.js", "/static/notekoe.js", "/static/app.js", "/static/soegeliste.js"];
+  const KAMERA = ["/kamera", "/static/kamera.js", "/static/notekoe.js", "/static/app.js", "/static/soegeliste.js", "/static/opdater.js"];
   const mine = (n) => n.bruger === me.dataset.bruger && n.bedrift === me.dataset.bedrift;
   const tell = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
 

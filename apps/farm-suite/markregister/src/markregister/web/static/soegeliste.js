@@ -218,6 +218,8 @@
     sync();
   }
 
-  document.querySelectorAll("select[data-soeg]").forEach(enhance);
+  const all = () => document.querySelectorAll("select[data-soeg]").forEach((s) => { if (!s.closest(".soegeliste")) enhance(s); });
+  all();
+  document.addEventListener("mr:indhold", all); // content replaced (opdater.js)
   window.mrSoegeliste = enhance; // for a select added later
 })();

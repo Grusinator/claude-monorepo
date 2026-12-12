@@ -157,11 +157,11 @@ def test_the_year_is_chosen_once_in_the_menu(web, app_db):
     assert 'action="/markaar"' in page and 'class="yearpick"' not in page
     r = web.post("/markaar", data={"csrf_token": csrf, "aar": "2025", "tilbage": "/plan"})
     assert r.status_code == 303 and r.headers["location"] == "/plan"
-    assert "Plan 2025" in web.get("/plan").text
+    assert "Markplan 2025" in web.get("/plan").text  # P11 (PO 2026-12-12): its name
     assert (
         "Drift" in web.get("/drift").text
         and '<option value="2025" selected>' in web.get("/drift").text
     )
-    assert "Plan 2026" in web.get("/plan?aar=2026").text  # the address wins
+    assert "Markplan 2026" in web.get("/plan?aar=2026").text  # the address wins
     r = web.post("/markaar", data={"csrf_token": csrf, "aar": "2025", "tilbage": "//evil.example"})
     assert r.headers["location"] == "/bedrift"

@@ -1096,3 +1096,21 @@ Fuld suite: 445 passed, 8 skipped.
   siderne under hører til) og fem tests, der fandt linket til deres side på Plan-kortet, finder det nu dér, hvor det
   linkes fra: `test_aarshjul` (Sæsonplan), `test_kvaelstof`, `test_saedskifte`, `test_notater` (trin 3) og
   `test_markplan` (bordet).
+
+## P11: kort i siden og tabeller, der gemmes på stedet (2026-12-12)
+
+Nye tests i `tests/test_sidelayout.py` (de fleste i Edge mod en rigtig server):
+
+- Siden genindlæses ikke, og både siden og tabellen bliver, hvor de var, når Sæsonplan regner og gemmer, når en kørsel
+  planlægges eller slettes, når en afgrøde ændres i Markplan, og når en almindelig formular sendes (Maskiner).
+- Fejl (422) og manglende forbindelse vises nederst; det indtastede bliver stående.
+- Valg på kortet markerer rækken og omvendt; afgrøde kan sættes på alle valgte marker.
+- Kort til venstre og tabel til højre på pc, kort øverst på telefon; kortet kan foldes, og det huskes.
+- Nøgletallene er synlige efter rulning på pc og telefon. Den aktive menu er tydelig.
+
+Ændrede eksisterende tests (kravet ændret af PO): `test_menu` (grupper og faner), `test_bord`, `test_markplan` og
+`test_bedrift_sider` (nye overskrifter), `test_behov` (fanen ligger i Drift), `test_aarshjul`, `test_saesonplan`,
+`test_skabeloner` og `test_saaning_saasaed` (tabellen er på `/plan`), `test_soegeliste` (`saesonplan.html` er lagt ind i
+`plan.html`, som stadig tjekkes).
+
+Skærmbilleder: `docs/screenshots/p11-*` (`scripts/screenshot_p11.py`).

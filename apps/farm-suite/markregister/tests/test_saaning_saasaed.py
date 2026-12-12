@@ -324,8 +324,8 @@ def test_own_seed_comes_first_in_the_plan_crop_picker(open_page):
 
 
 def test_own_seed_in_the_season_plan_sets_code_and_variety(open_page, app_db):
-    page = open_page(f"/plan/saeson?saeson={S}", viewport={"width": 1200, "height": 900})
-    box = page.get_by_role("combobox", name="Afgrøde på").first
+    page = open_page(f"/plan?aar={S}", viewport={"width": 1200, "height": 900})
+    box = page.locator("#saesonplan").get_by_role("combobox", name="Afgrøde på").first
     box.click()
     first = page.get_by_role("listbox").get_by_role("option").nth(1)  # after "– ingen –"
     assert "Laureate" in first.inner_text()

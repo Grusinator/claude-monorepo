@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Kopiér kørsler {{ aar }} · Markregister{% endblock %}
 {% block content %}
-<div class="pagehead"><h1>Kopiér kørsler</h1><a class="button secondary" href="/plan/saeson?saeson={{ aar }}">Tilbage til sæsonplan</a></div>
+<div class="pagehead"><h1>Kopiér kørsler</h1><a class="button secondary" href="/plan?aar={{ aar }}">Tilbage til markplan</a></div>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <p>Til: <strong>{% for r in chosen %}{{ r.titel }}{% if not loop.last %}, {% endif %}{% endfor %}</strong> · {{ ha(chosen_ha) }} ha i {{ aar }}</p>
 
@@ -22,7 +22,7 @@
 
 {% if found is not none %}
 {% if found %}
-<form class="panel" method="post" action="/plan/kopier">
+<form class="panel" method="post" action="/plan/kopier" data-fuld>
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
   <input type="hidden" name="aar" value="{{ aar }}">
   <input type="hidden" name="fra" value="{{ source }}">

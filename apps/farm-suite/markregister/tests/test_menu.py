@@ -14,7 +14,7 @@ from tests.test_soegeliste import browser  # noqa: F401 - the fixture
 
 # Pages without a menu: before login, and what the phone shows without a connection.
 OUTSIDE = {"/", "/login", "/login/2fa", "/offline"}
-GROUPS = ["I dag", "Marker", "Plan", "Drift", "Lager", "Økonomi"]
+GROUPS = ["I dag", "Marker", "Plan", "Drift", "Økonomi"]  # P11: Lager is in Drift
 
 
 def nav(html, label):
@@ -47,18 +47,18 @@ def pages():
 
 
 def test_the_groups_and_their_tabs(web):
-    page = web.get(f"/plan/saeson?saeson={S}").text
+    page = web.get(f"/plan/bord?saeson={S}").text
     assert [t for *_, t in links(nav(page, "Menu"))] == GROUPS
     assert current(nav(page, "Menu")) == ["Plan"] and current(nav(page, "Sider i Plan")) == [
         "Sæsonplan"
     ]
     tabs = {g.navn: [t.navn for t in g.faner] for g in menu.GROUPS}
-    # P10 (PO 2026-12-11): five tabs; the other Plan pages are linked from the steps on Oversigt
-    assert tabs["Plan"] == ["Oversigt", "Planlægningsbord", "Kort", "Sæsonplan", "Behov"]
+    # P11 (PO 2026-12-12): the map is a panel, not a page; Behov and Lager are in Drift
+    assert tabs["Plan"] == ["Oversigt", "Sæsonplan", "Markplan"]
     assert {"Markdata", "Jordprøver", "Terræn", "Satellit"} <= set(tabs["Marker"])
     assert not {"Tegn og ret", "Markår"} & set(tabs["Marker"])  # under Plan (PO 2026-12-09)
-    assert tabs["Drift"] == ["Kør", "Notater", "Vejr", "Vanding"]
-    assert "Maskiner" in tabs["Lager"] and not tabs["I dag"]
+    assert tabs["Drift"] == ["Kør", "Behov", "Lager", "Maskiner", "Notater", "Vejr", "Vanding"]
+    assert not tabs["I dag"]
     assert {"Sæsonopgørelse", "Udbytte", "Dækningsbidrag"} <= set(tabs["Økonomi"])
     assert "Scenarier" not in tabs["Økonomi"]  # P10 (PO 2026-12-11): the board replaces it
     assert {"Priser", "Tilskud", "Fællesskema"} <= set(tabs["Økonomi"])
@@ -81,8 +81,8 @@ def test_every_tab_opens_and_shows_where_you_are(web):
 
 
 def test_the_season_follows_from_tab_to_tab(web):
-    tabs = nav(web.get(f"/plan/behov?aar={S}").text, "Sider i Plan")
-    assert f'href="/plan/saeson?saeson={S}"' in tabs and f'href="/plan?aar={S}"' in tabs
+    tabs = nav(web.get(f"/plan/bord?saeson={S}").text, "Sider i Plan")
+    assert f'href="/plan/bord?saeson={S}"' in tabs and f'href="/plan?aar={S}"' in tabs
     assert f'href="/plan/trin?saeson={S}"' in tabs
     steps = web.get(f"/plan/trin?saeson={S}").text
     assert f'href="/bedrift/markaar/{S}"' in steps  # Markår is reached from step 1 (P10)
@@ -93,15 +93,16 @@ def test_pages_below_a_tab_belong_to_it():
         ("/marker/7", "Marker", "Kort og markliste"),
         ("/bedrift/markaar/ny", "Plan", "Oversigt"),  # P10: from step 1
         ("/bedrift/tegn", "Plan", "Oversigt"),
-        ("/bedrift/markplan", "Plan", "Planlægningsbord"),  # P10: from step 3
-        ("/bedrift/kvaelstof", "Plan", "Planlægningsbord"),
-        ("/bedrift/aarshjul", "Plan", "Sæsonplan"),
-        ("/bedrift/udskrift", "Plan", "Behov"),
-        ("/bedrift/optimering", "Plan", "Planlægningsbord"),  # P10: the board replaces it
-        ("/bedrift/scenarier", "Plan", "Planlægningsbord"),
-        ("/plan/skabelon", "Plan", "Sæsonplan"),
-        ("/plan/skabeloner/ny", "Plan", "Sæsonplan"),  # P10 (PO 2026-12-11): not a tab
-        ("/bedrift/saedskifte", "Plan", "Planlægningsbord"),
+        ("/bedrift/markplan", "Plan", "Sæsonplan"),  # P10: from step 3
+        ("/bedrift/kvaelstof", "Plan", "Sæsonplan"),
+        ("/bedrift/aarshjul", "Plan", "Markplan"),
+        ("/bedrift/udskrift", "Drift", "Behov"),
+        ("/inputs", "Drift", "Lager"),
+        ("/bedrift/optimering", "Plan", "Sæsonplan"),  # P10: the board replaces it
+        ("/bedrift/scenarier", "Plan", "Sæsonplan"),
+        ("/plan/skabelon", "Plan", "Markplan"),
+        ("/plan/skabeloner/ny", "Plan", "Markplan"),  # P10 (PO 2026-12-11): not a tab
+        ("/bedrift/saedskifte", "Plan", "Sæsonplan"),
         ("/bedrift/ejendom", "Bruger", "Bedrift"),
     ):
         g, t = menu.find(path)

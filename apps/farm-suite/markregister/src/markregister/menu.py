@@ -54,10 +54,10 @@ GROUPS = (
         "Plan",
         "/plan/trin",
         (
-            # P10 (PO 2026-12-11): five tabs; the other pages are linked from the steps on Oversigt
+            # P11 (PO 2026-12-12): three tabs; the map is a panel on the pages, not a page
             Tab("Oversigt", "/plan/trin", "saeson", ("/bedrift/markaar", "/bedrift/tegn")),
             Tab(
-                "Planlægningsbord",
+                "Sæsonplan",  # crops, nitrogen and key figures (was Planlægningsbord)
                 "/plan/bord",
                 "saeson",
                 (
@@ -69,14 +69,19 @@ GROUPS = (
                     "/bedrift/optimering",
                 ),
             ),
-            Tab("Kort", "/plan", "aar", kun_denne=True),
             Tab(
-                "Sæsonplan",
-                "/plan/saeson",
-                "saeson",
-                ("/plan/kopier", "/plan/skabelon", "/bedrift/aarshjul", "/plan/skabeloner"),
+                "Markplan",  # the passes of each field (was Kort and the old Sæsonplan)
+                "/plan",
+                "aar",
+                (
+                    "/plan/saeson",
+                    "/plan/kopier",
+                    "/plan/skabelon",
+                    "/plan/skabeloner",
+                    "/bedrift/aarshjul",
+                ),
+                kun_denne=True,
             ),
-            Tab("Behov", "/plan/behov", "aar", ("/bedrift/udskrift",)),
         ),
     ),
     Group(
@@ -84,18 +89,12 @@ GROUPS = (
         "/drift",
         (
             Tab("Kør", "/drift", "aar"),
+            Tab("Behov", "/plan/behov", "aar", ("/bedrift/udskrift",)),
+            Tab("Lager", "/lager", under=("/inputs",)),
+            Tab("Maskiner", "/maskiner"),
             Tab("Notater", "/notater", "aar", ("/kamera",)),
             Tab("Vejr", "/bedrift/vejr", "saeson"),
             Tab("Vanding", "/bedrift/vanding", "saeson"),
-        ),
-    ),
-    Group(
-        "Lager",
-        "/lager",
-        (
-            Tab("Såsæd, gødning og midler", "/lager"),
-            Tab("Varekatalog", "/inputs"),
-            Tab("Maskiner", "/maskiner"),
         ),
     ),
     Group(
@@ -128,6 +127,23 @@ USER = Group(  # shown with the user's name
     ),
 )
 
+# Pages with one row per field: they get the map as a panel (P11, _kortpanel.html). Their rows
+# carry data-marknr. Markplan has its own map with drawing tools.
+KORTPANEL = {
+    "/plan/bord",
+    "/plan/trin",
+    "/plan/saedskifte",
+    "/bedrift/saedskifte",
+    "/bedrift/markplan",
+    "/bedrift/kvaelstof",
+    "/bedrift/markdata",
+    "/bedrift/jordproever",
+    "/bedrift/terraen",
+    "/bedrift/vanding",
+    "/bedrift/udbytte",
+    "/bedrift/daekningsbidrag",
+}
+
 
 def find(path: str) -> tuple[Group | None, Tab | None]:
     """The group and tab an address belongs to."""
@@ -150,6 +166,7 @@ def build(path: str, year: int | None, years: list[int], owner: bool) -> dict:
         "grupper": [{"navn": g.navn, "href": g.sti, "valgt": g is group} for g in GROUPS],
         "gruppe": group.navn if group else None,
         "bruger": group is USER,
+        "kortpanel": path in KORTPANEL and bool(year),
         "faner": [
             {"navn": t.navn, "href": t.href(year, years), "valgt": t is tab}
             for t in (group.faner if group else ())

@@ -3,7 +3,7 @@
 {% block mainclass %}wide{% endblock %}
 {% import "_trin_valg.html" as valg with context %}
 {% block content %}
-<div class="pagehead"><h1>Brug skabelon</h1><a class="button secondary" href="/plan/saeson?saeson={{ aar }}">Tilbage til sæsonplan</a></div>
+<div class="pagehead"><h1>Brug skabelon</h1><a class="button secondary" href="/plan?aar={{ aar }}">Tilbage til markplan</a></div>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <p>Til: <strong>{% for r in chosen %}{{ r.titel }}{% if r.afgroede %} ({{ r.afgroede }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</strong> · {{ ha(chosen_ha) }} ha i {{ aar }}</p>
 
@@ -20,7 +20,7 @@
 </form>
 
 {% if template and rows %}
-<form class="panel form" method="post" action="/plan/skabelon" id="brugform">
+<form class="panel form" method="post" action="/plan/skabelon" id="brugform" data-fuld>
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
   <input type="hidden" name="aar" value="{{ aar }}">
   <input type="hidden" name="skabelon" value="{{ template.noegle }}">

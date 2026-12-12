@@ -70,7 +70,12 @@ def test_markplan_page(client, user, app_db):
         mark_id = v.mark_id
     login(client, user)
     page = client.get("/bedrift/markplan?saeson=2027").text
-    assert "Markplan 2027" in page and "N-udledning til kysten" in page and "Markdata" in page
+    # P11 (PO 2026-12-12): "Markplan" is now the page with the passes
+    assert (
+        "Beregning pr. mark 2027" in page
+        and "N-udledning til kysten" in page
+        and "Markdata" in page
+    )
     token = page.split('name="csrf_token" value="')[1].split('"')[0]
     form = {"csrf_token": token, "saeson": "2027", f"vandes_{mark_id}": "1"}
     form |= {f"mm_{mark_id}": "60", f"efter_{mark_id}": "1"}

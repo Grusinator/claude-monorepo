@@ -22,7 +22,7 @@
     <thead><tr><th>Mark</th><th>Seneste</th>{% for k, label in labels.items() %}<th class="num">{{ label }}</th>{% endfor %}<th class="num">Prøver</th></tr></thead>
     <tbody>
     {% for r in rows %}
-      <tr{% if r.gammel or not r.antal %} class="mangler"{% endif %}>
+      <tr data-marknr="{{ r.marknr }}"{% if r.gammel or not r.antal %} class="mangler"{% endif %}>
         <td><strong>{{ r.marknr }}</strong>{% if r.navn %} {{ r.navn }}{% endif %}<br><span class="muted small">{{ ha(r.areal_ha) }} ha</span></td>
         <td>{% if r.seneste %}{{ r.seneste.strftime('%d.%m.%Y') }}{% if r.gammel %}<br><span class="small">over {{ old_after }} år</span>{% endif %}{% elif r.antal %}uden dato{% else %}<span class="small">ingen prøver</span>{% endif %}</td>
         {% for k in labels %}<td class="num">{{ tal(r.middel[k], 1) if k in r.middel else "–" }}</td>{% endfor %}
