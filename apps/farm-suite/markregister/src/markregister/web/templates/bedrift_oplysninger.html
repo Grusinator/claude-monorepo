@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Bedrift · Markregister{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
+{% endblock %}
+{% block content %}
+<h1>Bedriftsoplysninger</h1>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+<form method="post" action="/bedrift/oplysninger" class="panel form grid2">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <label>Navn <input name="navn" value="{{ farm.navn }}" maxlength="200" required></label>
+  <label>CVR-nummer <input name="cvr" id="cvr" value="{{ farm.cvr or '' }}" inputmode="numeric" maxlength="9" placeholder="8 cifre"></label>
+  <div class="actions wide"><button type="submit" class="primary">Gem</button></div>
+</form>
+
+<form method="post" action="/bedrift/dyrkningsform" class="panel form" id="dyrkningsform">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2>Dyrkningsform</h2>
+  <fieldset class="choice">
+    {% for k, label in form_labels.items() %}<label class="check"><input type="checkbox" name="form" value="{{ k }}" {% if k in (farm.dyrkningsformer or []) %}checked{% endif %}> {{ label }}</label>{% endfor %}
+  </fieldset>
+  <p class="hint">Planen regner med priser for den dyrkningsform, og kun skabeloner, der passer, bliver foreslået.</p>
+  <div class="actions"><button type="submit" class="primary">Gem</button></div>
+</form>
+
+<form method="post" action="/bedrift/adresse" class="panel form" id="adresseform">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2>Adresse</h2>
+  {% if farm.adresse %}<p>{{ farm.adresse }}</p>{% endif %}
+  <label>Søg adresse <input id="adressesoeg" type="search" autocomplete="off" maxlength="100" placeholder="fx Markvej 7 Haderslev"></label>
+  <div id="adresseforslag" class="choices" role="radiogroup" aria-label="Adresser"></div>
+  <p class="hint">Kortene åbner ved adressen, og ejendommen og markerne findes ud fra den.</p>
+  <div class="actions"><button type="submit" class="primary" id="gemadresse" disabled>Gem adresse</button></div>
+</form>
+
+<section class="panel">
+  <h2>Find CVR-nummeret på kortet</h2>
+  <p class="hint">Tryk på en af jeres marker. Landbrugsstyrelsens markkort viser, hvilket CVR-nummer marken er søgt under.</p>
+  <div id="cvrkort" class="map small" data-layers="{{ layers }}" data-view="{{ view }}"></div>
+  <div id="cvrsvar" class="mapmsg" role="status" hidden></div>
+</section>
+
+<ul class="cards">
+  <li class="card"><a href="/bedrift/marker">Marker pr. dyrkningsår
+    <span>Vælg marker på kortet: jeres egne, dem på ejendommen og dem omkring</span></a></li>
+  <li class="card"><a href="/bedrift/faellesskema">Alle egne marker, flere år
+    <span>{% if not farm.cvr %}Kræver CVR-nummer{% elif years %}Hentet: {{ years|map(attribute='aar')|join(', ') }}{% else %}Hent jeres marker og afgrøder fra 2008 og frem{% endif %}</span></a></li>
+  <li class="card"><a href="/bedrift/ejendom">Ejendom og matrikler
+    <span>{% if parcels %}{{ parcels }} jordstykker, {{ ha(parcels_ha) }} ha{% else %}Hent matriklerne omkring markerne{% endif %}</span></a></li>
+  <li class="card"><a href="/inputs">Frø, gødning og andet <span>input-kataloget</span></a></li>
+</ul>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', path='bedrift.js') }}" defer></script>
+{% endblock %}

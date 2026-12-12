@@ -49,10 +49,14 @@ services/
 |-----|------|-------|-----------|
 | demo-api | `apps/demo-api` | Python 3.12, FastAPI, uv | http://localhost:8000 |
 | home-assistant | `services/home-assistant` | Official image (home automation) | http://localhost:8123 |
+| farm-suite | `apps/farm-suite` | Research and specs (umbrella for the modules below) | – |
+| markregister | `apps/farm-suite/markregister` | Python 3.12, FastAPI, PostGIS, Caddy, uv | https://localhost (phones: https://&lt;LAN IP&gt;), dev: http://localhost:8001 |
 | sheep-virtual-fence (FlockFence) | `hardware-projects/sheep-virtual-fence` | Arduino firmware, Python FastAPI server (pytest) | not in Compose |
+| autostyring | `hardware-projects/autostyring` | AgOpenGPS retrofit autosteer: research, BOM, assembly (draft, nothing built) | not in Compose |
 
 Update this table whenever an app is added, removed or moved to a new port.
 Ports 8000-8099 are for our own apps; services keep their usual port (8123 for Home Assistant).
+markregister's Caddy also takes ports 80 and 443 on the host.
 
 ## Rules for our own apps (`apps/`)
 

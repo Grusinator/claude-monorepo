@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Kvælstofkurver · Markregister{% endblock %}
+{% block content %}
+<h1>Kvælstofkurver</h1>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<p class="hint">Hvor meget udbyttet stiger med kvælstof. Planen bruger kurven til at regne udbytte og det økonomiske optimum.
+  Uden egne målepunkter bruges en antaget kurve. Tast punkter fra landsforsøg eller jeres egne striber og tilpas en kurve.</p>
+
+<form method="get" action="/viden/kvaelstofkurver" class="panel form grid2">
+  <label>Afgrøde <select name="afgroede">{% for k, p in profiles.items() %}<option value="{{ k }}" {% if k == profile.key %}selected{% endif %}>{{ p.navn }}</option>{% endfor %}</select></label>
+  <label>Dyrkningsform <select name="form">{% for k, label in forms.items() %}<option value="{{ k }}" {% if k == form %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <div class="actions wide"><button type="submit" class="secondary">Vis</button></div>
+</form>
+
+<section class="panel">
+  <h2>{{ profile.navn }}, {{ forms[form]|lower }}: {% if preview %}tilpasset kurve (ikke gemt){% elif own %}egen kurve{% else %}antaget kurve{% endif %}</h2>
+  <div class="nkurvewrap">{{ chart }}</div>
+  <ul class="small">
+    <li>Model: {{ models[curve.model] }}. Uden kvælstof {{ tal(curve.y0) }} t/ha, højst {{ tal(curve.ymax) }} t/ha{% if curve.n_plateau %}{% if curve.model == "mitscherlich" %} (k = {{ tal(curve.n_plateau, 0) }} kg N){% else %}, flad fra {{ tal(curve.n_plateau, 0) }} kg N/ha{% endif %}{% else %}: ingen respons{% endif %}.</li>
+    {% if preview %}<li>R² = {{ tal(preview.r2, 3) }} (1 = kurven går gennem alle punkter).</li>{% elif own and own.r2 is not none %}<li>R² = {{ tal(own.r2, 3) }}{% if own.note %} · {{ own.note }}{% endif %}</li>{% endif %}
+    {% if optimum is not none and price %}<li>Økonomisk optimum: {{ optimum }} kg N/ha ved {{ tal(price.kr_pr_t, 0) }} kr/t{% if price.antaget %} (antaget pris){% endif %} og {{ tal(n_kr, 0) }} kr/kg N.</li>{% endif %}
+    {% if profile.note %}<li>{{ profile.note }}</li>{% endif %}
+  </ul>
+</section>
+
+<form method="post" action="/viden/kvaelstofkurver" class="panel form">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <input type="hidden" name="afgroede" value="{{ profile.key }}"><input type="hidden" name="form" value="{{ form }}">
+  <h2>Tilpas til målepunkter</h2>
+  <label>Punkter, ét pr. linje: kg N; t/ha
+    <textarea name="punkter" rows="7" placeholder="0; 3,1&#10;60; 4,6&#10;120; 5,6&#10;180; 5,9">{{ points }}</textarea></label>
+  <label>Model <select name="model">{% for k, label in models.items() %}<option value="{{ k }}" {% if k == model %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <label>Kilde eller note <input name="note" maxlength="300" value="{{ note or '' }}" placeholder="fx Landsforsøgene 2024, egne striber"></label>
+  <p class="hint">Kvadratisk med plateau er standard: en ren parabel falder igen efter toppen og giver ofte for højt et optimum.</p>
+  <div class="actions">
+    <button type="submit" name="handling" value="vis" class="secondary">Tilpas og vis</button>
+    <button type="submit" name="handling" value="gem" class="primary">Gem som afgrødens kurve</button>
+    {% if own %}<button type="submit" name="handling" value="nulstil" class="link">Brug den antagne igen</button>{% endif %}
+  </div>
+</form>
+{% endblock %}

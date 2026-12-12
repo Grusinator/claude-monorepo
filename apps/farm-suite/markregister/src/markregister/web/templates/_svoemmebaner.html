@@ -1,0 +1,30 @@
+{# The season's work along time (S3). Positions are set by svoemmebaner.js, as the CSP forbids style="" #}
+<nav class="tabs" aria-label="Vis efter"><a href="/bedrift/aarshjul?saeson={{ saeson }}"{% if vis == "marker" %} class="active" aria-current="true"{% endif %}>Marker</a><a href="/bedrift/aarshjul?saeson={{ saeson }}&amp;vis=maskiner"{% if vis == "maskiner" %} class="active" aria-current="true"{% endif %}>Maskiner</a></nav>
+{% set har_maerker = chart.typer|length > 0 %}
+{% if chart.raekker %}
+<div class="baner" tabindex="0" role="region" aria-label="Sæsonens arbejde pr. {{ 'maskine' if vis == 'maskiner' else 'mark' }}">
+  <div class="bane-raekke bane-hoved"><div class="bane-navn"></div><div class="bane-tid">
+    {% for m in chart.maaneder %}<span class="bane-maaned" data-left="{{ m.left }}" data-width="{{ m.width }}">{{ m.navn }}{% if loop.first or m.navn == "jan" %} {{ m.aar }}{% endif %}</span>{% endfor %}</div></div>
+  {% for r in chart.raekker %}
+  <div class="bane-raekke"><div class="bane-navn"><strong>{{ r.titel }}</strong><span class="small muted">{{ r.undertekst }}</span></div>
+    <div class="bane-tid" data-baand="{{ r.baandbaner }}" data-baner="{{ r.baner }}">
+      {% for m in chart.maaneder %}<span class="bane-streg" data-left="{{ m.left }}"></span>{% endfor %}
+      {% if chart.idag is not none %}<span class="bane-idag" data-left="{{ chart.idag }}"></span>{% endif %}
+      {% for b in r.baand %}<span class="bane-baand{% if b.efterafgroede %} efter{% endif %}{% if b.skoen %} skoen{% endif %}" data-left="{{ b.left }}" data-width="{{ b.width }}" data-bane="{{ b.bane }}" title="{{ b.tekst }}">{{ b.navn }}{% if b.skoen %} (skøn){% endif %}</span>{% endfor %}
+      {% for m in r.maerker %}<a class="bane-maerke g-{{ m.gruppe }}{% if m.udfoert %} udfoert{% endif %}" data-id="{{ m.id }}" data-left="{{ m.left }}" data-width="{{ m.width }}" data-bane="{{ m.bane }}" href="{{ m.href }}" title="{{ m.tekst }}" aria-label="{{ m.tekst }}">{{ m.kort }}</a>{% endfor %}
+    </div></div>
+  {% endfor %}
+</div>
+{% if har_maerker %}
+<p id="bane-info" class="mapmsg" role="status">Tryk på et mærke for at se kørslen.</p>
+<ul class="legend bane-forklaring">
+  {% for g, label in grupper.items() if chart.typer|selectattr(2, "equalto", g)|list %}<li><span class="swatch g-{{ g }} udfoert"></span>{{ label }}{% if vis == "marker" %}: {% for k, navn, gr in chart.typer if gr == g %}<strong>{{ k }}</strong> {{ navn }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</li>{% endfor %}
+  <li><span class="swatch g-andet"></span>Planlagt (kun kant)</li><li><span class="swatch g-andet udfoert"></span>Udført (fyldt, med ✓)</li>
+</ul>
+{% endif %}
+{% if chart.idag is not none %}<p class="hint">Den lodrette sorte streg er i dag.</p>{% endif %}
+{% endif %}
+{% if vis == "marker" and not chart.raekker %}<p>Ingen marker i {{ saeson }}. <a href="/bedrift?aar={{ saeson }}">Vælg sæsonens marker</a> først.</p>
+{% elif not har_maerker %}<p>Intet arbejde planlagt i {{ saeson }}. Gå til <a href="/plan?aar={{ saeson }}">Markplan</a>, sæt flueben ved områderne, og tryk "Brug skabelon".</p>{% endif %}
+{% if chart.ubrugte %}<p class="hint">Uden arbejde i {{ saeson }}: {{ chart.ubrugte|join(", ") }}.</p>{% endif %}
+{% if chart.udenfor %}<p class="hint">{{ chart.udenfor }} {{ "kørsel" if chart.udenfor == 1 else "kørsler" }} ligger uden for perioden og vises ikke her. Se dem i <a href="/plan?aar={{ saeson }}">Plan</a>.</p>{% endif %}

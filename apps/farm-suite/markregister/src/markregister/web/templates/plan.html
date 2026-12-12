@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+{% block title %}Markplan {{ aar }} · Markregister{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='vendor/geoman/leaflet-geoman.css') }}">
+{% endblock %}
+{% block mainclass %}wide{% endblock %}
+
+{# Fields every pass has: planned or done, date, where (all of the chosen areas or a drawn part), note #}
+{% macro common_top(type, title) %}
+  <h2 class="wide"><span data-field="titel">{{ title }}</span></h2>
+  <p class="hint wide" data-field="hvor-tekst"></p>
+  <fieldset class="wide choice" data-field="status">
+    <label class="check"><input type="radio" name="status" value="planlagt" checked> Planlæg</label>
+    <label class="check"><input type="radio" name="status" value="udfoert"> Udført</label>
+  </fieldset>
+  <label>Dato <input type="date" name="dato" required></label>
+  <label data-field="senest"><span>Senest <span class="muted">(valgfrit)</span></span> <input type="date" name="dato_til"></label>
+  <fieldset class="choice" data-field="hvor">
+    <legend>Hvor</legend>
+    <label class="check" data-hvor="behold" hidden><input type="radio" name="hvor" value="behold"> Som nu</label>
+    <label class="check"><input type="radio" name="hvor" value="hele" checked> <span data-field="hele-tekst">Hele de valgte områder</span></label>
+    <label class="check"><input type="radio" name="hvor" value="del"> Kun en del</label>
+  </fieldset>
+  <div class="wide slicer" data-field="udsnit" hidden>
+    <p class="hint">Tegn en linje hen over området på kortet (tryk for hvert knæk, dobbelttryk for at slutte). Tryk derefter de stykker,
+      der kom med. Udsnittet bliver ikke et nyt område; det gemmes kun på kørslen.</p>
+    <p data-field="udsnit-valgt" class="mapmsg">Ingen stykker valgt endnu.</p>
+    <button type="button" class="link" data-action="ny-linje">Tegn en linje mere</button>
+  </div>
+{% endmacro %}
+
+{% macro common_bottom(button) %}
+  <label class="wide">Note <input name="note" maxlength="500"></label>
+  <label class="wide" data-field="grund" hidden>Hvorfor? <span class="muted">(valgfrit)</span> <input name="grund" maxlength="500"></label>
+  <p class="hint wide" data-field="rettelse-tekst" hidden>Udført arbejde overskrives ikke: rettelsen gemmes som en ny version, og den gamle bevares.</p>
+  <ol class="wide small" data-field="versioner"></ol>
+  <div class="actions wide"><button type="submit" class="primary" data-field="knap">{{ button }}</button><button type="button" class="secondary" data-action="luk">Fortryd</button></div>
+{% endmacro %}
+
+{# The implement, from the machines page; choosing one fills in its usual depth and turning #}
+{% macro machine_field(type) %}
+  {% set ms = machines.get(type, []) %}
+  {% if ms %}
+  <label>Maskine
+    <select name="redskab_id">
+      <option value="">–</option>
+      {% for m in ms %}<option value="{{ m.id }}" data-dybde="{{ m.dybde_cm if m.dybde_cm is not none else '' }}" data-vender="{{ {True: 'ja', False: 'nej'}.get(m.vender_jord, '') }}">{{ m.navn }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endif %}
+{% endmacro %}
+
+{% macro input_fields(kinds, nitrogen, page="/lager#goedning", page_name="Lager") %}
+  <label class="wide">Hvad
+    <select name="input_id" data-soeg>
+      <option value="">–</option>
+      {% for label, items in input_groups %}{% for i in items if i.type in kinds %}{% if loop.first %}<optgroup label="{{ label }}">{% endif %}{% set u = i.enhed|replace('m3', 'm³') %}<option value="{{ i.id }}" data-unit="{{ u }}" data-kg="{{ {'kg': 1, 't': 1000, 'm3': 1000}.get(i.enhed, 0) }}" data-n="{{ i.n_pct or 0 }}" data-p="{{ i.p_pct or 0 }}" data-k="{{ i.k_pct or 0 }}" data-konc="{{ i.koncentration_pct or '' }}" data-af="{{ i.koncentration_af or '' }}" data-vaegt="{{ i.vaegt_kg_pr_enhed or '' }}" data-lager="{{ stock.get(i.id, 0) }}">{{ i.navn }} · {{ tal(stock.get(i.id, 0)) }} {{ u }} på lager</option>{% if loop.last %}</optgroup>{% endif %}{% endfor %}{% endfor %}
+    </select>
+  </label>
+  <fieldset class="wide choice">
+    <legend>Mængde</legend>
+    <label class="check"><input type="radio" name="maengde_type" value="pr_ha" checked> pr. ha</label>
+    <label class="check"><input type="radio" name="maengde_type" value="i_alt"> i alt</label>
+    {% if nitrogen %}<label class="check"><input type="radio" name="maengde_type" value="kg_n"> kg N pr. ha</label>{% endif %}
+  </fieldset>
+  <label><span data-field="maengde-tekst">Pr. ha</span> <span class="muted" data-field="enhed"></span><input name="dosis" inputmode="decimal" maxlength="10"></label>
+  <p class="hint wide mengde" data-field="naering"></p>
+  <p class="hint wide">Mangler den? Tilføj den under <a href="{{ page }}">{{ page_name }}</a>.</p>
+{% endmacro %}
+
+{% macro seed_fields() %}
+  <label class="wide">Såsæd
+    <select name="input_id" data-soeg data-ny="ny-saasaed-knap">
+      <option value="">– vælg såsæd –</option>
+      {% for label, items in input_groups %}{% for i in items if i.type == "froe" %}{% if loop.first %}<optgroup label="{{ label }}">{% endif %}<option value="{{ i.id }}" data-unit="kg" data-kg="1" data-n="0" data-p="0" data-k="0" data-tkv="{{ i.tkv_g or '' }}" data-sort="{{ i.sort or '' }}" data-kode="{{ seed_codes(i)|join(' ') }}" data-efter="{{ '1' if i.er_efterafgroede else '' }}" data-ord="{{ crop_names.get(i.afgroede_kode, '') }} {{ i.sort or '' }}" data-lager="{{ stock.get(i.id, 0) }}">{{ i.navn }} · {{ tal(stock.get(i.id, 0)) }} kg på lager</option>{% if loop.last %}</optgroup>{% endif %}{% endfor %}{% endfor %}
+    </select>
+  </label>
+  <fieldset class="wide choice" data-field="froe-maengde">
+    <legend>Udsæd</legend>
+    <label class="check"><input type="radio" name="maengde_type" value="pr_ha" checked> kg pr. ha</label>
+    <label class="check"><input type="radio" name="maengde_type" value="i_alt"> kg i alt</label>
+    <label class="check"><input type="radio" name="maengde_type" value="froe_m2"> frø pr. m²</label>
+  </fieldset>
+  <label data-field="froe-dosis"><span data-field="maengde-tekst">Pr. ha</span> <span class="muted" data-field="enhed"></span><input name="dosis" inputmode="decimal" maxlength="10"></label>
+  <p class="hint wide mengde" data-field="naering"></p>
+  <p class="hint wide">Afgrøde, sort og kode følger såsæden. Mangler den? <button type="button" class="link" id="ny-saasaed-knap" data-dialog="ny-saasaed">Ny såsæd</button></p>
+{% endmacro %}
+
+{% block content %}
+<div class="pagehead">
+  <h1>Markplan {{ aar }}</h1>
+  <p class="visning">Vis: <strong>Liste</strong> · <a href="/bedrift/aarshjul?saeson={{ aar }}">Årshjul</a> · <a href="/plan/skabeloner">Skabeloner</a></p>
+</div>
+{% if planlagt %}<p class="mapmsg" role="status">{{ planlagt }} {{ "kørsel" if planlagt == 1 else "kørsler" }} planlagt fra skabelonen.</p>{% endif %}
+{% if kopieret %}<p class="mapmsg" role="status">{{ kopieret }} {{ "kørsel" if kopieret == 1 else "kørsler" }} kopieret som planlagt.</p>{% endif %}
+
+<div class="split markplan">
+<div class="split-top">
+<div class="savebar planbar">
+  <span id="planvalg" role="status">Vælg områder på kortet eller i tabellen.</span>
+  <div class="actions">
+    <details class="dropdown" data-min="1">
+      <summary class="button primary small">Kørsel ▾</summary>
+      <div class="dropmenu">
+        {% for t, label in work_types %}<button type="button" class="link" data-koersel="{{ t }}">{{ label }}</button>{% endfor %}
+      </div>
+    </details>
+    <button type="button" class="secondary small" data-panel="afgroede" data-min="1">Afgrøde</button>
+    <details class="dropdown" data-min="1">
+      <summary class="button secondary small">Opdeling ▾</summary>
+      <div class="dropmenu">
+        <button type="button" class="link" data-panel="del" data-exactly="1">Del området</button>
+        <button type="button" class="link" data-action="saml-omraader" data-min="2">Saml til ét område</button>
+        <button type="button" class="link" data-action="saml-marker" data-min="2">Saml til én mark</button>
+      </div>
+    </details>
+    <button type="button" class="secondary small" id="skabelon" data-min="1">Brug skabelon</button>
+    <button type="button" class="secondary small" id="kopier" data-min="1">Kopiér kørsler hertil</button>
+    <button type="button" class="secondary small" data-action="her" title="Vælg området, du står i">Her</button>
+    <button type="button" class="link" id="vaelgalle">Vælg alle</button>
+    <button type="button" class="link" data-action="ryd">Ryd valg</button>
+  </div>
+</div>
+<div id="planbesked" class="mapmsg" role="status" hidden></div>
+</div>
+
+<div class="split-map">
+<p class="kortpanel-top"><button type="button" class="link" id="kortknap" aria-expanded="true" aria-controls="plankort">Skjul kort</button></p>
+<div id="plankort" class="map" data-layers="{{ layers }}" data-view="{{ view }}" data-colours="{{ colours }}" data-aar="{{ aar }}"></div>
+<ul class="legend">{% for g, (label, colour) in legend.items() %}<li><span class="swatch" data-colour="{{ colour }}"></span>{{ label }}</li>{% endfor %}<li><span class="swatch" data-colour="#1e5bb8"></span>Valgt</li><li><span class="swatch" data-colour="#e67e22"></span>Udsnit</li></ul>
+</div>
+
+<div class="split-side">
+
+<form id="form-jordbearbejdning" class="panel form grid2 planpanel koersel" data-type="jordbearbejdning" hidden>
+  {{ common_top("jordbearbejdning", "Jordbearbejdning") }}
+  {% if machines.jordbearbejdning %}
+  {{ machine_field("jordbearbejdning") }}
+  {% else %}
+  <label>Redskab
+    <select name="redskab"><option value="">–</option>{% for t in tools %}<option>{{ t }}</option>{% endfor %}</select>
+  </label>
+  {% endif %}
+  <label>Dybde (cm) <input name="dybde_cm" inputmode="numeric" maxlength="3"></label>
+  <label class="check wide"><input type="checkbox" name="vender_jord"> Vender jorden <span class="muted">(sættes ud fra redskabet)</span></label>
+  <p class="hint wide">Redskaber, dybde og bredde rettes under <a href="/maskiner">Maskiner</a>.</p>
+  {{ common_bottom("Gem") }}
+</form>
+
+<form id="form-goedskning" class="panel form grid2 planpanel koersel" data-type="goedskning" hidden>
+  {{ common_top("goedskning", "Gødning") }}
+  {{ machine_field("goedskning") }}
+  {{ input_fields(["goedning", "husdyrgoedning"], true) }}
+  {{ common_bottom("Gem") }}
+</form>
+
+<form id="form-kalkning" class="panel form grid2 planpanel koersel" data-type="kalkning" hidden>
+  {{ common_top("kalkning", "Kalk og andre midler") }}
+  {{ machine_field("kalkning") }}
+  {{ input_fields(["kalk", "andet"], false, "/lager#midler", "Lager") }}
+  {{ common_bottom("Gem") }}
+</form>
+
+<form id="form-sproejtning" class="panel form grid2 planpanel koersel" data-type="sproejtning" hidden>
+  {{ common_top("sproejtning", "Sprøjtning") }}
+  {{ input_fields(["middel"], false) }}
+  <label>Vand (l/ha) <input name="vand_l_ha" inputmode="decimal" maxlength="6"></label>
+  <label>Mod <input name="formaal" maxlength="200" placeholder="fx ukrudt, svampe"></label>
+  {{ common_bottom("Gem") }}
+</form>
+
+<form id="form-saaning" class="panel form grid2 planpanel koersel" data-type="saaning" hidden>
+  {{ common_top("saaning", "Såning") }}
+  {{ machine_field("saaning") }}
+  {{ seed_fields() }}
+  <label class="wide">Afgrøde
+    <select name="afgroede_kode" data-soeg="kode">
+      <option value="">– følger såsæden –</option>
+    </select>
+  </label>
+  <label>Sort <input name="sort" maxlength="100"></label>
+  <label>Parti <input name="parti" maxlength="100"></label>
+  <label data-field="udsaed-uden">Udsæd <input name="udsaed_maengde" inputmode="decimal" maxlength="8"></label>
+  <label data-field="udsaed-uden">Enhed <select name="udsaed_enhed"><option value="kg/ha">kg/ha</option><option value="frø/m²">frø/m²</option></select></label>
+  <label>Rækkeafstand (cm) <input name="raekkeafstand_cm" inputmode="numeric" maxlength="3"></label>
+  <p class="hint wide" data-field="saa-afgroede"></p>
+  {{ common_bottom("Gem") }}
+</form>
+
+<form id="form-hoest" class="panel form grid2 planpanel koersel" data-type="hoest" hidden>
+  {{ common_top("hoest", "Høst") }}
+  {{ machine_field("hoest") }}
+  <label>Mængde i alt (t) <input name="maengde_t" inputmode="decimal" maxlength="8" data-clears="maengde_t_ha"></label>
+  <label>eller t pr. ha <input name="maengde_t_ha" inputmode="decimal" maxlength="6" data-clears="maengde_t"></label>
+  <label>Vand % <input name="vand_pct" inputmode="decimal" maxlength="5"></label>
+  <label>Målt som
+    <select name="metode"><option value="skoen">Skøn</option><option value="laes">Antal læs</option><option value="vejet">Vejet</option></select>
+  </label>
+  <p class="hint wide">Skriv enten mængden i alt eller t pr. ha; den anden regnes ud fra arealet. Med vand % vises også mængden ved standardvand (korn 15 %, kan rettes under Viden → Antagelser).</p>
+  <label>Halm: antal baller <input name="halm_baller" inputmode="numeric" maxlength="5" data-clears="halm_t"></label>
+  <label>t pr. balle <input name="halm_t_balle" inputmode="decimal" maxlength="6" data-clears="halm_t"></label>
+  <label>eller halm i alt (t) <input name="halm_t" inputmode="decimal" maxlength="8" data-clears="halm_baller halm_t_balle"></label>
+  <label>Halm målt som
+    <select name="halm_metode"><option value="skoen">Skøn</option><option value="laes">Antal læs</option><option value="vejet">Vejet</option></select>
+  </label>
+  {{ common_bottom("Gem") }}
+</form>
+
+<form id="form-andet" class="panel form grid2 planpanel koersel" data-type="andet" hidden>
+  {{ common_top("andet", "Andet arbejde") }}
+  <label>Arbejde
+    <select name="type">{% for t, label in other_types %}<option value="{{ t }}">{{ label }}</option>{% endfor %}</select>
+  </label>
+  {{ machine_field("andet") }}
+  {{ common_bottom("Gem") }}
+</form>
+
+<form id="panel-afgroede" class="panel form grid2 planpanel" hidden>
+  <h2 class="wide">Afgrøde for de valgte områder</h2>
+  <label class="wide">Afgrøde
+    <select name="kode" data-soeg="kode">
+      <option value="">– ingen –</option>
+      {% if own_seed %}<optgroup label="Egen såsæd">{% for i in own_seed %}<option value="saasaed:{{ i.id }}" data-kode="{{ i.afgroede_kode }}" data-sort="{{ i.sort or '' }}">{{ i.navn }} ({{ i.afgroede_kode }})</option>{% endfor %}</optgroup>{% endif %}
+      {% include "_afgroeder.html" %}
+    </select>
+  </label>
+  <label>Sort <input name="sort" maxlength="100"></label>
+  <label>Efterafgrøde <input name="efterafgroede" maxlength="100" list="efterafgroeder"></label>
+  <datalist id="efterafgroeder">{% for e in catch_crops %}<option value="{{ e }}">{% endfor %}</datalist>
+  <div class="actions wide"><button type="submit" class="primary">Gem afgrøde</button><button type="button" class="secondary" data-action="luk">Fortryd</button></div>
+</form>
+
+<div id="panel-del" class="panel planpanel" hidden>
+  <h2>Del <span data-field="navn"></span></h2>
+  <p class="hint">Tegn en linje hen over området. Den fanger kanter og hjørner. Tryk for hvert knæk og dobbelttryk for at slutte.
+    Stykkerne beholder områdets afgrøde. Når området er sået, ligger opdelingen fast.</p>
+  <ul data-field="stykker"></ul>
+  <div class="actions">
+    <button type="button" class="primary" data-action="gem-deling" disabled>Gem deling</button>
+    <button type="button" class="secondary" data-action="luk">Fortryd</button>
+  </div>
+</div>
+
+<form id="panel-annuller" class="panel form planpanel" hidden>
+  <h2>Annullér: <span data-field="hvad"></span></h2>
+  <p class="hint">Registreringen bliver stående, overstreget og med din begrundelse.</p>
+  <label>Hvorfor? <input name="grund" maxlength="500" required></label>
+  <div class="actions"><button type="submit" class="primary">Annullér registreringen</button><button type="button" class="secondary" data-action="luk">Fortryd</button></div>
+</form>
+
+<section class="panel" id="omraader">
+  <h2>Områder og kørsler</h2>
+  <p class="hint">Afgrøde, sort og efterafgrøde gemmes med det samme. Vælg områder, og tryk "Kørsel" for at planlægge på dem; tryk på en kørsel for at rette den.</p>
+  <div class="tablewrap rul" tabindex="0" role="region" aria-label="Områder">
+  <table class="table stack saesonplan" id="saesonplan" data-aar="{{ aar }}">
+    <thead><tr><th>Område</th><th>Afgrøde</th><th>Sort</th><th>Efterafgrøde</th><th>Planlagte kørsler</th></tr></thead>
+    <tbody>
+    {% for r in areas %}
+      <tr data-omraade="{{ r.id }}" data-ha="{{ r.areal_ha }}">
+        <td><label class="check"><input type="checkbox" name="valgt" aria-label="Vælg {{ r.titel }}"> <strong>{{ r.titel }}</strong></label>
+          <span class="small muted">{{ ha(r.areal_ha) }} ha</span><br>
+          <a class="small" href="/marker/{{ r.mark_id }}?saeson={{ aar }}">Mark {{ r.marknr }}{% if r.marknavn %} · {{ r.marknavn }}{% endif %}</a></td>
+        <td class="wide"><select name="kode" data-soeg="kode" aria-label="Afgrøde på {{ r.titel }}" data-valgt="{{ r.kode or '' }}">
+          <option value="{{ r.kode or '' }}" selected>{{ r.afgroede or "– ingen –" }}</option></select>
+          <span class="small muted">kode <span data-field="kode">{{ r.kode or "–" }}</span></span> <span class="small" data-field="besked" role="status"></span></td>
+        <td><input name="sort" maxlength="100" value="{{ r.sort or '' }}" placeholder="Sort" aria-label="Sort på {{ r.titel }}"{% if not r.kode %} disabled{% endif %}></td>
+        <td><input name="efterafgroede" maxlength="100" value="{{ r.efterafgroede or '' }}" list="efterafgroeder" placeholder="Efterafgrøde" aria-label="Efterafgrøde på {{ r.titel }}"{% if not r.kode %} disabled{% endif %}></td>
+        <td class="wide small">{% for p in r.planlagt %}<a href="/plan?aar={{ aar }}&amp;vis={{ p.id }}">{{ periode(p) }} {{ p.label }}</a>{% if not loop.last %}<br>{% endif %}{% else %}<span class="muted">Ingen planlagt</span>{% endfor %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<div id="arbejde">
+<section class="panel">
+  <h2>Planlagt arbejde {{ aar }}</h2>
+  {% if rows %}
+  <div class="tablewrap">
+  <table class="table plantable">
+    <thead><tr><th>Dato</th><th>Arbejde</th><th>Hvor</th><th class="num">Areal</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td>{{ periode(r) }}</td>
+        <td>{{ r.label }}{% if r.detaljer %}<br><span class="muted small">{{ r.detaljer }}</span>{% endif %}</td>
+        <td class="small">{{ r.omraader }}</td><td class="num">{{ ha(r.areal_ha) }} ha</td>
+        <td class="rowactions">
+          <button type="button" class="primary small" data-udfoer="{{ r.id }}">Udfør</button>
+          <button type="button" class="secondary small" data-ret="{{ r.id }}">Ret</button>
+          <button type="button" class="link" data-slet="{{ r.id }}">Slet</button>
+        </td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="hint">Intet planlagt endnu. Vælg områder på kortet og tryk "Kørsel".</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Udført arbejde {{ aar }}</h2>
+  {% if done %}
+  <div class="tablewrap">
+  <table class="table plantable">
+    <thead><tr><th>Dato</th><th>Arbejde</th><th>Hvor</th><th class="num">Areal</th><th></th></tr></thead>
+    <tbody>
+    {% for r in done %}
+      <tr{% if r.annulleret %} class="annulleret"{% endif %}><td>{{ r.dato.strftime('%d.%m.%Y') }}</td>
+        <td>{{ r.label }}{% if r.nummer and r.nummer > 1 %} <span class="badge">{{ r.nummer }}. kørsel</span>{% endif %}{% if r.rettet %} <span class="badge">rettet · {{ r.versioner }} versioner</span>{% endif %}
+          {% if r.annulleret %} <span class="badge warn">annulleret</span>{% endif %}
+          {% if r.detaljer %}<br><span class="muted small">{{ r.detaljer }}</span>{% endif %}
+          {% if r.annulleret %}<br><span class="muted small">Annulleret: {{ r.annulleret }}</span>{% endif %}</td>
+        <td class="small">{{ r.omraader }}</td><td class="num">{{ ha(r.areal_ha) }} ha</td>
+        <td class="rowactions">{% if not r.annulleret %}
+          <button type="button" class="secondary small" data-rettelse="{{ r.id }}">Ret</button>
+          <button type="button" class="link" data-annuller="{{ r.id }}">Annullér</button>{% endif %}
+        </td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="hint">Intet udført endnu. Tryk "Udfør" på en planlagt opgave, eller registrér en kørsel som udført.</p>
+  {% endif %}
+</section>
+</div>
+
+<section class="panel" id="afgroedetotal">
+  <h2>Areal pr. afgrøde</h2>
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Afgrøde</th><th>Sort</th><th class="num">Områder</th><th class="num">Areal</th></tr></thead>
+    <tbody>
+    {% for t in totals %}
+      <tr><td><span class="swatch inline"{% if t.gruppe in groups %} data-colour="{{ groups[t.gruppe][1] }}"{% endif %}></span> {{ t.afgroede }}</td><td>{{ t.sort or "–" }}</td><td class="num">{{ t.omraader }}</td><td class="num">{{ ha(t.areal_ha) }} ha</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th>I alt</th><th></th><th class="num">{{ areas|length }}</th><th class="num">{{ ha(total_ha) }} ha</th></tr></tfoot>
+  </table>
+  </div>
+</section>
+
+</div>
+</div>
+
+<template id="afgroeder">
+  <option value="">– ingen –</option>
+  {% if own_seed %}<optgroup label="Egen såsæd">{% for i in own_seed %}<option value="saasaed:{{ i.id }}" data-kode="{{ i.afgroede_kode }}" data-sort="{{ i.sort or '' }}">{{ i.navn }} ({{ i.afgroede_kode }})</option>{% endfor %}</optgroup>{% endif %}
+  {% if used_crops %}<optgroup label="Brugt før">{% for c in used_crops %}<option value="{{ c.kode }}">{{ c.navn }}</option>{% endfor %}</optgroup>{% endif %}
+  {% for g, crops in crop_groups.items() %}<optgroup label="{{ group_labels.get(g, g) }}">{% for c in crops %}<option value="{{ c.kode }}">{{ c.navn }}</option>{% endfor %}</optgroup>{% endfor %}
+</template>
+
+<dialog id="ny-saasaed" class="popup">
+  <form class="form grid2">
+    <h2 class="wide">Ny såsæd</h2>
+    <p class="error wide" role="alert" data-field="fejl" hidden></p>
+    <label class="wide">Afgrøde <select name="afgroede" data-soeg="kode" required><option value="">–</option>{% include "_afgroeder.html" %}</select></label>
+    {% include "_saasaed_felter.html" %}
+    <div class="actions wide"><button type="submit" class="primary">Tilføj</button><button type="button" class="secondary" data-close>Fortryd</button></div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', path='vendor/geoman/leaflet-geoman.min.js') }}" defer></script>
+<script src="{{ url_for('static', path='popup.js') }}" defer></script>
+<script src="{{ url_for('static', path='saesonplan.js') }}" defer></script>
+<script src="{{ url_for('static', path='plan.js') }}" defer></script>
+{% endblock %}

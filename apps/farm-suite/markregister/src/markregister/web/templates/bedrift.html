@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Bedrift · Markregister{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
+{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Marker{% if aar %} {{ aar }}{% endif %}</h1>
+  {% if aar %}<div class="actions"><a class="button primary small" href="/plan?aar={{ aar }}">Planlæg {{ aar }}</a><a class="button secondary small" href="/bedrift/markaar/{{ aar }}">Rediger markår {{ aar }}</a></div>{% endif %}
+</div>
+<div class="split">
+<div class="split-top">
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if not aar %}<p><a class="button primary" href="/bedrift/markaar/ny">Opret nyt markår</a></p>{% endif %}
+{% if aar %}<p class="hint">{{ antal }} marker · {{ ha(areal) }} ha</p>{% endif %}
+</div>
+{% if aar %}
+<div class="split-map">
+<div class="kortvalg">
+  <label>Farv efter <select id="farvefter">{% for key, label in farv_valg.items() %}
+    <option value="{{ key }}">{{ label }}</option>{% endfor %}
+  </select></label>
+  <div id="farveforklaring" class="farveforklaring small" aria-live="polite"></div>
+  <svg width="0" height="0" aria-hidden="true" class="defs"><defs>
+    <pattern id="skravering" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#d0d0d0"/><line x1="0" y1="0" x2="0" y2="8" stroke="#888" stroke-width="2"/>
+    </pattern></defs></svg>
+</div>
+<div id="oversigtskort" class="map" data-layers="{{ layers }}" data-view="{{ view }}" data-colours="{{ colours }}" data-aar="{{ aar }}"
+     data-jordproever="{{ jordproever }}" data-lag="{{ lag }}"></div>
+<div id="lagforklaring" class="farveforklaring small" aria-live="polite"></div>
+</div>
+<div class="split-side">
+<section class="panel">
+  <h2>Marker {{ aar }}</h2>
+  <table class="table fieldlist">
+    <thead><tr><th>Mark</th><th>Område og afgrøde</th><th class="num">Areal</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      {% for s in r.striber %}
+      <tr>{% if loop.first %}<td rowspan="{{ r.striber|length }}"><strong>{{ r.marknr }}</strong>{% if r.navn %}<br><span class="muted small">{{ r.navn }}</span>{% endif %}</td>{% endif %}
+        <td><span class="swatch" data-colour="{{ group_colours.get(s.gruppe, '#cccccc') }}"></span>
+          {% if r.striber|length > 1 %}{{ s.navn }}: {% endif %}{{ s.afgroede or "ingen afgrøde" }}</td>
+        <td class="num">{{ ha(s.areal_ha) }} ha</td></tr>
+      {% endfor %}
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+</div>
+{% else %}
+<p class="mapmsg">Der er ingen marker endnu. Tryk "Opret nyt markår" og vælg jeres marker på kortet.</p>
+{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', path='markaar.js') }}" defer></script>
+{% endblock %}

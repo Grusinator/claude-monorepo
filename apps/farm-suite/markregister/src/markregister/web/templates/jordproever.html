@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Jordprøver · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Jordprøver {{ saeson }}</h1>
+  <div class="actions">
+    <button type="button" class="primary" data-dialog="jord-fil">Indlæs fil</button>
+    <button type="button" class="secondary" data-dialog="jord-tast">Tast en prøve</button>
+  </div>
+</div>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if error and not aaben %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if aaben %}<span id="aaben-dialog" data-id="{{ aaben }}" hidden></span>{% endif %}
+
+<div class="twocol">
+<section class="panel">
+  <h2>Pr. mark (seneste prøvetagning)</h2>
+  {% if rows %}
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Mark</th><th>Seneste</th>{% for k, label in labels.items() %}<th class="num">{{ label }}</th>{% endfor %}<th class="num">Prøver</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr data-marknr="{{ r.marknr }}"{% if r.gammel or not r.antal %} class="mangler"{% endif %}>
+        <td><strong>{{ r.marknr }}</strong>{% if r.navn %} {{ r.navn }}{% endif %}<br><span class="muted small">{{ ha(r.areal_ha) }} ha</span></td>
+        <td>{% if r.seneste %}{{ r.seneste.strftime('%d.%m.%Y') }}{% if r.gammel %}<br><span class="small">over {{ old_after }} år</span>{% endif %}{% elif r.antal %}uden dato{% else %}<span class="small">ingen prøver</span>{% endif %}</td>
+        {% for k in labels %}<td class="num">{{ tal(r.middel[k], 1) if k in r.middel else "–" }}</td>{% endfor %}
+        <td class="num">{{ r.antal }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">Rt er reaktionstallet (ca. pH + 0,5); Pt, Kt og Mgt er fosfor-, kalium- og magnesiumtal. Marker uden prøver eller med
+    prøver over {{ old_after }} år er markeret. Gennemsnittet er over prøverne fra seneste dato.</p>
+  {% else %}
+  <p class="hint">Ingen marker i {{ saeson }}.</p>
+  {% endif %}
+  <p class="hint small">Prøvepunkterne ses på kortet under Marker → Kort og markliste: slå laget "Jordprøver" til.</p>
+</section>
+
+<div>
+<dialog id="jord-fil" class="popup">
+<form method="post" action="/bedrift/jordproever/import" enctype="multipart/form-data" class="form">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2>Indlæs laboratoriets fil</h2>
+  {% if error and aaben == "jord-fil" %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <label>CSV-fil <input type="file" name="fil" accept=".csv,.txt" required></label>
+  <p class="hint">Kolonner som Prøvenr, Dato, Rt, Pt, Kt, Mgt, Humus og koordinater (UTM X/Y eller bredde/længde). ; eller , som
+    skilletegn og decimalkomma er fint. Prøverne lægges på den mark, punktet ligger i.</p>
+  <div class="actions"><button type="submit" class="primary">Indlæs</button>
+    <button type="button" class="secondary" data-close>Annullér</button></div>
+</form>
+</dialog>
+
+<dialog id="jord-tast" class="popup">
+<form method="post" action="/bedrift/jordproever" class="form grid2">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2 class="wide">Tast en prøve</h2>
+  {% if error and aaben == "jord-tast" %}<p class="error wide" role="alert">{{ error }}</p>{% endif %}
+  <label class="wide">Mark
+    <select name="mark_id" required><option value="">–</option>{% for r in rows %}<option value="{{ r.mark_id }}">{{ r.marknr }}{% if r.navn %} {{ r.navn }}{% endif %}</option>{% endfor %}</select>
+  </label>
+  <label>Dato <input type="date" name="dato" value="{{ today }}"></label>
+  {% for k, label in labels.items() %}<label>{{ label }} <input name="{{ k }}" inputmode="decimal" maxlength="6"></label>{% endfor %}
+  <label class="wide">Note <input name="note" maxlength="500"></label>
+  <div class="actions wide"><button type="submit" class="primary">Gem</button>
+    <button type="button" class="secondary" data-close>Annullér</button></div>
+</form>
+</dialog>
+
+{% if unplaced %}
+<section class="panel">
+  <h2>Prøver uden mark</h2>
+  <ul class="worklist">
+  {% for s in unplaced %}
+    <li class="workcard"><div><strong>{{ s.proeve_nr or ("Prøve " ~ s.id) }}</strong>{% if s.dato %} · {{ s.dato.strftime('%d.%m.%Y') }}{% endif %}
+      <br><span class="small">{% for k, label in labels.items() %}{% if s[k] is not none %}{{ label }} {{ tal(s[k], 1) }} {% endif %}{% endfor %}</span></div>
+      <form method="post" action="/bedrift/jordproever/{{ s.id }}/mark">
+        <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+        <select name="mark_id" data-autosubmit aria-label="Læg på mark"><option value="">Læg på mark …</option>{% for r in rows %}<option value="{{ r.mark_id }}">{{ r.marknr }}</option>{% endfor %}</select>
+      </form>
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='popup.js') }}" defer></script>
+{% endblock %}

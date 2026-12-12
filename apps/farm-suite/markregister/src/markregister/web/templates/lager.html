@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}Lager · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+
+{% macro crop_options() %}
+  <option value="">–</option>
+  {% if used_crops %}<optgroup label="Brugt før">{% for c in used_crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endif %}
+  {% for g, crops in crop_groups.items() %}<optgroup label="{{ group_labels.get(g, g) }}">{% for c in crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endfor %}
+{% endmacro %}
+
+{% macro close() %}<button type="button" class="secondary" data-close>Fortryd</button>{% endmacro %}
+
+{# "Registrér på lager" for one kind: the row's "Tilføj til lager" opens it with the item chosen #}
+{% macro stock_dialog(key, action, kinds_map) %}
+<dialog id="lager-{{ key }}" class="popup">
+  <form method="post" action="{{ action }}" class="form grid2">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+    <h2 class="wide">Tilføj til lager</h2>
+    {% if error and open_dialog == "lager-" ~ key %}<p class="error wide" role="alert">{{ error }}</p>{% endif %}
+    <label class="wide">Vare
+      <select name="input_id" data-soeg required>
+        {% for label, items in sections[key].groups %}{% for i in items %}{% if loop.first %}<optgroup label="{{ label }}">{% endif %}<option value="{{ i.id }}" data-kode="{{ i.afgroede_kode or '' }}" data-ord="{{ crop_names.get(i.afgroede_kode, '') }} {{ i.sort or '' }}">{{ i.navn }} ({{ i.enhed|replace('m3', 'm³') }})</option>{% if loop.last %}</optgroup>{% endif %}{% endfor %}{% endfor %}
+      </select>
+    </label>
+    <label>Hvad
+      <select name="art">{% for k, label in kinds_map.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select>
+    </label>
+    <label>Dato <input type="date" name="dato" value="{{ today }}" required></label>
+    <label>Mængde <input name="maengde" inputmode="decimal" required placeholder="fx 1.500"></label>
+    <label>Pris i alt, kr <input name="pris" inputmode="decimal" placeholder="ved køb, valgfri"></label>
+    <label>Note <input name="note" maxlength="500" placeholder="fx leverandør, faktura"></label>
+    <p class="hint wide">Pris: hvad købet kostede i alt (uden moms); den bruges til dækningsbidrag. Optælling: skriv hvad der står på lageret nu; forskellen gemmes som en rettelse.</p>
+    <div class="actions wide"><button type="submit" class="primary">Gem</button>{{ close() }}</div>
+  </form>
+</dialog>
+{% endmacro %}
+
+{% block content %}
+<div class="pagehead">
+  <h1>Lager</h1>
+  <div class="actions">
+    <button type="button" class="secondary small" data-dialog="ny-goedning">Ny gødningstype</button>
+    <button type="button" class="secondary small" data-dialog="ny-saasaed">Ny såsæd</button>
+    <button type="button" class="secondary small" data-dialog="ny-midler">Nyt middel</button>
+    <a class="button secondary small" href="/inputs">Varekatalog</a>
+    <a class="button secondary small" href="/priser">Salg og priser</a>
+  </div>
+</div>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if error and not open_dialog %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<nav class="actions toolbar" aria-label="Lagerets dele">
+  {% for key, s in sections.items() %}<a class="button link" href="#{{ key }}">{{ s.title }}</a>{% endfor %}
+  {% if to_buy %}<a class="button link" href="#indkoeb">Indkøbsliste</a>{% endif %}
+</nav>
+
+{% if to_buy %}
+<section class="panel" id="indkoeb">
+  <h2>Indkøbsliste</h2>
+  <p class="hint">Det, de planlagte kørsler bruger ud over beholdningen. Prisen er et skøn ud fra tidligere køb.</p>
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Vare</th><th class="num">Mangler</th><th class="num">Ca. pris</th></tr></thead>
+    <tbody>
+    {% for b in to_buy %}
+      <tr><td>{{ b.input.navn }}</td><td class="num">{{ tal(b.maengde) }} {{ b.input.enhed|replace('m3', 'm³') }}</td>
+        <td class="num">{% if b.kr is not none %}{{ tal(b.kr, 0) }} kr.{% else %}ukendt{% endif %}</td></tr>
+    {% endfor %}
+    <tr><th>I alt</th><td></td><td class="num"><strong>{{ tal(to_buy_kr, 0) }} kr.</strong>{% if to_buy|selectattr("kr", "none")|list %} + varer uden pris{% endif %}</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+{% for key, s in sections.items() %}
+<section class="panel" id="{{ key }}">
+  <h2>{{ s.title }}</h2>
+  {% if s.rows %}
+  <div class="tablewrap">
+  <table class="table stocktable stack">
+    <thead><tr><th>Vare</th><th class="num">På lager</th><th class="num">Planlagt</th><th class="num">Efter plan</th><th class="num">Brugt {{ saeson }}</th><th></th></tr></thead>
+    <tbody>
+    {% for r in s.rows %}
+      {% set u = r.input.enhed|replace('m3', 'm³') %}
+      <tr{% if r.rest < 0 %} class="mangler"{% endif %}>
+        <td><strong>{{ r.input.navn }}</strong>{% if r.input.type == "husdyrgoedning" %} <span class="badge">husdyr</span>{% elif key == "midler" %} <span class="badge">{{ product_types[r.input.type]|lower }}</span>{% endif %}
+          {% set c = s.content(r.input) %}{% if c %}<br><span class="muted small">{{ c }}</span>{% endif %}
+          {% if r.input.beskrivelse %}<br><span class="muted small">{{ r.input.beskrivelse }}</span>{% endif %}</td>
+        <td class="num" data-label="På lager">{{ tal(r.beholdning) }} {{ u }}</td>
+        <td class="num" data-label="Planlagt">{{ tal(r.planlagt) }} {{ u }}</td>
+        <td class="num" data-label="Efter plan">{{ tal(r.rest) }} {{ u }}</td>
+        <td class="num" data-label="Brugt {{ saeson }}">{{ tal(r.spredt_saeson) }} {{ u }}</td>
+        <td class="rowactions">
+          <button type="button" class="primary small" data-dialog="lager-{{ key }}" data-input="{{ r.input.id }}">Tilføj til lager</button>
+          <form method="post" action="/{{ key }}/typer/{{ r.input.id }}/fjern">
+            <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+            <button type="submit" class="link small">Fjern</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="hint">Ingen endnu. Tryk "{{ {'goedning': 'Ny gødningstype', 'saasaed': 'Ny såsæd', 'midler': 'Nyt middel'}[key] }}" øverst.</p>
+  {% endif %}
+</section>
+{% endfor %}
+<p class="hint">På lager = købt, egen produktion og optællinger minus udført arbejde. Planlagt tages først fra, når det er udført.
+  Rødt: planen bruger mere, end der er på lager.</p>
+
+{% if movements %}
+<section class="panel">
+  <h2>Seneste lagerposter</h2>
+  <div class="tablewrap">
+  <table class="table stack">
+    <thead><tr><th>Dato</th><th>Vare</th><th>Hvad</th><th class="num">Mængde</th><th class="num">Pris</th><th>Note</th><th></th></tr></thead>
+    <tbody>
+    {% for post, item in movements %}
+      {% set key = "goedning" if item.type in ("goedning", "husdyrgoedning") else ("saasaed" if item.type == "froe" else "midler") %}
+      <tr><td>{{ post.dato.strftime('%d.%m.%Y') }}</td><td>{{ item.navn }}</td><td>{{ kinds[post.art] }}</td>
+        <td class="num" data-label="Mængde">{{ "+" if post.maengde > 0 else "" }}{{ tal(post.maengde) }} {{ item.enhed|replace('m3', 'm³') }}</td>
+        <td class="num"{% if post.pris_kr is not none %} data-label="Pris"{% endif %}>{% if post.pris_kr is not none %}{{ tal(post.pris_kr, 0) }} kr.{% endif %}</td>
+        <td class="small wide">{{ post.note or "" }}</td>
+        <td class="rowactions"><form method="post" action="/{{ key }}/lager/{{ post.id }}/slet"><input type="hidden" name="csrf_token" value="{{ request.state.csrf }}"><button type="submit" class="link small">Slet</button></form></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+{{ stock_dialog("goedning", "/goedning/lager", kinds) }}
+{{ stock_dialog("saasaed", "/saasaed/lager", seed_kinds) }}
+{{ stock_dialog("midler", "/midler/lager", kinds) }}
+
+<dialog id="ny-goedning" class="popup">
+  <form method="post" action="/goedning/typer" class="form grid2" id="nytype" data-presets="{{ presets }}">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+    <h2 class="wide">Ny gødningstype</h2>
+    {% if error and open_dialog == "ny-goedning" %}<p class="error wide" role="alert">{{ error }}</p>{% endif %}
+    <label class="wide">Start fra standardtype
+      <select data-field="standard" data-soeg>
+        <option value="">– vælg –</option>
+        {% for label, t in (("Handelsgødning", "goedning"), ("Husdyrgødning", "husdyrgoedning")) %}
+        <optgroup label="{{ label }}">{% for p in preset_list %}{% if p.type == t %}<option value="{{ loop.index0 }}">{{ p.navn }}</option>{% endif %}{% endfor %}</optgroup>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="wide">Navn <input name="navn" maxlength="200" required></label>
+    <label>Art <select name="type"><option value="goedning">Handelsgødning</option><option value="husdyrgoedning">Husdyrgødning</option></select></label>
+    <label>Enhed <select name="enhed"><option value="kg">kg</option><option value="t">t</option><option value="m3">m³</option></select></label>
+    <p class="hint wide" data-field="indhold-tekst">Indhold i % (kg pr. 100 kg)</p>
+    <label>N <input name="n" inputmode="decimal" maxlength="6"></label>
+    <label>P <input name="p" inputmode="decimal" maxlength="6"></label>
+    <label>K <input name="k" inputmode="decimal" maxlength="6"></label>
+    <label>S <input name="s" inputmode="decimal" maxlength="6"></label>
+    <label data-field="udnyttelse" hidden>N-udnyttelse % <input name="udnyttelse" inputmode="decimal" maxlength="5"></label>
+    <p class="hint wide">Standardtyperne har typiske værdier. Ret dem efter fakturaen eller gødningsanalysen.</p>
+    <div class="actions wide"><button type="submit" class="primary">Tilføj</button>{{ close() }}</div>
+  </form>
+</dialog>
+
+<dialog id="ny-saasaed" class="popup">
+  <form method="post" action="/saasaed/typer" class="form grid2">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+    <h2 class="wide">Ny såsæd</h2>
+    {% if error and open_dialog == "ny-saasaed" %}<p class="error wide" role="alert">{{ error }}</p>{% endif %}
+    <label class="wide">Afgrøde <select name="afgroede" data-soeg="kode" required>{{ crop_options() }}</select></label>
+    {% include "_saasaed_felter.html" %}
+    <div class="actions wide"><button type="submit" class="primary">Tilføj</button>{{ close() }}</div>
+  </form>
+</dialog>
+
+<dialog id="ny-midler" class="popup">
+  <form method="post" action="/midler/typer" class="form grid2">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+    <h2 class="wide">Nyt middel</h2>
+    {% if error and open_dialog == "ny-midler" %}<p class="error wide" role="alert">{{ error }}</p>{% endif %}
+    <label class="wide">Navn <input name="navn" maxlength="200" required placeholder="fx Kalkstensmel, Haveaffaldskompost"></label>
+    <label>Art <select name="type">{% for k, label in product_types.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
+    <label>Enhed <select name="enhed">{% for k, label in units.items() %}<option value="{{ k }}" {% if k == "t" %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Koncentration (%) <input name="koncentration" inputmode="decimal" maxlength="6" placeholder="fx 80"></label>
+    <label>af <input name="af" maxlength="100" placeholder="fx CaCO₃, Ca, Mg, tørstof"></label>
+    <label>Vægt pr. enhed (kg) <input name="vaegt" inputmode="decimal" maxlength="10" placeholder="fx 600 for en bigbag"></label>
+    <label class="wide">Beskrivelse <input name="beskrivelse" maxlength="1000" placeholder="fx leverandør, kornstørrelse"></label>
+    <div class="actions wide"><button type="submit" class="primary">Tilføj</button>{{ close() }}</div>
+  </form>
+</dialog>
+<span id="aaben-dialog" data-id="{{ open_dialog or '' }}" hidden></span>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='popup.js') }}" defer></script>
+<script src="{{ url_for('static', path='goedning.js') }}" defer></script>
+{% endblock %}

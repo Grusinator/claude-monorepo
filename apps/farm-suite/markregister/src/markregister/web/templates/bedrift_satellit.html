@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Satellit · bedriften {{ saeson }} · Markregister{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Satellit · alle marker {{ saeson }}</h1>
+  <div class="actions">
+    <a class="button secondary" href="/bedrift/satellit?saeson={{ saeson - 1 }}&lag={{ lag }}">‹ {{ saeson - 1 }}</a>
+    <a class="button secondary" href="/bedrift/satellit?saeson={{ saeson + 1 }}&lag={{ lag }}">{{ saeson + 1 }} ›</a>
+  </div>
+</div>
+
+{% if not marker %}
+<section class="panel">
+  <p class="muted">Ingen satellitdata for {{ saeson }} endnu.</p>
+  <p><a class="button" href="/bedrift/markdata?saeson={{ saeson }}">Hent satellitdata</a> på Markdata.</p>
+</section>
+{% else %}
+<section class="panel satpanel">
+  <div class="satdage" aria-live="polite">
+    <button type="button" class="secondary small" data-forrige aria-label="Forrige dag">‹</button>
+    <span id="satdag">–</span>
+    <button type="button" class="secondary small" data-naeste aria-label="Næste dag">›</button>
+    <span id="satdaekning" class="muted small"></span>
+  </div>
+  {% include "_satlag.html" %}
+  <div id="bedriftsatkort" class="map" data-layers="{{ layers }}" data-outline="{{ outline }}"
+       data-dage="/api/satellit/bedrift/dage?saeson={{ saeson }}&indeks=INDEKS"
+       data-billede="/satellit/bedrift/billede/DATO.png?saeson={{ saeson }}&indeks=INDEKS"
+       data-lag="{{ lag }}" data-saeson="{{ saeson }}"></div>
+  <p class="hint">Dagene er dem, hvor mindst én mark kunne ses; en mark under skyer den dag er gennemsigtig.
+    Klik på en mark for dens egen side med graf og punkter.</p>
+  <h2 class="small">Markerne</h2>
+  <ul class="satpunkter">{% for m, url in marker %}
+    <li><a href="{{ url }}">Mark {{ m.marknr }}{% if m.navn %} {{ m.navn }}{% endif %}</a></li>
+  {% endfor %}</ul>
+</section>
+{% endif %}
+<p class="hint small">{{ attribution }} (Copernicus Data Space Ecosystem, ESA). 10 m pixels.</p>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', path='satellit.js') }}" defer></script>
+{% endblock %}

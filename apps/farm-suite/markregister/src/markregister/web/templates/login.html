@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Log ind · Markregister{% endblock %}
+{% block content %}
+<section class="panel narrow">
+  <h1>Log ind</h1>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="/login" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <label>E-mail
+      <input type="email" name="email" value="{{ email }}" autocomplete="username" required autofocus>
+    </label>
+    <label>Kodeord
+      <input type="password" name="kodeord" autocomplete="current-password" required>
+    </label>
+    <button type="submit" class="primary">Fortsæt</button>
+  </form>
+</section>
+{% endblock %}

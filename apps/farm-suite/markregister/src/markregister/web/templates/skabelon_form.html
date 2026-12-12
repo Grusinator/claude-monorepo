@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ "Ret skabelon" if id else "Ny skabelon" }} · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% import "_trin_valg.html" as valg with context %}
+{% macro step(r) %}
+<fieldset class="trin">
+  <label>Arbejde <select name="type"><option value="">–</option>{% for t, label in types.items() %}<option value="{{ t }}"{% if r.type == t %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <label>Fra <input name="fra" maxlength="7" placeholder="1/4" value="{{ r.fra or '' }}"></label>
+  <label>Til <input name="til" maxlength="7" placeholder="20/4" value="{{ r.til or '' }}"></label>
+  <label>Begynder <select name="aar"><option value="hoest">Høståret</option><option value="foer"{% if r.aar == "foer" %} selected{% endif %}>Året før</option></select></label>
+  <label>Maskine <select name="redskab">{{ valg.machine_options(r.redskab) }}</select></label>
+  <label>Slags jordbearbejdning <select name="art"><option value="">– efter maskinen –</option>{% for k, label in tillage_kinds.items() %}<option value="{{ k }}"{% if r.art == k %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <label>Vare <select name="input_id" data-soeg><option value="">– vælges senere –</option>{% for t, items in products.items() if items %}<optgroup label="{{ types[t] }}">{% for i in items %}{{ valg.product(i, r.input_id) }}{% endfor %}</optgroup>{% endfor %}</select></label>
+  <label>Dosis pr. ha <input name="dosis" inputmode="decimal" maxlength="10" value="{{ r.dosis or '' }}"></label>
+  <label>Note <input name="note" maxlength="200" value="{{ r.note or '' }}"></label>
+  <button type="button" class="link small" data-fjern-trin>Fjern trin</button>
+</fieldset>
+{% endmacro %}
+{% block content %}
+<div class="pagehead"><h1>{{ "Ret skabelon" if id else "Ny skabelon" }}</h1><a class="button secondary" href="/plan/skabeloner">Fortryd</a></div>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<form class="panel form" method="post" action="/plan/skabeloner/{{ id or 'ny' }}" id="skabelonform" data-fuld>
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <div class="trin top">
+    <label>Navn <input name="navn" maxlength="100" required value="{{ v.navn or '' }}" placeholder="fx Majs med 3 sprøjtninger"></label>
+    <label>Afgrøde <select name="afgroede" data-soeg="kode" data-valgt="{{ v.afgroede or '' }}" required><option value="">–</option>{% include "_afgroeder.html" %}</select></label>
+    <label>Dyrkningsform <select name="dyrkningsform">{% for k, label in forms.items() %}<option value="{{ k }}"{% if v.dyrkningsform == k %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="check"><input type="checkbox" name="regenerativ" value="1"{% if v.regenerativ %} checked{% endif %}> Regenerativ</label>
+    <label>Note <input name="skabelonnote" maxlength="500" value="{{ v.note or '' }}"></label>
+  </div>
+  <h2>Trin</h2>
+  <p class="hint">Skriv dag og måned, fx 15/4. Trinene sorteres efter dato, når du gemmer. Vare og dosis kan vente, til skabelonen bruges.</p>
+  <div id="trinliste">{% for r in rows %}{{ step(r) }}{% endfor %}</div>
+  <div class="actions"><button type="button" class="secondary" id="nyt-trin">Tilføj trin</button><button type="submit" class="primary">Gem skabelon</button></div>
+</form>
+<template id="tomt-trin">{{ step({}) }}</template>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', path='skabelon.js') }}" defer></script>{% endblock %}

@@ -1,0 +1,63 @@
+[project]
+name = "markregister"
+version = "0.1.0"
+description = "Markregister: log over marker, striber, afgrøder og markarbejde (farm-suite modul 1)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic-settings>=2.6",
+    "sqlalchemy>=2.0",
+    "psycopg[binary]>=3.2",
+    "jinja2>=3.1",
+    "alembic>=1.20.1",
+    "geoalchemy2>=0.21.0",
+    "shapely>=2.2.0",
+    "argon2-cffi>=25.1.0",
+    "pyotp>=2.12.2",
+    "cryptography>=51.0.0",
+    "python-multipart>=0.0.34",
+    "qrcode>=8.2",
+    "tzdata>=2026.6",
+    "pyogrio>=0.13.0",
+    "pyproj>=3.8.0",
+    "httpx>=0.28",
+    "pillow>=13.0.0",
+    "openeo>=0.55.1",
+    "rasterio>=1.5.2",
+]
+
+[project.scripts]
+markregister = "markregister.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "playwright>=1.48",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/markregister"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "docker: tests that build and run the container (set MARKREGISTER_DOCKER_TESTS=1)",
+    "e2e: end-to-end tests against the running stack (set MARKREGISTER_E2E_URL)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Generated migrations keep long constraint lines as Alembic writes them.
+"migrations/versions/*" = ["E501"]

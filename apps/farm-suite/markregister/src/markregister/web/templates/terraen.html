@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Terræn · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Terræn {{ saeson }}</h1>
+  <form method="post" action="/bedrift/terraen/beregn?saeson={{ saeson }}">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+    <button type="submit" class="primary small">Beregn fra højdemodellen</button>
+  </form>
+</div>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<section class="panel">
+  {% if rows %}
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Mark</th><th class="num">Højde (m)</th><th class="num">Hældning, middel</th><th class="num">Hældning, stejlest</th><th class="num">Lavninger</th><th class="num">Dybeste</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr data-marknr="{{ r.marknr }}"{% if r.vaerd_at_undersoege %} class="mangler"{% endif %}>
+        <td><strong>{{ r.marknr }}</strong>{% if r.navn %} {{ r.navn }}{% endif %}<br><span class="muted small">{{ ha(r.areal_ha) }} ha</span>
+          {% if r.vaerd_at_undersoege %}<br><span class="small">{{ r.vaerd_at_undersoege }}</span>{% endif %}</td>
+        {% if r.t %}
+        <td class="num">{{ tal(r.t.hoejde_middel, 1) }}<br><span class="muted small">{{ tal(r.t.hoejde_min, 1) }}–{{ tal(r.t.hoejde_max, 1) }}</span></td>
+        <td class="num">{{ tal(r.t.haeldning_middel_pct, 1) }} %</td>
+        <td class="num">{{ tal(r.t.haeldning_max_pct, 1) }} %</td>
+        <td class="num">{{ tal(r.t.lavning_pct, 1) }} %<br><span class="muted small">{{ tal(r.t.lavning_ha) }} ha</span></td>
+        <td class="num">{{ tal(r.t.lavning_dybde_m) }} m</td>
+        {% else %}<td colspan="5" class="muted">ikke beregnet</td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">Fra Danmarks Højdemodel (terræn) i celler på 2 m. Lavninger er steder, hvor regnvand bliver stående mere end
+    {{ tal(hollow_m) }} m, fordi terrænet ikke leder det væk. "Stejlest" er hældningen på de stejleste 2 % af marken.
+    Marker med lavninger på mindst 10 % er markeret. Lavbundsjord (kulstofrig jord) kommer fra SGAV, når deres kort kan hentes.</p>
+  {% else %}
+  <p class="hint">Ingen marker i {{ saeson }}.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Vanding · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Vanding {{ saeson }}</h1></div>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<p class="hint">Vandbalancen i rodzonen dag for dag fra {{ overview.start.strftime('%d.%m') }} til {{ overview.slut.strftime('%d.%m') }}:
+  nedbør og fordampning (Makkink × afgrødekoefficient) fra DMI's 10 km-gitter, hvor marken ligger, plus registreret vanding.
+  Der bør vandes, når halvdelen af det plantetilgængelige vand er brugt. Tallene bygger på
+  <a href="/viden/antagelser">antagelser</a> om jord, roddybde og afgrøde, så sammenlign med egne erfaringer eller Markvand.</p>
+
+<div class="twocol">
+<section class="panel">
+  <h2>Hvor skal der vandes?</h2>
+  {% set order = overview.raekkefoelge %}
+  {% if order %}
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>#</th><th>Mark</th><th>Afgrøde</th><th class="num">Vand tilbage</th><th class="num">Underskud</th><th class="num">Dage til tærskel</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for f in order %}
+      <tr data-marknr="{{ f.marknr }}"><td>{{ loop.index }}</td><td>{{ f.marknr }}{% if f.navn %} {{ f.navn }}{% endif %}</td><td>{{ f.afgroede or "–" }}</td>
+        <td class="num">{{ f.vand_pct }} %</td>
+        <td class="num">{{ tal(f.underskud_mm, 0) }} / {{ tal(f.taerskel_mm, 0) }} mm</td>
+        <td class="num">{% if f.dage_til_taerskel == 0 %}nu{% elif f.dage_til_taerskel is not none %}{{ f.dage_til_taerskel }}{% elif overview.prognose %}&gt; 10{% else %}–{% endif %}</td>
+        <td><span class="badge{% if f.status != 'ok' %} warn{% endif %}">{{ f.status }}</span></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">Kun marker, der kan vandes (sæt det på sæsonplanen). Den mest presserende først.
+    {% if overview.prognose %}Fremad: DMI's prognose for nedbør de første dage, derefter tørvejr og sidste uges fordampning.{% endif %}</p>
+  {% elif overview.seneste_dato %}
+  <p class="hint">Ingen marker kan vandes i {{ saeson }}. Markér dem på <a href="/plan/bord?saeson={{ saeson }}">sæsonplanen</a>.</p>
+  {% else %}
+  <p class="hint">Ingen vejrdata for sæsonen endnu. Tryk "Hent fra DMI".</p>
+  {% endif %}
+  {% if overview.seneste_dato %}<p class="hint">Seneste dag med data: {{ overview.seneste_dato.strftime('%d.%m.%Y') }}.</p>{% endif %}
+</section>
+<div>
+<form method="post" action="/bedrift/vanding/registrer" class="panel form">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <input type="hidden" name="saeson" value="{{ saeson }}">
+  <h2>Registrér vanding</h2>
+  {% if fields %}
+  <label>Mark <select name="mark_id">{% for m in fields %}<option value="{{ m.id }}">{{ m.marknr }}{% if m.navn %} {{ m.navn }}{% endif %}</option>{% endfor %}</select></label>
+  <label>Dato <input type="date" name="dato" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" required></label>
+  <label>Mængde (mm) <input type="text" name="mm" inputmode="decimal" required></label>
+  <label>Note <input type="text" name="note" maxlength="200"></label>
+  <div class="actions"><button type="submit" class="primary">Registrér</button></div>
+  <p class="hint">Tælles med i vandbalancen og i markplanens vandingsomkostning.</p>
+  {% else %}<p class="hint">Ingen marker i {{ saeson }}.</p>{% endif %}
+</form>
+<form method="post" action="/bedrift/vanding/hent" class="panel form">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <input type="hidden" name="saeson" value="{{ saeson }}">
+  <h2>Data fra DMI</h2>
+  <p class="hint">Henter fordampning og nedbør for markernes 10 km-celler til og med i går (kun det, der mangler).</p>
+  <div class="actions"><button type="submit" class="primary">Hent fra DMI</button></div>
+</form>
+</div>
+</div>
+
+{% for f in overview.marker %}
+<section class="panel">
+  <h2>Mark {{ f.marknr }}{% if f.navn %} {{ f.navn }}{% endif %} · {{ f.afgroede or "ingen afgrøde" }}</h2>
+  <dl class="facts">
+    <dt>Rodzone</dt><dd>{{ tal(f.taw_mm, 0) }} mm plantetilgængeligt vand ({{ (f.kolonne or "jordtype ukendt").replace('_', ' ') }}, {{ f.profil }})</dd>
+    <dt>Sæsonen til nu</dt><dd>nedbør {{ tal(f.nedboer_mm, 0) }} mm · fordampning {{ tal(f.et_mm, 0) }} mm · vandet {{ tal(f.vandet_mm, 0) }} mm</dd>
+    <dt>DMI-celle</dt><dd>{{ f.celle }}</dd>
+  </dl>
+  {% set c = charts[f.mark_id] %}
+  {% if c %}
+  <svg class="vandgraf" viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="Vand i rodzonen for mark {{ f.marknr }}">
+    <rect class="zone" x="40" y="{{ c.top }}" width="{{ c.w - 50 }}" height="{{ c.bottom - c.top }}"></rect>
+    <line class="threshold" x1="40" x2="{{ c.w - 10 }}" y1="{{ c.threshold }}" y2="{{ c.threshold }}"></line>
+    <text x="36" y="{{ c.top + 4 }}" text-anchor="end">{{ c.taw }}</text>
+    <text x="36" y="{{ c.threshold + 4 }}" text-anchor="end">{{ c.half }}</text>
+    <text x="36" y="{{ c.bottom + 4 }}" text-anchor="end">0</text>
+    <polyline class="line" points="{{ c.line }}"></polyline>
+    {% if c.future %}<polyline class="future" points="{{ c.future }}"></polyline>{% endif %}
+    {% for b in c.bars %}<rect class="{{ b.kind }}" x="{{ b.x }}" y="{{ b.y }}" width="2" height="{{ b.h }}"></rect>{% endfor %}
+    <line class="axis" x1="40" x2="{{ c.w - 10 }}" y1="{{ c.base }}" y2="{{ c.base }}"></line>
+    {% for t in c.ticks %}<text x="{{ t.x }}" y="{{ c.base + 14 }}">{{ t.label }}</text>{% endfor %}
+  </svg>
+  <p class="hint">Grøn: mm plantetilgængeligt vand tilbage (stiplet = prognose). Rød stiplet: vandingstærsklen. Søjler: nedbør (blå) og vanding (orange), op til 30 mm.</p>
+  {% else %}
+  <p class="hint">Ingen data for marken endnu.</p>
+  {% endif %}
+  {% if f.vandinger %}
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Vandet</th><th class="num">mm</th><th>Note</th><th></th></tr></thead>
+    <tbody>
+    {% for g in f.vandinger %}
+      <tr><td>{{ g.dato.strftime('%d.%m.%Y') }}</td><td class="num">{{ tal(g.mm, 0) }}</td><td>{{ g.note or "" }}</td>
+        <td><form method="post" action="/bedrift/vanding/{{ g.id }}/slet">
+          <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}"><input type="hidden" name="saeson" value="{{ saeson }}">
+          <button type="submit" class="secondary small">Slet</button></form></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

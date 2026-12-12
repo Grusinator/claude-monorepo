@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Opret nyt markår · Markregister{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Opret nyt markår</h1>
+  <a class="button secondary" href="/bedrift">Til oversigten</a>
+</div>
+{% if not choices %}<p class="mapmsg">Alle år er oprettet. Brug "Rediger markår" på oversigten.</p>{% else %}
+<form method="get" action="/bedrift/markaar/ny/start" class="panel form" id="nytaar">
+  <label>Markår
+    <select name="aar" required>
+      {% for y in choices %}<option value="{{ y }}">{{ y }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Find marker fra
+    <select name="kilde">
+      {% for y in sources %}<option value="{{ y }}">{{ y }}</option>{% endfor %}
+    </select>
+  </label>
+  <p class="hint">Markerne hentes fra det, der er indberettet i fællesskemaet det år. Er markåret ikke offentliggjort endnu, så brug sidste år og ret bagefter.</p>
+  <div class="actions"><button type="submit" class="primary">Videre til kortet</button></div>
+</form>
+{% endif %}
+{% endblock %}

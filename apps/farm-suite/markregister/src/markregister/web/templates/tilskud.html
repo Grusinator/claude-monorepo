@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Tilskud · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Tilskud {{ saeson }}</h1><a class="button secondary" href="/bedrift/markplan?saeson={{ saeson }}">Til markplanen</a></div>
+<p class="hint">Arealordningerne, som {% if valgt %}scenariet "{{ valgt.navn }}"{% else %}markplanen{% endif %} opfylder eller næsten opfylder,
+  med kroner og hvad der mangler. Reglerne er forenklet efter faktaark og bekendtgørelser: brug det til planlægning,
+  Fællesskemaet afgør det endelige.</p>
+{% if o.foraeldet %}<p class="mapmsg warn" role="status">Satserne er fra {{ o.rates.aar }}: satser for {{ saeson }} er ikke offentliggjort endnu. Beløbene er et skøn.</p>{% endif %}
+
+<form method="get" action="/bedrift/tilskud" class="panel form">
+  <input type="hidden" name="saeson" value="{{ saeson }}">
+  <label>Plan <select name="scenarie">
+    <option value="">Markplanen {{ saeson }}</option>
+    {% for s in scenarier %}<option value="{{ s.id }}"{% if valgt and valgt.id == s.id %} selected{% endif %}>Scenarie: {{ s.navn }}</option>{% endfor %}
+  </select></label>
+  <label>Drift <select name="drift">
+    <option value="konv"{% if not oeko %} selected{% endif %}>Konventionel</option>
+    <option value="oeko"{% if oeko %} selected{% endif %}>Økologisk</option>
+  </select></label>
+  <div class="actions"><button type="submit" class="primary">Vis</button></div>
+</form>
+
+<section class="panel">
+  <table class="table"><tbody>
+    <tr><th>Opfyldt i alt</th><td class="num"><strong>{{ tal(o.kr_opfyldt, 0) }} kr.</strong></td></tr>
+    <tr><th>Næsten opfyldt (mangler én ting)</th><td class="num">{{ tal(o.kr_naesten, 0) }} kr.</td></tr>
+    <tr><th>Areal med grundbetaling</th><td class="num">{{ ha(o.grundbetaling_ha) }} ha</td></tr>
+    <tr><th>Omdriftsareal</th><td class="num">{{ ha(o.omdrift_ha) }} ha</td></tr>
+  </tbody></table>
+</section>
+
+<section class="panel">
+  <div class="tablewrap">
+  <table class="table stack">
+    <thead><tr><th>Ordning</th><th>Status</th><th class="num">Areal</th><th class="num">kr./ha</th><th class="num">I alt</th><th>Hvad mangler</th></tr></thead>
+    <tbody>
+    {% for s in o.ordninger %}
+      <tr><td>{{ s.navn }}{% if s.kilde %}<br><a class="hint" href="{{ s.kilde[1] }}" rel="noopener" target="_blank">{{ s.kilde[0] }}</a>{% endif %}</td>
+        <td><span class="badge{% if s.status != MET %} warn{% endif %}">{{ s.status }}</span></td>
+        <td class="num" data-label="Areal">{{ ha(s.ha) }} ha</td>
+        <td class="num" data-label="kr./ha">{{ tal(s.kr_ha) }}</td>
+        <td class="num" data-label="I alt">{{ tal(s.kr, 0) }} kr.</td>
+        <td class="wide">{% if s.mangler %}<strong class="onlysmall">Mangler:</strong><ul>{% for m in s.mangler %}<li>{{ m }}</li>{% endfor %}</ul>{% else %}–{% endif %}
+          {% if s.noter %}<details><summary class="hint">Betingelser, appen ikke tjekker</summary><ul>{% for n in s.noter %}<li class="hint">{{ n }}</li>{% endfor %}</ul></details>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">Satser: <a href="{{ o.rates.kilde }}" rel="noopener" target="_blank">{{ o.rates.kilde_tekst }}</a>.
+    "Næsten" betyder, at præcis én betingelse mangler; kronerne er så det, ordningen ville give.</p>
+</section>
+{% endblock %}

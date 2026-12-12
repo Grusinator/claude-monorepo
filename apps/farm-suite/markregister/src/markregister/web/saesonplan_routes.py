@@ -1,0 +1,101 @@
+"""The season plan as a table (P4), choosing areas for a new pass (P5) and copying passes (P6)."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Form, Query, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy.orm import Session
+
+from markregister import auth, plan, saesonplan
+from markregister.db import get_session
+
+router = APIRouter()
+DbDep = Annotated[Session, Depends(get_session)]
+
+
+@router.get("/plan/saeson")
+def season_page(request: Request):
+    """The table is part of Markplan since P11; old links and bookmarks go there."""
+    q = request.url.query
+    return RedirectResponse("/plan" + (f"?{q}" if q else ""), status_code=303)
+
+
+def _copy_page(
+    request: Request,
+    db: Session,
+    year: int,
+    targets: list[int],
+    source: int | None,
+    error: str | None = None,
+):
+    rows = saesonplan.areas(db, year)
+    chosen = [r for r in rows if r.id in set(targets)]
+    if not chosen:
+        return RedirectResponse(f"/plan?aar={year}", status_code=303)
+    found = None
+    if source is not None:
+        try:
+            found = saesonplan.candidates(db, year, source, [r.id for r in chosen])
+        except plan.PlanError as e:
+            error = error or str(e)
+    before = saesonplan.areas(db, year - 1)
+    return auth.page(
+        request,
+        "plan_kopier.html",
+        {
+            "aar": year,
+            "chosen": chosen,
+            "chosen_ha": sum(r.areal_ha for r in chosen),
+            "source": source,
+            "found": found,
+            "error": error,
+            # only areas that have something to copy
+            "sources": [
+                (year - 1, [(r, len(r.planlagt) + r.udfoert) for r in before]),
+                (year, [(r, len(r.planlagt)) for r in rows if r not in chosen]),
+            ],
+        },
+        status=422 if error else 200,
+    )
+
+
+@router.get("/plan/kopier", response_class=HTMLResponse)
+def copy_page(
+    request: Request,
+    db: DbDep,
+    aar: int,
+    omraade: Annotated[list[int] | None, Query()] = None,
+    fra: int | None = None,
+):
+    return _copy_page(request, db, aar, omraade or [], fra)
+
+
+@router.post("/plan/kopier", response_class=HTMLResponse)
+def copy_passes(
+    request: Request,
+    db: DbDep,
+    aar: Annotated[int, Form()],
+    fra: Annotated[int, Form()],
+    omraade: Annotated[list[int] | None, Form()] = None,
+    koersel: Annotated[list[int] | None, Form()] = None,
+):
+    try:
+        created = saesonplan.copy(db, aar, fra, omraade or [], koersel or [], request.state.user.id)
+    except plan.PlanError as e:
+        db.rollback()
+        return _copy_page(request, db, aar, omraade or [], fra, str(e))
+    auth.audit(
+        db,
+        request,
+        "plan_kopieret",
+        request.state.user.id,
+        {
+            "saeson": aar,
+            "fra_omraade": fra,
+            "til_omraader": omraade,
+            "kopier_af": koersel,
+            "aktiviteter": [a.id for a in created],
+        },
+    )
+    db.commit()
+    return RedirectResponse(f"/plan?aar={aar}&kopieret={len(created)}", status_code=303)

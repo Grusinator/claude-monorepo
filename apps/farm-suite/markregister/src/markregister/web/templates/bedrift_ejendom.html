@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Ejendom · Markregister{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
+{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Ejendom og matrikler</h1>
+  <a class="button secondary" href="/bedrift">Bedrift</a>
+</div>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if not has_key %}<p class="mapmsg warn">Der er ingen API-nøgle til Datafordeleren i <code>.env</code>, så matriklerne kan ikke hentes.</p>{% endif %}
+
+<p class="hint">Matriklerne hentes fra Datafordeleren og gemmes her. <strong>Tryk på et jordstykke på kortet</strong> for at tage det med i ejendommen
+  eller fjerne det igen; det gemmes med det samme.</p>
+<div class="actions">
+  {% if farm_has_address %}
+  <form method="post" action="/bedrift/ejendom/fra-adresse">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+    <button type="submit" class="{% if items %}secondary{% else %}primary{% endif %}">Find ejendommen ud fra adressen</button>
+  </form>
+  {% endif %}
+  <form method="post" action="/bedrift/ejendom/hent">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+    <button type="submit" class="secondary">Hent matrikler omkring markerne</button>
+  </form>
+</div>
+{% if not farm_has_address %}<p class="hint">Sæt bedriftens <a href="/bedrift/oplysninger">adresse</a>, så kan hele ejendommen findes ud fra den.</p>{% endif %}
+
+<div id="ejendomskort" class="map" data-layers="{{ layers }}" data-saeson="{{ saeson }}" data-view="{{ view }}"></div>
+<div id="ejendomsbesked" class="mapmsg" role="status" hidden></div>
+{% if items %}
+<ul class="legend"><li><span class="swatch" data-colour="#2f8f4e"></span>Med i ejendommen</li><li><span class="swatch" data-colour="#9e9e9e"></span>Ikke med</li><li><span class="swatch" data-colour="#f2c94c"></span>Marker</li></ul>
+
+<form method="post" action="/bedrift/ejendom/valg" class="panel form">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2>{{ chosen }} jordstykker valgt · {{ ha(chosen_ha) }} ha</h2>
+  {% macro rows(list) %}
+  <table class="table">
+    <thead><tr><th>Med</th><th>Matr.nr.</th><th>Ejerlav</th><th class="num">Areal</th></tr></thead>
+    <tbody>
+    {% for p in list %}
+      <tr><td><input type="checkbox" name="valgt" value="{{ p.id }}" data-parcel="{{ p.id }}" aria-label="{{ p.matrikelnummer }}" {% if p.valgt %}checked{% endif %}></td>
+        <td>{{ p.matrikelnummer }}</td><td>{{ p.ejerlavskode }}</td><td class="num">{{ ha(p.areal_ha|float) }} ha</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endmacro %}
+  <p class="hint">Valgte og jordstykker, som markerne rører:</p>
+  {{ rows(main) }}
+  {% if rest %}
+  <details>
+    <summary>Øvrige jordstykker i nærheden ({{ rest|length }})</summary>
+    {{ rows(rest) }}
+  </details>
+  {% endif %}
+  <div class="actions"><button type="submit" class="primary">Gem ejendom</button></div>
+</form>
+{% endif %}
+
+<form method="post" action="/bedrift/ejendom/tilfoej" class="panel form inline">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2 class="wide">Tilføj en matrikel</h2>
+  <label>Ejerlavskode <input name="ejerlavskode" inputmode="numeric" maxlength="8" required></label>
+  <label>Matr.nr. <input name="matrikelnummer" maxlength="10" required placeholder="fx 23c"></label>
+  <button type="submit" class="secondary">Tilføj</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', path='bedrift.js') }}" defer></script>
+{% endblock %}

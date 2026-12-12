@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Drift · Markregister{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
+{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Drift</h1>
+</div>
+<div id="driftbesked" class="mapmsg" role="status" hidden></div>
+<p id="vejrprognose" class="hint" data-src="/api/vejr/prognose"></p>
+<p id="offline" class="mapmsg warn" hidden>Ingen forbindelse. Du kan stadig starte og køre: sporet gemmes på telefonen og sendes,
+  når der er net igen.</p>
+
+<section id="venter" class="panel" hidden>
+  <h2>Kørsler på telefonen</h2>
+  <ul class="worklist" data-field="liste"></ul>
+  <p class="hint">Når punkterne er sendt, trykker du Afslut for at se det dækkede areal og gemme kørslen som udført.</p>
+</section>
+
+<section id="opgaver" class="panel">
+  <h2>Klar til at køre</h2>
+  {% if rows %}
+  <ul class="worklist">
+    {% for r in rows %}
+    <li id="opgave-{{ r.id }}" class="workcard{% if (r.dato_til or r.dato) < today %} forfalden{% elif r.dato <= today %} idag{% endif %}">
+      <div>
+        <strong>{{ r.label }}</strong> <span class="muted">{{ r.dato.strftime('%d.%m') }}{% if r.dato_til %}–{{ r.dato_til.strftime('%d.%m') }}{% endif %}</span><br>
+        <span class="small">{{ r.omraader }} · {{ ha(r.areal_ha) }} ha</span>
+        {% if r.detaljer %}<br><span class="muted small">{{ r.detaljer }}</span>{% endif %}
+      </div>
+      <div class="startbox">
+        {% if machines[r.id] %}
+        <select class="machinepick" data-maskine-for="{{ r.id }}" aria-label="Maskine til {{ r.label }}">
+          <option value="" data-bredde="">Maskine …</option>
+          {% for m in machines[r.id] %}<option value="{{ m.id }}" data-bredde="{{ m.arbejdsbredde_m or '' }}" {% if planned_machine[r.id] == m.id %}selected{% endif %}>{{ m.navn }}{% if m.arbejdsbredde_m %} · {{ tal(m.arbejdsbredde_m) }} m{% endif %}</option>{% endfor %}
+        </select>
+        {% endif %}
+        <button type="button" class="primary big" data-start="{{ r.id }}" data-label="{{ r.label }}: {{ r.omraader }}"
+          data-bredde="{{ widths[r.id] if widths[r.id] else '' }}">Start</button>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="hint">Start optager sporet med telefonens GPS. Hold skærmen tændt og appen åben, mens du kører; punkterne gemmes
+    på telefonen og sendes, når der er net.</p>
+  {% else %}
+  <p class="hint">Intet planlagt i {{ aar }}. Planlæg arbejde under <a href="/plan?aar={{ aar }}">Plan</a>.</p>
+  {% endif %}
+</section>
+
+<section id="optag" class="drivescreen" hidden aria-label="Kørsel">
+  <div id="driftkort" class="drivemap" data-layers="{{ layers }}" data-view="{{ view }}" data-opgaver="{{ shapes }}"></div>
+  <div class="drivetop">
+    <div class="drivetitle"><strong data-field="titel">Optager</strong><span class="small" data-field="status" role="status">Venter på GPS …</span></div>
+    <span class="gpsbadge" data-field="gps">GPS …</span>
+  </div>
+  <button type="button" class="driverecenter" data-action="centrer" hidden aria-label="Centrér på mig">◎</button>
+  <div class="drivesheet" data-field="panel">
+    <div class="drivespeed"><span data-field="fart">–</span><small>km/t</small></div>
+    <dl class="drivestats">
+      <div><dt>Tid</dt><dd data-field="tid">0:00</dd></div>
+      <div><dt>Km</dt><dd data-field="km">0,00</dd></div>
+      <div><dt>ca. ha</dt><dd data-field="ha">–</dd></div>
+    </dl>
+    <div class="drivebuttons">
+      <button type="button" class="secondary big" data-action="pause">Pause</button>
+      <button type="button" class="primary big" data-action="stop">Stop</button>
+    </div>
+  </div>
+  <form id="afslut" class="drivesheet form grid2" hidden>
+    <h2 class="wide">Færdig</h2>
+    <label>Arbejdsbredde (m) <input name="bredde" inputmode="decimal" maxlength="6" required>
+      <span class="small muted" data-field="bredde-kilde"></span></label>
+    <label>Dato <input type="date" name="dato" required></label>
+    <p class="wide mapmsg" data-field="resultat">Beregner …</p>
+    <label class="wide">Note <input name="note" maxlength="500"></label>
+    <div class="actions wide">
+      <button type="submit" class="primary big">Gem som udført</button>
+      <button type="button" class="secondary" data-action="fortsaet">Kør videre</button>
+      <button type="button" class="link" data-action="kasser">Kassér sporet</button>
+    </div>
+  </form>
+</section>
+
+<section class="panel" id="driftslog">
+  <h2>Driftslog {{ aar }}</h2>
+  {% if log_fields %}
+  <form method="get" action="/drift" class="form inline">
+    <input type="hidden" name="aar" value="{{ aar }}">
+    <label>Mark <select name="mark" data-autosubmit><option value="">Alle</option>{% for i, nr in log_fields %}<option value="{{ i }}" {% if log_mark == i %}selected{% endif %}>{{ nr }}</option>{% endfor %}</select></label>
+    <label>Arbejde <select name="arbejde" data-autosubmit><option value="">Alt</option>{% for t, label in log_kinds %}<option value="{{ t }}" {% if log_arbejde == t %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  </form>
+  {% endif %}
+  {% if log %}
+  <ul class="worklist">
+    {% for r in log %}
+    <li class="workcard{% if r.annulleret %} annulleret{% endif %}">
+      <div>
+        <strong>{{ r.label }}</strong> <span class="muted">{{ r.dato.strftime('%d.%m.%Y') }}</span>{% if r.nummer and r.nummer > 1 %} <span class="badge">{{ r.nummer }}. kørsel</span>{% endif %}
+        {% if r.rettet %} <span class="badge">rettet</span>{% endif %}{% if r.annulleret %} <span class="badge warn">annulleret</span>{% endif %}<br>
+        <span class="small">{{ r.omraader }} · {{ ha(r.areal_ha) }} ha</span>
+        {% if r.detaljer %}<br><span class="muted small">{{ r.detaljer }}</span>{% endif %}
+      </div>
+      <a class="button secondary small" href="/plan?aar={{ aar }}&vis={{ r.id }}">{% if "GPS-spor" in r.detaljer %}Vis spor{% else %}Vis / ret{% endif %}</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="hint">Intet udført {{ aar }}{% if log_mark or log_arbejde %} med det filter{% endif %}.</p>
+  {% endif %}
+  <h3>Notater</h3>
+  {% if log_notes %}
+  <ul class="worklist">
+    {% for n in log_notes %}
+    <li class="workcard"><div><strong>Notat · {{ n.sted }}</strong> <span class="muted">{{ n.dato.strftime('%d.%m.%Y') }}</span>{% if n.har_foto %} <span class="badge">foto</span>{% endif %}<br><span class="small">{{ n.tekst }}</span></div></li>
+    {% endfor %}
+  </ul>
+  {% elif not log_arbejde %}
+  <p class="hint">Ingen notater{% if log_mark %} for marken{% endif %}.</p>
+  {% endif %}
+  <p><a class="button secondary small" href="/notater?aar={{ aar }}">Nyt notat</a></p>
+</section>
+
+{% if today_done %}
+<section class="panel">
+  <h2>Udført i dag</h2>
+  <ul class="worklist">{% for r in today_done %}<li class="workcard"><div><strong>{{ r.label }}</strong><br><span class="small">{{ r.omraader }} · {{ ha(r.areal_ha) }} ha</span>{% if r.detaljer %}<br><span class="muted small">{{ r.detaljer }}</span>{% endif %}</div></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', path='drift.js') }}" defer></script>
+<script src="{{ url_for('static', path='vejr.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Invitation · Markregister{% endblock %}
+{% block content %}
+<h1>Invitation</h1>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if done %}
+  <section class="panel">
+    <h2>Velkommen, {{ done.bruger.navn }}</h2>
+    {% if qr %}
+    <p>Scan koden med en authenticator-app (fx Google Authenticator). Den giver dig koden, du skal bruge ved hvert login.</p>
+    <div class="qr">{{ qr|safe }}</div>
+    <p class="hint">Gem disse gendannelseskoder et sikkert sted. Hver kan bruges én gang, hvis du mister telefonen:</p>
+    <ul class="codes">{% for c in done.two_factor.recovery_codes %}<li><code>{{ c }}</code></li>{% endfor %}</ul>
+    {% endif %}
+    <p><a class="button primary" href="/login">Log ind</a></p>
+  </section>
+{% elif inv %}
+  <section class="panel">
+    <h2>{{ farm.navn }}</h2>
+    <p>Du er inviteret som <strong>{{ inv.rolle }}</strong> med e-mailen <strong>{{ inv.email }}</strong>.</p>
+    {% if logged_in %}
+      <form method="post" action="/invitation/{{ token }}/tilknyt">
+        <input type="hidden" name="csrf_token" value="{{ session_csrf }}">
+        <p>Du er logget ind som {{ logged_in.email }}.</p>
+        <button type="submit" class="primary">Tilføj {{ farm.navn }} til min bruger</button>
+      </form>
+    {% else %}
+      <form method="post" action="/invitation/{{ token }}" class="form">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        <label>Dit navn <input name="navn" maxlength="200" required autocomplete="name"></label>
+        <label>Kodeord <input type="password" name="kodeord" required autocomplete="new-password"></label>
+        <label>Gentag kodeord <input type="password" name="kodeord2" required autocomplete="new-password"></label>
+        <p class="hint">Har du allerede en bruger med den e-mail? <a href="/login">Log ind</a>, og åbn linket igen.</p>
+        <button type="submit" class="primary">Opret bruger</button>
+      </form>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

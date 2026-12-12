@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Udbytte · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Udbytte</h1></div>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<section class="panel">
+  <h2>Forventet udbytte {{ saeson }}</h2>
+  {% if estimates %}
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Mark</th><th>Afgrøde</th><th class="num">Forventet t/ha</th><th class="num">Interval</th><th>Sådan er det regnet</th></tr></thead>
+    <tbody>
+    {% for nr, ha, e in estimates %}
+      <tr><td>{{ nr }}</td>
+      {% if e is none %}<td colspan="4" class="hint">Ingen afgrøde planlagt.</td>
+      {% elif e.forventet_t_ha is none %}<td>{{ e.afgroede }}</td><td colspan="3" class="hint">{{ e.note }}</td>
+      {% else %}
+        <td>{{ e.afgroede }}</td><td class="num"><strong>{{ tal(e.forventet_t_ha) }}</strong></td>
+        <td class="num">{{ tal(e.lav_t_ha) }}–{{ tal(e.hoej_t_ha) }}</td>
+        <td><details><summary>{% for f in e.faktorer %}{% if not loop.first %} × {% endif %}{{ f.navn }} {{ tal(f.vaerdi) }}{% endfor %}</summary>
+          <ul>{% for f in e.faktorer %}<li><strong>{{ f.navn }} {{ tal(f.vaerdi) }}</strong>: {{ f.forklaring }} <span class="hint">Kilde: {{ f.kilde }}.</span></li>{% endfor %}</ul>
+        </details></td>
+      {% endif %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">Grundtal (statistik for afgrøden, seneste 5 år) gange faktorer for jord, forfrugt og markens egne år. En faktor uden data er 1.
+    Intervallet er statistikkens udsving fra år til år. Et skøn, ikke et løfte.</p>
+  {% else %}
+  <p class="hint">Ingen marker i {{ saeson }}.</p>
+  {% endif %}
+</section>
+<div class="twocol">
+<section class="panel">
+  <h2>Mark for mark, år for år</h2>
+  {% if rows %}
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Mark</th><th>År</th><th>Afgrøde</th><th class="num">t/ha</th><th class="num">ved 15 % vand</th><th class="num">{{ area }}</th><th class="num">Indeks</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr data-marknr="{{ r.marknr }}"><td>{{ r.marknr }}</td><td>{{ r.aar }}</td><td>{{ r.afgroede }}{% if r.kilde == "indtastet" %} <span class="badge">indtastet</span>{% endif %}</td>
+        <td class="num">{{ tal(r.t_ha) }}</td><td class="num">{{ tal(r.t_ha_15) if r.t_ha_15 is not none else "–" }}</td>
+        <td class="num">{{ tal(r.statistik_t_ha) if r.statistik_t_ha is not none else "–" }}</td>
+        <td class="num">{% if r.indeks is not none %}<strong>{{ r.indeks }}</strong>{% else %}–{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">Indeks 100 = gennemsnittet for afgrøden i {{ area }} samme år (Danmarks Statistik). Sammenlignes ved 15 % vand, når vandprocenten
+    er kendt. Høst registreret her vinder over indtastede tal for samme mark, år og afgrøde.</p>
+  {% else %}
+  <p class="hint">Ingen udbytter endnu. Registrér høsten som en kørsel med mængde, eller tast ældre års udbytter herunder.</p>
+  {% endif %}
+</section>
+<div>
+<form method="post" action="/bedrift/udbytte" class="panel form grid2">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2 class="wide">Tast et udbytte</h2>
+  <label>Mark <select name="mark_id" required><option value="">–</option>{% for i, nr, navn in fields %}<option value="{{ i }}">{{ nr }}{% if navn %} {{ navn }}{% endif %}</option>{% endfor %}</select></label>
+  <label>År <input name="aar" inputmode="numeric" maxlength="4" required placeholder="fx 2023"></label>
+  <label class="wide">Afgrøde
+    <select name="afgroede" data-soeg="kode" required>
+      <option value="">–</option>
+      {% if used_crops %}<optgroup label="Brugt før">{% for c in used_crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endif %}
+      {% for g, crops in crop_groups.items() %}<optgroup label="{{ group_labels.get(g, g) }}">{% for c in crops %}<option value="{{ c.kode }}">{{ c.navn }} ({{ c.kode }})</option>{% endfor %}</optgroup>{% endfor %}
+    </select>
+  </label>
+  <label>t/ha <input name="t_ha" inputmode="decimal" maxlength="6" required></label>
+  <label>Vand % <input name="vand" inputmode="decimal" maxlength="5"></label>
+  <label>Målt som <select name="metode"><option value="skoen">Skøn</option><option value="laes">Antal læs</option><option value="vejet">Vejet</option></select></label>
+  <label class="wide">Note <input name="note" maxlength="500"></label>
+  <div class="actions wide"><button type="submit" class="primary">Gem</button></div>
+</form>
+<form method="post" action="/bedrift/udbytte/statistik" class="panel form">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2>Sammenlign med</h2>
+  <label>Område <select name="omraade">{% for a in areas %}<option {% if a == area %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></label>
+  <p class="hint">Gennemsnitsudbytte pr. afgrøde fra Danmarks Statistik (2006 og frem).{% if not has_stats %} Ikke hentet endnu.{% endif %}</p>
+  <div class="actions"><button type="submit" class="secondary">Hent statistik</button></div>
+</form>
+</div>
+</div>
+{% endblock %}

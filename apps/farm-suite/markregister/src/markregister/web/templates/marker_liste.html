@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Marker {{ saeson }} · Markregister{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Marker {{ saeson }}</h1>
+  <div class="actions">
+    <a class="button secondary" href="/bedrift/tegn?saeson={{ saeson }}">Tegn og ret</a>
+    <a class="button primary" href="/marker/import">Importér marker</a>
+  </div>
+</div>
+{% if kopieret is not none %}
+<p class="mapmsg" role="status">{{ kopieret }} marker er oprettet i {{ saeson }}{% if fandtes %}, {{ fandtes }} fandtes allerede og er ikke ændret{% endif %}.</p>
+{% endif %}
+{% if rows %}
+<table class="table">
+  <thead><tr><th>Nr.</th><th>Navn</th><th class="num">Areal (ha)</th><th>Afgrøde</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    {% if r.omraader > 1 %}
+    <tr class="field-row">
+      <td><a href="/marker/{{ r.mark_id }}?saeson={{ saeson }}">{{ r.marknr }}</a></td>
+      <td>{{ r.navn or "" }} <span class="badge">{{ r.omraader }} områder</span></td>
+      <td class="num">{{ ha(r.areal_ha) }}</td>
+      <td></td>
+    </tr>
+      {% for s in r.striber %}
+      <tr class="strip-row">
+        <td class="indent"><a href="/marker/{{ r.mark_id }}?saeson={{ saeson }}#stribe-{{ s.id }}">{{ s.navn }}</a></td>
+        <td></td>
+        <td class="num">{{ ha(s.areal_ha) }}</td>
+        <td>{{ s.afgroede or "–" }}</td>
+      </tr>
+      {% endfor %}
+    {% else %}
+    <tr>
+      <td><a href="/marker/{{ r.mark_id }}?saeson={{ saeson }}">{{ r.marknr }}</a></td>
+      <td>{{ r.navn or "" }}</td>
+      <td class="num">{{ ha(r.areal_ha) }}</td>
+      <td>{{ r.striber[0].afgroede or "–" }}</td>
+    </tr>
+    {% endif %}
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><th colspan="2">{{ rows|length }} marker</th><th class="num">{{ ha(total) }}</th><th></th></tr></tfoot>
+</table>
+{% if not next_exists %}
+<form method="post" action="/marker/kopier-saeson" class="panel copyyear">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <input type="hidden" name="fra" value="{{ saeson }}">
+  <input type="hidden" name="til" value="{{ next_year }}">
+  <h2>Opret sæson {{ next_year }} ud fra {{ saeson }}</h2>
+  <p class="hint">Markerne får samme grænser i {{ next_year }}. Afgrøderne skal vælges for den nye sæson.</p>
+  <fieldset class="choice">
+    <label><input type="radio" name="striber" value="behold" checked> Behold opdelingen i dyrkningsområder</label>
+    <label><input type="radio" name="striber" value="hel"> Hver mark som én hel mark</label>
+  </fieldset>
+  <button type="submit" class="primary">Opret sæson {{ next_year }}</button>
+</form>
+{% endif %}
+{% else %}
+<section class="panel">
+  <p>Der er ingen marker for {{ saeson }} endnu.</p>
+  {% if previous %}
+  <form method="post" action="/marker/kopier-saeson" class="form inline">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+    <input type="hidden" name="fra" value="{{ previous }}">
+    <input type="hidden" name="til" value="{{ saeson }}">
+    <input type="hidden" name="striber" value="behold">
+    <button type="submit" class="primary">Kopiér markerne fra {{ previous }}</button>
+  </form>
+  {% endif %}
+  <p class="hint">Tegn dem på <a href="/bedrift/tegn?saeson={{ saeson }}">kortet</a>, eller importér markkortet som fil (fx shapefil fra fællesskemaet).</p>
+</section>
+{% endif %}
+{% endblock %}

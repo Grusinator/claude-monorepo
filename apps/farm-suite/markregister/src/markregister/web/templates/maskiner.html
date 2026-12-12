@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Maskiner · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Maskiner</h1><div class="actions">
+  {% if standard %}<button type="button" class="secondary small" data-dialog="standard-form">Tilføj standardmaskiner</button>{% endif %}
+  <a class="button primary small" href="/maskiner?ny=1">Ny maskine</a></div></div>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+
+
+<section class="panel">
+  <h2>Traktorer og redskaber</h2>
+  {% if machines %}
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Maskine</th><th>Hvad</th><th>Normalt</th><th class="num">ha/time</th><th class="num">diesel l/time</th><th class="num">kr./time</th><th class="num">kr./ha</th><th></th></tr></thead>
+    <tbody>
+    {% for m in machines %}
+      <tr{% if edit and edit.id == m.id %} class="valgt"{% endif %}>
+        <td><strong>{{ m.navn }}</strong>{% if m.note %}<br><span class="muted small">{{ m.note }}</span>{% endif %}</td>
+        <td>{{ kinds[m.kategori] }}</td>
+        <td class="small">{{ summary(m) or "–" }}</td>
+        {% set c = capacity(m, eff) %}{% set k = cost_ha(m, eff) %}
+        {% set fs = proposed(m) %}
+        <td class="num">{% if c %}{{ tal(c) }}{% elif fs.kapacitet_ha_t %}<span class="muted" title="foreslået">{{ tal(fs.kapacitet_ha_t) }}*</span>{% else %}–{% endif %}</td>
+        <td class="num">{% if m.diesel_l_t is not none %}{{ tal(m.diesel_l_t) }}{% elif fs.diesel_l_t %}<span class="muted" title="foreslået">{{ tal(fs.diesel_l_t) }}*</span>{% else %}–{% endif %}</td>
+        <td class="num">{{ tal(m.pris_kr_time, 0) if m.pris_kr_time is not none else "–" }}</td>
+        <td class="num">{{ tal(k, 0) if k is not none else "–" }}</td>
+        <td class="rowactions">
+          <a class="button secondary small" href="/maskiner?ret={{ m.id }}">Ret</a>
+          <form method="post" action="/maskiner/{{ m.id }}/fjern">
+            <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+            <button type="submit" class="link small">Fjern</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">Når du vælger en maskine på en kørsel, udfyldes dybde og "vender jorden" herfra. Du kan stadig rette dem på kørslen.
+    Ændrer du en maskine her, beholder tidligere kørsler det, de blev registreret med.</p>
+  <p class="hint">* = foreslået tal for den slags maskine (gammel traktor på ca. 80 hk); ret det, når du kender jeres egne.</p>
+  <p class="hint">ha/time = jeres effektive kapacitet, ellers bredde × hastighed / 10 × markeffektivitet {{ tal(eff) }} (<a href="/viden/antagelser">Antagelser</a>).
+    Prisen pr. time kommer med i dækningsbidraget for kørsler med maskinen: timer fra GPS-sporet, ellers areal / ha pr. time.</p>
+  {% else %}
+  <p class="hint">Ingen maskiner endnu. Tilføj fx plov, harve og såmaskine, så kan du vælge dem på kørslerne i planen.</p>
+  {% endif %}
+</section>
+
+{% if standard %}
+<dialog id="standard-form" class="popup">
+<form method="post" action="/maskiner/standard" class="form">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2>Tilføj standardmaskiner</h2>
+  {% if standard_error %}<p class="error" role="alert">{{ standard_error }}</p>{% endif %}
+  <p class="hint">Sæt hak ved dem, I har. Hastighed og dybde er skøn; ret dem bagefter, og skriv en timepris, hvis den skal med i økonomien.</p>
+  {% for key, s in standard.items() %}
+  <label class="check"><input type="checkbox" name="valg" value="{{ key }}"{% if s.forvalgt %} checked{% endif %}>
+    <span><strong>{{ s.navn }}</strong><br><span class="muted small">{{ kinds[s.kategori] }}{% if s.bredde %} · {{ s.bredde }} m{% endif %}{% if s.hastighed %} · {{ s.hastighed }} km/t{% endif %}{% if s.note %} · {{ s.note }}{% endif %}</span></span></label>
+  {% endfor %}
+  <div class="actions"><button type="submit" class="primary">Tilføj valgte</button><button type="button" class="secondary" data-close>Fortryd</button></div>
+</form>
+</dialog>
+{% elif standard_error %}<p class="error" role="alert">{{ standard_error }}</p>
+{% endif %}
+
+<dialog id="maskine-form" class="popup">
+<form method="post" action="{{ '/maskiner/%d' % edit.id if edit else '/maskiner' }}" class="form grid2" id="maskineform">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <h2 class="wide">{% if edit %}Ret {{ edit.navn }}{% else %}Ny maskine{% endif %}</h2>
+  {% if error %}<p class="error wide" role="alert">{{ error }}</p>{% endif %}
+  <label class="wide">Navn <input name="navn" maxlength="100" required value="{{ v.navn or '' }}" placeholder="fx Kverneland 3-furet plov"></label>
+  <label>Hvad er det
+    <select name="kategori" required>
+      <option value="">–</option>
+      {% for k, label in kinds.items() %}<option value="{{ k }}" {% if v.kategori == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Arbejdsbredde (m) <input name="bredde" inputmode="decimal" maxlength="6" value="{{ v.arbejdsbredde_m }}"></label>
+  <label>Dybde (cm) <input name="dybde" inputmode="numeric" maxlength="3" value="{{ v.dybde_cm }}"></label>
+  <label>Kørehastighed (km/t) <input name="hastighed" inputmode="decimal" maxlength="5" value="{{ v.hastighed_kmt }}"></label>
+  <label>Pris pr. time (kr.) <input name="pris" inputmode="numeric" maxlength="7" value="{{ v.pris_kr_time }}" placeholder="traktor og slid, uden diesel"></label>
+  <label>Effektiv kapacitet (ha/time) <input name="kapacitet" inputmode="decimal" maxlength="6" value="{{ v.kapacitet_ha_t }}" placeholder="det du faktisk når"></label>
+  <label>Diesel (l/time) <input name="diesel" inputmode="decimal" maxlength="5" value="{{ v.diesel_l_t }}"></label>
+  <label>Maskinstation (kr/ha) <input name="maskinstation" inputmode="numeric" maxlength="7" value="{{ v.maskinstation_kr_ha }}" placeholder="kun hvis arbejdet købes"></label>
+  <fieldset class="wide choice">
+    <legend>Vender jorden</legend>
+    <label class="check"><input type="radio" name="vender_jord" value="" {% if v.vender_jord is none %}checked{% endif %}> Ved ikke / ikke relevant</label>
+    <label class="check"><input type="radio" name="vender_jord" value="ja" {% if v.vender_jord is true %}checked{% endif %}> Ja</label>
+    <label class="check"><input type="radio" name="vender_jord" value="nej" {% if v.vender_jord is false %}checked{% endif %}> Nej</label>
+  </fieldset>
+  <label class="wide">Note <input name="note" maxlength="500" value="{{ v.note or '' }}" placeholder="fx årgang, indstillinger, sliddele"></label>
+  <p class="hint wide">Dybde og hastighed er det, du normalt kører med. En plov sættes til at vende jorden, hvis du ikke vælger andet.
+    Effektiv kapacitet er de hektar, du faktisk når på en time med vendinger og påfyldning; uden den regnes med bredde × hastighed, og ellers med et foreslået tal.
+    Køber I arbejdet hos en maskinstation, så skriv prisen pr. ha: så tæller hverken diesel eller egne omkostninger.</p>
+  <div class="actions wide">
+    <button type="submit" class="primary">{% if edit %}Gem{% else %}Tilføj{% endif %}</button>
+    <a class="button secondary" href="/maskiner">Fortryd</a>
+  </div>
+</form>
+</dialog>
+<span id="aaben-dialog" data-id="{{ open_dialog or '' }}" hidden></span>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', path='popup.js') }}" defer></script>{% endblock %}

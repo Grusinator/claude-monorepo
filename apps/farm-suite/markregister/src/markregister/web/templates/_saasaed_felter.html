@@ -1,0 +1,14 @@
+{# New seed, the fields after the crop: shared by Lager and the sowing form on Plan (U7) #}
+<label>Sort <input name="sort" maxlength="100"></label>
+<label>Navn <span class="muted">(valgfrit)</span> <input name="navn" maxlength="200" placeholder="afgrøde + sort"></label>
+<label>Tusindkornsvægt (g) <input name="tkv" inputmode="decimal" maxlength="7" placeholder="fx 48"></label>
+<label>Spireevne (%) <input name="spireevne" inputmode="decimal" maxlength="5" placeholder="fx 95"></label>
+<p class="hint wide">Med tusindkornsvægten kan udsæden angives i frø pr. m²: kg pr. ha = frø pr. m² × TKV / 100.</p>
+<label class="check wide"><input type="checkbox" name="efterafgroede" value="1"> Efterafgrøde eller udlæg <span class="muted">(såningen ændrer ikke hovedafgrøden)</span></label>
+<details class="wide">
+  <summary>Flere fælleslistekoder</summary>
+  <p class="hint">Afgrøden ovenfor er standard. De andre koder kan vælges ved såning.</p>
+  {% for n in (1, 2, 3) %}
+  <label>Anden kode {{ n }} <select name="andre" data-soeg="kode"><option value="">–</option>{% include "_afgroeder.html" %}</select></label>
+  {% endfor %}
+</details>

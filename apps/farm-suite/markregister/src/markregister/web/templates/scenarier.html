@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_scenarie_tal.html" import tal_raekker with context %}
+{% block title %}Scenarier · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Scenarier {{ saeson }}</h1><div class="actions"><a class="button primary" href="/bedrift/optimering?saeson={{ saeson }}">Foreslå afgrøder</a>
+  <a class="button secondary" href="/bedrift/daekningsbidrag?saeson={{ saeson }}">Dækningsbidrag</a></div></div>
+{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<section class="panel">
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th></th><th>Planen</th>{% for s, r in results %}<th><a href="/bedrift/scenarier/{{ s.id }}">{{ s.navn }}</a></th>{% endfor %}</tr></thead>
+    <tbody>
+      {{ tal_raekker([plan] + results|map(attribute=1)|list) }}
+      {% for f in plan.marker %}
+      <tr><td>Mark {{ f.marknr }} <span class="hint">{{ ha(f.areal_ha) }} ha</span></td><td class="small">{{ f.afgroede or "–" }}</td>
+        {% for s, r in results %}{% set g = r.marker|selectattr("mark_id", "equalto", f.mark_id)|first %}
+        <td class="small">{% if g and g.afgroede_kode != f.afgroede_kode %}<strong>{{ g.afgroede or "–" }}</strong>{% else %}{{ g.afgroede if g and g.afgroede else "–" }}{% endif %}{% if g and g.vandes %} · vandes{% endif %}{% if g and g.efterafgroede %} · efterafgrøde{% endif %}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">DB = forventet udbytte × pris − standardomkostninger (se <a href="/viden/antagelser">Antagelser</a>).
+    Tilskud = arealordninger, planen opfylder som konventionel (se <a href="/bedrift/tilskud?saeson={{ saeson }}">Tilskud</a>).
+    Udledning = udvaskning × (1 − retention). Fed: en anden afgrøde end planen. Et scenarie ændrer kun planen, når du overfører det.</p>
+</section>
+<form method="post" action="/bedrift/scenarier" class="panel form">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <input type="hidden" name="saeson" value="{{ saeson }}">
+  <h2>Nyt scenarie</h2>
+  <label>Navn <input name="navn" maxlength="200" required placeholder="fx mere hvede, økologisk, uden raps"></label>
+  <p class="hint">Starter som en kopi af planens afgrøder i {{ saeson }}.</p>
+  <div class="actions"><button type="submit" class="primary">Opret</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2f5d34">
+  <title>{% block title %}Markregister{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+  <script src="{{ url_for('static', path='app.js') }}" defer></script>
+  <script src="{{ url_for('static', path='soegeliste.js') }}" defer></script>
+  <script src="{{ url_for('static', path='opdater.js') }}" defer></script>
+  {% set kan_skrive = request.state.user and request.state.farm and request.state.farm.rolle != "konsulent" %}
+  {% if kan_skrive %}<meta name="mr-noter" data-bruger="{{ request.state.user.id }}" data-bedrift="{{ request.state.farm.bedrift_id }}" data-aar="{{ request.state.foto_aar }}">
+  <script src="{{ url_for('static', path='notekoe.js') }}" defer></script>{% endif %}
+  {% if request.state.csrf %}<meta name="csrf-token" content="{{ request.state.csrf }}">{% endif %}
+  {% if kortpanel %}<link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
+  <script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
+  <script src="{{ url_for('static', path='kortpanel.js') }}" defer></script>{% endif %}
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/idag">Markregister</a>
+    {% if request.state.user %}
+    {% if menu.gruppe %}<span class="hersted">{{ menu.gruppe }}</span>{% endif %}
+    {% macro links() %}
+      {% for g in menu.grupper %}<a href="{{ g.href }}"{% if g.valgt %} aria-current="page"{% endif %}>{{ g.navn }}</a>
+      {% endfor %}
+    {% endmacro %}
+    <nav class="mainnav" aria-label="Menu">{{ links() }}</nav>
+    {% macro farm_switch() %}
+      {% if request.state.farms and request.state.farms|length > 1 %}
+      <form method="post" action="/bedrift/skift" class="farmswitch">
+        <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+        <select name="bedrift_id" data-autosubmit aria-label="Bedrift">
+          {% for f in request.state.farms %}<option value="{{ f.bedrift_id }}" {% if request.state.farm and f.bedrift_id == request.state.farm.bedrift_id %}selected{% endif %}>{{ f.navn }}</option>{% endfor %}
+        </select>
+      </form>
+      {% endif %}
+    {% endmacro %}
+    {% macro year_switch() %}
+      {% set shown = aar if aar is defined and aar else (saeson if saeson is defined and saeson else request.state.markaar) %}
+      {% if request.state.years %}
+      <form method="post" action="/markaar" class="yearswitch">
+        <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+        <input type="hidden" name="tilbage" value="{{ request.url.path }}">
+        <label>Markår
+          <select name="aar" data-autosubmit>
+            {% for y in request.state.years %}<option value="{{ y }}" {% if y == shown %}selected{% endif %}>{{ y }}</option>{% endfor %}
+          </select>
+        </label>
+      </form>
+      {% endif %}
+    {% endmacro %}
+    <nav class="usernav">
+      {{ year_switch() }}
+      {{ farm_switch() }}
+      <a href="/sessioner"{% if menu.bruger %} aria-current="page"{% endif %}>{{ request.state.user.navn }}</a>
+      <form method="post" action="/logout">
+        <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+        <button type="submit" class="link">Log ud</button>
+      </form>
+    </nav>
+    {% if kan_skrive and request.url.path != "/kamera" %}<label class="topkamera" title="Tag billede"><input type="file" accept="image/*" capture="environment" data-kamera aria-label="Tag billede">{% include "_kameraikon.html" %}</label>{% endif %}
+    <details class="menu">
+      <summary aria-label="Menu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></summary>
+      <div class="menupanel">
+        {{ links() }}
+        <hr>
+        {{ year_switch() }}
+        {{ farm_switch() }}
+        <a href="/sessioner"{% if menu.bruger %} aria-current="page"{% endif %}>{{ request.state.user.navn }}</a>
+        <form method="post" action="/logout">
+          <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+          <button type="submit" class="link">Log ud</button>
+        </form>
+      </div>
+    </details>
+    {% endif %}
+  </header>
+  {% if request.state.user and menu.faner %}
+  <nav class="faner" aria-label="Sider i {{ menu.gruppe }}">{% for t in menu.faner %}<a href="{{ t.href }}"{% if t.valgt %} aria-current="page"{% endif %}>{{ t.navn }}</a>{% endfor %}</nav>
+  {% endif %}
+  {% if kortpanel %}
+  <main class="content wide medkort">
+    <aside class="sidekolonne" aria-label="Kort og nøgletal">
+      {% include "_kortpanel.html" %}
+      <div id="sidetal">{% block sidetal %}{% endblock %}</div>
+    </aside>
+    <div id="indhold" class="hovedkolonne">{{ self.content() }}</div>
+  </main>
+  {% else %}
+  <main class="content {% block mainclass %}{% endblock %}">
+    <div id="indhold">{% block content %}{% endblock %}</div>
+  </main>
+  {% endif %}
+  <p id="kvittering" role="status" hidden></p>
+  <footer class="footer">farm-suite · v{{ version }}</footer>
+  <div id="sidescripts">{% block scripts %}{% endblock %}</div>
+</body>
+</html>

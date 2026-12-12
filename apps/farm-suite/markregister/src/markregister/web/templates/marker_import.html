@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Importér marker · Markregister{% endblock %}
+{% block content %}
+<section class="panel narrow">
+  <h1>Importér marker</h1>
+  <p>Upload markkortet som fil. Du ser marker og arealer, før noget bliver gemt.</p>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="/marker/import" enctype="multipart/form-data" class="form">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+    <label>Fil
+      <input type="file" name="fil" accept=".zip,.geojson,.json,.gml,.gpkg" required>
+    </label>
+    <label>Sæson
+      <input type="number" name="saeson" value="{{ saeson }}" min="1990" max="2100" required>
+    </label>
+    <button type="submit" class="primary">Læs filen</button>
+  </form>
+  <p class="hint">Shapefil: pak .shp, .shx, .dbf og .prj i én zip. GeoJSON, GML og GeoPackage kan uploades direkte. Højst 20 MB.</p>
+</section>
+{% endblock %}
