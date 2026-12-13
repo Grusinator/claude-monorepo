@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UI MOCK · Sæsonplan</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="mock.css">
+  <script src="/static/vendor/leaflet/leaflet.js" defer></script>
+  <script src="data.js" defer></script>
+  <script src="saesonplan.js" defer></script>
+  <script src="shell.js" defer></script>
+</head>
+<body data-gruppe="Plan" data-fane="Sæsonplan">
+  <main class="content wide medkort">
+    <aside class="sidekolonne" aria-label="Kort og nøgletal">
+      <section class="kortpanel" id="kortpanel">
+        <div class="kortpanel-top">
+          <button type="button" class="link" id="kortknap">Skjul kort</button>
+          <span id="kortvalg" class="small" role="status"></span>
+          <button type="button" class="link small" id="kortryd">Ryd valg</button>
+        </div>
+        <div id="kortflade" class="map"></div>
+      </section>
+      <div id="sidetal">
+        <section class="card noegletal">
+          <h2>Nøgletal 2027 <span class="badge warn">ikke gemt</span></h2>
+          <dl id="tal"></dl>
+          <details><summary>Timer og udgifter</summary>
+            <table class="table"><tbody>
+              <tr><th>Diesel</th><td class="num">1.102 l · 12.124 kr.</td></tr>
+              <tr><th>Maskinstation</th><td class="num">24.355 kr.</td></tr>
+              <tr><th>Egne maskiner, øvrige</th><td class="num">16.604 kr.</td></tr>
+            </tbody></table>
+          </details>
+        </section>
+      </div>
+    </aside>
+    <div id="indhold" class="hovedkolonne">
+      <h1>Sæsonplan 2027</h1>
+      <p class="hint">Prøv ændringer af afgrøde, efterafgrøde, vanding og kvælstof. Intet ændres, før du trykker "Gem i planen".</p>
+      <form class="card form">
+        <h2>Marker</h2>
+        <div class="valgbar"><span id="valgtal">Ingen marker valgt</span>
+          <select id="valgt-afgroede" aria-label="Afgrøde på de valgte"><option value="">Afgrøde på de valgte …</option></select>
+        </div>
+        <div class="tablewrap rul bordtabel">
+          <table class="table"><thead><tr><th>Mark</th><th>Afgrøde</th><th>Vandes</th><th>Efterafgrøde</th>
+            <th class="num">kg N/ha</th><th class="num">t/ha</th><th class="num">DB, kr.</th><th class="num">Udledning, kg</th></tr></thead>
+            <tbody id="rader"></tbody></table>
+        </div>
+        <div class="actions gembar">
+          <button type="button" class="secondary" id="regn">Regn igen</button>
+          <button type="submit" class="primary">Gem i planen</button>
+          <button type="button" class="secondary">Kassér ændringerne</button>
+        </div>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

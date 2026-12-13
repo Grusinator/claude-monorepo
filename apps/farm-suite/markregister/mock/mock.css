@@ -1,0 +1,7 @@
+/* UI MOCK: only what the sketches need on top of the real /static/app.css. */
+.mockbanner { background: #7c2d12; color: #fff; padding: 0.3rem 1rem; font-size: 0.85rem; text-align: center; }
+.mockbanner a { color: #fff; }
+.mocklink { font-weight: 700; }
+.mockliste li { margin: 0.4rem 0; }
+.usernav span { color: #fff; }
+.mocktal { width: 4.5rem; text-align: right; }
