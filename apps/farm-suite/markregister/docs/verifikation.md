@@ -1159,3 +1159,23 @@ Skærmbilleder (testdata): `docs/screenshots/p12-afgroedeplan-pc.png`, `-mobil.p
 - Deploy: backup 21:19 (kode 0), migration 0052 kørt, `/health` ok på https://localhost og https://192.168.32.8.
 - Skærmbilleder (testdata): `screenshots/p13-blandinger-{pc,mobil}.png`, `screenshots/p13-afgroedeplan-{pc,mobil}.png`.
 - Beslutninger og datoer til godkendelse: `docs/status-p13.md`.
+
+## P14: blandinger som proxy og efterafgrøder i beregneren (13. december 2026)
+
+- Nye tests, skrevet først og set fejle: `tests/test_blanding_lager.py` (intet eget lager, køb og optælling afvist,
+  kan blandes af lageret, vægtet kg-pris, såning trækker komponenterne, Behov viser komponenterne, komponent uden TKV
+  afvist, siden viser "kan blandes") og `tests/test_efterafgroede_effekt.py` (kg N/ha pr. jordtype, sen høst,
+  mellemafgrøde før vintersæd, kan ikke nås, navnet i planen, pris af egen blanding, beregneren vælger efterafgrøde
+  og bruger bedriftens egne, forslaget sætter navnet på Afgrødeplan).
+- Ændrede tests (kravet ændret): `test_markplan` (28,0 i stedet for 28,1; forklaringen viser kg N/ha),
+  `test_optimering` (77 kg i stedet for 83). I min egen nye test rettet forventede mængder til den nøjagtige
+  vægtandel. Se `docs/status-p14.md`.
+- Hele pakken: **751 bestået, 9 sprunget over**. `ruff check` og `ruff format --check` rene.
+- Deploy: backup 22:26 (kode 0), migration 0053, `/health` ok på begge adresser.
+- Under deployet blev Docker-containerne genstartet brat; PostgreSQL gendannede sig selv fra WAL ("automatic
+  recovery"), data intakte (22 markgrænser, 66 kørsler). Portvideresendelsen til 443 og 5433 virkede ikke bagefter;
+  løst ved at genskabe proxy-containeren og genstarte databasecontaineren (volumes urørte).
+- Produktion, kun læst: beregneren tager 5 s og finder nu en plan under kvoten 1.347 kg (før P14: ingen, mindst
+  1.384 kg), med efterafgrøde på alle 25 områder (17 × Olieræddike, 8 × Græs (udlæg)).
+- I browser (Edge, testdata): "Tag" på et forslag sætter efterafgrødens navn i rækken, på pc og mobil.
+- Skærmbilleder: `screenshots/p14-blandinger-{pc,mobil}.png`, `p14-forslag-{pc,mobil}.png`, `p14-taget-{pc,mobil}.png`.

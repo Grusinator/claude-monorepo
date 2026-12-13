@@ -159,7 +159,8 @@ def compute(db: Session, saeson: int, changes: dict, n: dict | None = None,
     saved = markplan.plan_choices(db, saeson)
     choices = draft(db, saeson, changes)
     before = markplan.evaluate(db, saeson, saved, "Planen", ctx)
-    after = markplan.evaluate(db, saeson, choices, "Kladden", ctx, n_valg=n or {})
+    names = {i: t.efterafgroede for i, t in (texts or {}).items()}  # P14: the draft's catch crops
+    after = markplan.evaluate(db, saeson, choices, "Kladden", ctx, n_valg=n or {}, efter=names)
     by_id = {fp.id: fp for fp in before.marker}
     stored = saved_texts(db, saeson)
     rows = []
@@ -183,6 +184,7 @@ class Change:
     tekst: str
     delta_db_kr: Decimal
     delta_udledning_kg: Decimal
+    efter_navn: str = ""  # P14: the catch crop suggested
 
 
 def _describe(fra: Choice, til: Choice, names: dict) -> str:
@@ -198,7 +200,7 @@ def _describe(fra: Choice, til: Choice, names: dict) -> str:
 
 def suggestions(
     db: Session, saeson: int, choices: dict[int, Choice], ceiling: Decimal | None = None,
-    notes: list | None = None,
+    notes: list | None = None, texts: dict | None = None,
 ) -> list[Change]:  # fmt: skip
     """The optimiser's plan as single changes per area against the draft, best gross margin first.
     The optimiser's notes (the crop share ceiling) are added to `notes`."""
@@ -208,17 +210,31 @@ def suggestions(
     if not s.muligt:
         raise NoSolution("Beregneren fandt ingen plan under udledningskvoten. Intet er ændret.")
     ctx = markplan.Context(db, saeson)
-    now = {fp.id: fp for fp in markplan.evaluate(db, saeson, choices, "Kladden", ctx).marker}
+    names = {i: t.efterafgroede for i, t in (texts or {}).items()}
+    now = {fp.id: fp for fp in markplan.evaluate(db, saeson, choices, "Kladden", ctx,
+                                                  efter=names or None).marker}  # fmt: skip
     out = []
     for area_id, option in s.valg.items():
         fra = choices.get(area_id, Choice(None))
-        if option.choice == fra or area_id not in now:
+        if area_id not in now:
             continue
         fp = now[area_id]
+        same_catch = not option.efterafgroede or option.efter_navn == fp.efterafgroede_navn
+        if option.choice == fra and (
+            same_catch
+            or (option.db_kr <= _z(fp.db_kr) and option.udledning_kg >= _z(fp.udledning_kg))
+        ):
+            continue  # only another name, and nothing gained
+        text = _describe(fra, option.choice, ctx.names)
+        if option.efterafgroede and option.efter_navn:
+            if "med efterafgrøde" in text:
+                text = text.replace("med efterafgrøde", f"med efterafgrøde ({option.efter_navn})")
+            else:
+                text = (text + ", " if text else "") + f"efterafgrøde: {option.efter_navn}"
         out.append(Change(
-            area_id, fp.omraade or fp.marknr, fra, option.choice,
-            _describe(fra, option.choice, ctx.names),
+            area_id, fp.omraade or fp.marknr, fra, option.choice, text,
             option.db_kr - _z(fp.db_kr), option.udledning_kg - _z(fp.udledning_kg),
+            option.efter_navn,
         ))  # fmt: skip
     return sorted(out, key=lambda c: -c.delta_db_kr)
 

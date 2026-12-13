@@ -28,6 +28,8 @@ from sqlalchemy.orm import Session
 
 from markregister import (
     afgroedeprofiler,
+    efterafgroeder,
+    goedning,
     kvaelstof,
     kvaelstofkurver,
     marker,
@@ -43,6 +45,7 @@ from markregister.models import (
     Afgroede,
     Afgroedevalg,
     Dyrkningsomraade,
+    Input,
     Mark,
     MarkFakta,
     MarkVersion,
@@ -80,6 +83,7 @@ class FieldPlan:
     vandes: bool = False
     efterafgroede: bool = False
     kan_vandes: bool = False
+    efterafgroede_navn: str = ""  # P14
     udbytte_t_ha: float | None = None
     udbytte_antaget: bool = False  # P10: from the assumed curve (afgroedeprofiler)
     pris_antaget: bool = False  # P10: an assumed price
@@ -179,6 +183,39 @@ class Context:
         self.vandet = vanding.totals(db, saeson)  # mm registered (V24)
         self.a = A.of(db)  # the farm's assumptions (V25)
         self._estimates: dict = {}
+        self._catch_names: dict | None = None  # P14: area id -> the plan's catch crop name
+        self._next: dict | None = None  # P14: markgrænse id -> next season's crops
+        self.catch_cache: dict = {}  # P14: templates and last sowing days
+        self._catch_cost: dict = {}
+
+    def catch_name(self, area_id: int) -> str:
+        """The catch crop named in the plan for the area ("" for none)."""
+        if self._catch_names is None:
+            self._catch_names = {
+                o: (n or "") for o, n in self.db.execute(
+                    select(Afgroedevalg.omraade_id, Afgroedevalg.efterafgroede))
+            }  # fmt: skip
+        return self._catch_names.get(area_id, "")
+
+    def next_crops(self, mark_id: int) -> list[int]:
+        if self._next is None:
+            self._next = efterafgroeder.next_crops(self.db, self.saeson)
+        return self._next.get(mark_id, [])
+
+    def catch_cost(self, name: str) -> Decimal:
+        """kr/ha for the catch crop: own seed with seeds per m², TKV and a price (a mixture) is
+        the seed + sowing; else the standard (P14)."""
+        if name not in self._catch_cost:
+            cost = _d(self.a.CATCH_CROP_KR_HA)
+            item = self.db.scalar(select(Input).where(
+                Input.type == "froe", Input.navn == name, Input.arkiveret.is_(False)))  # fmt: skip
+            if item is not None and item.froe_pr_m2 and item.tkv_g:
+                price = goedning.unit_price(self.db, item.id)
+                if price is not None:
+                    kg_ha = _d(item.froe_pr_m2) * _d(item.tkv_g) / 100
+                    cost = kg_ha * price + _d(self.a.CATCH_CROP_SOW_KR_HA)
+            self._catch_cost[name] = cost
+        return self._catch_cost[name]
 
     def estimate(self, v: MarkVersion, kode: int):
         key = (v.id, kode)
@@ -224,6 +261,7 @@ def field_plan(
     choice: Choice,
     n_kg_ha: Decimal | None = None,
     area: Dyrkningsomraade | None = None,
+    catch_name: str | None = None,
 ) -> FieldPlan:
     """`area`: the dyrkningsområde worked out (else the whole markgrænse). `n_kg_ha`: the kg N
     chosen on the board (P10); else the saved one, else the norm."""
@@ -291,8 +329,15 @@ def field_plan(
     # costs (standard, see antagelser)
     a = ctx.a
     per_ha = _d(a.DIRECT_COSTS.get(group or "andet", 1500)) + n_ha * _d(a.N_KR_PER_KG)
+    catch, factor, catch_why = "", 1.0, ""
+    if choice.efterafgroede:
+        catch = catch_name if catch_name is not None else (
+            ctx.catch_name(area.id) if area is not None else "")  # fmt: skip
+        factor, catch_why = efterafgroeder.timing(
+            ctx.db, kode, catch, ctx.next_crops(v.mark_id), ctx.catch_cache, a)  # fmt: skip
+        fp.efterafgroede_navn = catch
     if choice.efterafgroede and group in a.CATCH_CROP_GROUPS:
-        per_ha += _d(a.CATCH_CROP_KR_HA)
+        per_ha += ctx.catch_cost(catch) if catch else _d(a.CATCH_CROP_KR_HA)
     if choice.vandes:
         mm = max(v.vanding_mm or a.IRRIGATION_MM, ctx.vandet.get(v.mark_id, 0))  # given counts
         per_ha += _d(mm) * _d(a.IRRIGATION_KR_PER_MM_HA)
@@ -303,6 +348,7 @@ def field_plan(
     lea = udvaskning.leaching(
         col, fp.afgroede or str(kode), group, choice.efterafgroede,
         float(n_ha), float(norm_ha), retention_pct=retention, code=kode, a=a,
+        catch_factor=factor, catch_why=catch_why,
     )  # fmt: skip
     fp.udvaskning_kg_ha = lea.rodzone_kg_ha
     fp.udledning_kg = _kr(Decimal(str(lea.udledning_kg_ha)) * ha)
@@ -312,16 +358,18 @@ def field_plan(
 
 def evaluate(
     db: Session, saeson: int, choices: dict, navn: str, ctx: Context | None = None,
-    n_valg: dict | None = None,
+    n_valg: dict | None = None, efter: dict | None = None,
 ) -> Result:  # fmt: skip
-    """`choices` and `n_valg` are keyed by dyrkningsområde (FieldPlan.id)."""
+    """`choices`, `n_valg` and `efter` (catch crop names; else the plan's) are keyed by
+    dyrkningsområde (FieldPlan.id)."""
     ctx = ctx or Context(db, saeson)
     choices = {m: as_choice(c) for m, c in choices.items()}
     out = Result(navn, [])
     points, weight, quota = Decimal(0), Decimal(0), None
     for o, v, mark in ctx.units:
         n_given = (n_valg or {}).get(o.id)
-        fp = field_plan(ctx, v, mark, choices.get(o.id, Choice(None)), n_given, o)
+        fp = field_plan(ctx, v, mark, choices.get(o.id, Choice(None)), n_given, o,
+                        (efter or {}).get(o.id))  # fmt: skip
         out.marker.append(fp)
         if fp.udledning_graense_kg is not None:
             quota = (quota or Decimal(0)) + fp.udledning_graense_kg

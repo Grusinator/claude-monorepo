@@ -1202,3 +1202,41 @@ samme database og backup som resten. Migration 0052.
 - [x] Afgrødeplan: blandinger i listerne.
 - [x] Efterafgrøder: sidste sådato og destruktion mod høst og næste afgrøde, advarsel pr. område.
 - [ ] Godkend beslutningerne i `docs/status-p13.md` (advarsel frem for afvisning, datoer). **(you)**
+
+## P14: blandinger som proxy på lageret, efterafgrødekoefficienter og automatisk plan (PO 2026-12-13)
+
+PO: "blandingerne skal være proxier på lageret, der er ikke noget der er blandet før det skal bruges. Er der styr på
+koefficienterne for efterafgrøder, så vi kan køre automatisk planlægning af afgrøder og efterafgrøder? Prøv at byg det."
+Bygget efter "kør videre"; standardvalg nedenfor står til godkendelse i `docs/status-p14.md`.
+
+**Mål.** En blanding har intet lager: den blandes, når den skal bruges. Beregneren på Afgrødeplan vælger både afgrøde
+og efterafgrøde pr. dyrkningsområde ud fra forskningsbaserede effekter, sådato mod høst og næste års afgrøde.
+
+**Adfærd.**
+- Givet en blanding, når en såning bruger den, så trækkes komponenterne fra lageret efter vægtandel; blandingen selv
+  har ingen beholdning, og et køb eller en optælling på den afvises.
+- Givet komponenternes lager, når man ser Blandinger, så står hvor mange kg der kan blandes af lageret.
+- Givet købspriser på komponenterne, så er blandingens kg-pris den vægtede pris.
+- Givet en blanding hvor en komponent mangler TKV, så afvises den (vægtandelen kan ikke regnes).
+- Givet en efterafgrøde, så trækker den en effekt i kg N/ha fra udvaskningen efter jordtype (virkemiddelkataloget
+  2020: sand 32, ler 12 kg N/ha ved under 80 kg N/ha i husdyrgødning), i stedet for faktoren 0,65.
+- Givet at høsten kan slutte efter sidste sådato, så regnes effekten × 0,45; kan den ikke nås, er der ingen effekt.
+- Givet at næste års afgrøde på markgrænsen er en vinterafgrøde sået før 20/10, så regnes effekten × 0,5
+  (mellemafgrøde).
+- Givet bedriftens egne efterafgrøder og blandinger (ellers standardlisten), når beregneren foreslår en plan, så
+  vælger den for hvert område afgrøde og efterafgrøde (navn), og forslaget sættes ind i kladden med navnet.
+- Givet en efterafgrøde af egen såsæd med pris og frø pr. m², så er dens pris frø + såning (300 kr/ha), ellers 600 kr/ha.
+
+**Uden for.** Bælgplanters N-eftervirkning, husdyrgødning pr. mark, sen såning til 7/9 med kvotereduktion,
+2027-reglernes foreløbige procenter, bestilling af frø.
+
+**Data.** Migration 0053: `blanding_del.vaegt_pct` (sat når blandingen gemmes). Nye antagelser:
+`CATCH_CROP_EFFECT.sand/ler`, `CATCH_CROP_LATE_FACTOR`, `CATCH_CROP_EARLY_DESTROY_FACTOR`, `CATCH_CROP_SOW_KR_HA`;
+`CATCH_CROP_FACTOR` udgår (en gemt ændring af den ignoreres).
+
+**Verifikation.** Tests for lager, pris, effekt, timing, optimering og forslag; hele pakken; skærmbilleder.
+
+- [x] Blandinger som proxy: lager, pris, køb afvist, kan blandes.
+- [x] Efterafgrødeeffekt i kg N/ha med timing og mellemafgrøde.
+- [x] Beregneren vælger efterafgrøde pr. område.
+- [ ] Godkend tallene og beslutningerne i `docs/status-p14.md`. **(you)**

@@ -1,7 +1,11 @@
 """Nitrogen leaching and emission per field (V14): a simple, open factor model.
 
-    leaching (root zone, kg N/ha) = base(soil) x crop x catch crop x (winter rain / normal)^e
+    leaching (root zone, kg N/ha) = (base(soil) x crop - catch crop effect)
+                                    x (winter rain / normal)^e
                                     + share x (N applied - N norm)
+
+The catch crop's effect is kg N/ha by soil type (P14), times a factor for its timing (late harvest,
+next year's winter crop: efterafgroeder.timing).
     emission (to the coast, kg N/ha) = leaching x (1 - retention)
 
 The base, factors and shares are assumptions (antagelser.py); the retention is SGAV's map for the
@@ -24,6 +28,16 @@ class Leaching:
     forklaring: list = field(default_factory=list)
 
 
+SAND_COLUMNS = {"uvandet_grovsand", "uvandet_finsand", "vandet_sand", "humus"}
+
+
+def soil_kind(column: str | None) -> str | None:
+    """'sand' or 'ler' for the catch crop's effect (P14); humus soils count as sand."""
+    if column is None:
+        return None
+    return "sand" if column in SAND_COLUMNS else "ler"
+
+
 def leaching(
     column: str | None,
     crop_name: str,
@@ -36,6 +50,8 @@ def leaching(
     retention_pct: float | None = None,
     code: int | None = None,
     a: A.Values | None = None,
+    catch_factor: float = 1.0,
+    catch_why: str = "",
 ) -> Leaching:
     a = a or A.DEFAULT  # the farm's assumptions when the caller has them (V25)
     base = a.LEACH_BASE.get(column, a.LEACH_BASE_UNKNOWN) if column else a.LEACH_BASE_UNKNOWN
@@ -50,8 +66,17 @@ def leaching(
     why.append(f"{crop_name}: × {crop}.")
     value = base * crop
     if catch_crop and group in a.CATCH_CROP_GROUPS:
-        value *= a.CATCH_CROP_FACTOR
-        why.append(f"Efterafgrøde: × {a.CATCH_CROP_FACTOR}.")
+        kind = soil_kind(column)
+        effect = (float(a.CATCH_CROP_EFFECT["sand"]) + float(a.CATCH_CROP_EFFECT["ler"])) / 2
+        if kind is not None:
+            effect = float(a.CATCH_CROP_EFFECT[kind])
+        label = kind or "jord ukendt"
+        if catch_factor == 1:
+            why.append(f"Efterafgrøde: −{effect:.0f} kg N/ha ({label}).")
+        else:
+            why.append(f"Efterafgrøde: −{effect:.0f} kg N/ha ({label}) × {catch_factor:g}"
+                       + (f": {catch_why}" if catch_why else "") + ".")  # fmt: skip
+        value = max(0.0, value - effect * catch_factor)
     if winter_rain and winter_normal:
         rain = (winter_rain / winter_normal) ** a.RAIN_EXPONENT
         value *= rain

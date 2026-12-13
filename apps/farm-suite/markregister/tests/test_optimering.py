@@ -40,9 +40,10 @@ def test_the_ceiling_decides_catch_crops_and_fallow(db, no_assumed_figures):
     s = optimering.suggest(db, 2027)  # no UMR limit fetched: the plan's own emission
     assert "planens egen" in s.loft_kilde and s.valg[area_of(db, v)].choice == (1, False, False)
     assert any(t.startswith("Vinterraps") for t in s.udeladt[area_of(db, v)])  # rape after rape
-    # barley 128 kg N to the coast, with a catch crop 84, fallow 45 (see test_markplan)
+    # barley 128 kg N to the coast, with a catch crop 77 (P14: 80 - 32 kg N/ha on sand, undersown
+    # in the barley), fallow 45 (see test_markplan)
     s = optimering.suggest(db, 2027, D(100))
-    assert s.valg[area_of(db, v)].choice == (1, False, True) and s.udledning_kg == D(83)
+    assert s.valg[area_of(db, v)].choice == (1, False, True) and s.udledning_kg == D(77)
     assert optimering.suggest(db, 2027, D(60)).valg[area_of(db, v)].kode == optimering.FALLOW
     assert not optimering.suggest(db, 2027, D(10)).muligt
     db.get(MarkFakta, v.id).kvote_kg = D(90)

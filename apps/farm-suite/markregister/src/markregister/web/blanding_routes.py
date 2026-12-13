@@ -8,7 +8,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from markregister import auth, blandinger
+from markregister import auth, blandinger, goedning
 from markregister.db import get_session
 from markregister.models import Afgroede, Input
 
@@ -38,8 +38,9 @@ def _page(request, db, *, typed=None, editing=None, error=None, message=None, st
     }
     rows = list(typed["dele"]) + [("", "")] * blandinger.PARTS_SHOWN
     typed["dele"] = rows[: max(blandinger.PARTS_SHOWN, len(typed["dele"]))]
+    stock = {i.id: (goedning.on_stock(db, i.id), goedning.unit_price(db, i.id)) for i, _ in mixes}
     return auth.page(request, "blandinger.html", {
-        "mixes": mixes, "seeds": seeds, "codes": codes, "types": blandinger.TYPES,
+        "mixes": mixes, "stock": stock, "seeds": seeds, "codes": codes, "types": blandinger.TYPES,
         "typed": typed, "editing": editing, "error": error, "message": message,
     }, status)  # fmt: skip
 

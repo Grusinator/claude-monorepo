@@ -248,6 +248,14 @@ docker compose exec markregister-db dropdb -U markregister --force markregister_
 - `efterafgroeder.py`: last sowing day per catch crop (2026/27 rules, by words in its name; a mixture takes its parts'
   earliest), against the crop template's harvest window and next season's winter crop (destroyed 20/10 at the
   earliest). It only warns: from 2027 (UMR) catch crops are not a requirement. Decisions: `docs/status-p13.md`.
+- P14 (migration 0053): a mixture is a proxy on the stock. `goedning.mixtures`/`expand` move its use to the parts by
+  `blanding_del.vaegt_pct`; it has no stock row, a purchase or count on it is refused, `on_stock` is what can be
+  mixed, `unit_price` the weighted price. Every part needs a TKV.
+- P14: a catch crop takes `CATCH_CROP_EFFECT` kg N/ha (sand/ler, DCA rapport 174) off the leaching, times
+  `efterafgroeder.timing` (late harvest × 0.45, before next year's winter crop × 0.5, cannot be sown: 0). The plan
+  carries the catch crop's name (`evaluate(efter=…)`, `Context.catch_name`); its cost is own seed + sowing when
+  priced. The optimiser chooses the catch crop by name (`optimering.catch_candidates`, `Option.efter_navn`).
+  Decisions: `docs/status-p14.md`.
 
 ## Several farms (M10, migration 0017)
 

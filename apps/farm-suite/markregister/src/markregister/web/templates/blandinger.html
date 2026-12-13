@@ -5,7 +5,7 @@
 {% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
 {% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
 <h1>Blandinger</h1>
-<p class="hint">Samdyrkning og efterafgrødeblandinger af jeres såsæd. Angiv hver komponents andel af frøene og det samlede antal frø pr. m²; kg pr. ha, vægt og pris regnes ud fra tusindkornsvægt, spireevne og lagerets købspriser. En blanding er en såsæd: den kan sås, har lager og vælges på Afgrødeplan.</p>
+<p class="hint">Samdyrkning og efterafgrødeblandinger af jeres såsæd. Angiv hver komponents andel af frøene og det samlede antal frø pr. m²; kg pr. ha, vægt og pris regnes ud fra tusindkornsvægt, spireevne og lagerets købspriser. En blanding blandes først, når den bruges: den kan sås og vælges på Afgrødeplan, og lageret trækkes fra komponenterne efter vægt.</p>
 
 {% for item, mix in mixes %}
 <section class="panel">
@@ -14,6 +14,8 @@
     {% if mix.kg_ha is not none %} · {{ kg(mix.kg_ha) }} kg/ha i alt{% endif %}
     {% if mix.kr_ha is not none %} · {{ tal(mix.kr_ha, 0) }} kr./ha{% endif %}
     {% if item.afgroede_kode %} · Fællesskema: {{ item.afgroede_kode }} {{ codes.get(item.afgroede_kode, "") }}{% endif %}</p>
+  {% set held, kr_kg = stock[item.id] %}
+  <p class="small">Kan blandes af lageret: {{ tal(held, 0) }} kg{% if kr_kg is not none %} · {{ tal(kr_kg, 2) }} kr./kg{% endif %}. Blandingen har intet eget lager: komponenterne trækkes, når den bruges.</p>
   <div class="tablewrap"><table class="table compact">
     <thead><tr><th>Komponent</th><th class="num">Andel af frø</th><th class="num">kg/ha</th><th class="num">Vægt</th><th class="num">kr./ha</th></tr></thead>
     <tbody>{% for p in mix.dele %}

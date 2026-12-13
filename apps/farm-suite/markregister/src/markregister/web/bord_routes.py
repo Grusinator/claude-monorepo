@@ -133,7 +133,7 @@ async def post(request: Request, db: DbDep):
     if action.startswith("tag:") or action == "foreslaa":
         draft = bord.draft(db, year, changes)
         try:
-            suggestions = bord.suggestions(db, year, draft, notes=notes)
+            suggestions = bord.suggestions(db, year, draft, notes=notes, texts=texts)
         except bord.NoSolution as e:
             return _page(request, db, year, changes, n, error=str(e), texts=texts)
         if action.startswith("tag:"):
@@ -142,6 +142,8 @@ async def post(request: Request, db: DbDep):
                 changes[take.id] = take.til
                 if not take.til.efterafgroede:
                     texts[take.id] = texts[take.id]._replace(efterafgroede="")
+                elif take.efter_navn:  # P14: the catch crop the optimiser chose
+                    texts[take.id] = texts[take.id]._replace(efterafgroede=take.efter_navn)
                 elif not texts[take.id].efterafgroede:
                     texts[take.id] = texts[take.id]._replace(efterafgroede="Efterafgrøde")
                 suggestions = [c for c in suggestions if c is not take]

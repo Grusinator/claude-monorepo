@@ -17,10 +17,11 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from markregister import antagelser as A
-from markregister import markplan, saedskifte, scenarier
+from markregister import efterafgroeder, markplan, saasaed, saedskifte, scenarier, striber
 from markregister.markplan import Choice
 
 FALLOW = 310  # Brak, slåning
+MAIZE = (5, 216)  # P14: catch crops may be undersown in maize
 CANDIDATES = (1, 2, 3, 10, 11, 14, 16, 21, 22, 30, 31, FALLOW)
 
 
@@ -33,6 +34,7 @@ class Option:
     n_kg: Decimal = Decimal(0)
     vandes: bool = False
     efterafgroede: bool = False
+    efter_navn: str = ""  # P14: which catch crop
 
     @property
     def choice(self) -> Choice:
@@ -68,6 +70,7 @@ def options(db, saeson: int, ctx=None) -> tuple[dict[int, list[Option]], dict, d
     ctx = ctx or markplan.Context(db, saeson)
     plan = markplan.plan_choices(db, saeson)
     crops = [k for k in CANDIDATES if k in ctx.names]
+    catch_names = catch_candidates(db)
     out: dict[int, list[Option]] = {}
     left_out: dict[int, list[str]] = {}
     numbers = {}
@@ -89,18 +92,65 @@ def options(db, saeson: int, ctx=None) -> tuple[dict[int, list[Option]], dict, d
             if fixed:
                 waters, catches = (bool(mine.vandes),), (bool(mine.efterafgroede),)
             for vandes in waters:
+                variants = []
                 for catch in catches:
-                    fp = markplan.field_plan(ctx, v, mark, Choice(kode, vandes, catch), area=o)
-                    if fp.db_kr is None:
-                        break  # no figures for the crop: not a candidate
-                    opts.append(
-                        Option(
+                    names = [""]
+                    if catch:
+                        names = ([ctx.catch_name(o.id)] if fixed else
+                                 _distinct(ctx, v, kode, group, catch_names))  # fmt: skip
+                    for name in names:
+                        fp = markplan.field_plan(ctx, v, mark, Choice(kode, vandes, catch),
+                                                 area=o, catch_name=name)  # fmt: skip
+                        if fp.db_kr is None:
+                            break  # no figures for the crop: not a candidate
+                        variants.append(Option(
                             kode, ctx.names[kode], fp.db_kr, fp.udledning_kg or Decimal(0),
-                            fp.n_kvote_kg or Decimal(0), vandes, catch,
-                        )
-                    )  # fmt: skip
+                            fp.n_kvote_kg or Decimal(0), vandes, catch, name,
+                        ))  # fmt: skip
+                    if not variants:
+                        break
+                opts += variants if fixed else _front(variants)
         out[o.id] = opts
     return out, left_out, numbers
+
+
+def catch_candidates(db) -> list[str]:
+    """P14: the catch crops the optimiser may choose: the farm's own catch crop seed and mixtures
+    (mixtures first); without any, the standard list."""
+    own = saasaed.for_crop_picker(db)[1]
+    return own or [n for n in striber.CATCH_CROP_SUGGESTIONS if n != "Blanding"]
+
+
+def _distinct(ctx, v, kode, group, names) -> list[str]:
+    """One catch crop per distinct effect and price (the first named): the others give the same
+    figures. Undersown crops only in cereals and maize; none that cannot be sown in time."""
+    seen, out = set(), []
+    for name in names:
+        last = ctx.catch_cache.get(("frist", name))
+        if last is None:
+            last = efterafgroeder.deadline(name, ctx.db)
+            ctx.catch_cache[("frist", name)] = last
+        if last == efterafgroeder.UNDERSOWN and group != "korn" and kode not in MAIZE:
+            continue
+        factor, _ = efterafgroeder.timing(ctx.db, kode, name, ctx.next_crops(v.mark_id),
+                                          ctx.catch_cache, ctx.a)  # fmt: skip
+        key = (factor, ctx.catch_cost(name))
+        if factor > 0 and key not in seen:
+            seen.add(key)
+            out.append(name)
+    return out
+
+
+def _front(options: list[Option]) -> list[Option]:
+    """The options no other beats on both gross margin and emission (P14: keeps the catch crops
+    worth weighing, and drops one that costs without lowering the emission)."""
+    out = []
+    for o in options:
+        if not any(p is not o and p.db_kr >= o.db_kr and p.udledning_kg <= o.udledning_kg
+                   and (p.db_kr > o.db_kr or p.udledning_kg < o.udledning_kg)
+                   for p in options):  # fmt: skip
+            out.append(o)
+    return out
 
 
 def solve(opts: dict[int, list[Option]], ceiling: Decimal) -> dict[int, Option] | None:

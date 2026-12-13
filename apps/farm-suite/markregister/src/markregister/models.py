@@ -527,6 +527,8 @@ class BlandingDel(Base):
     blanding_id: Mapped[int] = mapped_column(ForeignKey("input.id", ondelete="CASCADE"), index=True)
     del_id: Mapped[int] = mapped_column(ForeignKey("input.id"))
     andel_pct: Mapped[float] = mapped_column(Numeric(5, 2))
+    # P14: its share of the weight, set when the mixture is saved (using it draws the parts)
+    vaegt_pct: Mapped[float | None] = mapped_column(Numeric(6, 3))
 
 
 class Lagerpost(Base):

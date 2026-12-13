@@ -42,6 +42,7 @@ class Part:
     kg_ha: Decimal | None = None
     vaegt_pct: Decimal | None = None
     kr_ha: Decimal | None = None
+    vaegt_noejagtig: Decimal | None = None  # unrounded, stored on the part (P14)
 
 
 @dataclass
@@ -153,6 +154,7 @@ def work_out(db: Session, form: BlendForm) -> Mix:
     total = sum((p.kg_ha for p in parts), Decimal(0))
     for p in parts:
         p.vaegt_pct = (p.kg_ha * HUNDRED / total).quantize(Decimal("0.1")) if total else None
+        p.vaegt_noejagtig = p.kg_ha * HUNDRED / total if total else None
     prices = [p.kr_ha for p in parts]
     kr = sum(prices, Decimal(0)) if all(x is not None for x in prices) else None
     return Mix(parts, total, kr, tkv.quantize(Decimal("0.1")), _suggest(db, parts, form.type))
@@ -160,6 +162,8 @@ def work_out(db: Session, form: BlendForm) -> Mix:
 
 def _apply(db: Session, item: Input, form: BlendForm) -> None:
     mix = work_out(db, form)
+    if mix.mangler:  # P14: the weight shares draw the parts from the stock
+        raise BlendError(f"{mix.mangler[0][:-1]}; ret den under Varekatalog.")
     item.navn = form.navn
     item.froe_pr_m2 = form.froe_pr_m2
     item.er_efterafgroede = form.type == "efterafgroede"
@@ -170,8 +174,10 @@ def _apply(db: Session, item: Input, form: BlendForm) -> None:
     item.spireevne_pct = None
     item.sort = None
     db.execute(delete(BlandingDel).where(BlandingDel.blanding_id == item.id))
-    for part, pct in form.dele:
-        db.add(BlandingDel(blanding_id=item.id, del_id=part.id, andel_pct=pct))
+    for part in mix.dele:
+        weight = part.vaegt_noejagtig.quantize(Decimal("0.001"))
+        db.add(BlandingDel(blanding_id=item.id, del_id=part.input.id, andel_pct=part.andel_pct,
+                           vaegt_pct=weight))  # fmt: skip
     db.flush()
 
 

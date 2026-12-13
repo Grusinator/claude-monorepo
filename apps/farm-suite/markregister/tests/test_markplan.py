@@ -21,8 +21,8 @@ def test_leaching_model():
         80.0, 32.0, "antaget",
     )  # fmt: skip
     wheat = udvaskning.leaching("ler", "Vinterhvede", "korn", True, 200, 180, retention_pct=80)
-    # 40 x 0.85 x 0.65 + 0.3 x 20 = 28.1; 20 % reaches the coast
-    assert (wheat.rodzone_kg_ha, wheat.udledning_kg_ha) == (28.1, 5.6)
+    # 40 x 0.85 - 12 (P14: a catch crop on clay) + 0.3 x 20 = 28.0; 20 % reaches the coast
+    assert (wheat.rodzone_kg_ha, wheat.udledning_kg_ha) == (28.0, 5.6)
     wet = udvaskning.leaching(None, "Vårbyg", "korn", False, None, None, 600, 400)
     assert wet.rodzone_kg_ha == pytest.approx(65 * 1.5**0.8, abs=0.1)
 
@@ -89,7 +89,7 @@ def test_markplan_page(client, user, app_db):
     assert r.status_code == 303
     assert 'value="60"' in client.get("/plan/bord?saeson=2027").text
     page = client.get("/bedrift/markplan?saeson=2027").text
-    assert "Efterafgrøde: × 0.65" in page
+    assert "Efterafgrøde: −" in page and "kg N/ha" in page  # P14: kg N/ha off, by soil
     bad = client.post("/plan/bord", data={**form, f"mm_{mark_id}": "x"})
     assert bad.status_code == 422
     old = client.post("/bedrift/markplan", data={"csrf_token": form["csrf_token"]},

@@ -14,7 +14,14 @@ from sqlalchemy.orm import Session
 
 from markregister import inputs
 from markregister.display import number
-from markregister.models import STOCK_KINDS, Aktivitet, AktivitetInput, Input, Lagerpost
+from markregister.models import (
+    STOCK_KINDS,
+    Aktivitet,
+    AktivitetInput,
+    BlandingDel,
+    Input,
+    Lagerpost,
+)
 
 # Weight of one unit in kg (m³ of slurry is counted as one tonne).
 TO_KG = {"kg": Decimal(1), "t": Decimal(1000), "m3": Decimal(1000)}
@@ -198,6 +205,25 @@ class StockRow:
     spredt_saeson: Decimal  # done field work in the chosen season
 
 
+def mixtures(db: Session) -> dict[int, list[tuple[int, Decimal]]]:
+    """P14: mixture id -> [(part id, share of the weight 0–1)]. A mixture is a proxy on the
+    stock: nothing is mixed before it is used."""
+    out: dict[int, list[tuple[int, Decimal]]] = {}
+    for bid, pid, w in db.execute(select(BlandingDel.blanding_id, BlandingDel.del_id,
+                                         BlandingDel.vaegt_pct)):  # fmt: skip
+        out.setdefault(bid, []).append((pid, Decimal(str(w or 0)) / 100))
+    return out
+
+
+def expand(amounts: dict[int, Decimal], mixes: dict) -> dict[int, Decimal]:
+    """Amounts of mixtures moved to their parts by weight (P14)."""
+    out: dict[int, Decimal] = {}
+    for iid, amount in amounts.items():
+        for pid, share in mixes.get(iid, [(iid, Decimal(1))]):
+            out[pid] = out.get(pid, Decimal(0)) + amount * share
+    return {i: _q(a) for i, a in out.items()}
+
+
 def _used(db: Session, status: str, saeson: int | None = None) -> dict[int, Decimal]:
     q = (
         select(AktivitetInput.input_id, func.sum(AktivitetInput.maengde))
@@ -212,11 +238,12 @@ def _used(db: Session, status: str, saeson: int | None = None) -> dict[int, Deci
     )
     if saeson is not None:
         q = q.where(Aktivitet.saeson == saeson)
-    return {i: Decimal(str(t)) for i, t in db.execute(q)}
+    return expand({i: Decimal(str(t)) for i, t in db.execute(q)}, mixtures(db))
 
 
 def stock(db: Session, saeson: int | None = None, types=inputs.FERTILISERS) -> list[StockRow]:
-    items = inputs.active(db, types)
+    mixes = mixtures(db)
+    items = [i for i in inputs.active(db, types) if i.id not in mixes]  # P14: no stock of their own
     ins = {
         i: Decimal(str(t))
         for i, t in db.execute(
@@ -265,6 +292,11 @@ def shopping_list(db: Session, rows: list[StockRow]) -> list[ToBuy]:
 
 
 def on_stock(db: Session, input_id: int) -> Decimal:
+    """What is held; for a mixture (P14) how much can be mixed from its parts, in whole kg."""
+    parts = mixtures(db).get(input_id)
+    if parts is not None:
+        held = [on_stock(db, pid) / share for pid, share in parts if share > 0]
+        return max(Decimal(0), min(held, default=Decimal(0))).quantize(Decimal(1), "ROUND_FLOOR")
     ins = db.scalar(select(func.sum(Lagerpost.maengde)).where(Lagerpost.input_id == input_id))
     return Decimal(str(ins or 0)) - _used(db, "udfoert").get(input_id, Decimal(0))
 
@@ -284,6 +316,9 @@ def register(
     item = db.get(Input, input_id)
     if item is None or item.arkiveret:
         raise FertiliserError("Vælg en type fra listen.")
+    if input_id in mixtures(db):
+        raise FertiliserError(f"{item.navn} har intet lager: den blandes, når den bruges. "
+                              "Registrér komponenterne.")  # fmt: skip
     if art not in STOCK_KINDS:
         raise FertiliserError("Vælg hvad det er (køb, egen produktion, optælling).")
     if art in ("koeb", "produceret") and maengde <= 0:
@@ -311,7 +346,14 @@ def register(
 
 
 def unit_price(db: Session, input_id: int) -> Decimal | None:
-    """kr per unit: the purchases with a price, weighted by amount (V17)."""
+    """kr per unit: the purchases with a price, weighted by amount (V17). A mixture (P14): its
+    parts' prices weighted by weight; None when a part has none."""
+    parts = mixtures(db).get(input_id)
+    if parts is not None:
+        prices = [(unit_price(db, pid), share) for pid, share in parts]
+        if not prices or any(p is None for p, _ in prices):
+            return None
+        return sum((p * s for p, s in prices), Decimal(0)).quantize(Decimal("0.01"))
     kr, amount = db.execute(
         select(func.sum(Lagerpost.pris_kr), func.sum(Lagerpost.maengde)).where(
             Lagerpost.input_id == input_id,

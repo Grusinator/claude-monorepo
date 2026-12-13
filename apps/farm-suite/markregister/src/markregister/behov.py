@@ -69,8 +69,18 @@ def per_input(db: Session, saeson: int) -> list[Group]:
         saeson,
     )
     groups: dict[str, list[InputNeed]] = defaultdict(list)
+    mixes = goedning.mixtures(db)
+    found: dict[int, list] = {}
     for iid, type_, navn, enhed, total, n in db.execute(q):
-        total = Decimal(str(total or 0))
+        for pid, share in mixes.get(iid, [(iid, Decimal(1))]):  # P14: a mixture needs its parts
+            row = found.setdefault(pid, [pid, type_, navn, enhed, Decimal(0), 0])
+            if pid != iid:
+                part = db.get(Input, pid)
+                row[1:4] = part.type, part.navn, part.enhed
+            row[4] += Decimal(str(total or 0)) * share
+            row[5] += n
+    for iid, type_, navn, enhed, total, n in found.values():
+        total = total.quantize(Decimal("0.001"))
         held = goedning.on_stock(db, iid)
         groups[type_].append(
             InputNeed(

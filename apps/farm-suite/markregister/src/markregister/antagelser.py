@@ -44,7 +44,14 @@ LEACH_CROP = {
 }
 LEACH_WINTER_CEREAL = 0.85  # winter cereals instead of korn's 1.0
 LEACH_MAIZE = 1.3
-CATCH_CROP_FACTOR = 0.65  # a catch crop after harvest takes about a third off
+# P14: kg N/ha a catch crop takes off the root-zone leaching (Aarhus University, DCA rapport 174,
+# 2020, "Virkemidler til reduktion af kvælstofbelastningen": catch crops without legumes, farms
+# under 80 kg N/ha in manure; over 80: sand 45, clay 24)
+CATCH_CROP_EFFECT = {"sand": 32, "ler": 12}
+# the harvest may end after the last sowing day: uptake 17-23 instead of 37-51 kg N/ha (DCA 174)
+CATCH_CROP_LATE_FACTOR = 0.45
+# next year's winter crop is sown before it may be destroyed: an intercrop, about half (DCA 174)
+CATCH_CROP_EARLY_DESTROY_FACTOR = 0.5
 CATCH_CROP_GROUPS = {"korn", "baelgsaed", "olie", "kartofler"}  # crops it can follow
 N_SURPLUS_SHARE = 0.3  # of each kg N above the norm, this much leaches extra
 N_DEFICIT_SHARE = 0.15  # and of each kg below the norm, this much less
@@ -72,7 +79,8 @@ DIRECT_COSTS = {
     "groentsager": 15000,
     "andet": 1500,
 }
-CATCH_CROP_KR_HA = 600  # seed and sowing
+CATCH_CROP_KR_HA = 600  # seed and sowing, when the seed's price is not known
+CATCH_CROP_SOW_KR_HA = 300  # P14: sowing alone (DCA 174: machines 125-325 kr/ha)
 IRRIGATION_KR_PER_MM_HA = 10  # energy, labour, wear
 IRRIGATION_MM = 100  # a normal season on sand
 # --- harvest (D5): the water % an amount is converted to, per crop group (only those sold dry)
@@ -171,15 +179,37 @@ def _items() -> list[Item]:
     out += [
         Item("LEACH_WINTER_CEREAL", LEACH, "Vintersæd", "×", "I stedet for korns faktor.", 0, 3),
         Item("LEACH_MAIZE", LEACH, "Majs", "×", "Sen etablering, lidt dække om efteråret.", 0, 3),
+        *(
+            Item(
+                f"CATCH_CROP_EFFECT.{k}",
+                LEACH,
+                f"Efterafgrøde, {label}",
+                "kg N/ha",
+                "Trækkes fra udvaskningen. DCA rapport 174 (2020), under 80 kg N/ha i "
+                f"husdyrgødning (over: {high}).",
+                0,
+                100,
+            )
+            for k, label, high in (("sand", "sandjord", 45), ("ler", "lerjord", 24))
+        ),  # fmt: skip
         Item(
-            "CATCH_CROP_FACTOR",
+            "CATCH_CROP_LATE_FACTOR",
             LEACH,
-            "Efterafgrøde",
+            "Efterafgrøde efter sen høst",
             "×",
-            "Efter korn, raps, bælgsæd, kartofler.",
+            "Høsten kan slutte efter sidste sådato (DCA 174: optag 17-23 mod 37-51 kg N/ha).",
             0,
             1,
-        ),
+        ),  # fmt: skip
+        Item(
+            "CATCH_CROP_EARLY_DESTROY_FACTOR",
+            LEACH,
+            "Efterafgrøde før vintersæd",
+            "×",
+            "Næste års vinterafgrøde sås før 20/10: en mellemafgrøde, ca. halv effekt (DCA 174).",
+            0,
+            1,
+        ),  # fmt: skip
         Item(
             "N_SURPLUS_SHARE", LEACH, "N over normen", "kg pr. kg", "Udvaskes ekstra pr. kg.", 0, 1
         ),
@@ -217,7 +247,24 @@ def _items() -> list[Item]:
             10,
             100,
         ),  # fmt: skip
-        Item("CATCH_CROP_KR_HA", ECON, "Efterafgrøde", "kr/ha", "Frø og såning.", 0, 10000),
+        Item(
+            "CATCH_CROP_KR_HA",
+            ECON,
+            "Efterafgrøde",
+            "kr/ha",
+            "Frø og såning, når frøets pris ikke kendes.",
+            0,
+            10000,
+        ),  # fmt: skip
+        Item(
+            "CATCH_CROP_SOW_KR_HA",
+            ECON,
+            "Såning af efterafgrøde",
+            "kr/ha",
+            "Med egen såsæd med pris: frøet + dette (DCA 174: maskiner 125-325).",
+            0,
+            5000,
+        ),  # fmt: skip
         Item(
             "IRRIGATION_KR_PER_MM_HA",
             ECON,
