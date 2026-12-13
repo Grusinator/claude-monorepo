@@ -238,6 +238,17 @@ docker compose exec markregister-db dropdb -U markregister --force markregister_
 - Data → Hydranter (`/bedrift/hydranter`, `hydranter.py`, `hydrant_routes.py`): a point with a name and a note per
   hydrant, placed by tapping the map or with the phone's position ("Her"). Shown as a layer on Kort og liste.
 
+## Mixtures and catch crops (P13, migration 0052)
+
+- Ressourcer → Blandinger (`/blandinger`, `blandinger.py`, `blanding_routes.py`): a mixture is a seed (`input` type
+  froe) with `froe_pr_m2` and parts in `blanding_del` (another seed and its share of the seeds). kg/ha per part =
+  seeds/m² × share × TKV / 100 / germination; the mixture's TKV is the sum, so it is sown like any seed. An intercrop
+  gets a fællesskema code (suggested, can be changed); a catch-crop mixture has none.
+- Afgrødeplan lists intercrops under "Blandinger" (fills crop and variety) and catch-crop mixtures first among catch crops.
+- `efterafgroeder.py`: last sowing day per catch crop (2026/27 rules, by words in its name; a mixture takes its parts'
+  earliest), against the crop template's harvest window and next season's winter crop (destroyed 20/10 at the
+  earliest). It only warns: from 2027 (UMR) catch crops are not a requirement. Decisions: `docs/status-p13.md`.
+
 ## Several farms (M10, migration 0017)
 
 - The database keeps farms apart (row-level security). The web app connects as `markregister_app` (`SET ROLE`, not a

@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from markregister.display import number
-from markregister.models import Afgroede, Input
+from markregister.models import Afgroede, BlandingDel, Input
 
 SEED = ("froe",)
 
@@ -108,15 +108,16 @@ def codes(item: Input) -> list[int]:
 
 
 def for_crop_picker(db: Session) -> tuple[list[Input], list[str]]:
-    """The farm's own seed: main crops to choose from, and the names of catch crop seed."""
+    """The farm's own seed: main crops to choose from, and the names of catch crop seed, the
+    catch-crop mixtures first (P13). Intercrop mixtures are listed apart (blandinger.intercrops)."""
     items = db.scalars(
-        select(Input)
-        .where(Input.type == "froe", Input.arkiveret.is_(False), Input.afgroede_kode.is_not(None))
-        .order_by(Input.navn)
+        select(Input).where(Input.type == "froe", Input.arkiveret.is_(False)).order_by(Input.navn)
     ).all()
+    mixes = set(db.scalars(select(BlandingDel.blanding_id)))
+    catch = [i for i in items if i.er_efterafgroede]
     return (
-        [i for i in items if not i.er_efterafgroede],
-        [i.navn[:100] for i in items if i.er_efterafgroede],
+        [i for i in items if not i.er_efterafgroede and i.afgroede_kode and i.id not in mixes],
+        [i.navn[:100] for i in sorted(catch, key=lambda i: i.id not in mixes)],
     )
 
 

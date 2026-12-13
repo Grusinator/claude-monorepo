@@ -102,6 +102,7 @@ GROUPS = (
             Tab("Lager", "/lager"),
             Tab("Behov", "/plan/behov", "aar"),
             Tab("Varekatalog", "/inputs", under=("/goedning", "/saasaed", "/midler")),
+            Tab("Blandinger", "/blandinger"),  # P13: seed mixtures
             Tab("Maskiner", "/maskiner"),
             Tab("Priser", "/priser"),
         ),

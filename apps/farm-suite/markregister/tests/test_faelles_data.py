@@ -75,6 +75,7 @@ OWN |= {"kvaelstofkurve"}  # P10: the farm's own nitrogen curves
 OWN |= {"plan_trin"}  # P10: the planning steps approved
 OWN |= {"markblok"}  # PO 2026-12-13: LBST field blocks fetched for the farm
 OWN |= {"hydrant"}  # PO 2026-12-13: the farm's hydrants
+THROUGH_PARENT |= {"blanding_del"}  # P13: parts of a seed mixture, seen through its input
 
 
 def test_every_table_is_shared_or_kept_apart(migrated_engine):

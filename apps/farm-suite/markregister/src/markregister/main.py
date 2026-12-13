@@ -14,6 +14,7 @@ from markregister.web import (
     aar_valg,
     aarshjul_routes,
     bedrift_routes,
+    blanding_routes,
     bord_routes,
     daekningsbidrag_routes,
     drift_routes,
@@ -107,6 +108,7 @@ app.include_router(markfakta_routes.router)
 app.include_router(midler_routes.router)
 app.include_router(bedrift_routes.router)
 app.include_router(hydrant_routes.router)
+app.include_router(blanding_routes.router)
 app.include_router(kvaelstofkurver_routes.router)
 app.include_router(bord_routes.router)
 

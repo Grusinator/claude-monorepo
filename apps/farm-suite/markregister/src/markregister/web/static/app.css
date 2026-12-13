@@ -743,3 +743,5 @@ button.danger { color: #b3261e; border-color: #b3261e; }
 .bordtabel tr.graenserad th, .bordtabel tr.graenserad td { background: #f1f4f1; border-top: 2px solid #c9d3c9; }
 .bordtabel tr.graenserad .faktarad { margin: 0; }
 .bordtabel td input[name^="sort_"], .bordtabel td input[name^="efter_"] { width: 7rem; min-height: 36px; padding: 0.3rem 0.4rem; font-size: 0.9rem; }
+.bordtabel tr.advarselrad td { padding: 0.1rem 0.45rem 0.4rem; font-size: 0.85rem; border-top: 0; }
+.bordtabel .advarsel { display: block; color: #8a5a00; }

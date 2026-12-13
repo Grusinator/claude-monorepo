@@ -60,7 +60,9 @@ def test_the_groups_and_their_tabs(web):
     assert tabs["Kør"] == ["I dag", "Kør", "Notater"]
     assert {"Markdata", "Jordprøver", "Terræn", "Satellit", "Vejr", "Vanding"} <= set(tabs["Data"])
     assert "Hydranter" in tabs["Data"]  # PO 2026-12-13: under Data for now
-    assert {"Lager", "Behov", "Varekatalog", "Maskiner", "Priser"} == set(tabs["Ressourcer"])
+    assert {"Lager", "Behov", "Varekatalog", "Blandinger", "Maskiner", "Priser"} == set(
+        tabs["Ressourcer"]
+    )  # P13: Blandinger
     assert {"Sæsonopgørelse", "Udbytte", "Dækningsbidrag", "Tilskud", "Fællesskema"} <= set(
         tabs["Rapporter"]
     )

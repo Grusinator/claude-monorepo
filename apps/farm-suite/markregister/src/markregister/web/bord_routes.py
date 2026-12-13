@@ -15,7 +15,9 @@ from markregister import (
     afgroedeprofiler,
     antagelser,
     auth,
+    blandinger,
     bord,
+    efterafgroeder,
     marker,
     markplan,
     plan,
@@ -73,7 +75,8 @@ def _page(request, db, year, changes=None, n=None, suggestions=None, message=Non
     names = ctx.names
     crops = {p.koder[0]: names.get(p.koder[0], p.navn) for p in afgroedeprofiler.PROFILES.values()}
     own_seed, own_catch = saasaed.for_crop_picker(db)
-    for k in [s.afgroede_kode for s in own_seed] + [
+    mixes = blandinger.intercrops(db)
+    for k in [s.afgroede_kode for s in [*own_seed, *mixes]] + [
         k for r in board.rows for k in (r.valg.kode, r.plan.afgroede_kode)
     ]:
         if k is not None:
@@ -94,6 +97,11 @@ def _page(request, db, year, changes=None, n=None, suggestions=None, message=Non
         "standard_mm": antagelser.of(db).IRRIGATION_MM,
         "catch_crops": list(dict.fromkeys([*own_catch, *striber.CATCH_CROP_SUGGESTIONS])),
         "own_seed": own_seed,
+        "mixes": mixes,
+        "efter_kilde": efterafgroeder.SOURCE,
+        "efter_adv": efterafgroeder.for_board(
+            db, year, [(r.id, r.mark_id, r.valg.kode, r.tekst.efterafgroede) for r in board.rows]
+        ),
         "mangler": (m := proces.missing(db, year))[2] + m[3],
     }, status)  # fmt: skip
 

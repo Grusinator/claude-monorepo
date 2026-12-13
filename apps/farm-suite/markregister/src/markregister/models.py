@@ -456,6 +456,8 @@ class Input(Base):
     er_efterafgroede: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=text("false")
     )
+    # A mixture (P13): its seeds per m²; its parts are in blanding_del
+    froe_pr_m2: Mapped[float | None] = mapped_column(Numeric(7, 1))
     # Other products (lime, compost, soil improvers): content in % of what, weight of one unit
     koncentration_pct: Mapped[float | None] = mapped_column(Numeric(5, 2))
     koncentration_af: Mapped[str | None] = mapped_column(String(100))
@@ -510,6 +512,21 @@ class Maskine(Base):
     standard: Mapped[str | None] = mapped_column(String(40))  # added from maskiner.STANDARD (S1)
     aktiv: Mapped[bool] = mapped_column(Boolean, default=True)
     oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class BlandingDel(Base):
+    """A part of a seed mixture (P13): another seed and its share of the seeds."""
+
+    __tablename__ = "blanding_del"
+    __table_args__ = (
+        UniqueConstraint("blanding_id", "del_id", name="blanding_del_en_gang"),
+        CheckConstraint("andel_pct > 0 AND andel_pct <= 100", name="blanding_del_andel"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    blanding_id: Mapped[int] = mapped_column(ForeignKey("input.id", ondelete="CASCADE"), index=True)
+    del_id: Mapped[int] = mapped_column(ForeignKey("input.id"))
+    andel_pct: Mapped[float] = mapped_column(Numeric(5, 2))
 
 
 class Lagerpost(Base):

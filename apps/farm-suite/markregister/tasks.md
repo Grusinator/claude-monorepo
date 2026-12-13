@@ -1161,3 +1161,44 @@ UI-session (ændringer direkte i den rigtige UI, godkendt af PO 13/12: "ui er go
   "Areal pr. afgrøde" står foldet ind under nøgletallene.
 - [x] Driftsplan viser afgrøden som tekst; opdeling sker på Dyrkningsområder; kørsler laves fra skabelonerne pr. område.
 - [x] Hydranter under Data (migration 0050): navn, note og placering (tryk på kortet eller "Her"); lag på Kort og liste.
+
+## P13: blandinger, afgrødeliste og efterafgrøder efter høst (PO 2026-12-13)
+
+**Mål:** at kunne planlægge samdyrkning og efterafgrødeblandinger af såsæden på lageret, og at se, om en efterafgrøde
+kan nå at blive sået efter høst og stå, til den må destrueres. Svar fra PO 13/12: "Det lyder fint alt sammen … Kør".
+
+**Adfærd**
+- Givet såsæd på lageret, når jeg laver en blanding under Ressourcer → Blandinger med navn, type (efterafgrøde eller
+  samdyrkning), frø pr. m² og hver komponents andel i % af frøene, så regner appen kg/ha pr. komponent (ud fra TKV og
+  spireevne), vægtprocent, i alt kg/ha og pris pr. ha (lagerets købspriser).
+- Givet en komponent uden TKV, så vises en advarsel, og blandingens vægt regnes ikke ud.
+- Givet andele, der ikke giver 100 %, færre end to komponenter, en komponent der ikke er såsæd, intet navn eller frø pr.
+  m² uden for 1–5000, så afvises blandingen med en besked, og det indtastede bliver stående.
+- Givet komponenternes afgrøder, så foreslås fællesskemakoden til en samdyrkning (fx korn og bælgsæd under/over 50 %
+  bælgsæd i vægt: 7/18; vårsåede kornarter: 4; bælgsæd: 54; oliearter: 182); den kan ændres. En efterafgrødeblanding
+  har ingen afgrødekode.
+- En blanding er en såsæd (type "froe") med komponenter, så den kan sås, har lager og står i Behov som én vare. Dens
+  TKV er det, der giver kg/ha ud fra frø pr. m²: summen af andel × TKV / spireevne.
+- Afgrødeplan: afgrødelisten har grupperne "Egen såsæd", "Blandinger" og "Afgrøder"; en blanding udfylder afgrøde
+  (koden) og sort (navnet). Efterafgrødelisten har efterafgrødeblandingerne øverst.
+- Afgrødeplan advarer pr. område, når hovedafgrødens høst (skabelonens høstvindue, sidste dag) ligger efter
+  efterafgrødens sidste sådato, og når næste års afgrøde på markgrænsen sås før efterafgrøden må destrueres.
+
+**Ændret i forhold til PO's svar (til godkendelse):** De pligtige efterafgrødekrav og GKEA ophører med UMR fra 2027
+(Landbrugsstyrelsens vejledning for 2026/27, kapitel 1 og afsnit 4.1). Efterafgrøder bliver et virkemiddel mod
+udledningskvoten, ikke et lovkrav, og de endelige 2027-regler for dem er ikke fundet. Derfor **advarer** tjekket i stedet
+for at afvise, og antal ha pligtige efterafgrøder regnes ikke ud. Datoerne er 2026/27-reglerne (1/8, 20/8, 20/10) som
+reference, med kilde, indtil 2027-reglerne er endelige.
+
+**Uden for opgaven:** bestilling og indkøb; lageradvarsel ved for lidt såsæd; kvælstofeffekt af efterafgrøden ud over
+den nuværende faktor; indberetning til Landbrugsstyrelsen; Behov opdelt pr. komponent.
+
+**Data:** en blanding er en `input` (type froe, `froe_pr_m2`) med rækker i `blanding_del` (komponent, andel %); i den
+samme database og backup som resten. Migration 0052.
+
+**Bekræftelse:** tests for beregning, validering, kodeforslag, siden og Afgrødeplans liste og advarsler; skærmbilleder.
+
+- [x] Blandinger: model, beregning, side under Ressourcer.
+- [x] Afgrødeplan: blandinger i listerne.
+- [x] Efterafgrøder: sidste sådato og destruktion mod høst og næste afgrøde, advarsel pr. område.
+- [ ] Godkend beslutningerne i `docs/status-p13.md` (advarsel frem for afvisning, datoer). **(you)**

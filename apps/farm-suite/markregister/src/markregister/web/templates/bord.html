@@ -73,7 +73,7 @@
     {% for r in rows %}{% set k = r.kladde %}
       <tr data-omraade="{{ r.id }}" data-kode="{{ r.valg.kode or '' }}" data-marknr="{{ k.marknr }}"{% if r.aendret %} class="aendret"{% endif %}>
         <td>{{ k.omraade }} <span class="hint nowrap">{{ ha(k.areal_ha) }} ha</span>{% if k.laast %} <span class="badge" title="Låst for forslag">låst</span>{% endif %}</td>
-        <td><select name="kode_{{ r.id }}" data-soeg="kode" aria-label="Afgrøde på {{ k.omraade }}"><option value="">–</option>{% if own_seed %}<optgroup label="Egen såsæd">{% for i in own_seed %}<option value="saasaed:{{ i.id }}" data-kode="{{ i.afgroede_kode }}" data-sort="{{ i.sort or '' }}">{{ i.navn }}</option>{% endfor %}</optgroup><optgroup label="Afgrøder">{% endif %}{% for code, name in crops.items() %}<option value="{{ code }}"{% if code == r.valg.kode %} selected{% endif %}>{{ name }}</option>{% endfor %}{% if own_seed %}</optgroup>{% endif %}</select>
+        <td><select name="kode_{{ r.id }}" data-soeg="kode" aria-label="Afgrøde på {{ k.omraade }}"><option value="">–</option>{% if own_seed %}<optgroup label="Egen såsæd">{% for i in own_seed %}<option value="saasaed:{{ i.id }}" data-kode="{{ i.afgroede_kode }}" data-sort="{{ i.sort or '' }}">{{ i.navn }}</option>{% endfor %}</optgroup>{% endif %}{% if mixes %}<optgroup label="Blandinger">{% for i in mixes %}<option value="blanding:{{ i.id }}" data-kode="{{ i.afgroede_kode }}" data-sort="{{ i.navn }}">{{ i.navn }}</option>{% endfor %}</optgroup>{% endif %}{% if own_seed or mixes %}<optgroup label="Afgrøder">{% endif %}{% for code, name in crops.items() %}<option value="{{ code }}"{% if code == r.valg.kode %} selected{% endif %}>{{ name }}</option>{% endfor %}{% if own_seed or mixes %}</optgroup>{% endif %}</select>
           {% if r.plan.afgroede_kode != k.afgroede_kode %}<br><span class="hint">var {{ r.plan.afgroede or "–" }}</span>{% endif %}</td>
         <td><input name="sort_{{ r.id }}" maxlength="100" size="10" value="{{ r.tekst.sort }}" placeholder="Sort" aria-label="Sort på {{ k.omraade }}"></td>
         <td>{% if k.kan_vandes %}<input type="checkbox" name="vandes_{{ r.id }}" value="1"{% if r.valg.vandes %} checked{% endif %} aria-label="{{ k.omraade }} vandes">{% else %}<span class="hint">kan ikke</span>{% endif %}</td>
@@ -97,6 +97,7 @@
           </select></label>
         </div>
       </details></td></tr>
+      {% if efter_adv.get(r.id) %}<tr class="advarselrad"><td colspan="10">{% for w in efter_adv[r.id] %}<span class="advarsel" title="{{ efter_kilde }}">⚠ Efterafgrøde på {{ k.omraade }}: {{ w }}</span>{% endfor %}</td></tr>{% endif %}
     {% endfor %}
     </tbody>
     {% endfor %}

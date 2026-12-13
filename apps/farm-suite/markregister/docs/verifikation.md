@@ -1145,3 +1145,17 @@ op i 5; afgrødefeltet og kg N-feltet var for smalle.
 Kendt: på pc ligger kolonnerne Udledning og Point uden for tabellens bredde; tabellen ruller vandret i sin boks.
 
 Skærmbilleder (testdata): `docs/screenshots/p12-afgroedeplan-pc.png`, `-mobil.png`, `p12-hydranter-pc.png`, `-mobil.png`.
+
+## P13: blandinger og efterafgrøder (13. december 2026)
+
+- Nye tests: `tests/test_blandinger.py` (kg/ha, vægt og pris pr. komponent; kodeforslag 4/7/18/54/182 og ingen kode
+  til efterafgrøder; manglende TKV; 9 afvisninger; oprettet som såsæd med dele; ret og fjern; listerne på Afgrødeplan;
+  siden under Ressourcer med 422 og bevarede værdier) og `tests/test_efterafgroeder.py` (sidste sådato pr. art,
+  høstvindue "kan ikke nås"/"kun ved tidlig høst", næste års vinterafgrøde før 20/10, blandingens tidligste dato,
+  advarslen på Afgrødeplan uden at noget afvises). Skrevet først og set fejle (moduler manglede).
+- Ændrede tests: `test_menu` (fanen Blandinger under Ressourcer), `test_faelles_data` (`blanding_del` ses gennem sin
+  input; testen tjekker at den har row-level security).
+- Hele pakken: **737 bestået, 9 sprunget over**. `ruff check` og `ruff format --check` rene.
+- Deploy: backup 21:19 (kode 0), migration 0052 kørt, `/health` ok på https://localhost og https://192.168.32.8.
+- Skærmbilleder (testdata): `screenshots/p13-blandinger-{pc,mobil}.png`, `screenshots/p13-afgroedeplan-{pc,mobil}.png`.
+- Beslutninger og datoer til godkendelse: `docs/status-p13.md`.
