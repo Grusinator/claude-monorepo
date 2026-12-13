@@ -9,7 +9,7 @@
   </div>
 </div>
 {% if kopieret is not none %}
-<p class="mapmsg" role="status">{{ kopieret }} marker er oprettet i {{ saeson }}{% if fandtes %}, {{ fandtes }} fandtes allerede og er ikke ændret{% endif %}.</p>
+<p data-besked="ok">{{ kopieret }} marker er oprettet i {{ saeson }}{% if fandtes %}, {{ fandtes }} fandtes allerede og er ikke ændret{% endif %}.</p>
 {% endif %}
 {% if rows %}
 <table class="table">

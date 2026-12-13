@@ -124,6 +124,20 @@ def main(argv: list[str] | None = None) -> int:
         help="Hent satellitdata (Copernicus Sentinel) for hver bedrift (første gang fra 2024)",
     )
 
+    mg = sub.add_parser(
+        "lav-markgraenser",
+        help="Tegn sæsonens markgrænser om ud fra markblokkene (uden --gem: vis kun)",
+    )
+    mg.add_argument("--saeson", type=int, required=True)
+    mg.add_argument("--gem", action="store_true")
+
+    rg = sub.add_parser(
+        "rens-markgraenser",
+        help="Fjern sømme og overflødige punkter i sæsonens markgrænser (uden --gem: vis kun)",
+    )
+    rg.add_argument("--saeson", type=int, required=True)
+    rg.add_argument("--gem", action="store_true")
+
     args = p.parse_args(argv)
 
     if args.cmd == "ny-noegle":
@@ -152,6 +166,34 @@ def main(argv: list[str] | None = None) -> int:
                 db.commit()
                 print(f"Ny 2FA for {args.email}. Alle sessioner er logget ud.")
                 _print_two_factor(tf)
+            elif args.cmd == "rens-markgraenser":
+                from markregister import markgraenser
+
+                lines = markgraenser.tidy(db, args.saeson, save=args.gem)
+                for line in lines:
+                    print(f"  {line}")
+                print(f"{len(lines)} markgrænser {'renset' if args.gem else 'ville blive renset'}.")
+                if args.gem:
+                    db.commit()
+            elif args.cmd == "lav-markgraenser":
+                from markregister import markgraenser
+
+                r = markgraenser.redraw(db, args.saeson, save=args.gem)
+                print(f"{len(r.graenser)} markgrænser i {args.saeson}:")
+                for g in r.graenser:
+                    print(f"  {g}")
+                if r.delt:
+                    print("Dyrkningsområder, der skæres i markgrænsen: " + ", ".join(r.delt))
+                if r.fjernet:
+                    print(
+                        "Marker uden markgrænse i år (historikken bevares): " + ", ".join(r.fjernet)
+                    )
+                if args.gem:
+                    db.commit()
+                    print(f"Gemt. {r.koersler_kopieret} planlagte kørsler kopieret.")
+                else:
+                    db.rollback()
+                    print("Intet gemt (brug --gem).")
             elif args.cmd == "import-afgroeder":
                 result = afgroeder.import_file(db, args.fil)
                 db.commit()

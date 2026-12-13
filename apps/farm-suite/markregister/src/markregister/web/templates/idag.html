@@ -14,16 +14,12 @@
 </li>
 {% endmacro %}
 {% block content %}
-<div class="pagehead">
-  <h1>I dag</h1>
-  <span class="muted">{{ today.strftime('%d.%m.%Y') }} · sæson {{ aar }}</span>
-</div>
+<p class="muted small">{{ today.strftime('%d.%m.%Y') }} · sæson {{ aar }}</p>
 
 <p class="actions">
   {% if request.state.farm and request.state.farm.rolle != "konsulent" %}<label class="button primary"><input type="file" accept="image/*" capture="environment" data-kamera>{% include "_kameraikon.html" %}<span>Tag billede</span></label>{% endif %}
   <a class="button secondary" href="/plan?aar={{ aar }}">Ny kørsel</a>
   <a class="button secondary" href="/notater?aar={{ aar }}">Notat</a>
-  <a class="button secondary" href="/kort?saeson={{ aar }}">Kort</a>
 </p>
 
 {% if overdue %}

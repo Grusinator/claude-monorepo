@@ -16,9 +16,11 @@
     return { status: r.status, data };
   }
 
+  // Results go to the shared notifications (app.js); a "… working" text stays in the page.
   function say(el, text, kind = "") {
     if (!el) return;
-    el.hidden = false;
+    if (window.mrBesked && text && !/…$/.test(text)) { el.hidden = true; window.mrBesked(text, kind); return; }
+    el.hidden = !text;
     el.className = "mapmsg " + kind;
     el.replaceChildren(document.createTextNode(text));
   }

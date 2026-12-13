@@ -5,8 +5,8 @@
 {% endblock %}
 {% block content %}
 <h1>Bedriftsoplysninger</h1>
-{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
+{% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
 
 <form method="post" action="/bedrift/oplysninger" class="panel form grid2">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">

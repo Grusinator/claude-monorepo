@@ -3,8 +3,8 @@
 {% block mainclass %}wide{% endblock %}
 {% block content %}
 <div class="pagehead"><h1>Udbytte</h1></div>
-{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
+{% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
 <section class="panel">
   <h2>Forventet udbytte {{ saeson }}</h2>
   {% if estimates %}

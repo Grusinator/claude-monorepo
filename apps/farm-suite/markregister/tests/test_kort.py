@@ -324,4 +324,5 @@ def test_the_kort_tab_is_gone_and_its_tools_live_under_marker(api):
     r = api.get("/kort?saeson=2027")
     assert r.status_code == 303 and r.headers["location"] == "/bedrift/tegn?saeson=2027"
     page = api.get("/bedrift/tegn?saeson=2027").text
-    assert "Tegn og ret marker 2027" in page and 'href="/kort"' not in page
+    # PO 2026-12-13 (UI approved): the page is Dyrkningsområder
+    assert "Dyrkningsområder 2027" in page and 'href="/kort"' not in page

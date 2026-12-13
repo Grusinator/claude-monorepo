@@ -2,19 +2,29 @@
 {% block title %}Notater {{ aar }} · Markregister{% endblock %}
 {% block content %}
 {% macro emnevalg(valgt) %}<select name="emne"><option value="">– intet –</option>{% for k, label in topics.items() %}<option value="{{ k }}"{% if k == valgt %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>{% endmacro %}
-<div class="pagehead"><h1>Notater {{ aar }}</h1>
-  {% if request.state.farm and request.state.farm.rolle != "konsulent" %}<label class="button primary"><input type="file" accept="image/*" capture="environment" data-kamera>{% include "_kameraikon.html" %}<span>Tag billede</span></label>{% endif %}</div>
-{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% set kan_skrive = request.state.farm and request.state.farm.rolle != "konsulent" %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
+{% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
+{% if kan_skrive %}
+<p class="actions"><button type="button" class="primary big" data-dialog="nytnotat">+ Nyt notat</button></p>
+{% if lat is not none or error %}<span id="aaben-dialog" data-id="nytnotat" hidden></span>{% endif %}
 
-<details class="panel nytnotat"{% if lat is not none %} open{% endif %}>
-  <summary>Skriv et notat</summary>
-  <form method="post" action="/notater" enctype="multipart/form-data" class="form">
+<dialog id="nytnotat" class="popup">
+  <form method="post" action="/notater" enctype="multipart/form-data" class="form" data-fuld>
+    <h2>Nyt notat</h2>
     <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
     <input type="hidden" name="aar" value="{{ aar }}">
-    <label>Notat <textarea name="tekst" rows="3" maxlength="4000" placeholder="Fx ukrudt i hjørnet, vandskade, god fremspiring"></textarea></label>
-    <label>Mærke {{ emnevalg("") }}</label>
-    <label>Foto <input type="file" name="foto" accept="image/*" capture="environment"></label>
+    <label class="button secondary fotoknap">
+      <input type="file" name="foto" accept="image/*" capture="environment" data-foto>
+      {% include "_kameraikon.html" %}<span data-foto-tekst>Tag billede</span>
+    </label>
+    <img class="fotovisning" data-foto-vis alt="Det valgte billede" hidden>
+    <fieldset class="maerker">
+      <legend>Hvad viser det?</legend>
+      {% for k, label in topics.items() %}<label><input type="radio" name="emne" value="{{ k }}"><span>{{ label }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <label>Tekst <textarea name="tekst" rows="3" maxlength="4000" placeholder="Fx ukrudt i hjørnet, vandskade, god fremspiring"></textarea></label>
     <label>Dato <input type="date" name="dato" value="{{ today.isoformat() }}"></label>
     {% if lat is not none %}
     <input type="hidden" name="lat" value="{{ '%.6f' % lat }}"><input type="hidden" name="lon" value="{{ '%.6f' % lon }}">
@@ -25,13 +35,16 @@
     <p class="small"><button type="button" class="secondary small" data-geo data-geo-auto>Brug min position</button>
       <span data-geo-status class="muted">Uden position kobles notatet ikke til en mark.</span></p>
     {% endif %}
-    <div class="actions"><button type="submit" class="primary">Gem notat</button></div>
+    <div class="actions">
+      <button type="submit" class="primary">Gem notat</button>
+      <button type="button" class="link" data-close>Annullér</button>
+    </div>
   </form>
-  <p class="hint">Positionen vælger området, du står i. Fotoet gemmes nedskaleret og uden GPS-data fra kameraet.</p>
-</details>
+</dialog>
+{% endif %}
 
 <section class="panel">
-  <h2>Notater i {{ aar }}{% if mark %} for marken{% endif %}</h2>
+  {% if mark %}<h2>Notater for marken</h2>{% endif %}
   {% if mark %}<p class="small"><a href="/notater?aar={{ aar }}">Vis alle</a></p>{% endif %}
   {% if notes %}
   <ul class="worklist">
@@ -71,3 +84,5 @@
   {% endif %}
 </section>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', path='popup.js') }}" defer></script>
+<script src="{{ url_for('static', path='notater.js') }}" defer></script>{% endblock %}

@@ -16,7 +16,8 @@ def test_front_page_is_i_dag(web):  # noqa: F811
     r = web.get("/", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/idag"
     page = web.get(f"/idag?aar={S}").text
-    assert "<h1>I dag</h1>" in page and 'href="/idag" aria-current="page"' in page
+    # PO 2026-12-13 (UI approved): the tab says where you are, no heading
+    assert "<title>I dag" in page and 'href="/idag" aria-current="page">I dag</a>' in page
     # the pass planned for 1 April is overdue, with links to drive it and to register it by hand
     # P10: tillage is shown by its kind (the pass uses a harrow), no longer as "Jordbearbejdning"
     assert "Forfaldent" in page and "Harvning" in page

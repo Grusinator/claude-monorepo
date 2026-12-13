@@ -19,10 +19,12 @@
   const BETTER_MS = 30000; // after that you may have walked on
   let note = null;
 
-  function say(t, kind = "") {
-    msg.hidden = !t;
-    msg.className = `mapmsg ${kind}`;
-    msg.textContent = t;
+  // Results go to the shared notifications (app.js); a "… working" text stays in the page.
+  function say(text, kind = "") {
+    if (window.mrBesked && text && !/…$/.test(text)) { msg.hidden = true; window.mrBesked(text, kind); return; }
+    msg.hidden = !text;
+    msg.className = "mapmsg " + kind;
+    msg.textContent = text;
   }
   function save() {
     if (!note) return Promise.resolve();

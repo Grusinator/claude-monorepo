@@ -4,7 +4,7 @@
 {% import "_trin_valg.html" as valg with context %}
 {% block content %}
 <div class="pagehead"><h1>Brug skabelon</h1><a class="button secondary" href="/plan?aar={{ aar }}">Tilbage til markplan</a></div>
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
 <p>Til: <strong>{% for r in chosen %}{{ r.titel }}{% if r.afgroede %} ({{ r.afgroede }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</strong> · {{ ha(chosen_ha) }} ha i {{ aar }}</p>
 
 <form class="panel form" method="get" action="/plan/skabelon">

@@ -80,7 +80,10 @@ def test_each_strip_is_chosen_on_its_own_and_joins_its_field(crops):
     db = crops
     geo = markaar.candidates_in_box(db, 2027, 2026, wgs_box(), fakes.sgav())
     result = markaar.save(db, 2027, ids(geo, "15-0", "1-0"), [], fakes.sgav())
-    assert sorted(result.tilfoejet) == ["1-0 i mark 1", "15-0 i mark 15"] and not result.fejl
+    assert (
+        sorted(result.tilfoejet) == ["1-0 i markgrænse 1", "15-0 i markgrænse 15"]
+        and not result.fejl
+    )
     v = db.scalar(select(MarkVersion).join(Mark).where(Mark.marknr == "15"))
     assert v.saeson == 2027  # the 2026 boundaries, used for the 2027 season
 
@@ -93,7 +96,7 @@ def test_each_strip_is_chosen_on_its_own_and_joins_its_field(crops):
 
     assert areas() == ["15-0"]  # 15-1 was not chosen
     later = markaar.save(db, 2027, ids(geo, "15-1"), [], fakes.sgav())
-    assert later.tilfoejet == ["15-1 i mark 15"]
+    assert later.tilfoejet == ["15-1 i markgrænse 15"]
     db.refresh(v)
     assert areas() == ["15-0", "15-1"]
     assert db.scalar(select(func.count()).select_from(Mark)) == 2
@@ -123,7 +126,7 @@ def test_strips_with_letters_share_a_field_by_main_number(crops):
     db.add_all(rows)
     db.flush()
     result = markaar.save(db, 2027, [r.id for r in rows], [], fakes.sgav())
-    assert sorted(result.tilfoejet) == ["5-0, 5-0a1, 5-3 i mark 5", "6-0 i mark 6"]
+    assert sorted(result.tilfoejet) == ["5-0, 5-0a1, 5-3 i markgrænse 5", "6-0 i markgrænse 6"]
     v = db.scalar(select(MarkVersion).join(Mark).where(Mark.marknr == "5"))
     assert abs(float(v.areal_ha) - 1.2) < 0.001
 
@@ -143,12 +146,13 @@ def test_deselecting_one_strip_keeps_the_rest_of_the_field(crops):
     v = db.scalar(select(MarkVersion).join(Mark).where(Mark.marknr == "15"))
     whole = float(v.areal_ha)
     result = markaar.save(db, 2027, [], ids(geo, "15-1"), fakes.sgav())
-    assert result.fjernet == ["15-1 fra mark 15"]
+    assert result.fjernet == ["15-1 fra markgrænse 15"]
     db.refresh(v)
     names = list(
         db.scalars(select(Dyrkningsomraade.navn).where(Dyrkningsomraade.mark_version_id == v.id))
     )
-    assert names == ["15-0"] and float(v.areal_ha) < whole
+    # PO 2026-12-13: the markgrænse stays; the deselected land is just not cultivated
+    assert names == ["15-0"] and float(v.areal_ha) == whole
 
 
 def test_saving_twice_adds_nothing(crops):
@@ -164,7 +168,7 @@ def test_deselecting_removes_the_field_from_the_season(crops):
     geo = markaar.candidates_in_box(db, 2027, 2026, wgs_box(), fakes.sgav())
     markaar.save(db, 2027, ids(geo, "2-0", "4-0"), [], fakes.sgav())
     result = markaar.save(db, 2027, [], ids(geo, "4-0"), fakes.sgav())
-    assert result.fjernet == ["mark 4"]
+    assert result.fjernet == ["markgrænse 4"]
     assert sorted(db.scalars(select(Mark.marknr))) == ["2"]  # a field with no seasons left goes too
 
 
@@ -239,14 +243,15 @@ def test_create_a_field_year_choose_fields_and_see_them_on_the_overview(web, app
     saved = web.post(
         "/api/markaar/2027/gem", json={"tilfoej": ids(cvr, "15-0", "15-1"), "fjern": []}
     )
-    assert saved.status_code == 200 and saved.json()["tilfoejet"] == ["15-0, 15-1 i mark 15"]
+    assert saved.status_code == 200 and saved.json()["tilfoejet"] == ["15-0, 15-1 i markgrænse 15"]
     overview = web.get("/bedrift?aar=2027")
-    assert 'id="oversigtskort"' in overview.text and "Rediger markår 2027" in overview.text
+    assert 'id="oversigtskort"' in overview.text  # PO 2026-12-13: Markår is under Sæsonplan
+    assert 'href="/bedrift/markaar/2027"' in web.get("/plan/bord?saeson=2027").text
     assert "1 marker" in overview.text
     assert "Rediger markår 2027" in web.get("/bedrift/markaar/2027").text
     with Session(app_db) as db:
         audit = db.scalar(select(AuditLog).where(AuditLog.handling == "markaar_gemt"))
-        assert audit.efter["tilfoejet"] == ["15-0, 15-1 i mark 15"]
+        assert audit.efter["tilfoejet"] == ["15-0, 15-1 i markgrænse 15"]
 
 
 def test_editor_api_errors(web):

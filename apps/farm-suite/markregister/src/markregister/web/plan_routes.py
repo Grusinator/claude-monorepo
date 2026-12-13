@@ -4,6 +4,7 @@ import json
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Annotated
+from urllib.parse import quote
 
 from fastapi import APIRouter, Body, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -23,6 +24,7 @@ from markregister import (
     midler,
     omraader,
     plan,
+    proces,
     saasaed,
     saesonplan,
     striber,
@@ -92,6 +94,7 @@ def plan_page(
     saeson: int | None = None,
     kopieret: int | None = None,
     planlagt: int | None = None,
+    besked: str | None = None,
 ):
     """Markplan (P11): the map, each area's crop and passes, and the work planned and done."""
     years = marker.years_with_fields(db)
@@ -108,11 +111,14 @@ def plan_page(
         {
             "aar": year,
             "areas": areas,
-            "totals": saesonplan.totals(areas),
-            "total_ha": sum(a.areal_ha for a in areas),
             "groups": display.CROP_GROUPS,
             "kopieret": kopieret,
             "planlagt": planlagt,
+            "message": besked,
+            # PO 2026-12-13: what the Oversigt page did that is worth keeping
+            "mangler": proces.missing(db, year)[4],
+            "tpl_fields": proces.template_choices(db, year),
+            "fertilisers": _fertilisers(db),
             "years": years,
             "rows": plan.planned(db, year),
             "done": plan.done(db, year),
@@ -600,3 +606,39 @@ def cancel(request: Request, db: DbDep, activity_id: int, body: Annotated[dict, 
     )
     db.commit()
     return {"id": a.id}
+
+
+def _fertilisers(db):
+    return [i for i in inputs.active(db, plan.NEEDS_INPUT["goedskning"])
+            if goedning.per_unit(i).get("n")]  # fmt: skip
+
+
+@router.get("/plan/trin")
+def old_steps(saeson: int | None = None):
+    """The Oversigt page is gone (PO 2026-12-13)."""
+    return RedirectResponse("/plan/bord" + (f"?saeson={saeson}" if saeson else ""), status_code=303)
+
+
+@router.post("/plan/fra-skabeloner")
+async def from_templates(request: Request, db: DbDep):
+    """Make each area's passes from its crop's template (was step 4 on the Oversigt page)."""
+    form = await request.form()
+    try:
+        year = int(form.get("aar", ""))
+    except ValueError:
+        return RedirectResponse("/plan", status_code=303)
+    user = request.state.user.id
+    chosen = {o.id: form.get(f"skabelon_{o.id}") or ""
+              for o, _, _ in proces.template_choices(db, year)}  # fmt: skip
+    text = form.get("goedning") or ""
+    made = proces.make_field_plan(db, year, chosen, int(text) if text.isdigit() else None, user)
+    auth.audit(db, request, "markplan_fra_skabeloner", user,
+               {"saeson": year, "koersler": made.koersler, "marker": made.marker})  # fmt: skip
+    db.commit()
+    msg = f"{made.koersler} kørsler lavet fra skabelonerne."
+    if made.mangler:
+        more = len(made.mangler) - 5
+        msg += (
+            " Udeladt: " + " ".join(made.mangler[:5]) + (f" (og {more} mere)" if more > 0 else "")
+        )
+    return RedirectResponse(f"/plan?aar={year}&besked={quote(msg)}", status_code=303)

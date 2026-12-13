@@ -5,8 +5,8 @@
 {% block content %}
 <div class="pagehead"><h1>Scenarier {{ saeson }}</h1><div class="actions"><a class="button primary" href="/bedrift/optimering?saeson={{ saeson }}">Foreslå afgrøder</a>
   <a class="button secondary" href="/bedrift/daekningsbidrag?saeson={{ saeson }}">Dækningsbidrag</a></div></div>
-{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
+{% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
 <section class="panel">
   <div class="tablewrap">
   <table class="table">
@@ -14,8 +14,8 @@
     <tbody>
       {{ tal_raekker([plan] + results|map(attribute=1)|list) }}
       {% for f in plan.marker %}
-      <tr><td>Mark {{ f.marknr }} <span class="hint">{{ ha(f.areal_ha) }} ha</span></td><td class="small">{{ f.afgroede or "–" }}</td>
-        {% for s, r in results %}{% set g = r.marker|selectattr("mark_id", "equalto", f.mark_id)|first %}
+      <tr><td>{{ f.omraade or f.marknr }} <span class="hint">{{ ha(f.areal_ha) }} ha</span></td><td class="small">{{ f.afgroede or "–" }}</td>
+        {% for s, r in results %}{% set g = r.marker|selectattr("id", "equalto", f.id)|first %}
         <td class="small">{% if g and g.afgroede_kode != f.afgroede_kode %}<strong>{{ g.afgroede or "–" }}</strong>{% else %}{{ g.afgroede if g and g.afgroede else "–" }}{% endif %}{% if g and g.vandes %} · vandes{% endif %}{% if g and g.efterafgroede %} · efterafgrøde{% endif %}</td>{% endfor %}</tr>
       {% endfor %}
     </tbody>

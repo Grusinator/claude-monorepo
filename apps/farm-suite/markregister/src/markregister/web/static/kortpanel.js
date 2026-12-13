@@ -15,6 +15,7 @@
   const fmt = (n) => n.toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   let map = null;
   let layer = null;
+  let legend = null;
 
   const style = (f) => {
     const on = chosen.has(String(f.properties.marknr));
@@ -50,6 +51,8 @@
     const areas = await r.json();
     layer.clearLayers();
     layer.addData(areas);
+    if (!legend) legend = window.mrSignatur(map, []);
+    legend.set([...window.mrSignatur.afgroeder(areas.features), { label: "Valgt", colour: "#1e5bb8", kind: "linje" }]);
     if (fit && layer.getLayers().length) map.fitBounds(layer.getBounds(), { padding: [15, 15] });
     el.dataset.antal = String(layer.getLayers().length);
     refresh();

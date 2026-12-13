@@ -11,7 +11,7 @@ import pytest
 from pyproj import Transformer
 from sqlalchemy import func, select
 
-from markregister import afgroeder, ejendom
+from markregister import afgroeder, ejendom, omraader
 from markregister.adapters import datafordeler, sgav
 from markregister.models import (
     Afgroedevalg,
@@ -199,6 +199,24 @@ def test_import_makes_fields_seasons_and_areas_with_crops(cached):
         assert abs(float(a.areal_ha) - float(reported[a.navn].areal_ha)) < 0.02
         crop = db.scalar(select(Afgroedevalg).where(Afgroedevalg.omraade_id == a.id))
         assert crop.hovedafgroede_kode == reported[a.navn].afgkode
+
+
+def test_strips_with_one_number_that_do_not_touch_become_separate_markgraenser(cached):
+    # PO 2026-12-13: a markgrænse is one connected piece; 15-1 moved 3 km away
+    from shapely import affinity
+
+    db = cached
+    far = db.scalar(
+        select(FaellesskemaMark).where(
+            FaellesskemaMark.aar == 2026, FaellesskemaMark.marknr == "15-1"
+        )
+    )
+    far.geometri = omraader.ewkt(affinity.translate(omraader.to_shape(far.geometri), 3000, 0))
+    db.flush()
+    s = ejendom.import_reported(db, CVR, [2026])
+    rows = [r for r in s.rows if r.dele and r.dele[0].startswith("15-")]
+    assert sorted(r.dele for r in rows) == [["15-0"], ["15-1"]]
+    assert len({r.marknr for r in rows}) == 2
 
 
 def test_older_years_join_the_same_fields_and_nothing_is_imported_twice(cached):

@@ -12,7 +12,7 @@ from markregister import afgroeder, marker, markplan, plan, striber, vanding, ve
 from markregister.adapters import dmi
 from markregister.models import Dyrkningsomraade, MarkFakta, Vanding, VejrDoegn
 from tests.geofixtures import rect
-from tests.helpers import login
+from tests.helpers import area_of, login
 from tests.test_udbyttemodel import setup
 
 CELL = "10km_612_53"  # where the test fields lie (geofixtures X0, Y0)
@@ -143,7 +143,7 @@ def test_registering_irrigation(db):
 
 def test_registered_mm_counts_in_the_field_plan_when_more(db):
     v = setup(db)
-    choice = {v.mark_id: markplan.Choice(1, True)}
+    choice = {area_of(db, v): markplan.Choice(1, True)}
     (f,) = markplan.evaluate(db, 2027, choice, "x").marker
     db.add(Vanding(mark_id=v.mark_id, dato=date(2027, 6, 1), mm=D(150)))
     db.flush()
@@ -190,5 +190,5 @@ def test_vanding_page(client, user, app_db, monkeypatch):
         gid = db.scalar(select(Vanding.id))
     r = client.post(f"/bedrift/vanding/{gid}/slet", data={"csrf_token": token, "saeson": "2026"})
     assert r.status_code == 303 and "rampe" not in client.get("/bedrift/vanding?saeson=2026").text
-    assert "/bedrift/vanding?saeson=2026" in client.get("/drift?aar=2026").text
+    assert 'href="/bedrift/vanding?saeson=2026" aria-current="page"' in page  # PO 2026-12-13: tab
     assert "Vandbalance og vanding" in client.get("/viden/antagelser").text

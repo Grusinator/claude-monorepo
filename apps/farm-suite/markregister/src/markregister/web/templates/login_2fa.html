@@ -4,7 +4,7 @@
 <section class="panel narrow">
   <h1>Bekræft det er dig</h1>
   <p>Skriv den 6-cifrede kode fra din authenticator-app.</p>
-  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
   <form method="post" action="/login/2fa" class="form">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
     <label>Kode

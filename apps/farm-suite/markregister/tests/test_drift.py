@@ -113,7 +113,7 @@ def web(client, user, app_db):
 
 def test_drift_page_lists_planned_work_with_the_machine_width(web):
     page = web.get(f"/drift?aar={S}").text
-    assert 'href="/drift"' in page and "Klar til at køre" in page
+    assert f'href="/drift?aar={S}" aria-current="page"' in page and "Klar til at køre" in page
     assert f'data-start="{web.task}"' in page and 'data-bredde="20.0"' in page
     assert '/static/drift.js"' in page
 

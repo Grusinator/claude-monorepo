@@ -9,7 +9,7 @@
 {% endmacro %}
 {% block content %}
 <div class="pagehead"><h1>Skabeloner</h1><div class="actions"><a class="button primary" href="/plan/skabeloner/ny">Ny skabelon</a><a class="button secondary" href="/plan">Markplan</a></div></div>
-{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
 <p class="hint">En skabelon er en afgrødes arbejde gennem sæsonen. Brug den i <a href="/plan">Markplan</a>: sæt flueben ved områderne, og tryk "Brug skabelon".</p>
 
 <section class="panel">

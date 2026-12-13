@@ -19,6 +19,7 @@
   {% if kortpanel %}<link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
   <script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
   <script src="{{ url_for('static', path='kortpanel.js') }}" defer></script>{% endif %}
+  <meta name="mr-afgroedegrupper" content="{{ afgroedegrupper }}">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -97,7 +98,7 @@
     <div id="indhold">{% block content %}{% endblock %}</div>
   </main>
   {% endif %}
-  <p id="kvittering" role="status" hidden></p>
+  <div id="beskeder" aria-live="polite"></div>
   <footer class="footer">farm-suite · v{{ version }}</footer>
   <div id="sidescripts">{% block scripts %}{% endblock %}</div>
 </body>

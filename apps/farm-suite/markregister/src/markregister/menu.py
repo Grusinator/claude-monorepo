@@ -38,29 +38,31 @@ class Group:
 
 
 GROUPS = (
-    Group("I dag", "/idag"),
+    # P12 (PO 2026-12-13): five groups, each for one kind of work. Sæsonplan is where the plan is
+    # made (drawing fields included); Data is what we know; Rapporter is to read and export.
     Group(
-        "Marker",
-        "/bedrift",
+        "Kør",
+        "/idag",
         (
-            Tab("Kort og markliste", "/bedrift", "aar", ("/marker",), kun_denne=True),
-            Tab("Markdata", "/bedrift/markdata", "saeson"),
-            Tab("Jordprøver", "/bedrift/jordproever", "saeson"),
-            Tab("Terræn", "/bedrift/terraen", "saeson"),
-            Tab("Satellit", "/bedrift/satellit", "saeson"),
+            Tab("I dag", "/idag"),
+            Tab("Kør", "/drift", "aar"),
+            Tab("Notater", "/notater", "aar", ("/kamera",)),
         ),
     ),
     Group(
-        "Plan",
-        "/plan/trin",
+        "Sæsonplan",
+        "/plan/bord",
         (
-            # P11 (PO 2026-12-12): three tabs; the map is a panel on the pages, not a page
-            Tab("Oversigt", "/plan/trin", "saeson", ("/bedrift/markaar", "/bedrift/tegn")),
+            # PO 2026-12-13: left to right in the order the plan is made; no Oversigt page
+            Tab("Markår", "/bedrift/markaar", under=("/marker/import",)),
+            Tab("Markgrænser", "/bedrift/markgraenser", "saeson"),
+            Tab("Dyrkningsområder", "/bedrift/tegn", "saeson", ("/kort",)),
             Tab(
-                "Sæsonplan",  # crops, nitrogen and key figures (was Planlægningsbord)
+                "Afgrødeplan",  # crops, nitrogen and key figures
                 "/plan/bord",
                 "saeson",
                 (
+                    "/plan/trin",
                     "/bedrift/markplan",
                     "/bedrift/kvaelstof",
                     "/plan/saedskifte",
@@ -70,43 +72,50 @@ GROUPS = (
                 ),
             ),
             Tab(
-                "Markplan",  # the passes of each field (was Kort and the old Sæsonplan)
+                "Driftsplan",  # the passes of each field
                 "/plan",
                 "aar",
-                (
-                    "/plan/saeson",
-                    "/plan/kopier",
-                    "/plan/skabelon",
-                    "/plan/skabeloner",
-                    "/bedrift/aarshjul",
-                ),
+                ("/plan/saeson", "/plan/kopier", "/plan/skabelon", "/bedrift/aarshjul"),
                 kun_denne=True,
             ),
+            Tab("Skabeloner", "/plan/skabeloner"),
         ),
     ),
     Group(
-        "Drift",
-        "/drift",
+        "Data",
+        "/bedrift",
         (
-            Tab("Kør", "/drift", "aar"),
-            Tab("Behov", "/plan/behov", "aar", ("/bedrift/udskrift",)),
-            Tab("Lager", "/lager", under=("/inputs",)),
-            Tab("Maskiner", "/maskiner"),
-            Tab("Notater", "/notater", "aar", ("/kamera",)),
+            Tab("Kort og liste", "/bedrift", "aar", ("/marker",), kun_denne=True),
+            Tab("Jordprøver", "/bedrift/jordproever", "saeson"),
+            Tab("Terræn", "/bedrift/terraen", "saeson"),
+            Tab("Markdata", "/bedrift/markdata", "saeson"),
+            Tab("Satellit", "/bedrift/satellit", "saeson"),
             Tab("Vejr", "/bedrift/vejr", "saeson"),
             Tab("Vanding", "/bedrift/vanding", "saeson"),
+            Tab("Hydranter", "/bedrift/hydranter"),
         ),
     ),
     Group(
-        "Økonomi",
+        "Ressourcer",
+        "/lager",
+        (
+            Tab("Lager", "/lager"),
+            Tab("Behov", "/plan/behov", "aar"),
+            Tab("Varekatalog", "/inputs", under=("/goedning", "/saasaed", "/midler")),
+            Tab("Maskiner", "/maskiner"),
+            Tab("Priser", "/priser"),
+        ),
+    ),
+    Group(
+        "Rapporter",
         "/overblik",
         (
             Tab("Sæsonopgørelse", "/overblik", "saeson"),
             Tab("Udbytte", "/bedrift/udbytte", "saeson"),
             Tab("Dækningsbidrag", "/bedrift/daekningsbidrag", "saeson"),
-            Tab("Priser", "/priser"),
             Tab("Tilskud", "/bedrift/tilskud", "saeson"),
             Tab("Fællesskema", "/bedrift/indberetning", "saeson"),
+            Tab("Udskrift", "/bedrift/udskrift", "saeson"),
         ),
     ),
 )
@@ -131,7 +140,6 @@ USER = Group(  # shown with the user's name
 # carry data-marknr. Markplan has its own map with drawing tools.
 KORTPANEL = {
     "/plan/bord",
-    "/plan/trin",
     "/plan/saedskifte",
     "/bedrift/saedskifte",
     "/bedrift/markplan",

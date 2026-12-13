@@ -4,8 +4,8 @@
 {% block mainclass %}wide{% endblock %}
 {% block content %}
 <div class="pagehead"><h1>{{ s.navn }} ({{ s.saeson }})</h1><a class="button secondary" href="/bedrift/scenarier?saeson={{ s.saeson }}">Alle scenarier</a></div>
-{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
+{% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
 <section class="panel">
   <table class="table"><tbody>{{ tal_raekker([result]) }}</tbody></table>
 </section>
@@ -13,17 +13,17 @@
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
   <div class="tablewrap">
   <table class="table">
-    <thead><tr><th>Mark</th><th>Afgrøde i scenariet</th><th>Vandes</th><th>Efterafgrøde</th><th class="num">t/ha</th><th class="num">DB, kr.</th><th class="num">N kg/ha</th><th class="num">Udledning / grænse, kg N</th><th>Sædskifte</th></tr></thead>
+    <thead><tr><th>Område</th><th>Afgrøde i scenariet</th><th>Vandes</th><th>Efterafgrøde</th><th class="num">t/ha</th><th class="num">DB, kr.</th><th class="num">N kg/ha</th><th class="num">Udledning / grænse, kg N</th><th>Sædskifte</th></tr></thead>
     <tbody>
     {% for f in result.marker %}
-      <tr><td>{{ f.marknr }} <span class="hint">{{ ha(f.areal_ha) }} ha</span></td>
-        <td><select name="mark_{{ f.mark_id }}" data-soeg="kode" aria-label="Afgrøde på mark {{ f.marknr }}">
+      <tr data-marknr="{{ f.marknr }}"><td>{{ f.omraade or f.marknr }} <span class="hint">{{ ha(f.areal_ha) }} ha</span></td>
+        <td><select name="omr_{{ f.id }}" data-soeg="kode" aria-label="Afgrøde på {{ f.omraade }}">
           <option value="">–</option>
           {% if used_crops %}<optgroup label="Brugt før">{% for c in used_crops %}<option value="{{ c.kode }}" {% if c.kode == f.afgroede_kode %}selected{% endif %}>{{ c.navn }}</option>{% endfor %}</optgroup>{% endif %}
           {% for g, crops in crop_groups.items() %}<optgroup label="{{ group_labels.get(g, g) }}">{% for c in crops %}<option value="{{ c.kode }}" {% if c.kode == f.afgroede_kode and not (used_crops|selectattr("kode", "equalto", c.kode)|list) %}selected{% endif %}>{{ c.navn }}</option>{% endfor %}</optgroup>{% endfor %}
-        </select>{% if plan.get(f.mark_id) and plan[f.mark_id].kode != f.afgroede_kode %} <span class="badge">ændret</span>{% endif %}</td>
-        <td><input type="checkbox" name="vandes_{{ f.mark_id }}" value="1" {% if f.vandes %}checked{% endif %} aria-label="Mark {{ f.marknr }} vandes"></td>
-        <td><input type="checkbox" name="efter_{{ f.mark_id }}" value="1" {% if f.efterafgroede %}checked{% endif %} aria-label="Efterafgrøde på mark {{ f.marknr }}"></td>
+        </select>{% if plan.get(f.id) and plan[f.id].kode != f.afgroede_kode %} <span class="badge">ændret</span>{% endif %}</td>
+        <td><input type="checkbox" name="vandes_{{ f.id }}" value="1" {% if f.vandes %}checked{% endif %} aria-label="{{ f.omraade }} vandes"></td>
+        <td><input type="checkbox" name="efter_{{ f.id }}" value="1" {% if f.efterafgroede %}checked{% endif %} aria-label="Efterafgrøde på {{ f.omraade }}"></td>
         {{ mark_raekke(f) }}</tr>
     {% endfor %}
     </tbody>
@@ -33,7 +33,7 @@
 </form>
 <form method="post" action="/bedrift/scenarier/{{ s.id }}/til-planen" class="panel">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
-  <p class="hint">Overfør scenariets afgrøder, vanding og efterafgrøder til planen for {{ s.saeson }}. Marker med en udført såning beholder
+  <p class="hint">Overfør scenariets afgrøder, vanding og efterafgrøder til planen for {{ s.saeson }}. Områder med en udført såning beholder
     deres afgrøde. Kørsler i planen ændres ikke.</p>
   <button type="submit" class="primary">Overfør til planen</button>
 </form>

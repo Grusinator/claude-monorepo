@@ -86,7 +86,9 @@ def test_season_plan_shows_areas_crops_passes_and_totals(client, app_db, parts):
     page = client.get("/plan?aar=2027")  # P11 (PO 2026-12-12): the table is part of Markplan
     assert page.status_code == 200
     assert "Laurikka" in page.text and "20.03.2027 Jordbearbejdning" in page.text
-    assert f"vis={tillage_id}" in page.text and "10,00 ha" in page.text
+    assert f"vis={tillage_id}" in page.text
+    # PO 2026-12-13 (UI approved): the crop areas are on Afgrødeplan
+    assert "Areal pr. afgrøde" in client.get("/plan/bord?saeson=2027").text
     assert 'href="/plan?aar=2027"' in client.get("/plan/bord?saeson=2027").text
 
 

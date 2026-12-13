@@ -6,7 +6,32 @@
   <a class="button secondary" href="/bedrift">Til oversigten</a>
 </div>
 {% if not choices %}<p class="mapmsg">Alle år er oprettet. Brug "Rediger markår" på oversigten.</p>{% else %}
+{% if seasons %}
+<form method="post" action="/marker/kopier-saeson" class="panel form" data-fuld>
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <input type="hidden" name="videre" value="omraader">
+  <h2>Start fra jeres markgrænser</h2>
+  <label>Markår
+    <select name="til" required>
+      {% for y in choices %}<option value="{{ y }}">{{ y }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Markgrænser fra
+    <select name="fra">
+      {% for y in seasons %}<option value="{{ y }}">{{ y }}</option>{% endfor %}
+    </select>
+  </label>
+  <fieldset class="maerker">
+    <legend>Dyrkningsområder</legend>
+    <label><input type="radio" name="striber" value="behold" checked> Som det år</label>
+    <label><input type="radio" name="striber" value="hel"> Ét område pr. markgrænse</label>
+  </fieldset>
+  <p class="hint">Markgrænserne kopieres til det nye år. Afgrøder planlægges på ny. Bagefter kan du dele og samle dyrkningsområderne.</p>
+  <div class="actions"><button type="submit" class="primary">Opret markåret</button></div>
+</form>
+{% endif %}
 <form method="get" action="/bedrift/markaar/ny/start" class="panel form" id="nytaar">
+  <h2>{{ "Eller hent" if seasons else "Hent" }} fra fællesskemaet</h2>
   <label>Markår
     <select name="aar" required>
       {% for y in choices %}<option value="{{ y }}">{{ y }}</option>{% endfor %}
@@ -17,8 +42,8 @@
       {% for y in sources %}<option value="{{ y }}">{{ y }}</option>{% endfor %}
     </select>
   </label>
-  <p class="hint">Markerne hentes fra det, der er indberettet i fællesskemaet det år. Er markåret ikke offentliggjort endnu, så brug sidste år og ret bagefter.</p>
-  <div class="actions"><button type="submit" class="primary">Videre til kortet</button></div>
+  <p class="hint">De indberettede marker bliver dyrkningsområder i jeres markgrænser. Jord uden markgrænse får en ny. Er markåret ikke offentliggjort endnu, så brug sidste år og ret bagefter.</p>
+  <div class="actions"><button type="submit" class="secondary">Videre til kortet</button></div>
 </form>
 {% endif %}
 {% endblock %}

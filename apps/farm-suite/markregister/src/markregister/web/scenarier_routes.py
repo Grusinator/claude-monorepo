@@ -90,12 +90,12 @@ async def save(request: Request, db: DbDep, scenarie_id: int):
     choices = {}
     try:
         for key, value in form.items():
-            if key.startswith("mark_"):
-                mark_id = int(key[5:])
-                choices[mark_id] = markplan.Choice(
+            if key.startswith("omr_"):
+                area_id = int(key[4:])
+                choices[area_id] = markplan.Choice(
                     int(value) if value else None,
-                    bool(form.get(f"vandes_{mark_id}")),
-                    bool(form.get(f"efter_{mark_id}")),
+                    bool(form.get(f"vandes_{area_id}")),
+                    bool(form.get(f"efter_{area_id}")),
                 )
         scenarier.set_choices(db, s.id, choices)
     except (ValueError, scenarier.ScenarioError) as e:

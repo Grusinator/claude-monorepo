@@ -1,8 +1,8 @@
-"""Scenarios (V19): a choice per field for a season (crop, irrigation, catch crop), worked out
-like the plan (markplan.py) and compared with it.
+"""Scenarios (V19): a choice per dyrkningsområde for a season (crop, irrigation, catch crop),
+worked out like the plan (markplan.py) and compared with it. Per area since PO 2026-12-13.
 
 A scenario starts as a copy of the plan's choices and is changed freely; the plan is only changed
-when the user carries a scenario over to it (apply_to_plan), field by field, and fields whose
+when the user carries a scenario over to it (apply_to_plan), area by area, and areas whose
 crop is locked (a done sowing) keep their crop.
 """
 
@@ -21,7 +21,7 @@ class ScenarioError(ValueError):
 
 
 def plan_crops(db: Session, saeson: int) -> dict[int, int | None]:
-    """field id -> the plan's main crop this season."""
+    """area id -> the plan's crop this season."""
     return {m: c.kode for m, c in markplan.plan_choices(db, saeson).items()}
 
 
@@ -35,10 +35,14 @@ def create(db: Session, saeson: int, navn: str) -> Scenarie:
     s = Scenarie(saeson=saeson, navn=navn)
     db.add(s)
     db.flush()
-    for mark_id, c in choices.items():
+    fields = dict(db.execute(
+        select(Dyrkningsomraade.id, MarkVersion.mark_id)
+        .join(MarkVersion, MarkVersion.id == Dyrkningsomraade.mark_version_id)
+        .where(Dyrkningsomraade.id.in_(list(choices)))).all())  # fmt: skip
+    for area_id, c in choices.items():
         db.add(
             ScenarieMark(
-                scenarie_id=s.id, mark_id=mark_id, afgroede_kode=c.kode,
+                scenarie_id=s.id, omraade_id=area_id, mark_id=fields[area_id], afgroede_kode=c.kode,
                 vandes=c.vandes, efterafgroede=c.efterafgroede,
             )
         )  # fmt: skip
@@ -47,18 +51,18 @@ def create(db: Session, saeson: int, navn: str) -> Scenarie:
 
 
 def set_choices(db: Session, scenarie_id: int, choices: dict) -> None:
-    """field id -> crop code or Choice."""
+    """area id -> crop code or Choice."""
     s = db.get(Scenarie, scenarie_id)
     if s is None:
         raise ScenarioError("Scenariet findes ikke.")
     known = set(db.scalars(select(Afgroede.kode)))
-    for mark_id, c in choices.items():
+    for area_id, c in choices.items():
         c = markplan.as_choice(c)
         if c.kode is not None and c.kode not in known:
             raise ScenarioError(f"Ukendt afgrødekode {c.kode}.")
-        row = db.get(ScenarieMark, (scenarie_id, mark_id))
+        row = db.get(ScenarieMark, (scenarie_id, area_id))
         if row is None:
-            raise ScenarioError("Marken hører ikke til scenariet.")
+            raise ScenarioError("Området hører ikke til scenariet.")
         row.afgroede_kode, row.vandes, row.efterafgroede = c.kode, c.vandes, c.efterafgroede
     db.flush()
 
@@ -68,7 +72,7 @@ set_crops = set_choices
 
 def choices_of(db: Session, scenarie_id: int) -> dict[int, Choice]:
     rows = db.scalars(select(ScenarieMark).where(ScenarieMark.scenarie_id == scenarie_id))
-    return {r.mark_id: Choice(r.afgroede_kode, r.vandes, r.efterafgroede) for r in rows}
+    return {r.omraade_id: Choice(r.afgroede_kode, r.vandes, r.efterafgroede) for r in rows}
 
 
 def crops_of(db: Session, scenarie_id: int) -> dict[int, int | None]:
@@ -88,39 +92,34 @@ def evaluate(db: Session, saeson: int, choices: dict, navn: str, ctx=None) -> Re
 
 
 def apply_to_plan(db: Session, scenarie_id: int) -> tuple[list[str], list[str]]:
-    """Carry the scenario over to the plan. Returns (fields changed, fields kept with why)."""
+    """Carry the scenario over to the plan. Returns (areas changed, areas kept with why)."""
     s = db.get(Scenarie, scenarie_id)
     if s is None:
         raise ScenarioError("Scenariet findes ikke.")
     current = markplan.plan_choices(db, s.saeson)
-    changed, kept = [], []
-    for mark_id, c in choices_of(db, scenarie_id).items():
-        v = db.scalar(
-            select(MarkVersion).where(
-                MarkVersion.mark_id == mark_id, MarkVersion.saeson == s.saeson
-            )
-        )
-        if v is None:
+    changed, kept, fields = [], [], set()
+    for area_id, c in choices_of(db, scenarie_id).items():
+        o = db.get(Dyrkningsomraade, area_id)
+        if o is None or o.mark_version_id is None:
+            continue  # split or joined away since
+        v = db.get(MarkVersion, o.mark_version_id)
+        if v.saeson != s.saeson:
             continue
-        nr = v.mark.marknr
-        if c.kode is not None and c.kode != current.get(mark_id, Choice(None)).kode:
-            areas = list(
-                db.scalars(
-                    select(Dyrkningsomraade.id).where(Dyrkningsomraade.mark_version_id == v.id)
-                )
-            )
+        label = f"Område {o.navn}"
+        if c.kode is not None and c.kode != current.get(area_id, Choice(None)).kode:
             try:
                 with db.begin_nested():
-                    plan.set_crop(db, s.saeson, areas, striber.CropInput(c.kode, None))
+                    plan.set_crop(db, s.saeson, [area_id], striber.CropInput(c.kode, None))
             except plan.PlanError as e:
-                kept.append(f"Mark {nr}: {e}")
+                kept.append(f"{label}: {e}")
                 continue
-            changed.append(f"Mark {nr}")
-        if (v.vandes, v.efterafgroede) != (c.vandes, c.efterafgroede):
-            v.vandes, v.efterafgroede = c.vandes, c.efterafgroede
-            if c.vandes:
-                v.mark.kan_vandes = True
-            if f"Mark {nr}" not in changed:
-                changed.append(f"Mark {nr}")
+            changed.append(label)
+        if (o.vandes, o.efterafgroede) != (c.vandes, c.efterafgroede):
+            o.vandes, o.efterafgroede = c.vandes, c.efterafgroede
+            if label not in changed:
+                changed.append(label)
+        fields.add(v)
+    for v in fields:
+        markplan.sync_field(db, v)
     db.flush()
     return changed, kept

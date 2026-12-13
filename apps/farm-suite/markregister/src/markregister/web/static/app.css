@@ -660,16 +660,29 @@ tr[data-marknr], .saesonplan tr[data-omraade] { cursor: pointer; }
 }
 
 #indhold[aria-busy="true"] { cursor: progress; }
-#kvittering { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 2000; margin: 0; max-width: min(92vw, 40rem);
-  padding: 0.7rem 1.1rem; border-radius: 10px; background: #1f3d23; color: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); }
-#kvittering.error { background: #8a1c0e; border: 0; }
-@media print { .sidekolonne, #kvittering { display: none !important; } }
+/* Notifications (app.js mrBesked): a stack at the bottom that goes away by itself */
+[data-besked] { display: none; }
+#beskeder { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 3000; width: min(92vw, 34rem);
+  display: flex; flex-direction: column; gap: 0.4rem; pointer-events: none; }
+#beskeder .besked { pointer-events: auto; display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.65rem 0.6rem 0.65rem 1rem;
+  border-radius: 10px; background: #1f3d23; color: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  animation: besked-ind 0.2s ease-out; transition: opacity 0.25s, transform 0.25s; }
+#beskeder .besked span { flex: 1; line-height: 1.35; }
+#beskeder .besked.warn { background: #7a5a00; }
+#beskeder .besked.error { background: #8a1c0e; }
+#beskeder .besked.vaek { opacity: 0; transform: translateY(0.5rem); }
+#beskeder .luk { background: none; border: 0; color: inherit; font-size: 1.3rem; line-height: 1; padding: 0 0.3rem; min-height: 0; cursor: pointer; opacity: 0.8; }
+#beskeder .luk:hover { opacity: 1; }
+@keyframes besked-ind { from { opacity: 0; transform: translateY(0.5rem); } }
+@media print { .sidekolonne, #beskeder { display: none !important; } }
 
 /* The season plan's table: many columns beside the map, so it is set tight */
 .nowrap { white-space: nowrap; }
 .bordtabel .table { font-size: 0.88rem; }
 .bordtabel .table th, .bordtabel .table td { padding: 0.4rem 0.45rem; }
-.bordtabel td:nth-child(2) select { width: 11.5rem; min-height: 36px; padding: 0.3rem 0.4rem; font-size: 0.9rem; }
+.bordtabel td:nth-child(2) select, .bordtabel td:nth-child(2) .soegeliste { width: 10rem; }
+.bordtabel td:nth-child(2) select, .bordtabel td:nth-child(2) .soegeliste > input { min-height: 36px; padding: 0.3rem 2rem 0.3rem 0.4rem; font-size: 0.9rem; }
+.bordtabel td input.ninput { width: 4.6rem; min-height: 36px; padding: 0.3rem 0.4rem; font-size: 0.9rem; text-align: right; }
 .bordtabel td > input[type="checkbox"] { width: 1.35rem; height: 1.35rem; min-height: 0; margin: 0.3rem 0; padding: 0; }
 .bordtabel .delta { display: block; }
 .bordtabel .panelrow td { padding: 0.15rem 0.45rem 0.3rem; font-size: 0.85rem; }
@@ -686,3 +699,47 @@ tr[data-marknr], .saesonplan tr[data-omraade] { cursor: pointer; }
   .gembar { gap: 0.4rem; flex-wrap: nowrap; padding: 0.4rem 1.25rem; }
   .gembar button, .gembar a.button { min-height: 40px; padding: 0.35rem 0.55rem; font-size: 0.82rem; }
 }
+
+/* Notes (PO 2026-12-13): the photo starts the new-note pop-up */
+.fotoknap { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 48px; }
+.fotoknap input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+.fotovisning { display: block; max-width: 100%; max-height: 40vh; border-radius: 8px; margin: 0.5rem 0; }
+dialog.popup h2 { margin-top: 0; }
+/* Ret markgrænser: the chosen field's buttons give way to the panel of the work in progress */
+.manglerliste summary { cursor: pointer; font-weight: 600; }
+.manglerliste ul { margin: 0.4rem 0 0; }
+
+/* Markgrænser / dyrkningsområder: the chosen item's buttons */
+#valg-panel [data-field="knapper"] { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .5rem 0; }
+#valg-panel [data-field="knapper"]:empty { display: none; }
+#valg-panel [data-field="knapper"] .actions { display: flex; gap: .4rem; margin: 0; }
+button.danger { color: #b3261e; border-color: #b3261e; }
+
+/* Map legend (app.js mrSignatur) */
+.leaflet-control.signatur { background: rgba(255, 255, 255, 0.94); padding: 0.3rem 0.6rem; font-size: 0.8rem; max-width: 15rem;
+  max-height: 45vh; overflow: auto; border-radius: 8px; }
+.signatur summary { cursor: pointer; font-weight: 600; }
+.signatur ul { list-style: none; margin: 0.3rem 0 0.1rem; padding: 0; display: grid; gap: 0.2rem; }
+.signatur li { display: flex; align-items: center; gap: 0.4rem; line-height: 1.2; }
+.signatur .tegn { flex: none; width: 16px; height: 12px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.25); }
+.signatur .tegn.linje, .signatur .tegn.stiplet { background: transparent; border-width: 3px; height: 10px; }
+.signatur .tegn.stiplet { border-style: dashed; }
+.signatur .tegn.prik { width: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3); }
+
+/* Drawing bar on a map (tegn.js): the hint and the buttons, over the top of the map */
+.tegnebar { position: absolute; z-index: 1000; top: 0.6rem; left: 50%; transform: translateX(-50%); width: min(94%, 34rem);
+  background: rgba(255, 255, 255, 0.97); border-radius: 10px; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.25); padding: 0.5rem 0.7rem; }
+.tegnebar p { margin: 0 0 0.4rem; font-size: 0.88rem; line-height: 1.3; }
+.tegnebar-knapper { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.tegnebar-knapper button { min-height: 2.2rem; padding: 0.3rem 0.8rem; }
+.tegnebar-knapper button.valgt { background: #8a1c0e; color: #fff; border-color: #8a1c0e; }
+.tegnebar-knapper button[disabled] { opacity: 0.45; }
+
+/* Hydrants (PO 2026-12-13) */
+.map.vaelger { cursor: crosshair; }
+.leaflet-tooltip.hydrantnavn { font-size: 12px; padding: 1px 5px; }
+
+/* Afgrødeplan per dyrkningsområde (PO 2026-12-13): the markgrænse heads its areas */
+.bordtabel tr.graenserad th, .bordtabel tr.graenserad td { background: #f1f4f1; border-top: 2px solid #c9d3c9; }
+.bordtabel tr.graenserad .faktarad { margin: 0; }
+.bordtabel td input[name^="sort_"], .bordtabel td input[name^="efter_"] { width: 7rem; min-height: 36px; padding: 0.3rem 0.4rem; font-size: 0.9rem; }

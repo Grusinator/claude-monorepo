@@ -3,8 +3,8 @@
 {% block mainclass %}wide{% endblock %}
 {% block content %}
 <div class="pagehead"><h1>Antagelser i modellerne</h1></div>
-{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
+{% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
 <p class="mapmsg warn">Standardtallene er runde antagelser, valgt for at få markplan, udvaskning og vanding til at virke. De er ikke
   målte eller officielle tal. Ret dem til bedriftens egne tal, når I ved bedre (konsulent, SEGES, egne regnskaber):
   markplanen, scenarierne, optimeringen og vandingssiden bruger straks de nye tal. Skriv hvorfor, så andre kan se, hvor tallet kommer fra.</p>

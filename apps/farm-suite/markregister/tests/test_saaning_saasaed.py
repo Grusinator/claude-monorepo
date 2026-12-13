@@ -313,25 +313,30 @@ def test_missing_seed_is_created_from_the_search_and_chosen(open_page, app_db):
 
 
 def test_own_seed_comes_first_in_the_plan_crop_picker(open_page):
-    page = open_page(f"/plan?saeson={S}")
+    page = open_page(f"/plan/bord?saeson={S}")  # PO 2026-12-13: crops are chosen on Afgrødeplan
     groups = page.evaluate(
-        "() => [...document.querySelectorAll('#panel-afgroede [name=kode] optgroup')]"
+        "() => [...document.querySelector('select[name^=kode_]').querySelectorAll('optgroup')]"
         ".map((g) => [g.label, g.children.length])"
     )
     assert groups[0] == ["Egen såsæd", 1]  # catch crop seed is not a main crop
-    assert len(groups) > 2  # the whole list is below
+    assert groups[1][0] == "Afgrøder" and groups[1][1] > 2  # the whole list is below
     assert page.evaluate("document.querySelector('#efterafgroeder option').value") == "Olieræddike"
 
 
-def test_own_seed_in_the_season_plan_sets_code_and_variety(open_page, app_db):
-    page = open_page(f"/plan?aar={S}", viewport={"width": 1200, "height": 900})
-    box = page.locator("#saesonplan").get_by_role("combobox", name="Afgrøde på").first
+def test_own_seed_in_the_season_plan_sets_code_and_variety(open_page, web, app_db):
+    # PO 2026-12-13: on Afgrødeplan, saved with "Gem i planen"
+    page = open_page(f"/plan/bord?saeson={S}", viewport={"width": 1200, "height": 900})
+    box = page.get_by_role("combobox", name="Afgrøde på").first
     box.click()
-    first = page.get_by_role("listbox").get_by_role("option").nth(1)  # after "– ingen –"
+    first = page.get_by_role("listbox").get_by_role("option").nth(1)  # after "–"
     assert "Laureate" in first.inner_text()
-    with page.expect_response("**/api/plan/*/afgroede") as r:
-        first.click()
-    assert r.value.status == 200
+    first.click()
+    page.wait_for_selector("#sidetal >> text=ikke gemt")
+    assert page.input_value("input[name^=sort_]") == "Laureate"
+    # this harness follows no redirects (see test_sidelayout): the browser's form is sent from here
+    data = page.evaluate("[...new FormData(document.getElementById('bord'))]")
+    r = web.post("/plan/bord", data=dict(data) | {"handling": "gem"}, follow_redirects=False)
+    assert r.status_code == 303 and "Gemt%20i%20planen" in r.headers["location"]
     with Session(app_db) as db:
         c = choice(db)
         assert (c.hovedafgroede_kode, c.sort) == (BARLEY, "Laureate")

@@ -1,22 +1,23 @@
-"""Field years (markår): which fields the farm has in a season, chosen on a map.
+"""Field years (markår): which land the farm cultivates in a season, chosen on a map.
 
 The candidates are the fields reported in the single application (SGAV) for a source year, by any
 farm: land can be let out and reported by the tenant. Each reported field (also a strip such as
-5-0a1) is chosen on its own. Chosen strips with the same main number (5-0, 5-0a1, 5-3 …) become
-cultivation areas of one field. Deselecting removes just that area from the season.
+5-0a1) is chosen on its own and becomes a dyrkningsområde with that reported number, cut along the
+season's markgrænser (PO 2026-12-13). Land that lies in no markgrænse gets a new one (touching
+reported fields share it). Deselecting removes just the areas; the markgrænser stay.
 """
 
-from collections import defaultdict
 from dataclasses import dataclass, field
 
 import httpx
 from pyproj import Transformer
+from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 from shapely.validation import make_valid
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
-from markregister import ejendom, marker, omraader, striber
+from markregister import ejendom, marker, markform, omraader, striber
 from markregister.adapters import sgav
 from markregister.models import (
     Afgroede,
@@ -28,6 +29,7 @@ from markregister.models import (
     MarkVersion,
 )
 
+MIN_PIECE_M2 = 50.0
 MAX_AREA_M2 = 25_000_000  # the map must be zoomed in to at most 5 x 5 km
 SHARE = (
     ejendom.SAME_FIELD_SHARE
@@ -174,144 +176,86 @@ def _drop_version(db: Session, version: MarkVersion) -> None:
 
 
 def _remove(db: Session, farm: Bedrift, target: int, r: FaellesskemaMark, result: SaveResult):
-    """Take the area(s) covering a deselected reported field out of the season."""
+    """Take the area(s) covering a deselected reported field out of the season (not the
+    markgrænse)."""
     for area in _areas_under(db, farm, target, omraader.to_shape(r.geometri)):
         version = db.get(MarkVersion, area.mark_version_id)
         mark = db.get(Mark, version.mark_id)
         if _has_work(db, area.id):
             result.fejl.append(
-                f"{area.navn} i mark {mark.marknr} har registreret markarbejde og fjernes ikke."
+                f"{area.navn} i markgrænse {mark.marknr} har registreret markarbejde "
+                "og fjernes ikke."
             )
             continue
-        others = [a for a in omraader.parts_of(db, version) if a.id != area.id]
         name, marknr = area.navn, mark.marknr
-        if not others:
+        if len(omraader.parts_of(db, version)) == 1:  # its last area: not in the season at all
             _drop_version(db, version)
-            result.fjernet.append(f"mark {marknr}")
+            result.fjernet.append(f"markgrænse {marknr}")
             continue
         db.execute(delete(Dyrkningsomraade).where(Dyrkningsomraade.id == area.id))
         db.flush()
-        rest = unary_union([omraader.to_shape(a.geometri) for a in others])
-        version.geometri = omraader.ewkt(rest)
-        db.flush()
-        result.fjernet.append(f"{name} fra mark {marknr}")
+        result.fjernet.append(f"{name} fra markgrænse {marknr}")
 
 
-def _season_version(db: Session, farm: Bedrift, target: int, main: str) -> MarkVersion | None:
-    """The season's field that already has strips with this main number (5-0, 5-0a1 …)."""
-    vid = db.scalar(
-        text(
-            "SELECT mv.id FROM mark_version mv JOIN mark m ON m.id = mv.mark_id "
-            "JOIN dyrkningsomraade d ON d.mark_version_id = mv.id "
-            "WHERE m.bedrift_id = :f AND mv.saeson = :y AND split_part(d.navn, '-', 1) = :main "
-            "AND d.navn LIKE '%-%' LIMIT 1"
-        ),
-        {"f": farm.id, "y": target, "main": main},
-    )
-    return db.get(MarkVersion, vid) if vid else None
-
-
-def _mark_for(db: Session, farm: Bedrift, main: str, geom) -> Mark | None:
-    """The same field in another season: strips with this main number there, or the same ground."""
-    mid = db.scalar(
-        text(
-            "SELECT mv.mark_id FROM mark_version mv JOIN mark m ON m.id = mv.mark_id "
-            "JOIN dyrkningsomraade d ON d.mark_version_id = mv.id "
-            "WHERE m.bedrift_id = :f AND split_part(d.navn, '-', 1) = :main "
-            "AND d.navn LIKE '%-%' AND ST_Intersects(mv.geometri, ST_GeomFromEWKT(:g)) "
-            "ORDER BY mv.saeson DESC LIMIT 1"
-        ),
-        {"f": farm.id, "main": main, "g": omraader.ewkt(geom)},
-    )
-    if mid:
-        return db.get(Mark, mid)
-    match = ejendom._best_match(db, farm, geom, set())
-    return match[0] if match else None
-
-
-def _set_crops(db: Session, target: int, areas, parts, known: set[int], result: SaveResult):
-    by_name = {a.navn: a for a in areas}
-    for p in parts:
-        area = by_name.get(p.marknr)
-        if area is None or p.afgkode is None:
-            continue
-        if p.afgkode not in known:
-            result.advarsler.append(
-                f"{p.marknr}: afgrødekode {p.afgkode} ({p.afgroede}) findes ikke i kodelisten."
-            )
-            continue
-        striber.set_crop(db, area, striber.CropInput(p.afgkode))
-
-
-def _add_group(
-    db: Session,
-    farm: Bedrift,
-    target: int,
-    main: str,
-    parts: list[FaellesskemaMark],
-    known: set[int],
-    result: SaveResult,
-) -> None:
-    """Chosen strips with one main number into the season, as areas of one field."""
-    parts = sorted(parts, key=lambda p: ejendom._sort_key(p.marknr))
-    geoms = {p.marknr: make_valid(omraader.to_shape(p.geometri)) for p in parts}
-    version = _season_version(db, farm, target, main)
-    if version is not None:  # the field is in the season already: add the new strips to it
-        mark = db.get(Mark, version.mark_id)
-        existing = omraader.parts_of(db, version)
-        taken = unary_union([omraader.to_shape(a.geometri) for a in existing])
-        names = {a.navn for a in existing}
-        added = []
-        for p in parts:
-            piece = geoms[p.marknr].difference(taken)
-            if p.marknr in names or piece.area < 1:
-                result.sprunget_over.append(f"{p.marknr} ligger allerede i mark {mark.marknr}")
-                continue
-            area = Dyrkningsomraade(
-                mark_version_id=version.id,
-                navn=p.marknr,
-                geometri=omraader.ewkt(piece),
-                sortering=len(existing) + len(added),
-            )
-            db.add(area)
-            added.append(area)
-            taken = taken.union(piece)
-        if not added:
-            return
-        version.geometri = omraader.ewkt(taken)
-        db.flush()
-        _set_crops(db, target, added, parts, known, result)
-        result.tilfoejet.append(f"{', '.join(a.navn for a in added)} i mark {mark.marknr}")
+def _set_crop(db: Session, area: Dyrkningsomraade, p: FaellesskemaMark, known, result):
+    if p.afgkode is None:
         return
-    boundary = omraader.as_multipolygon(unary_union(list(geoms.values())))
-    mark = _mark_for(db, farm, main, boundary)
-    if mark is not None and db.scalar(
-        select(MarkVersion.id).where(MarkVersion.mark_id == mark.id, MarkVersion.saeson == target)
-    ):
-        mark = None  # that field has another shape this season: make a new one
-    if mark is None:
-        mark = Mark(
-            bedrift_id=farm.id, marknr=ejendom._free_number(db, farm, main, target), aktiv=True
+    if p.afgkode not in known:
+        result.advarsler.append(
+            f"{p.marknr}: afgrødekode {p.afgkode} ({p.afgroede}) findes ikke i kodelisten."
         )
-        db.add(mark)
-        db.flush()
-    version = omraader.new_version(db, mark.id, target, boundary, part_name=parts[0].marknr)
-    version.markblok = parts[0].markblok
-    areas = omraader.parts_of(db, version)
-    if len(parts) > 1:
-        pieces, taken = [], None
-        for p in parts:
-            g = geoms[p.marknr]
-            piece = g if taken is None else g.difference(taken)
-            taken = g if taken is None else taken.union(g)
-            if piece.area >= 1:
-                pieces.append((p.marknr, piece))
-        try:
-            areas = omraader.replace_parts(db, version, pieces)
-        except omraader.PartitionError as e:
-            result.advarsler.append(f"Mark {mark.marknr}: lagt ind som ét område ({e}).")
-    _set_crops(db, target, areas, parts, known, result)
-    result.tilfoejet.append(f"{', '.join(p.marknr for p in parts)} i mark {mark.marknr}")
+        return
+    striber.set_crop(db, area, striber.CropInput(p.afgkode))
+
+
+def _free_name(db: Session, version_id: int, name: str) -> str:
+    taken = set(
+        db.scalars(
+            select(Dyrkningsomraade.navn).where(Dyrkningsomraade.mark_version_id == version_id)
+        )
+    )
+    while name in taken:
+        name += "'"
+    return name[:50]
+
+
+def _add_area(db, version: MarkVersion, p: FaellesskemaMark, piece, known, result) -> str:
+    order = db.scalar(select(func.count()).where(Dyrkningsomraade.mark_version_id == version.id))
+    area = Dyrkningsomraade(
+        mark_version_id=version.id,
+        navn=_free_name(db, version.id, p.marknr),
+        indberetningsnr=p.marknr[:20],
+        geometri=omraader.ewkt(omraader.as_multipolygon(piece)),
+        sortering=order or 0,
+    )
+    db.add(area)
+    db.flush()
+    _set_crop(db, area, p, known, result)
+    return area.navn
+
+
+def _free_land(db: Session, version: MarkVersion):
+    shape = omraader.to_shape(version.geometri)
+    taken = [omraader.to_shape(a.geometri) for a in omraader.parts_of(db, version)]
+    return shape.difference(unary_union(taken)) if taken else shape
+
+
+def _grow(db: Session, target: int, main: str, shape) -> MarkVersion | None:
+    """The season's markgrænse that has areas with this main number and touches the shape,
+    grown to take it in."""
+    for v in db.scalars(select(MarkVersion).where(MarkVersion.saeson == target)):
+        own = omraader.to_shape(v.geometri)
+        if own.distance(shape) >= markform.GAP_M:
+            continue
+        mains = {
+            ejendom._main_number(a.indberetningsnr or a.navn) for a in omraader.parts_of(db, v)
+        }
+        mark = db.get(Mark, v.mark_id)
+        if main in mains or main == mark.marknr:
+            v.geometri = omraader.ewkt(markform.clean(markform.one_piece(own.union(shape))))
+            db.flush()
+            return v
+    return None
 
 
 def save(
@@ -328,7 +272,7 @@ def save(
         r = db.get(FaellesskemaMark, rid)
         if r is not None:
             _remove(db, farm, target, r, result)
-    groups: dict[tuple, list[FaellesskemaMark]] = defaultdict(list)
+    chosen = []
     for rid in dict.fromkeys(add_ids):
         r = db.get(FaellesskemaMark, rid)
         if r is None:
@@ -336,9 +280,75 @@ def save(
         if _selected(db, farm, target, omraader.to_shape(r.geometri)):
             result.sprunget_over.append(f"{r.marknr} er allerede i markåret")
             continue
-        groups[(r.cvr, ejendom._main_number(r.marknr))].append(r)
+        chosen.append(r)
+    chosen.sort(key=lambda r: ejendom._sort_key(r.marknr))
     known = set(db.scalars(select(Afgroede.kode)))
-    for (_, main), parts in sorted(groups.items(), key=lambda kv: ejendom._sort_key(kv[0][1])):
-        _add_group(db, farm, target, main, parts, known, result)
+    outside: dict[tuple[str, int], BaseGeometry] = {}
+    by_nr = {r.marknr: r for r in chosen}
+    for r in chosen:
+        g = make_valid(omraader.to_shape(r.geometri))
+        versions = db.scalars(
+            select(MarkVersion).where(
+                MarkVersion.saeson == target,
+                func.ST_Intersects(MarkVersion.geometri, func.ST_GeomFromEWKT(omraader.ewkt(g))),
+            )
+        ).all()
+        placed = []
+        for v in versions:
+            piece = g.intersection(_free_land(db, v))
+            if piece.area < MIN_PIECE_M2:
+                continue
+            mark = db.get(Mark, v.mark_id)
+            placed.append(f"{_add_area(db, v, r, piece, known, result)} i markgrænse {mark.marknr}")
+        all_bounds = [omraader.to_shape(v.geometri) for v in versions]
+        rest = g.difference(unary_union(all_bounds)) if all_bounds else g
+        for i, bit in enumerate(markform.pieces(rest)):
+            if bit.area >= max(MIN_PIECE_M2, 0.05 * g.area):
+                outside[(r.marknr, i)] = bit
+        result.tilfoejet.extend(placed)
+    # land in no markgrænse: touching reported fields with one main number share a new one
+    by_main: dict[str, dict] = {}
+    for key, bit in outside.items():
+        by_main.setdefault(ejendom._main_number(key[0]), {})[key] = bit
+    groups = [g for part in by_main.values() for g in markform.components(part)]
+    for group in groups:
+        shape = markform.one_piece(markform.close_gaps(unary_union([outside[n] for n in group])))
+        first = by_nr[group[0][0]]
+        main = ejendom._main_number(first.marknr)
+        grown = _grow(db, target, main, shape)
+        if grown is not None:  # it lies against a markgrænse with that number: it grows
+            names = [
+                _add_area(db, grown, by_nr[n[0]], outside[n], known, result)
+                for n in group
+                if outside[n].area >= MIN_PIECE_M2
+            ]
+            mark = db.get(Mark, grown.mark_id)
+            result.tilfoejet.append(f"{', '.join(names)} i markgrænse {mark.marknr}")
+            continue
+        match = ejendom._best_match(db, farm, shape, set())
+        mark = match[0] if match else None
+        if mark is not None and db.scalar(
+            select(MarkVersion.id).where(
+                MarkVersion.mark_id == mark.id, MarkVersion.saeson == target
+            )
+        ):
+            mark = None
+        if mark is None:
+            mark = Mark(
+                bedrift_id=farm.id, marknr=ejendom._free_number(db, farm, main, target), aktiv=True
+            )
+            db.add(mark)
+            db.flush()
+        version = MarkVersion(
+            mark_id=mark.id, saeson=target, geometri=omraader.ewkt(shape), markblok=first.markblok
+        )
+        db.add(version)
+        db.flush()
+        names = []
+        for n in group:
+            piece = outside[n].intersection(_free_land(db, version))
+            if piece.area >= MIN_PIECE_M2:
+                names.append(_add_area(db, version, by_nr[n[0]], piece, known, result))
+        result.tilfoejet.append(f"{', '.join(names)} i markgrænse {mark.marknr}")
     db.flush()
     return result

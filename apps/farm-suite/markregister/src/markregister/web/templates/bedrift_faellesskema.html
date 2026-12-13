@@ -5,7 +5,7 @@
   <h1>Marker fra fællesskemaet</h1>
   <a class="button secondary" href="/bedrift">Bedrift</a>
 </div>
-{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
 {% if not farm.cvr %}
 <p class="mapmsg warn">Skriv bedriftens CVR-nummer på <a href="/bedrift/oplysninger">Bedriftsoplysninger</a> først.</p>
 {% else %}

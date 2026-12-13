@@ -8,8 +8,19 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from markregister import auth, display, ejendom, marker, omraader
-from markregister.adapters import datafordeler, geofil
+from markregister import (
+    auth,
+    display,
+    ejendom,
+    inddeling,
+    markblokke,
+    marker,
+    markform,
+    markgraenser,
+    omraader,
+    plan,
+)
+from markregister.adapters import datafordeler, geofil, sgav
 from markregister.config import get_settings
 from markregister.db import get_session
 from markregister.models import Mark, MarkVersion
@@ -244,8 +255,18 @@ def old_map_page(saeson: int | None = None):
 
 
 @router.get("/bedrift/tegn", response_class=HTMLResponse)
-def map_page(request: Request, db: DbDep, saeson: int | None = None):
-    """Draw a new field, adjust a boundary, split and join (under Marker)."""
+def areas_page(request: Request, db: DbDep, saeson: int | None = None):
+    """Dyrkningsområder: split, join, delete, draw and rename the season's areas."""
+    return _map_page(request, db, saeson, "omraader")
+
+
+@router.get("/bedrift/markgraenser", response_class=HTMLResponse)
+def boundaries_page(request: Request, db: DbDep, saeson: int | None = None):
+    """Markgrænser: the farm's physical fields, drawn, from a field block, or from a year."""
+    return _map_page(request, db, saeson, "graenser")
+
+
+def _map_page(request: Request, db: Session, saeson: int | None, tilstand: str):
     years = marker.years_with_fields(db)
     year = saeson or aar_valg.pick(request, [], marker.default_year())
     settings = get_settings()
@@ -253,6 +274,7 @@ def map_page(request: Request, db: DbDep, saeson: int | None = None):
         request,
         "kort.html",
         {
+            "tilstand": tilstand,
             "saeson": year,
             "years": sorted(set(years) | {year}, reverse=True),
             "layers": json.dumps(settings.map_layers()),
@@ -381,6 +403,201 @@ def _parts_response(named) -> list[dict]:
     ]
 
 
+def _division(fn):
+    """Run a change to markgrænser or dyrkningsområder; its errors as 409/422."""
+    try:
+        return fn()
+    except (
+        inddeling.DivisionError,
+        markgraenser.BoundaryError,
+        omraader.PartitionError,
+        plan.PlanError,
+    ) as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    except (marker.FieldError, markblokke.BlockError) as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+def _done(db, request, action: str, info: dict, **extra):
+    auth.audit(db, request, action, request.state.user.id, info)
+    db.commit()
+    return {"gemt": True, **extra}
+
+
+def _ids(payload: dict) -> list[int]:
+    try:
+        return [int(i) for i in payload.get("omraader") or []]
+    except (TypeError, ValueError) as e:
+        raise HTTPException(status_code=422, detail="Ugyldigt valg af områder.") from e
+
+
+def _lines(payload: dict) -> list:
+    return _division(lambda: [marker.line_from_wgs84(g) for g in payload.get("linjer") or []])
+
+
+def _split_answer(db, request, saeson, named, save, info):
+    if save:
+        auth.audit(
+            db,
+            request,
+            "omraader_delt",
+            request.state.user.id,
+            {**info, "saeson": saeson, "omraader": [n for n, _ in named]},
+        )
+        db.commit()
+    return {"gemt": save, "omraader": _parts_response(named)}
+
+
+# --- dyrkningsområder (PO 2026-12-13) ---
+
+
+@router.post("/api/omraader", status_code=201)
+def new_area(request: Request, db: DbDep, payload: Annotated[dict, Body()]):
+    saeson = _year(payload)
+    geom = _geometry(payload)
+    area = _division(lambda: inddeling.new_area(db, saeson, geom, payload.get("navn")))
+    return _done(
+        db,
+        request,
+        "omraade_tegnet",
+        {"omraade_id": area.id, "saeson": saeson},
+        navn=area.navn,
+        areal_ha=float(area.areal_ha),
+    )
+
+
+@router.post("/api/markgraenser/del")
+def split_boundary(request: Request, db: DbDep, payload: Annotated[dict, Body()]):
+    saeson = _year(payload)
+    lines = _lines(payload)
+    save = bool(payload.get("gem"))
+    try:
+        mark_id = int(payload.get("mark"))
+    except (TypeError, ValueError) as e:
+        raise HTTPException(status_code=422, detail="Vælg en markgrænse.") from e
+    r = _division(lambda: markgraenser.split(db, saeson, mark_id, lines, save))
+    if save:
+        auth.audit(
+            db,
+            request,
+            "markgraense_delt",
+            request.state.user.id,
+            {"mark_id": mark_id, "saeson": saeson, "marker": [n for n, _ in r.graenser]},
+        )
+        db.commit()
+    return {
+        "gemt": save,
+        "graenser": _parts_response(r.graenser),
+        "koersler_kopieret": r.koersler_kopieret,
+    }
+
+
+@router.post("/api/markgraenser/saml")
+def join_boundaries(request: Request, db: DbDep, payload: Annotated[dict, Body()]):
+    saeson = _year(payload)
+    try:
+        ids = [int(i) for i in payload.get("marker") or []]
+    except (TypeError, ValueError) as e:
+        raise HTTPException(status_code=422, detail="Ugyldigt valg af markgrænser.") from e
+    r = _division(lambda: markgraenser.join(db, saeson, ids))
+    ((nr, shape),) = r.graenser
+    return _done(
+        db,
+        request,
+        "markgraenser_samlet",
+        {"marker": ids, "saeson": saeson},
+        marknr=nr,
+        areal_ha=round(shape.area / 10_000, 2),
+        koersler_kopieret=r.koersler_kopieret,
+    )
+
+
+@router.post("/api/marker/{mark_id}/omraade", status_code=201)
+def fill_boundary(mark_id: int, request: Request, db: DbDep, payload: Annotated[dict, Body()]):
+    saeson = _year(payload)
+    area = _division(lambda: inddeling.fill_boundary(db, saeson, mark_id, payload.get("navn")))
+    return _done(
+        db,
+        request,
+        "omraade_fra_markgraense",
+        {"omraade_id": area.id, "mark_id": mark_id, "saeson": saeson},
+        navn=area.navn,
+        areal_ha=float(area.areal_ha),
+    )
+
+
+@router.put("/api/omraader/{omraade_id}/geometri")
+def reshape_area(omraade_id: int, request: Request, db: DbDep, payload: Annotated[dict, Body()]):
+    saeson = _year(payload)
+    geom = _geometry(payload)
+    area = _division(lambda: inddeling.reshape(db, saeson, omraade_id, geom))
+    return _done(
+        db,
+        request,
+        "omraade_rettet",
+        {"omraade_id": omraade_id, "saeson": saeson},
+        navn=area.navn,
+        areal_ha=float(area.areal_ha),
+    )
+
+
+@router.post("/api/omraader/del")
+def split_areas(request: Request, db: DbDep, payload: Annotated[dict, Body()]):
+    """Preview (default) or save (`gem: true`) a cut of the chosen areas along drawn lines."""
+    saeson, ids, lines, save = (
+        _year(payload),
+        _ids(payload),
+        _lines(payload),
+        bool(payload.get("gem")),
+    )
+    named = _division(lambda: inddeling.split(db, saeson, ids, lines, save))
+    return _split_answer(db, request, saeson, named, save, {"omraade_ids": ids})
+
+
+@router.post("/api/omraader/saml")
+def join_areas(request: Request, db: DbDep, payload: Annotated[dict, Body()]):
+    saeson, ids = _year(payload), _ids(payload)
+    joined = _division(lambda: inddeling.join(db, saeson, ids))
+    return _done(
+        db,
+        request,
+        "omraader_samlet",
+        {"omraade_ids": ids, "saeson": saeson},
+        navn=joined.navn,
+        areal_ha=float(joined.areal_ha),
+    )
+
+
+@router.post("/api/omraader/slet")
+def delete_areas(request: Request, db: DbDep, payload: Annotated[dict, Body()]):
+    saeson, ids = _year(payload), _ids(payload)
+    notes = _division(lambda: inddeling.delete_areas(db, saeson, ids))
+    return _done(
+        db, request, "omraader_slettet", {"omraade_ids": ids, "saeson": saeson}, advarsler=notes
+    )
+
+
+@router.put("/api/omraader/{omraade_id}/navn")
+def rename_area(omraade_id: int, request: Request, db: DbDep, payload: Annotated[dict, Body()]):
+    saeson = _year(payload)
+    area = _division(
+        lambda: inddeling.rename(
+            db, saeson, omraade_id, payload.get("navn"), payload.get("indberetningsnr")
+        )
+    )
+    return _done(
+        db,
+        request,
+        "omraade_omdoebt",
+        {"omraade_id": omraade_id, "navn": area.navn},
+        navn=area.navn,
+        indberetningsnr=area.indberetningsnr,
+    )
+
+
+# the whole-field strip tools (T1.9), kept for the field page and other callers
+
+
 @router.post("/api/marker/{mark_id}/del")
 def split_field(mark_id: int, request: Request, db: DbDep, payload: Annotated[dict, Body()]):
     """Preview (default) or save (`gem: true`) a split along drawn lines."""
@@ -429,6 +646,98 @@ def merge_parts(mark_id: int, request: Request, db: DbDep, payload: Annotated[di
     except (marker.FieldError, ValueError) as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     return {"gemt": True, "omraader": _parts_response(result)}
+
+
+# --- markgrænser (PO 2026-12-13) ---
+
+
+@router.get("/api/markgraenser")
+def boundaries(db: DbDep, saeson: int) -> JSONResponse:
+    return JSONResponse(markgraenser.geojson(db, saeson), media_type="application/geo+json")
+
+
+@router.post("/api/marker/{mark_id}/fra-aar")
+def boundary_from_year(mark_id: int, request: Request, db: DbDep, payload: Annotated[dict, Body()]):
+    saeson = _year(payload)
+    try:
+        fra = int(payload.get("fra"))
+    except (TypeError, ValueError) as e:
+        raise HTTPException(status_code=422, detail="Vælg året.") from e
+    old_ha, notes = _division(lambda: markgraenser.take_from_year(db, saeson, mark_id, fra))
+    return _done(
+        db,
+        request,
+        "markgraense_fra_aar",
+        {"mark_id": mark_id, "saeson": saeson, "fra": fra},
+        areal_ha_foer=old_ha,
+        advarsler=notes,
+    )
+
+
+@router.post("/api/marker/{mark_id}/fjern")
+def remove_boundary(mark_id: int, request: Request, db: DbDep, payload: Annotated[dict, Body()]):
+    saeson = _year(payload)
+    notes = _division(lambda: markgraenser.remove(db, saeson, mark_id))
+    return _done(
+        db, request, "markgraense_fjernet", {"mark_id": mark_id, "saeson": saeson}, advarsler=notes
+    )
+
+
+@router.get("/api/markblokke")
+def blocks(db: DbDep, saeson: int) -> JSONResponse:
+    try:
+        data = markblokke.geojson(db, saeson)
+        db.commit()  # the first time they are fetched and kept
+    except (markblokke.BlockError, sgav.SgavError) as e:
+        db.rollback()
+        return JSONResponse({"type": "FeatureCollection", "features": [], "fejl": str(e)})
+    return JSONResponse(data, media_type="application/geo+json")
+
+
+@router.post("/api/markblokke/hent")
+def refresh_blocks(request: Request, db: DbDep, payload: Annotated[dict, Body()]):
+    saeson = _year(payload)
+    try:
+        n = markblokke.fetch(db, saeson)
+    except (markblokke.BlockError, sgav.SgavError) as e:
+        db.rollback()
+        raise HTTPException(status_code=502, detail=str(e)) from e
+    return _done(db, request, "markblokke_hentet", {"saeson": saeson, "antal": n}, antal=n)
+
+
+@router.post("/api/markblokke/{block_id}/mark", status_code=201)
+def boundary_from_block(
+    block_id: int, request: Request, db: DbDep, payload: Annotated[dict, Body()]
+):
+    saeson = _year(payload)
+    version, note = _division(
+        lambda: markgraenser.from_block(
+            db, saeson, block_id, str(payload.get("marknr") or ""), payload.get("navn")
+        )
+    )
+    return _done(
+        db,
+        request,
+        "markgraense_oprettet",
+        {"mark_id": version.mark_id, "saeson": saeson, "markblok": block_id},
+        mark_id=version.mark_id,
+        areal_ha=float(version.areal_ha),
+        besked=note,
+    )
+
+
+@router.put("/api/marker/{mark_id}/navn")
+def rename_field(mark_id: int, request: Request, db: DbDep, payload: Annotated[dict, Body()]):
+    """Marknr (as in the single application) and an alias of one's own."""
+    try:
+        mark = markform.rename(db, mark_id, payload.get("marknr"), payload.get("navn"))
+    except markform.ShapeError as e:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    auth.audit(db, request, "mark_omdoebt", request.state.user.id,
+               {"mark_id": mark_id, "marknr": mark.marknr, "navn": mark.navn})  # fmt: skip
+    db.commit()
+    return {"marknr": mark.marknr, "navn": mark.navn}
 
 
 # --- field page: strips, names and crops (T1.10, T2.1) ---
@@ -592,6 +901,7 @@ def copy_year(
     fra: Annotated[int, Form()],
     til: Annotated[int, Form()],
     striber: Annotated[str, Form()] = "behold",
+    videre: Annotated[str, Form()] = "",
 ):
     try:
         result = marker.copy_year(db, fra, til, keep_strips=striber != "hel")
@@ -611,6 +921,8 @@ def copy_year(
         },
     )
     db.commit()
+    if videre == "omraader":  # from "Opret nyt markår": on to the season's areas
+        return RedirectResponse(f"/bedrift/tegn?saeson={til}", status_code=303)
     return RedirectResponse(
         f"/marker?saeson={til}&kopieret={len(result.created)}&fandtes={len(result.already_there)}",
         status_code=303,

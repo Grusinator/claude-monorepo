@@ -12,7 +12,7 @@ from markregister import antagelser as A
 from markregister import markplan, udvaskning, vanding
 from markregister.db import use_farm
 from markregister.models import Antagelse, AuditLog, Bedrift
-from tests.helpers import login
+from tests.helpers import area_of, login
 from tests.test_udbyttemodel import setup
 
 
@@ -52,7 +52,7 @@ def test_change_validate_and_reset(db):
 def test_the_models_use_the_farms_values(db):
     v = setup(db)  # 4 ha spring barley on JB 1
     v.mark.kan_vandes = True
-    choice = {v.mark_id: markplan.Choice(1, True)}
+    choice = {area_of(db, v): markplan.Choice(1, True)}
     (f,) = markplan.evaluate(db, 2027, choice, "x").marker
     A.change(db, "IRRIGATION_KR_PER_MM_HA", "15", None, None)
     A.change(db, "LEACH_BASE.uvandet_grovsand", "100", None, None)

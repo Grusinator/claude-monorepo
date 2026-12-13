@@ -4,8 +4,8 @@
 <div class="pagehead">
   <h1>Frø, gødning og andet</h1>
 </div>
-{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
+{% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
 
 {% if items %}
 <table class="table">

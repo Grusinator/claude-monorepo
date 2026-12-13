@@ -1144,4 +1144,20 @@ drift, lager skal også over under drift", "den menu man er i, være tydeligt ma
 - [x] Planlægningsbordet hedder Sæsonplan; nøgletallene står i siden og bliver stående; marktabellen ruller i sin egen boks.
 - [x] Kort og den gamle Sæsonplan er samlet i Markplan (`/plan`); `/plan/saeson` sender videre.
 - [x] Behov, Lager og Maskiner ligger under Drift; aktiv gruppe og fane er tydeligt markeret, og mobilen viser gruppens navn.
-- [ ] **(you)** Prøv det på pc og telefon, og sig, hvad der skal justeres.
+- [x] Prøvet af PO i UI-sessionerne; videreført i P12.
+
+### P12: markgrænser og dyrkningsområder, ny menu, Afgrødeplan pr. område, hydranter (PO 2026-12-13)
+
+UI-session (ændringer direkte i den rigtige UI, godkendt af PO 13/12: "ui er godkendt for nu").
+
+- [x] Menuen har fem grupper: Kør, Sæsonplan, Data, Ressourcer, Rapporter. Sæsonplans faner står i den rækkefølge,
+  planen laves: Markår, Markgrænser, Dyrkningsområder, Afgrødeplan, Driftsplan, Skabeloner. Oversigt-siden er væk.
+- [x] Markgrænse (fysisk mark) over dyrkningsområde (sæsonens stykke med indberetningsnr.), migrationerne 0047–0049;
+  en markgrænse er ét stykke; `rens-markgraenser` rydder sømme.
+- [x] Fælles tegneværktøj (`tegn.js`): ret, del og saml markgrænser og områder; beskeder som toasts (`mrBesked`); signatur på kortene (`mrSignatur`).
+- [x] Afgrødeplan regner pr. dyrkningsområde (migration 0051): afgrøde (egen såsæd udfylder afgrøde og sort), sort,
+  vanding, efterafgrøde, kg N i rækken og lås pr. område; "kan vandes" og mm pr. markgrænse. Scenarier, beregneren og
+  skabelonerne følger med. Ingen "Byt afgrøder" og ingen "Regn igen": siden regner ved hver ændring; "Gem i planen" gemmer.
+  "Areal pr. afgrøde" står foldet ind under nøgletallene.
+- [x] Driftsplan viser afgrøden som tekst; opdeling sker på Dyrkningsområder; kørsler laves fra skabelonerne pr. område.
+- [x] Hydranter under Data (migration 0050): navn, note og placering (tryk på kortet eller "Her"); lag på Kort og liste.

@@ -217,7 +217,21 @@ def _free_number(db: Session, farm: Bedrift, wanted: str, year: int) -> str:
             select(Mark.id).where(Mark.bedrift_id == farm.id, Mark.marknr == candidate)
         ):
             return candidate[:20]
-    raise PropertyError(f"Marknummer {wanted} er optaget.")
+    from markregister import markform
+
+    try:
+        return markform.next_number(db, farm.id, wanted)
+    except markform.ShapeError as e:
+        raise PropertyError(f"Marknummer {wanted} er optaget.") from e
+
+
+def _connected(parts: list[FaellesskemaMark]) -> list[list[FaellesskemaMark]]:
+    """Reported fields with one main number, in groups that touch (PO 2026-12-13): strips across
+    a track or a ditch become separate markgrænser, as a markgrænse is one connected piece."""
+    from markregister import markform
+
+    shapes = {i: make_valid(omraader.to_shape(p.geometri)) for i, p in enumerate(parts)}
+    return [[parts[i] for i in group] for group in markform.components(shapes)]
 
 
 def _import_group(
@@ -323,7 +337,8 @@ def import_reported(db: Session, cvr: str, years: list[int]) -> ImportSummary:
             groups[_main_number(r.marknr)].append(r)
         used: set[int] = set()
         for main in sorted(groups, key=_sort_key):
-            _import_group(db, farm, year, groups[main], used, summary, known_codes)
+            for group in _connected(groups[main]):
+                _import_group(db, farm, year, group, used, summary, known_codes)
     db.flush()
     return summary
 
@@ -802,5 +817,9 @@ def add_reported(db: Session, reported_id: int, sgav_http=None) -> ImportSummary
     ]
     farm = marker.default_farm(db)
     summary = ImportSummary()
-    _import_group(db, farm, r.aar, parts, set(), summary, set(db.scalars(select(Afgroede.kode))))
+    codes = set(db.scalars(select(Afgroede.kode)))
+    used: set[int] = set()
+    for group in _connected(parts):
+        if any(p.id == r.id for p in group):  # the tapped field's own piece
+            _import_group(db, farm, r.aar, group, used, summary, codes)
     return summary

@@ -8,7 +8,17 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
-from markregister import auth, display, ejendom, jordproever, kortfarver, kortlag, markaar, marker
+from markregister import (
+    auth,
+    display,
+    ejendom,
+    hydranter,
+    jordproever,
+    kortfarver,
+    kortlag,
+    markaar,
+    marker,
+)
 from markregister.adapters import datafordeler
 from markregister.config import get_settings
 from markregister.db import get_session
@@ -43,6 +53,7 @@ def overview(request: Request, db: DbDep, aar: int | None = None, besked: str | 
             "areal": sum(r.areal_ha for r in rows),
             "message": besked,
             "jordproever": json.dumps(jordproever.points_geojson(db)),
+            "hydranter": json.dumps(hydranter.geojson(db)),
             "farv_valg": kortfarver.CHOICES,
             "lag": json.dumps(_layers(), ensure_ascii=False),
             **_map_ctx(db),
@@ -122,7 +133,11 @@ def new_year(request: Request, db: DbDep):
     return auth.page(
         request,
         "markaar_ny.html",
-        {"choices": choices, "sources": markaar.source_years()},
+        {
+            "choices": choices,
+            "sources": markaar.source_years(),
+            "seasons": sorted(markaar.seasons(db), reverse=True),
+        },
     )
 
 

@@ -3,8 +3,8 @@
 {% block mainclass %}wide{% endblock %}
 {% block content %}
 <div class="pagehead"><h1>Vanding {{ saeson }}</h1></div>
-{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
+{% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
 <p class="hint">Vandbalancen i rodzonen dag for dag fra {{ overview.start.strftime('%d.%m') }} til {{ overview.slut.strftime('%d.%m') }}:
   nedbør og fordampning (Makkink × afgrødekoefficient) fra DMI's 10 km-gitter, hvor marken ligger, plus registreret vanding.
   Der bør vandes, når halvdelen af det plantetilgængelige vand er brugt. Tallene bygger på

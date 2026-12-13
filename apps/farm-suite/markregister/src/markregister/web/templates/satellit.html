@@ -10,7 +10,7 @@
     <a class="button secondary" href="/bedrift/markdata?saeson={{ saeson }}">Hent nye data</a>
   </div>
 </div>
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
 
 <nav class="tabs" aria-label="Indeks">
   {% for key, i in indices.items() %}<a href="/marker/{{ mark.id }}/satellit?saeson={{ saeson }}&indeks={{ key }}&daekning={{ daekning }}"{% if key == indeks %} aria-current="page" class="active"{% endif %}>{{ i.navn }}</a>{% endfor %}

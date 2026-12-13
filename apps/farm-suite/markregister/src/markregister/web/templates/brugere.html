@@ -2,7 +2,7 @@
 {% block title %}Brugere · Markregister{% endblock %}
 {% block content %}
 <div class="pagehead"><h1>Brugere på {{ farm_name }}</h1></div>
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
 {% if new_link %}
 <section class="panel">
   <h2>Invitationen er klar</h2>

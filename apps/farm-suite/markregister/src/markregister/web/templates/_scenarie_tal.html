@@ -1,5 +1,5 @@
 {% macro tal_raekker(cols) %}
-<tr><th>Dækningsbidrag</th>{% for r in cols %}<td class="num"><strong>{{ tal(r.db_kr, 0) }} kr.</strong>{% if r.mangler %}<br><span class="badge warn">{{ r.mangler }} mark(er) uden tal</span>{% endif %}</td>{% endfor %}</tr>
+<tr><th>Dækningsbidrag</th>{% for r in cols %}<td class="num"><strong>{{ tal(r.db_kr, 0) }} kr.</strong>{% if r.mangler %}<br><span class="badge warn">{{ r.mangler }} område(r) uden tal</span>{% endif %}</td>{% endfor %}</tr>
 <tr><th>Arealtilskud, opfyldte</th>{% for r in cols %}<td class="num">{{ tal(r.tilskud_kr, 0) }} kr.</td>{% endfor %}</tr>
 <tr><th>Dækningsbidrag med tilskud</th>{% for r in cols %}<td class="num"><strong>{{ tal(r.db_med_tilskud_kr, 0) }} kr.</strong></td>{% endfor %}</tr>
 <tr><th>Indtægt / omkostninger</th>{% for r in cols %}<td class="num small">{{ tal(r.indtaegt_kr, 0) }} / {{ tal(r.omkostning_kr, 0) }}</td>{% endfor %}</tr>

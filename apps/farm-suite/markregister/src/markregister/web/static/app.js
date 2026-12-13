@@ -1,3 +1,63 @@
+// Notifications (one look on every page): window.mrBesked(text, kind) shows a message in the corner
+// that goes away by itself. kind: "" or "ok" (5 s), "warn" (8 s), "error" (12 s). Hovering keeps it;
+// × closes it. Pages render server messages as <p data-besked="ok|warn|error"> (the besked() helper
+// in the templates); they are moved here when the page loads or its content is replaced.
+(() => {
+  const TIME = { "": 5000, ok: 5000, warn: 8000, error: 12000 };
+  function stack() {
+    let s = document.getElementById("beskeder");
+    if (!s) {
+      s = document.createElement("div");
+      s.id = "beskeder";
+      s.setAttribute("aria-live", "polite");
+      document.body.append(s);
+    }
+    return s;
+  }
+  function besked(text, kind = "") {
+    text = String(text || "").trim();
+    if (!text) return null;
+    const s = stack();
+    for (const old of s.children) if (old.dataset.tekst === text) old.remove(); // no doubles
+    const box = document.createElement("div");
+    box.className = `besked ${kind || "ok"}`;
+    box.dataset.tekst = text;
+    box.setAttribute("role", kind === "error" ? "alert" : "status");
+    const p = document.createElement("span");
+    p.textContent = text;
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "luk";
+    x.setAttribute("aria-label", "Luk beskeden");
+    x.textContent = "×";
+    box.append(p, x);
+    s.append(box);
+    while (s.children.length > 4) s.firstElementChild.remove();
+    let timer = 0;
+    const close = () => { clearTimeout(timer); box.classList.add("vaek"); setTimeout(() => box.remove(), 250); };
+    const start = () => { timer = setTimeout(close, TIME[kind] ?? 5000); };
+    x.addEventListener("click", close);
+    box.addEventListener("mouseenter", () => clearTimeout(timer));
+    box.addEventListener("mouseleave", start);
+    start();
+    return box;
+  }
+  window.mrBesked = besked;
+  const pickUp = () => document.querySelectorAll("[data-besked]").forEach((el) => {
+    besked(el.textContent, el.dataset.besked);
+    el.remove();
+  });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pickUp);
+  else pickUp();
+  document.addEventListener("mr:indhold", pickUp);
+  // ?besked=... after a redirect (the page shows it): taken out of the address, so a reload is quiet
+  const url = new URL(location.href);
+  if (url.searchParams.has("besked")) {
+    url.searchParams.delete("besked");
+    history.replaceState(history.state, "", url);
+  }
+})();
+
 // Register the service worker (needs HTTPS or localhost).
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
@@ -111,4 +171,44 @@ window.mrVisRaekke = (tr) => {
   const top = b.top + (head ? head.offsetHeight : 0);
   if (r.top < top) box.scrollTop -= top - r.top;
   else if (r.bottom > b.bottom) box.scrollTop += Math.min(r.bottom - b.bottom, r.top - top);
+};
+
+// The legend on every map (one look everywhere): window.mrSignatur(map, items) puts a box in the map's
+// corner that can be folded away. items: [{ label, colour, kind }] with kind "flade" (filled area),
+// "linje" (outline), "stiplet" (dashed outline) or "prik" (point). Returns { set(items) } for maps whose
+// content changes. mrSignatur.afgroeder(features) gives the crop groups present (properties.gruppe).
+window.mrSignatur = (map, items) => {
+  const box = L.DomUtil.create("details", "signatur leaflet-bar");
+  box.open = window.matchMedia("(min-width: 700px)").matches && sessionStorage.getItem("mr-signatur") !== "lukket";
+  box.addEventListener("toggle", () => sessionStorage.setItem("mr-signatur", box.open ? "aaben" : "lukket"));
+  const head = document.createElement("summary");
+  head.textContent = "Signaturer";
+  const list = document.createElement("ul");
+  box.append(head, list);
+  L.DomEvent.disableClickPropagation(box);
+  L.DomEvent.disableScrollPropagation(box);
+  const control = L.control({ position: "bottomleft" });
+  control.onAdd = () => box;
+  control.addTo(map);
+  function set(next) {
+    list.replaceChildren(...next.filter(Boolean).map((it) => {
+      const li = document.createElement("li");
+      const s = document.createElement("span");
+      s.className = `tegn ${it.kind || "flade"}`;
+      if (it.kind === "linje" || it.kind === "stiplet") s.style.borderColor = it.colour;
+      else s.style.background = it.colour;
+      li.append(s, document.createTextNode(it.label));
+      return li;
+    }));
+  }
+  set(items || []);
+  return { set };
+};
+window.mrSignatur.afgroeder = (features) => {
+  let groups = {};
+  try { groups = JSON.parse(document.querySelector('meta[name="mr-afgroedegrupper"]').content); } catch (e) { /* none */ }
+  const present = new Set(features.map((f) => f.properties.gruppe || ""));
+  const out = Object.entries(groups).filter(([g]) => present.has(g)).map(([, [label, colour]]) => ({ label, colour }));
+  if (present.has("")) out.push({ label: "Ingen afgrøde", colour: "#9ca3af" });
+  return out;
 };

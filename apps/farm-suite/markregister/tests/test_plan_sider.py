@@ -50,12 +50,12 @@ def test_plan_page_has_the_map_tools_and_an_empty_plan(web):
         "Gødning",
         "Sprøjtning",
         "Høst",
-        "Del område",
-        "Saml til én mark",
     ):
         assert word in page.text
+    # PO 2026-12-13 (UI approved): areas are split and joined on Dyrkningsområder
+    assert f'href="/bedrift/tegn?saeson={S}"' in page.text and "Saml til én mark" not in page.text
     assert "Intet planlagt endnu" in page.text and "NS 27-4" in page.text
-    assert "Planlæg 2027" in web.get(f"/bedrift?aar={S}").text
+    assert 'href="/plan/bord">Sæsonplan</a>' in web.get(f"/bedrift?aar={S}").text  # the menu
 
 
 def test_plan_page_without_fields_goes_to_the_overview(client, user):

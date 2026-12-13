@@ -12,7 +12,7 @@ from shapely import wkt as shapely_wkt
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from markregister import omraader
+from markregister import markform, omraader
 from markregister.adapters.geofil import GeoFile
 from markregister.models import Bedrift, Dyrkningsomraade, Mark, MarkImport, MarkVersion
 
@@ -305,10 +305,10 @@ def from_wgs84(geojson_geometry: dict):
     except Exception as e:  # malformed GeoJSON
         raise FieldError("Geometrien kan ikke læses.") from e
     to_utm = Transformer.from_crs(4326, 25832, always_xy=True).transform
-    geom = omraader.as_multipolygon(transform(to_utm, geom))
-    if geom.is_empty or geom.area < 1:
-        raise FieldError("Marken skal være en flade (polygon).")
-    return geom
+    try:  # PO 2026-12-13: a field is one connected piece
+        return markform.one_piece(transform(to_utm, geom))
+    except markform.ShapeError as e:
+        raise FieldError(str(e)) from e
 
 
 def overlaps_with(
@@ -366,11 +366,42 @@ def change_boundary(db: Session, mark_id: int, saeson: int, geom) -> tuple[float
     if version is None:
         raise FieldError(f"Marken findes ikke i {saeson}.")
     old_ha = float(version.areal_ha)
+    geom, notes = fit_boundary(db, saeson, mark_id, geom)
     try:
         change = omraader.set_boundary(db, version, geom)
     except omraader.PartitionError as e:
         raise FieldError(str(e)) from e
-    return old_ha, change.warnings
+    return old_ha, notes + change.warnings
+
+
+def fit_boundary(db: Session, saeson: int, mark_id: int | None, geom):
+    """A markgrænse as it may be stored (PO 2026-12-13): off the other markgrænser of the season
+    (that land is cut away, with a note) and in one connected piece (else FieldError)."""
+    from shapely import unary_union
+
+    notes = []
+    rows = db.execute(
+        select(Mark.marknr, MarkVersion.geometri)
+        .join(Mark, Mark.id == MarkVersion.mark_id)
+        .where(MarkVersion.saeson == saeson, MarkVersion.mark_id != (mark_id or -1))
+    ).all()
+    taken = []
+    for nr, g in rows:
+        other = omraader.to_shape(g)
+        overlap = geom.intersection(other).area
+        if overlap > omraader.TOLERANCE_M2:
+            taken.append(other)
+            notes.append(f"{overlap / 10_000:.2f} ha i markgrænse {nr} er skåret fra.")
+    if taken:
+        geom = geom.difference(unary_union(taken))
+    try:
+        return markform.one_piece(markform.clean(geom)), notes
+    except markform.ShapeError as e:
+        raise FieldError(
+            str(e)
+            .replace("Marken består", "Grænsen består")
+            .replace("tegn hvert stykke som sin egen mark", "del den, eller ret den til ét stykke")
+        ) from e
 
 
 # --- strips on the map (T1.9) ---
@@ -426,6 +457,8 @@ def parts_geojson(db: Session, saeson: int) -> dict:
             Afgroede.kode,
             Afgroede.navn,
             Afgroede.gruppe,
+            Dyrkningsomraade.indberetningsnr,
+            Mark.navn,
         )
         .join(MarkVersion, Dyrkningsomraade.mark_version_id == MarkVersion.id)
         .join(Mark, MarkVersion.mark_id == Mark.id)
@@ -449,6 +482,8 @@ def parts_geojson(db: Session, saeson: int) -> dict:
                     "afgroede_kode": r[7],
                     "afgroede": r[8],
                     "gruppe": r[9],
+                    "indberetningsnr": r[10],
+                    "markgraense": r[11],
                 },
             }
             for r in rows
@@ -501,6 +536,7 @@ def copy_year(db: Session, fra: int, til: int, keep_strips: bool = True) -> Year
                     Dyrkningsomraade(
                         mark_version_id=new.id,
                         navn=p.navn,
+                        indberetningsnr=p.indberetningsnr,
                         geometri=p.geometri,
                         sortering=p.sortering,
                     )

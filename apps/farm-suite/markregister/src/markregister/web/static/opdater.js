@@ -6,17 +6,8 @@
 (() => {
   "use strict";
   const PARTS = ["sidetal", "indhold"]; // the ids replaced, when both pages have them
-  const toast = document.getElementById("kvittering");
-  let timer = 0;
-
-  function say(text, error) {
-    if (!toast || !text) return;
-    clearTimeout(timer);
-    toast.textContent = text;
-    toast.classList.toggle("error", Boolean(error));
-    toast.hidden = false;
-    timer = setTimeout(() => { toast.hidden = true; }, error ? 9000 : 4000);
-  }
+  // messages: the shared notifications in app.js
+  const say = (text, error) => window.mrBesked && window.mrBesked(text, error ? "error" : "ok");
 
   // Where the user is: the window, the scrolled boxes, open details and the field in use.
   const boxes = () => [...document.querySelectorAll(PARTS.map((id) => `#${id} .tablewrap`).join(","))];
@@ -68,10 +59,7 @@
     document.dispatchEvent(new CustomEvent("mr:indhold"));
     putBack(p, sent);
     rerun(doc);
-    const error = document.querySelector("#indhold .error[role=alert]:not([hidden])");
-    const done = document.querySelector("#indhold .mapmsg[role=status]:not([hidden])");
-    if (error) say(error.textContent.trim(), true);
-    else if (done) say(done.textContent.trim());
+    // the new content's [data-besked] messages are shown by app.js on "mr:indhold"
   }
 
   let last = 0; // a later request wins: its form holds the earlier change too

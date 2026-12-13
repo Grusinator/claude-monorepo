@@ -1,4 +1,5 @@
-"""Optimisation (V21): the field plan that earns the most within the farm's N emission quota.
+"""Optimisation (V21): the crop plan that earns the most within the farm's N emission quota.
+Per dyrkningsområde since PO 2026-12-13 (below, "field" means an area).
 
 For each field the candidates are a set of common crops plus the plan's own crop, each with and
 without a catch crop (where one can follow) and with and without irrigation (where the field can
@@ -49,12 +50,12 @@ class Option:
 class Suggestion:
     loft_kg: Decimal
     loft_kilde: str
-    valg: dict = field(default_factory=dict)  # field id -> Option
+    valg: dict = field(default_factory=dict)  # area id -> Option
     db_kr: Decimal = Decimal(0)
     udledning_kg: Decimal = Decimal(0)
     n_kg: Decimal = Decimal(0)
-    udeladt: dict = field(default_factory=dict)  # field id -> [why a crop was left out]
-    marknr: dict = field(default_factory=dict)
+    udeladt: dict = field(default_factory=dict)  # area id -> [why a crop was left out]
+    marknr: dict = field(default_factory=dict)  # area id -> its name
     muligt: bool = True
     noter: list = field(default_factory=list)  # P10: what the crop share ceiling did
 
@@ -63,29 +64,24 @@ locked = markplan.locked  # P10
 
 
 def options(db, saeson: int, ctx=None) -> tuple[dict[int, list[Option]], dict, dict]:
-    """(field id -> candidates, field id -> [left out], field id -> field number)."""
+    """(area id -> candidates, area id -> [left out], area id -> area name)."""
     ctx = ctx or markplan.Context(db, saeson)
     plan = markplan.plan_choices(db, saeson)
     crops = [k for k in CANDIDATES if k in ctx.names]
-    every = {k for k in crops} | {c.kode for c in plan.values() if c.kode}
-    rotations = {
-        kode: {r.mark_id: r for r in saedskifte.per_field(db, saeson, {m: kode for m in plan})}
-        for kode in every
-    }
     out: dict[int, list[Option]] = {}
     left_out: dict[int, list[str]] = {}
     numbers = {}
-    for v, mark in ctx.fields:
-        numbers[v.mark_id] = mark.marknr
-        mine = plan.get(v.mark_id, Choice(None))
+    for o, v, mark in ctx.units:
+        numbers[o.id] = o.navn
+        mine = plan.get(o.id, Choice(None))
         own = mine.kode
         opts = []
-        fixed = bool(own and locked(v, own))  # P10: a locked field keeps its whole choice
+        fixed = bool(own and locked(o, own))  # P10: a locked area keeps its whole choice
         pool = {own} if fixed else {*crops, *([own] if own else [])}
         for kode in sorted(pool):
-            rot = rotations[kode].get(v.mark_id)
-            if rot and any(f.alvor == saedskifte.SERIOUS for f in rot.fund):
-                left_out.setdefault(v.mark_id, []).append(f"{ctx.names[kode]}: sædskifte")
+            found, _ = ctx.rotation(v.mark_id, kode)
+            if any(f.alvor == saedskifte.SERIOUS for f in found):
+                left_out.setdefault(o.id, []).append(f"{ctx.names[kode]}: sædskifte")
                 continue
             group = ctx.groups.get(kode)
             waters = (False, True) if mark.kan_vandes else (False,)
@@ -94,7 +90,7 @@ def options(db, saeson: int, ctx=None) -> tuple[dict[int, list[Option]], dict, d
                 waters, catches = (bool(mine.vandes),), (bool(mine.efterafgroede),)
             for vandes in waters:
                 for catch in catches:
-                    fp = markplan.field_plan(ctx, v, mark, Choice(kode, vandes, catch))
+                    fp = markplan.field_plan(ctx, v, mark, Choice(kode, vandes, catch), area=o)
                     if fp.db_kr is None:
                         break  # no figures for the crop: not a candidate
                     opts.append(
@@ -103,7 +99,7 @@ def options(db, saeson: int, ctx=None) -> tuple[dict[int, list[Option]], dict, d
                             fp.n_kvote_kg or Decimal(0), vandes, catch,
                         )
                     )  # fmt: skip
-        out[v.mark_id] = opts
+        out[o.id] = opts
     return out, left_out, numbers
 
 
@@ -198,7 +194,7 @@ def suggest(db, saeson: int, ceiling: Decimal | None = None) -> Suggestion:
         s.muligt = False
         picks = {}
     if picks:
-        areas = {v.mark_id: Decimal(str(v.areal_ha or 0)) for v, _ in ctx.fields}
+        areas = {o.id: Decimal(str(o.areal_ha or 0)) for o, _, _ in ctx.units}
         cap = Decimal(str(ctx.a.MAX_CROP_SHARE_PCT))
         s.noter = limit_shares(opts, picks, areas, cap, s.loft_kg, ctx.names)
     s.valg = picks

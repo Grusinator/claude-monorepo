@@ -1,4 +1,5 @@
-"""What goes into the fællesskema (O4): per field its areas, hectares, crop code and catch crop.
+"""What goes into the fællesskema (O4): per markgrænse its dyrkningsområder, each with its reported
+field number (indberetningsnr, else its name), field block, hectares, crop code and catch crop.
 
 A list to copy from when filling in the single application, also as CSV. A cultivated area
 without a crop code is a warning: the fællesskema needs one for every cultivated area.
@@ -9,10 +10,17 @@ import io
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from markregister.models import Afgroede, Afgroedevalg, Dyrkningsomraade, Mark, MarkVersion
+from markregister.models import (
+    Afgroede,
+    Afgroedevalg,
+    Dyrkningsomraade,
+    Mark,
+    Markblok,
+    MarkVersion,
+)
 
 
 def ha2(x) -> Decimal:
@@ -22,6 +30,8 @@ def ha2(x) -> Decimal:
 @dataclass
 class Area:
     navn: str
+    marknr: str  # the number in the fællesskema
+    markblok: str | None
     areal_ha: Decimal
     dyrket: bool
     kode: int | None
@@ -62,6 +72,8 @@ def rows(db: Session, saeson: int) -> list[FieldRow]:
         by_version.setdefault(o.mark_version_id, []).append(
             Area(
                 o.navn,
+                o.indberetningsnr or o.navn,
+                _block(db, saeson, o),
                 ha2(o.areal_ha),
                 bool(o.dyrket),
                 a.kode if a else None,
@@ -69,13 +81,32 @@ def rows(db: Session, saeson: int) -> list[FieldRow]:
                 valg.efterafgroede if valg else None,
             )
         )
-    out = [
-        FieldRow(
-            m.marknr, m.navn, v.markblok, ha2(v.areal_ha), v.efterafgroede, by_version.get(v.id, [])
+    out = []
+    for v, m in versions:
+        mine = by_version.get(v.id, [])
+        for a in mine:
+            a.markblok = a.markblok or v.markblok
+        out.append(
+            FieldRow(
+                m.marknr,
+                m.navn,
+                v.markblok,
+                sum((a.areal_ha for a in mine), ha2(0)),
+                v.efterafgroede,
+                mine,
+            )
         )
-        for v, m in versions
-    ]
     return sorted(out, key=lambda r: _natural(r.marknr))
+
+
+def _block(db: Session, saeson: int, area: Dyrkningsomraade) -> str | None:
+    """Landbrugsstyrelsen's field block that holds most of the area (when fetched)."""
+    return db.scalar(
+        select(Markblok.markbloknr)
+        .where(Markblok.aar == saeson, func.ST_Intersects(Markblok.geometri, area.geometri))
+        .order_by(func.ST_Area(func.ST_Intersection(Markblok.geometri, area.geometri)).desc())
+        .limit(1)
+    )
 
 
 def _natural(s: str):
@@ -99,9 +130,9 @@ def as_csv(fields: list[FieldRow]) -> str:
     w.writerow(
         [
             "Marknr",
-            "Marknavn",
             "Markblok",
             "Område",
+            "Markgrænse",
             "Areal ha",
             "Dyrket",
             "Afgrødekode",
@@ -114,10 +145,10 @@ def as_csv(fields: list[FieldRow]) -> str:
             catch = a.efterafgroede or ("ja" if f.efterafgroede else "")
             w.writerow(
                 [
-                    f.marknr,
-                    f.navn or "",
-                    f.markblok or "",
+                    a.marknr,
+                    a.markblok or "",
                     a.navn,
+                    f"{f.marknr} {f.navn or ''}".strip(),
                     f"{a.areal_ha}".replace(".", ","),
                     "ja" if a.dyrket else "nej",
                     a.kode if a.kode is not None else "",

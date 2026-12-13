@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from markregister import optimering, priser, scenarier
 from markregister.models import MarkFakta
 from markregister.optimering import Option
-from tests.helpers import login
+from tests.helpers import area_of, login
 from tests.test_udbyttemodel import setup
 
 RAPE = [{"aar": 2026, "kode": 22, "afgroede": "Vinterraps", "pct": 100}]
@@ -38,18 +38,18 @@ def field(db):
 def test_the_ceiling_decides_catch_crops_and_fallow(db, no_assumed_figures):
     v = field(db)
     s = optimering.suggest(db, 2027)  # no UMR limit fetched: the plan's own emission
-    assert "planens egen" in s.loft_kilde and s.valg[v.mark_id].choice == (1, False, False)
-    assert any(t.startswith("Vinterraps") for t in s.udeladt[v.mark_id])  # rape after rape
+    assert "planens egen" in s.loft_kilde and s.valg[area_of(db, v)].choice == (1, False, False)
+    assert any(t.startswith("Vinterraps") for t in s.udeladt[area_of(db, v)])  # rape after rape
     # barley 128 kg N to the coast, with a catch crop 84, fallow 45 (see test_markplan)
     s = optimering.suggest(db, 2027, D(100))
-    assert s.valg[v.mark_id].choice == (1, False, True) and s.udledning_kg == D(83)
-    assert optimering.suggest(db, 2027, D(60)).valg[v.mark_id].kode == optimering.FALLOW
+    assert s.valg[area_of(db, v)].choice == (1, False, True) and s.udledning_kg == D(83)
+    assert optimering.suggest(db, 2027, D(60)).valg[area_of(db, v)].kode == optimering.FALLOW
     assert not optimering.suggest(db, 2027, D(10)).muligt
     db.get(MarkFakta, v.id).kvote_kg = D(90)
     s = optimering.suggest(db, 2027)
-    assert "udledningskvote" in s.loft_kilde and s.valg[v.mark_id].efterafgroede
+    assert "udledningskvote" in s.loft_kilde and s.valg[area_of(db, v)].efterafgroede
     sc = optimering.save_as_scenario(db, 2027, s, "Under kvoten")
-    assert scenarier.choices_of(db, sc.id) == {v.mark_id: (1, False, True)}
+    assert scenarier.choices_of(db, sc.id) == {area_of(db, v): (1, False, True)}
     assert scenarier.plan_crops(db, 2027) == {v.mark_id: 1}  # not in the plan until carried over
 
 
@@ -57,7 +57,7 @@ def test_irrigation_is_a_candidate_where_the_field_can_be_irrigated(db, no_assum
     v = field(db)
     v.mark.kan_vandes = True
     s = optimering.suggest(db, 2027, D(1000))
-    assert s.valg[v.mark_id].vandes  # irrigated barley on coarse sand pays at 1.500 kr/t
+    assert s.valg[area_of(db, v)].vandes  # irrigated barley on coarse sand pays at 1.500 kr/t
 
 
 def test_suggestion_page(client, user, app_db):

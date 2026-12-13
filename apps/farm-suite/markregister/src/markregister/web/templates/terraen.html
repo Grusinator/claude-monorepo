@@ -8,8 +8,8 @@
     <button type="submit" class="primary small">Beregn fra højdemodellen</button>
   </form>
 </div>
-{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
+{% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
 <section class="panel">
   {% if rows %}
   <div class="tablewrap">

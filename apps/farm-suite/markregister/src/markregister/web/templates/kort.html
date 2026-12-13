@@ -1,66 +1,83 @@
 {% extends "base.html" %}
-{% block title %}Kort {{ saeson }} · Markregister{% endblock %}
+{% set graenser = tilstand == "graenser" %}
+{% block title %}{{ "Markgrænser" if graenser else "Dyrkningsområder" }} {{ saeson }} · Markregister{% endblock %}
 {% block head %}
   <link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='vendor/geoman/leaflet-geoman.css') }}">
 {% endblock %}
 {% block mainclass %}wide{% endblock %}
 {% block content %}
-<div class="pagehead">
-  <h1>Tegn og ret marker {{ saeson }}</h1>
-</div>
 <div class="split">
 <div class="split-top">
 {% if not har_ortofoto %}
 <p class="hint">Luftfoto kommer, når der er sat en API-nøgle fra Datafordeleren i <code>.env</code>. Indtil da vises OpenStreetMap.</p>
 {% endif %}
-<p class="hint">Tegn en ny mark med polygon-knappen. Tryk på en mark for at dele den i dyrkningsområder eller rette dens grænse.</p>
 </div>
 <div class="split-map">
-<div id="kort" class="map" data-saeson="{{ saeson }}" data-layers="{{ layers }}" data-colours="{{ colours }}" data-view="{{ view }}"></div>
-<ul class="legend">{% for g, (label, colour) in groups.items() %}<li><span class="swatch" data-colour="{{ colour }}"></span>{{ label }}</li>{% endfor %}</ul>
+<div id="kort" class="map" data-tilstand="{{ tilstand }}" data-saeson="{{ saeson }}" data-layers="{{ layers }}" data-colours="{{ colours }}" data-view="{{ view }}"></div>
 </div>
 <div class="split-side">
-<div id="besked" class="mapmsg" role="status" hidden></div>
 
-<form id="ny-mark" class="panel mappanel" hidden>
-  <h2>Ny mark</h2>
+<section id="valg-panel" class="panel mappanel">
+  <p data-field="valgt"></p>
+  <div data-field="knapper"></div>
+  <div class="actions">
+    {% if graenser %}
+    <button type="button" class="primary" data-action="tegn-ny">Tegn ny markgrænse</button>
+    {% else %}
+    <button type="button" class="primary" data-action="tegn-ny">Tegn nyt dyrkningsområde</button>
+    {% endif %}
+  </div>
+  <p class="hint small">
+    {% if graenser %}
+    En markgrænse er en fysisk mark, afgrænset af skel, grøfter og hegn. Den ændrer sig sjældent; hvert år gemmes. Tryk på en markblok (turkis kant) for at lave en markgrænse af den.
+    {% else %}
+    Tryk på et eller flere dyrkningsområder. Områder, der rører hinanden i samme markgrænse, kan samles. Jord uden område dyrkes ikke i år; tryk på den for at oprette et område, der fylder den ud.
+    {% endif %}
+  </p>
+</section>
+
+<form id="ny-panel" class="panel mappanel" hidden>
+  <h2>{{ "Ny markgrænse" if graenser else "Nyt dyrkningsområde" }}</h2>
   <div class="form">
-    <label>Marknummer <input name="marknr" maxlength="20" required></label>
-    <label>Navn <input name="navn" maxlength="200"></label>
+    {% if graenser %}
+    <label>Nummer <input name="marknr" maxlength="20" required></label>
+    <label>Navn (fx Bakken) <input name="navn" maxlength="200"></label>
+    {% else %}
+    <label>Navn (tomt: næste nummer) <input name="navn" maxlength="50"></label>
+    {% endif %}
   </div>
   <div class="actions">
-    <button type="submit" class="primary">Gem mark</button>
-    <button type="button" class="secondary" data-action="fortryd-ny">Fortryd</button>
+    <button type="submit" class="primary">Gem</button>
+    <button type="button" class="secondary" data-action="fortryd">Fortryd</button>
   </div>
 </form>
 
-<div id="ret-panel" class="panel mappanel" hidden>
-  <h2>Ret grænse for mark <span data-field="marknr"></span></h2>
-  <p class="hint">Træk i punkterne. Tryk på et midtpunkt for at tilføje et nyt punkt.</p>
-  <div class="actions">
-    <button type="button" class="primary" data-action="gem-graense">Gem grænse</button>
-    <button type="button" class="secondary" data-action="fortryd-ret">Fortryd</button>
+<form id="navn-panel" class="panel mappanel" hidden>
+  <h2>Omdøb</h2>
+  <div class="form">
+    {% if graenser %}
+    <label>Nummer <input name="marknr" maxlength="20" required></label>
+    <label>Navn (fx Bakken) <input name="navn" maxlength="200"></label>
+    {% else %}
+    <label>Navn <input name="navn" maxlength="50" required></label>
+    <label>Marknr. i fællesskemaet (fx 5-0) <input name="indberetningsnr" maxlength="20"></label>
+    {% endif %}
   </div>
-</div>
+  <div class="actions">
+    <button type="submit" class="primary">Gem</button>
+    <button type="button" class="secondary" data-action="fortryd">Fortryd</button>
+  </div>
+</form>
 
 <div id="del-panel" class="panel mappanel" hidden>
-  <h2>Del mark <span data-field="marknr"></span></h2>
-  <p class="hint">Tegn en linje fra kant til kant. Den fanger markens kanter og hjørner. Tryk for hvert knæk, og dobbelttryk for at slutte.</p>
+  <h2>Del <span data-field="navn"></span></h2>
+  <p class="hint">Linjerne fanger kanter og hjørner. Tegn flere linjer for flere stykker.</p>
   <ul class="striber" data-field="striber"></ul>
   <div class="actions">
-    <button type="button" class="primary" data-action="gem-deling" disabled>Gem opdeling</button>
+    <button type="button" class="primary" data-action="gem" disabled>Gem opdeling</button>
     <button type="button" class="secondary" data-action="mere">Tegn en linje mere</button>
-    <button type="button" class="secondary" data-action="fortryd-del">Fortryd</button>
-  </div>
-</div>
-
-<div id="flet-panel" class="panel mappanel" hidden>
-  <h2>Flet områder i mark <span data-field="marknr"></span></h2>
-  <p class="hint">Tryk på de områder, der skal samles (<span data-field="valgt">0</span> valgt). De skal grænse op til hinanden.</p>
-  <div class="actions">
-    <button type="button" class="primary" data-action="gem-flet" disabled>Flet valgte</button>
-    <button type="button" class="secondary" data-action="fortryd-flet">Fortryd</button>
+    <button type="button" class="secondary" data-action="fortryd">Fortryd</button>
   </div>
 </div>
 </div>
@@ -69,5 +86,6 @@
 {% block scripts %}
   <script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
   <script src="{{ url_for('static', path='vendor/geoman/leaflet-geoman.min.js') }}" defer></script>
+  <script src="{{ url_for('static', path='tegn.js') }}" defer></script>
   <script src="{{ url_for('static', path='kort.js') }}" defer></script>
 {% endblock %}

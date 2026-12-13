@@ -1,6 +1,9 @@
-"""The field plan (markplan): each field's choice worked out with the models, and the farm total.
+"""The crop plan (markplan): each dyrkningsområde's choice worked out with the models, and the
+farm total. Since PO 2026-12-13 the plan is per area, not per markgrænse: a markgrænse with strips
+of different crops is worked out strip by strip. The soil, history, yield estimate and the UMR
+limit (shared by area) come from the area's markgrænse.
 
-A choice per field is a crop, irrigation yes/no and a catch crop after harvest yes/no. For each:
+A choice per area is a crop, irrigation yes/no and a catch crop after harvest yes/no. For each:
 
 - yield: the yield model (V12), on sand times the regulation's irrigated/non-irrigated yield ratio
   when irrigated;
@@ -56,8 +59,8 @@ class Choice(NamedTuple):
 
 
 def locked(v, kode: int | None) -> bool:
-    """P10: the field is kept out of the optimiser's suggestions: its own lock, else when the crop
-    is perennial (willow, clover grass …)."""
+    """P10: the area (or field) is kept out of the optimiser's suggestions: its own lock, else
+    when the crop is perennial (willow, clover grass …)."""
     if v.laast is not None:
         return bool(v.laast)
     return afgroedeprofiler.is_perennial(kode)
@@ -97,6 +100,14 @@ class FieldPlan:
     saedskifte_point: int | None = None
     saedskifte_fund: list = field(default_factory=list)
     mangler: list = field(default_factory=list)
+    omraade_id: int | None = None  # the dyrkningsområde worked out (PO 2026-12-13)
+    omraade: str | None = None  # its name
+    marknavn: str | None = None  # the markgrænse's name
+
+    @property
+    def id(self) -> int:
+        """The unit's key in choices: the area, else the field."""
+        return self.omraade_id if self.omraade_id is not None else self.mark_id
 
     @property
     def over_graensen(self) -> bool:
@@ -155,6 +166,16 @@ class Context:
             .order_by(Mark.marknr)
         ).all()
         self.facts = {v.id: db.get(MarkFakta, v.id) for v, _ in self.fields}
+        # the units of the plan: every area of the season with its markgrænse
+        self.units = db.execute(
+            select(Dyrkningsomraade, MarkVersion, Mark)
+            .join(MarkVersion, MarkVersion.id == Dyrkningsomraade.mark_version_id)
+            .join(Mark, Mark.id == MarkVersion.mark_id)
+            .where(MarkVersion.saeson == saeson)
+            .order_by(Mark.marknr, Dyrkningsomraade.sortering, Dyrkningsomraade.navn)
+        ).all()
+        self._history: dict | None = None
+        self._rotations: dict = {}
         self.vandet = vanding.totals(db, saeson)  # mm registered (V24)
         self.a = A.of(db)  # the farm's assumptions (V25)
         self._estimates: dict = {}
@@ -164,6 +185,20 @@ class Context:
         if key not in self._estimates:
             self._estimates[key] = udbyttemodel.estimate(self.db, self.farm, v, self.saeson, kode)
         return self._estimates[key]
+
+    def rotation(self, mark_id: int, kode: int | None):
+        """(findings, score) for the crop on the field's history (V20); (None, None) without."""
+        if self._history is None:
+            self._history = {r.mark_id: r.folge for r in saedskifte.per_field(self.db, self.saeson)}
+        key = (mark_id, kode)
+        if key not in self._rotations:
+            seq = [s for s in self._history.get(mark_id, []) if s[0] < self.saeson]
+            if kode is None or mark_id not in self._history:
+                self._rotations[key] = ([], None)
+            else:
+                seq.append((self.saeson, kode, self.names.get(kode, str(kode)), True))
+                self._rotations[key] = saedskifte.check(seq, self.groups)
+        return self._rotations[key]
 
     def soil(self, v: MarkVersion) -> tuple[int | None, int | None, float | None]:
         """(JB, preceding crop, retention %) of the field."""
@@ -183,19 +218,31 @@ def _kr(x) -> Decimal:
 
 
 def field_plan(
-    ctx: Context, v: MarkVersion, mark: Mark, choice: Choice, n_kg_ha: Decimal | None = None
+    ctx: Context,
+    v: MarkVersion,
+    mark: Mark,
+    choice: Choice,
+    n_kg_ha: Decimal | None = None,
+    area: Dyrkningsomraade | None = None,
 ) -> FieldPlan:
-    """`n_kg_ha`: the kg N chosen on the board (P10); else the field's saved one, else the norm."""
-    ha = Decimal(str(v.areal_ha or 0))
+    """`area`: the dyrkningsområde worked out (else the whole markgrænse). `n_kg_ha`: the kg N
+    chosen on the board (P10); else the saved one, else the norm."""
+    own = area if area is not None else v
+    ha = Decimal(str(own.areal_ha or 0))
     kode = choice.kode
     fp = FieldPlan(
         v.mark_id, mark.marknr, ha, kode, ctx.names.get(kode) if kode else None,
         choice.vandes, choice.efterafgroede, mark.kan_vandes,
     )  # fmt: skip
-    fp.laast, fp.laast_valg = locked(v, kode), v.laast
+    fp.marknavn = mark.navn
+    if area is not None:
+        fp.omraade_id, fp.omraade = area.id, area.navn
+    fp.laast, fp.laast_valg = locked(own, kode), own.laast
     facts = ctx.facts.get(v.id)
     if facts is not None and facts.kvote_kg is not None:
-        fp.udledning_graense_kg = _kr(facts.kvote_kg)
+        whole = Decimal(str(v.areal_ha or 0))
+        share = ha / whole if area is not None and whole else Decimal(1)
+        fp.udledning_graense_kg = _kr(facts.kvote_kg * share)
     if kode is None:
         fp.mangler.append("ingen afgrøde")
         return fp
@@ -207,8 +254,8 @@ def field_plan(
     profile = afgroedeprofiler.for_code(kode)
     n = kvaelstof.norm(ctx.saeson, kode, jb, prev, choice.vandes and jb is not None and jb <= 4)
     norm_ha = n.kvote_kg_ha if n.kvote_kg_ha is not None else Decimal(0)
-    if n_kg_ha is None and v.planlagt_n_kg_ha is not None:
-        n_kg_ha = Decimal(v.planlagt_n_kg_ha)
+    if n_kg_ha is None and own.planlagt_n_kg_ha is not None:
+        n_kg_ha = Decimal(own.planlagt_n_kg_ha)
     n_ha = norm_ha if n_kg_ha is None else Decimal(n_kg_ha)
     curve = kvaelstofkurver.curve_for(ctx.db, kode, ctx.form) if profile is not None else None
     if est.forventet_t_ha is None and curve is not None:
@@ -267,17 +314,14 @@ def evaluate(
     db: Session, saeson: int, choices: dict, navn: str, ctx: Context | None = None,
     n_valg: dict | None = None,
 ) -> Result:  # fmt: skip
+    """`choices` and `n_valg` are keyed by dyrkningsområde (FieldPlan.id)."""
     ctx = ctx or Context(db, saeson)
     choices = {m: as_choice(c) for m, c in choices.items()}
-    rotation = {
-        r.mark_id: r
-        for r in saedskifte.per_field(db, saeson, {m: c.kode for m, c in choices.items() if c.kode})
-    }
     out = Result(navn, [])
     points, weight, quota = Decimal(0), Decimal(0), None
-    for v, mark in ctx.fields:
-        n_given = (n_valg or {}).get(v.mark_id)
-        fp = field_plan(ctx, v, mark, choices.get(v.mark_id, Choice(None)), n_given)
+    for o, v, mark in ctx.units:
+        n_given = (n_valg or {}).get(o.id)
+        fp = field_plan(ctx, v, mark, choices.get(o.id, Choice(None)), n_given, o)
         out.marker.append(fp)
         if fp.udledning_graense_kg is not None:
             quota = (quota or Decimal(0)) + fp.udledning_graense_kg
@@ -292,12 +336,12 @@ def evaluate(
         out.omkostning_kr += fp.omkostning_kr
         out.n_kvote_kg += fp.n_kvote_kg or 0
         out.udledning_kg += fp.udledning_kg or 0
-        rot = rotation.get(v.mark_id)
-        if rot and rot.score is not None:
-            fp.saedskifte_point, fp.saedskifte_fund = rot.score, rot.fund
-            points += rot.score * fp.areal_ha
+        found, score = ctx.rotation(v.mark_id, fp.afgroede_kode)
+        if score is not None:
+            fp.saedskifte_point, fp.saedskifte_fund = score, found
+            points += score * fp.areal_ha
             weight += fp.areal_ha
-            out.alvorlige += sum(1 for f in rot.fund if f.alvor == saedskifte.SERIOUS)
+            out.alvorlige += sum(1 for f in found if f.alvor == saedskifte.SERIOUS)
     out.udledning_kvote_kg = quota
     out.tilskud_kr = tilskud.overview(db, saeson, out.marker).kr_opfyldt
     if weight:
@@ -306,20 +350,21 @@ def evaluate(
 
 
 def plan_choices(db: Session, saeson: int) -> dict[int, Choice]:
-    """field id -> the plan's choice this season (main crop, irrigation, catch crop: the field's
-    own flag, or a catch crop named on one of its areas)."""
-    with_catch = set(
-        db.scalars(
-            select(Dyrkningsomraade.mark_version_id)
-            .join(Afgroedevalg, Afgroedevalg.omraade_id == Dyrkningsomraade.id)
-            .where(Afgroedevalg.efterafgroede.is_not(None))
-        )
-    )
+    """dyrkningsområde id -> the plan's choice this season (its crop, irrigation, catch crop: its
+    own flag, or a catch crop named on its crop)."""
+    rows = db.execute(
+        select(Dyrkningsomraade, Afgroedevalg)
+        .join(MarkVersion, MarkVersion.id == Dyrkningsomraade.mark_version_id)
+        .outerjoin(Afgroedevalg, Afgroedevalg.omraade_id == Dyrkningsomraade.id)
+        .where(MarkVersion.saeson == saeson)
+    ).all()
     return {
-        v.mark_id: Choice(
-            kvaelstof._main_crop(db, v.id), v.vandes, v.efterafgroede or v.id in with_catch
+        o.id: Choice(
+            c.hovedafgroede_kode if c else None,
+            bool(o.vandes),
+            bool(o.efterafgroede or (c is not None and c.efterafgroede)),
         )
-        for v in db.scalars(select(MarkVersion).where(MarkVersion.saeson == saeson))
+        for o, c in rows
     }
 
 
@@ -327,20 +372,14 @@ class PlanError(ValueError):
     pass
 
 
-def set_field(
-    db: Session, saeson: int, mark_id: int, vandes: bool, vanding_mm: int | None,
-    efterafgroede: bool, kan_vandes: bool, laast: bool | None = None,
-) -> MarkVersion:  # fmt: skip
-    v = db.scalar(
-        select(MarkVersion).where(MarkVersion.mark_id == mark_id, MarkVersion.saeson == saeson)
-    )
-    if v is None:
-        raise PlanError("Marken findes ikke i året.")
-    if vanding_mm is not None and not 0 <= vanding_mm <= 500:
-        raise PlanError("Vandmængden skal være mellem 0 og 500 mm.")
-    mark = db.get(Mark, mark_id)
-    mark.kan_vandes = kan_vandes or vandes
-    v.vandes, v.vanding_mm, v.efterafgroede = vandes, vanding_mm if vandes else None, efterafgroede
-    v.laast = laast
+def sync_field(db: Session, v: MarkVersion) -> None:
+    """The markgrænse's summary of its areas (PO 2026-12-13): irrigated or with a catch crop when
+    any of its areas is, for the pages that read it per field (irrigation, reporting). An area that
+    is irrigated means the field can be."""
+    own = select(Dyrkningsomraade).where(Dyrkningsomraade.mark_version_id == v.id)
+    areas = list(db.scalars(own))
+    v.vandes = any(o.vandes for o in areas)
+    v.efterafgroede = any(o.efterafgroede for o in areas)
+    if v.vandes:
+        v.mark.kan_vandes = True
     db.flush()
-    return v

@@ -2,7 +2,7 @@
 {% block title %}Invitation · Markregister{% endblock %}
 {% block content %}
 <h1>Invitation</h1>
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
 {% if done %}
   <section class="panel">
     <h2>Velkommen, {{ done.bruger.navn }}</h2>

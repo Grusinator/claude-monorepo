@@ -1,5 +1,7 @@
-"""Sub-areas (omraader): every field version is covered by one or more parts, without gaps or
-overlaps. Crops, field work and harvest belong to parts, so strips can differ (T1.7).
+"""Cultivation areas (dyrkningsområder): the season's pieces of a field boundary (markgrænse).
+They lie inside the boundary without overlapping; since PO 2026-12-13 they may leave gaps (land
+that is not cultivated), so any area can be deleted. Crops, field work and harvest belong to
+the areas, so strips can differ (T1.7).
 
 All geometry work happens in EPSG:25832 (metres), where areas are true.
 """
@@ -58,8 +60,11 @@ def parts_of(db: Session, version: MarkVersion) -> list[Dyrkningsomraade]:
     )
 
 
-def check_partition(boundary: BaseGeometry, geometries: list[BaseGeometry]) -> None:
-    """Raise PartitionError if the parts leave gaps or overlap by more than 0.01 ha."""
+def check_partition(
+    boundary: BaseGeometry, geometries: list[BaseGeometry], whole: bool = True
+) -> None:
+    """Raise PartitionError if the parts overlap or go outside the boundary by more than 0.01 ha
+    (and, with `whole`, if they leave a gap)."""
     if not geometries:
         raise PartitionError("En mark skal have mindst ét dyrkningsområde.")
     for i, g in enumerate(geometries, start=1):
@@ -77,7 +82,7 @@ def check_partition(boundary: BaseGeometry, geometries: list[BaseGeometry]) -> N
     if outside > TOLERANCE_M2:
         raise PartitionError(f"Områderne går {outside / 10_000:.2f} ha uden for marken.")
     gap = boundary.difference(union).area
-    if gap > TOLERANCE_M2:
+    if whole and gap > TOLERANCE_M2:
         raise PartitionError(f"Områderne dækker ikke {gap / 10_000:.2f} ha af marken.")
 
 
@@ -85,7 +90,9 @@ def new_version(
     db: Session, mark_id: int, saeson: int, boundary: BaseGeometry, part_name: str
 ) -> MarkVersion:
     """A field version with exactly one part covering the whole field."""
-    geometry = ewkt(boundary)
+    from markregister.markform import clean  # markform builds on this module
+
+    geometry = ewkt(clean(boundary))
     version = MarkVersion(mark_id=mark_id, saeson=saeson, geometri=geometry)
     db.add(version)
     db.flush()
@@ -158,16 +165,23 @@ class BoundaryChange:
 
 
 def set_boundary(db: Session, version: MarkVersion, new_boundary: BaseGeometry) -> BoundaryChange:
-    """Change a field's outer boundary and keep its parts covering it exactly.
+    """Change a field boundary (markgrænse) for a season; its areas stay inside it.
 
-    One part: it simply follows the new boundary. Several parts: each is clipped to the new
-    boundary, and land that is new to the field goes to the part it borders most.
+    One area that covered the whole boundary follows it. Otherwise each area is clipped to the
+    new boundary, and land that is new to the boundary goes to the area it borders most. Land the
+    areas left uncultivated before (gaps, PO 2026-12-13) stays so.
     """
-    new_boundary = as_multipolygon(new_boundary)
+    from markregister.markform import clean  # markform builds on this module
+
+    new_boundary = clean(new_boundary)
     change = BoundaryChange()
     parts = parts_of(db, version)
+    old_boundary = to_shape(version.geometri)
     version.geometri = ewkt(new_boundary)
-    if len(parts) <= 1:
+    whole = len(parts) == 1 and (
+        old_boundary.difference(to_shape(parts[0].geometri)).area <= TOLERANCE_M2
+    )
+    if whole or not parts:
         for p in parts:
             p.geometri = ewkt(new_boundary)
         db.flush()
@@ -182,10 +196,10 @@ def set_boundary(db: Session, version: MarkVersion, new_boundary: BaseGeometry) 
                 f"Dyrkningsomraade {p.navn} ville forsvinde med den nye grænse, "
                 f"men har {in_use} registreret."
             )
-    added = new_boundary.difference(unary_union(list(shapes.values())))
+    added = new_boundary.difference(old_boundary)
     remaining = [p for p in parts if p not in vanished]
     for piece in getattr(as_multipolygon(added), "geoms", []):
-        if piece.area < 1:
+        if piece.area < 1 or not remaining:
             continue
         best = max(
             remaining,
@@ -211,7 +225,7 @@ def set_boundary(db: Session, version: MarkVersion, new_boundary: BaseGeometry) 
                 f"Dyrkningsomraade {p.navn} er beskåret med {(before - after) / 10_000:.2f} ha."
             )
     db.flush()
-    check_partition(new_boundary, [shapes[p.id] for p in remaining])
+    check_partition(new_boundary, [shapes[p.id] for p in remaining], whole=False)
     return change
 
 

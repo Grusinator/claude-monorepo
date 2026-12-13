@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from markregister import antagelser, marker, optimering, plan, striber
 from markregister.models import Dyrkningsomraade, MarkFakta
 from tests.geofixtures import rect
-from tests.helpers import csrf_from, login
+from tests.helpers import area_of, csrf_from, login
 from tests.test_optimering import RAPE, field
 
 
@@ -68,8 +68,8 @@ def test_when_the_share_cannot_be_kept_it_says_so(db, no_assumed_figures):
 def test_a_locked_field_is_not_changed_by_the_share(db):
     a = field(db)
     b, c = more(db, "2", 300), more(db, "3", 600)
-    for v in (a, b, c):
-        v.laast = True
+    for v in (a, b, c):  # PO 2026-12-13: the lock is per dyrkningsområde
+        db.get(Dyrkningsomraade, area_of(db, v)).laast = True
     s = optimering.suggest(db, 2027, D(10_000))
     assert crops(s).count(1) == 3  # all locked: kept, and said so
     assert any("låst" in n for n in s.noter)

@@ -41,3 +41,17 @@ def login(client, user, code: str | None = None):
 
 def logged_in(client) -> bool:
     return client.get("/api/mig").status_code == 200
+
+
+def area_of(db, version) -> int:
+    """The first dyrkningsområde of a markgrænse (field version): the plan's unit since
+    PO 2026-12-13 (a new field has one area)."""
+    from sqlalchemy import select
+
+    from markregister.models import Dyrkningsomraade
+
+    return db.scalar(
+        select(Dyrkningsomraade.id)
+        .where(Dyrkningsomraade.mark_version_id == version.id)
+        .order_by(Dyrkningsomraade.id)
+    )

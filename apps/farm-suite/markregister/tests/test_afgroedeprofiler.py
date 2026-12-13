@@ -78,13 +78,18 @@ def test_a_locked_field_keeps_its_crop_in_the_suggestion(db):
     v = setup(db, RAPE)  # spring barley
     priser.add_price(db, 1, __import__("datetime").date.today(), D(1500), "kontrakt",
                      None, None, None, None)  # fmt: skip
-    assert v.laast is None and not optimering.locked(v, 1)
+    # PO 2026-12-13: the plan and its lock are per dyrkningsområde
+    from markregister.models import Dyrkningsomraade
+    from tests.helpers import area_of
+
+    area = db.get(Dyrkningsomraade, area_of(db, v))
+    assert area.laast is None and not optimering.locked(area, 1)
     opts, _, _ = optimering.options(db, 2027)
-    assert len({o.kode for o in opts[v.mark_id]}) > 1
-    v.laast = True
+    assert len({o.kode for o in opts[area.id]}) > 1
+    area.laast = True
     db.flush()
     opts, _, _ = optimering.options(db, 2027)
-    assert {o.kode for o in opts[v.mark_id]} == {1}  # only the plan's own crop
+    assert {o.kode for o in opts[area.id]} == {1}  # only the plan's own crop
     assert optimering.locked(v, 592) is True  # willow: locked by default ...
     v.laast = False
     assert optimering.locked(v, 592) is False  # ... and can be unlocked
@@ -133,13 +138,15 @@ def test_the_new_settings_are_stored(db):
 
 def test_a_crop_without_statistics_gets_its_yield_from_the_curve(db):
     from markregister import markplan
+    from tests.helpers import area_of
 
     v = setup(db, RAPE)
-    r = markplan.evaluate(db, 2027, {v.mark_id: Choice(53)}, "boghvede")  # buckwheat
+    area = area_of(db, v)
+    r = markplan.evaluate(db, 2027, {area: Choice(53)}, "boghvede")  # buckwheat
     fp = r.marker[0]
     assert fp.udbytte_antaget and fp.udbytte_t_ha > 0 and fp.pris_kr_t is not None
     assert fp.db_kr is not None and not fp.mangler
-    assert not markplan.evaluate(db, 2027, {v.mark_id: Choice(1)}, "byg").marker[0].udbytte_antaget
+    assert not markplan.evaluate(db, 2027, {area: Choice(1)}, "byg").marker[0].udbytte_antaget
 
 
 def test_the_pages_for_farming_form_and_machines(client, user, app_db):
@@ -177,17 +184,18 @@ def test_the_pages_for_farming_form_and_machines(client, user, app_db):
 def test_the_lock_on_the_field_plan_page(client, user, app_db):
     from sqlalchemy.orm import Session
 
-    from tests.helpers import csrf_from, login
+    from markregister.models import Dyrkningsomraade
+    from tests.helpers import area_of, csrf_from, login
 
     with Session(app_db) as db:
         v = setup(db, RAPE)
-        mid = v.mark_id
+        mid = area_of(db, v)  # PO 2026-12-13: the lock is per dyrkningsområde, set on Afgrødeplan
         db.commit()
     login(client, user)
-    page = client.get("/bedrift/markplan?saeson=2027")
+    page = client.get("/plan/bord?saeson=2027")
     assert f'name="laas_{mid}"' in page.text and "Efter afgrøden (ikke låst)" in page.text
-    r = client.post("/bedrift/markplan", data={"csrf_token": csrf_from(page), "saeson": "2027",
-                    f"laas_{mid}": "ja"}, follow_redirects=False)  # fmt: skip
+    r = client.post("/plan/bord", data={"csrf_token": csrf_from(page), "saeson": "2027",
+                    f"laas_{mid}": "ja", "handling": "gem"}, follow_redirects=False)  # fmt: skip
     assert r.status_code == 303
     with Session(app_db) as db:
-        assert db.scalar(select(MarkVersion.laast).where(MarkVersion.mark_id == mid)) is True
+        assert db.get(Dyrkningsomraade, mid).laast is True

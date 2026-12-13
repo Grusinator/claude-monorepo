@@ -21,8 +21,10 @@
     saaning: "Såning", hoest: "Høst", andet: "Andet arbejde" };
   const FORM_OF = (type) => $(`form-${type}`) || $("form-andet");
 
+  // Results go to the shared notifications (app.js); a "… working" text stays in the page.
   function say(text, kind = "") {
-    msg.hidden = false;
+    if (window.mrBesked && text && !/…$/.test(text)) { msg.hidden = true; window.mrBesked(text, kind); return; }
+    msg.hidden = !text;
     msg.className = "mapmsg " + kind;
     msg.textContent = text;
   }
@@ -54,12 +56,10 @@
     const y = window.scrollY;
     const box = document.querySelector("#omraader .tablewrap");
     const [top, left] = [box.scrollTop, box.scrollLeft];
-    for (const id of ["arbejde", "afgroedetotal"]) $(id).replaceChildren(...doc.getElementById(id).childNodes);
+    for (const id of ["arbejde"]) $(id).replaceChildren(...doc.getElementById(id).childNodes);
     if (table) {
       $("saesonplan").tBodies[0].replaceWith(doc.getElementById("saesonplan").tBodies[0]);
-      window.mrOmraadetabel($("saesonplan"), () => fresh(false));
     }
-    document.querySelectorAll("#afgroedetotal [data-colour]").forEach((s) => { s.style.background = s.dataset.colour; });
     showAreas(fc);
     refresh();
     [box.scrollTop, box.scrollLeft] = [top, left];
@@ -70,7 +70,6 @@
     history.replaceState(null, "", `/plan?aar=${aar}`);
     closePanels();
     say(text);
-    window.mrOpdater.say(text);
     return fresh(true).catch(() => say(`${text} Listen kunne ikke opdateres; genindlæs siden.`, "error"));
   }
 
@@ -91,12 +90,23 @@
     if (i === 0) t.addTo(map);
   });
   if (layersCfg.length > 1) L.control.layers(bases, null, { collapsed: true }).addTo(map);
-  try { map.pm.setLang("da"); } catch (e) { /* English */ }
-  map.pm.setGlobalOptions({ snappable: true, snapDistance: 25 });
+  window.mrTegn.setup(map);
+  // the shared drawing bar (tegn.js): undo a point, finish, cancel
+  let lineTool = null;
+  function drawLine() {
+    if (lineTool) lineTool.end();
+    lineTool = window.mrTegn.draw(map, "Line", {
+      hint: "Tegn en linje hen over området. Tryk for hvert knæk, og Færdig (eller dobbelttryk) for at slutte.",
+      onDone: (l) => { lineTool = null; onLine(l); },
+      onCancel: () => { lineTool = null; },
+    });
+  }
+  function stopLine() { if (lineTool) lineTool.end(); lineTool = null; }
   const labels = () => el.classList.toggle("labels-off", map.getZoom() < 15);
   map.on("zoomend", labels);
   labels();
 
+  const legend = window.mrSignatur(map, []);
   const areas = new Map(); // id -> { layer, p }
   const selected = new Set();
   const style = (p) => {
@@ -106,7 +116,7 @@
       fillColor: colours[p.gruppe] || "#f2c94c", fillOpacity: p.gruppe ? 0.6 : 0.25,
     };
   };
-  let drawing = null; // "del" (split an area) or "udsnit" (a part for a pass): taps on areas do nothing
+  let drawing = null; // "udsnit" (a part for a pass): taps on areas do nothing
   const layer = L.geoJSON(null, {
     style: (f) => style({ ...f.properties, id: f.id }),
     onEachFeature: (f, l) => {
@@ -121,6 +131,12 @@
     layer.clearLayers();
     areas.clear();
     layer.addData(fc);
+    legend.set([
+      ...window.mrSignatur.afgroeder(fc.features),
+      { label: "Valgt", colour: "#1e5bb8", kind: "linje" },
+      { label: "Udsnit", colour: "#e67e22" },
+      { label: "Forslag til deling", colour: "#1e5bb8", kind: "stiplet" },
+    ]);
     [...selected].forEach((id) => { if (!areas.has(id)) selected.delete(id); }); // split or joined
     el.dataset.antal = String(areas.size);
   }
@@ -174,7 +190,6 @@
     if (selected.has(idOf(tr))) selected.delete(idOf(tr)); else selected.add(idOf(tr));
     refresh();
   });
-  window.mrOmraadetabel($("saesonplan"), () => fresh(false));
   $("vaelgalle").addEventListener("click", () => {
     const all = selected.size === areas.size;
     selected.clear();
@@ -182,7 +197,6 @@
     refresh();
   });
   const query = () => new URLSearchParams([["aar", aar], ...[...selected].map((id) => ["omraade", id])]);
-  $("skabelon").addEventListener("click", () => location.assign(`/plan/skabelon?${query()}`));
   $("kopier").addEventListener("click", () => location.assign(`/plan/kopier?${query()}`));
 
   // --- fold the map (the same choice as the map panel on the other pages) ---
@@ -213,13 +227,11 @@
     });
     $("vaelgalle").textContent = areas.size && selected.size === areas.size ? "Fravælg alle" : "Vælg alle";
     $("planvalg").textContent = c.length
-      ? `${c.length} ${c.length === 1 ? "område" : "områder"} valgt i ${fields.size} ${fields.size === 1 ? "mark" : "marker"} · ${fmt(haOf(c))} ha`
+      ? `${c.length} ${c.length === 1 ? "område" : "områder"} valgt i ${fields.size} ${fields.size === 1 ? "markgrænse" : "markgrænser"} · ${fmt(haOf(c))} ha`
       : "Vælg områder på kortet eller i tabellen.";
     document.querySelectorAll(".planbar [data-min], .planbar [data-exactly]").forEach((b) => {
       let ok = c.length >= Number(b.dataset.min || 0);
       if (b.dataset.exactly) ok = c.length === Number(b.dataset.exactly);
-      if (b.dataset.action === "saml-omraader") ok = ok && fields.size === 1;
-      if (b.dataset.action === "saml-marker") ok = ok && fields.size > 1;
       if (b.tagName === "DETAILS") { b.classList.toggle("disabled", !ok); if (!ok) b.open = false; }
       else b.disabled = !ok;
     });
@@ -242,7 +254,6 @@
     if (planned) { planned.remove(); planned = null; }
     if (trackLine) { trackLine.remove(); trackLine = null; }
     stopSlicer();
-    stopSplit();
   }
   document.querySelectorAll('[data-action="luk"]').forEach((b) => b.addEventListener("click", closePanels));
   document.querySelector('[data-action="ryd"]').addEventListener("click", () => { selected.clear(); closePanels(); refresh(); });
@@ -321,7 +332,7 @@
     const seed = opt && opt.value ? opt.dataset : null;
     const own = seed ? seed.kode.split(" ").filter(Boolean) : [];
     const codes = own.length ? own : oldCode ? [String(oldCode)] : [];
-    const all = [...$("panel-afgroede").elements.kode.options];
+    const all = [...$("afgroeder").content.querySelectorAll("option")];
     const name = (code) => (all.find((o) => o.value === code) || { text: code }).text;
     f.afgroede_kode.replaceChildren(...(codes.length ? codes.map((c) => new Option(name(c), c)) : [new Option("– følger såsæden –", "")]));
     f.afgroede_kode.value = codes[0] || "";
@@ -475,7 +486,7 @@
     form.querySelectorAll("input[name=hvor]").forEach((radio) => radio.addEventListener("change", () => {
       if (form.elements.hvor.value === "del") startSlicer(form); else { stopSlicer(); field(form, "udsnit").hidden = true; }
     }));
-    form.querySelector('[data-action="ny-linje"]').addEventListener("click", () => map.pm.enableDraw("Line", { snappable: true, snapDistance: 25 }));
+    form.querySelector('[data-action="ny-linje"]').addEventListener("click", drawLine);
     form.addEventListener("submit", (e) => { e.preventDefault(); submitPass(form); });
   });
 
@@ -488,11 +499,11 @@
     field(form, "udsnit").hidden = false;
     await loadPieces();
     if (slicer && slicer.group.getLayers().length) map.fitBounds(L.featureGroup(slicer.group.getLayers()).getBounds(), { padding: [30, 30] });
-    map.pm.enableDraw("Line", { snappable: true, snapDistance: 25 });
+    drawLine();
   }
   function stopSlicer() {
     if (!slicer) return;
-    map.pm.disableDraw();
+    stopLine();
     slicer.group.remove();
     slicer.lines.forEach((l) => l.remove());
     slicer = null;
@@ -603,33 +614,7 @@
     reload(done[editing.mode]);
   }
 
-  // --- crop, join, delete, cancel ---
-  document.querySelectorAll('.planbar [data-panel="afgroede"]').forEach((b) => b.addEventListener("click", () => {
-    closePanels();
-    $("panel-afgroede").hidden = false;
-    $("panel-afgroede").scrollIntoView({ block: "nearest" });
-  }));
-  $("panel-afgroede").elements.kode.addEventListener("change", (e) => {
-    const own = e.target.selectedOptions[0]; // own seed gives both code and variety
-    if (!own || !own.dataset.kode) return;
-    $("panel-afgroede").elements.sort.value = own.dataset.sort;
-    e.target.value = own.dataset.kode;
-  });
-  $("panel-afgroede").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const f = new FormData(e.target);
-    const r = await send(`/api/plan/${aar}/afgroede`, { omraader: [...selected], kode: f.get("kode"), sort: f.get("sort"), efterafgroede: f.get("efterafgroede") });
-    if (r.status !== 200) { say(r.data.detail || "Det lykkedes ikke.", "error"); return; }
-    reload(`Afgrøden er sat på ${r.data.omraader.join(", ")}.`);
-  });
-  for (const [action, label] of [["saml-omraader", "samlet til ét område"], ["saml-marker", "samlet til én mark"]]) {
-    document.querySelector(`[data-action="${action}"]`).addEventListener("click", async () => {
-      closeDropdowns();
-      const r = await send(`/api/plan/${aar}/${action}`, { omraader: [...selected] });
-      if (r.status !== 200) { say(r.data.detail || "Det lykkedes ikke.", "error"); return; }
-      reload(`Områderne er ${label}` + (r.data.mark ? ` (mark ${r.data.mark}).` : ` (${r.data.omraade}).`));
-    });
-  }
+  // --- delete, cancel ---
   async function remove(id) {
     const r = await send(`/api/plan/arbejde/${id}/slet`);
     if (r.status !== 200) { say(r.data.detail || "Det lykkedes ikke.", "error"); return; }
@@ -654,57 +639,10 @@
     reload("Registreringen er annulleret.");
   });
 
-  // --- split one area with a drawn line (until it is sown) ---
-  let splitting = null; // { id, lines: [], preview }
-  const delPanel = $("panel-del");
-  const saveSplit = delPanel.querySelector('[data-action="gem-deling"]');
-  document.querySelectorAll('.planbar [data-panel="del"]').forEach((b) => b.addEventListener("click", () => {
-    closePanels();
-    closeDropdowns();
-    const [p] = chosen();
-    drawing = "del";
-    splitting = { id: p.id, lines: [], preview: L.layerGroup().addTo(map) };
-    delPanel.querySelector('[data-field="navn"]').textContent = p.navn;
-    delPanel.querySelector('[data-field="stykker"]').replaceChildren();
-    saveSplit.disabled = true;
-    delPanel.hidden = false;
-    map.fitBounds(areas.get(p.id).layer.getBounds(), { padding: [30, 30] });
-    map.pm.enableDraw("Line", { snappable: true, snapDistance: 25 });
-  }));
-  function stopSplit() {
-    if (!splitting) return;
-    map.pm.disableDraw();
-    splitting.preview.remove();
-    splitting.lines.forEach((l) => l.remove());
-    splitting = null;
-    if (drawing === "del") drawing = null;
+  async function onLine(drawn) {
+    if (slicer) { slicer.lines.push(drawn); await loadPieces(); return; }
+    drawn.remove();
   }
-  map.on("pm:create", async (e) => {
-    if (slicer) { slicer.lines.push(e.layer); await loadPieces(); return; }
-    if (!splitting) { e.layer.remove(); return; }
-    splitting.lines.push(e.layer);
-    const r = await send(`/api/plan/${aar}/del`, { omraade: splitting.id, linjer: splitting.lines.map((l) => l.toGeoJSON().geometry) });
-    if (r.status !== 200) {
-      say(r.data.detail || "Linjen deler ikke området.", "error");
-      splitting.lines.pop().remove();
-      map.pm.enableDraw("Line", { snappable: true, snapDistance: 25 });
-      return;
-    }
-    msg.hidden = true;
-    splitting.preview.clearLayers();
-    const list = delPanel.querySelector('[data-field="stykker"]');
-    list.replaceChildren();
-    r.data.omraader.forEach((o) => {
-      L.geoJSON(o.geometry, { style: { color: "#1e5bb8", weight: 2, dashArray: "6 4", fillOpacity: 0.1 }, interactive: false }).addTo(splitting.preview);
-      list.append(Object.assign(document.createElement("li"), { textContent: `${o.navn}: ${fmt(o.areal_ha)} ha` }));
-    });
-    saveSplit.disabled = false;
-  });
-  saveSplit.addEventListener("click", async () => {
-    const r = await send(`/api/plan/${aar}/del`, { omraade: splitting.id, linjer: splitting.lines.map((l) => l.toGeoJSON().geometry), gem: true });
-    if (r.status !== 200) { say(r.data.detail || "Det lykkedes ikke.", "error"); return; }
-    reload(`Området er delt i ${r.data.omraader.map((o) => o.navn).join(", ")}.`);
-  });
 
   el.plan = { areas, toggle, map, slicer: () => slicer }; // for the screenshot script
 })();

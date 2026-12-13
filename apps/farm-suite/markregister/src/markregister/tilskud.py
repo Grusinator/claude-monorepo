@@ -148,7 +148,8 @@ def fields(db: Session, plan: list) -> list[Field]:
     info = {a.kode: a for a in db.scalars(select(Afgroede))}
     out = []
     for fp in plan:
-        f = Field(fp.mark_id, fp.marknr, Decimal(str(fp.areal_ha or 0)), fp.afgroede_kode)
+        # per dyrkningsområde (PO 2026-12-13): a reported field has one crop
+        f = Field(fp.id, fp.omraade or fp.marknr, Decimal(str(fp.areal_ha or 0)), fp.afgroede_kode)
         a = info.get(f.kode) if f.kode is not None else None
         if a is not None:
             f.afgroede, f.gruppe, f.kategori = a.navn, a.gruppe, a.kategori

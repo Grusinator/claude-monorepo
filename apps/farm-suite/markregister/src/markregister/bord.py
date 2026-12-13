@@ -1,10 +1,11 @@
-"""The planning board (P10 part 4): try changes on the season's plan before saving them.
+"""The planning board (P10 part 4, the page Afgrødeplan): try changes on the season's plan
+before saving them. One row per dyrkningsområde (PO 2026-12-13), grouped under its markgrænse.
 
 A draft is the saved plan's choices (markplan.plan_choices) with the board's changes laid over:
-a field's crop, irrigation, catch crop and kg N per ha. Both are worked out with the same context
-(markplan.evaluate), so every field and the totals show + and - against the plan. Nothing is
-written until `save`. The optimiser's plan comes as single changes (`suggestions`), one per field,
-to take or leave. Hours and costs come from the first fitting template of each field's crop
+an area's crop, variety, irrigation, catch crop and kg N per ha. Both are worked out with the same
+context (markplan.evaluate), so every area and the totals show + and - against the plan. Nothing
+is written until `save`. The optimiser's plan comes as single changes (`suggestions`), one per
+area, to take or leave. Hours and costs come from the first fitting template of each area's crop
 (skabeloner.for_crop) and the farm's machines, else the proposed figures (maskiner.PROPOSED).
 """
 
@@ -29,7 +30,7 @@ from markregister import (
     striber,
 )
 from markregister.markplan import Choice, FieldPlan, Result
-from markregister.models import Dyrkningsomraade, MarkVersion, Maskine
+from markregister.models import Afgroedevalg, Dyrkningsomraade, MarkVersion, Maskine
 
 ZERO = Decimal(0)
 
@@ -38,18 +39,32 @@ def _z(x) -> Decimal:
     return Decimal(str(x)) if x is not None else ZERO
 
 
+class Text(NamedTuple):
+    """An area's texts on the board: the variety and the catch crop's name (empty: none)."""
+
+    sort: str = ""
+    efterafgroede: str = ""
+
+
 @dataclass
 class Row:
-    mark_id: int
+    id: int  # the dyrkningsområde
     plan: FieldPlan
     kladde: FieldPlan
     valg: Choice
+    tekst: Text = Text()
+    gemt_tekst: Text = Text()
+
+    @property
+    def mark_id(self) -> int:
+        return self.kladde.mark_id
 
     @property
     def aendret(self) -> bool:
         p, k = self.plan, self.kladde
         return (p.afgroede_kode, p.vandes, p.efterafgroede, p.n_kg_ha) != (
-            k.afgroede_kode, k.vandes, k.efterafgroede, k.n_kg_ha)  # fmt: skip
+            k.afgroede_kode, k.vandes, k.efterafgroede, k.n_kg_ha
+        ) or self.tekst != self.gemt_tekst  # fmt: skip
 
     @property
     def delta_db_kr(self) -> Decimal:
@@ -80,8 +95,18 @@ class Board:
     kladde: Result
     rows: list[Row]
 
-    def row(self, mark_id: int) -> Row:
-        return next(r for r in self.rows if r.mark_id == mark_id)
+    def row(self, area_id: int) -> Row:
+        return next(r for r in self.rows if r.id == area_id)
+
+    @property
+    def groups(self) -> list[tuple[FieldPlan, list[Row]]]:
+        """The rows under their markgrænse, in order: (the first row's plan, rows)."""
+        out: list[tuple[FieldPlan, list[Row]]] = []
+        for r in self.rows:
+            if not out or out[-1][1][0].mark_id != r.mark_id:
+                out.append((r.kladde, []))
+            out[-1][1].append(r)
+        return out
 
     @property
     def aendret(self) -> bool:
@@ -104,32 +129,45 @@ class Board:
         return (self.kladde.saedskifte_point or 0) - (self.plan.saedskifte_point or 0)
 
 
+def saved_texts(db: Session, saeson: int) -> dict[int, Text]:
+    """area id -> its saved variety and catch crop name. An area marked with a catch crop but no
+    name (from before the names) shows "Efterafgrøde"."""
+    rows = db.execute(
+        select(Dyrkningsomraade, Afgroedevalg)
+        .join(MarkVersion, MarkVersion.id == Dyrkningsomraade.mark_version_id)
+        .outerjoin(Afgroedevalg, Afgroedevalg.omraade_id == Dyrkningsomraade.id)
+        .where(MarkVersion.saeson == saeson)
+    ).all()
+    out = {}
+    for o, c in rows:
+        catch = (c.efterafgroede if c else None) or ("Efterafgrøde" if o.efterafgroede else "")
+        out[o.id] = Text((c.sort if c else None) or "", catch)
+    return out
+
+
 def draft(db: Session, saeson: int, changes: dict) -> dict[int, Choice]:
-    """The plan's choices with the board's changes laid over."""
+    """The plan's choices with the board's changes laid over (keyed by area)."""
     out = dict(markplan.plan_choices(db, saeson))
     out.update({m: markplan.as_choice(c) for m, c in changes.items()})
     return out
 
 
 def compute(db: Session, saeson: int, changes: dict, n: dict | None = None,
-            ctx: markplan.Context | None = None) -> Board:  # fmt: skip
+            ctx: markplan.Context | None = None, texts: dict | None = None) -> Board:  # fmt: skip
+    """`changes`, `n` and `texts` are keyed by area."""
     ctx = ctx or markplan.Context(db, saeson)
     saved = markplan.plan_choices(db, saeson)
     choices = draft(db, saeson, changes)
     before = markplan.evaluate(db, saeson, saved, "Planen", ctx)
     after = markplan.evaluate(db, saeson, choices, "Kladden", ctx, n_valg=n or {})
-    by_id = {fp.mark_id: fp for fp in before.marker}
-    rows = [Row(fp.mark_id, by_id[fp.mark_id], fp, choices.get(fp.mark_id, Choice(None)))
-            for fp in after.marker]  # fmt: skip
+    by_id = {fp.id: fp for fp in before.marker}
+    stored = saved_texts(db, saeson)
+    rows = []
+    for fp in after.marker:
+        old = stored.get(fp.id, Text())
+        rows.append(Row(fp.id, by_id[fp.id], fp, choices.get(fp.id, Choice(None)),
+                        (texts or {}).get(fp.id, old), old))  # fmt: skip
     return Board(saeson, before, after, rows)
-
-
-def swap(choices: dict[int, Choice], a: int, b: int) -> dict[int, Choice]:
-    """The two fields swap crops; irrigation and catch crop stay with each field."""
-    out = dict(choices)
-    ca, cb = out.get(a, Choice(None)), out.get(b, Choice(None))
-    out[a], out[b] = ca._replace(kode=cb.kode), cb._replace(kode=ca.kode)
-    return out
 
 
 class NoSolution(Exception):
@@ -138,8 +176,8 @@ class NoSolution(Exception):
 
 @dataclass
 class Change:
-    mark_id: int
-    marknr: str
+    id: int  # the dyrkningsområde
+    navn: str
     fra: Choice
     til: Choice
     tekst: str
@@ -162,7 +200,7 @@ def suggestions(
     db: Session, saeson: int, choices: dict[int, Choice], ceiling: Decimal | None = None,
     notes: list | None = None,
 ) -> list[Change]:  # fmt: skip
-    """The optimiser's plan as single changes against the draft, best gross margin first.
+    """The optimiser's plan as single changes per area against the draft, best gross margin first.
     The optimiser's notes (the crop share ceiling) are added to `notes`."""
     s = optimering.suggest(db, saeson, ceiling)
     if notes is not None:
@@ -170,15 +208,16 @@ def suggestions(
     if not s.muligt:
         raise NoSolution("Beregneren fandt ingen plan under udledningskvoten. Intet er ændret.")
     ctx = markplan.Context(db, saeson)
-    now = {fp.mark_id: fp for fp in markplan.evaluate(db, saeson, choices, "Kladden", ctx).marker}
+    now = {fp.id: fp for fp in markplan.evaluate(db, saeson, choices, "Kladden", ctx).marker}
     out = []
-    for mark_id, option in s.valg.items():
-        fra = choices.get(mark_id, Choice(None))
-        if option.choice == fra or mark_id not in now:
+    for area_id, option in s.valg.items():
+        fra = choices.get(area_id, Choice(None))
+        if option.choice == fra or area_id not in now:
             continue
-        fp = now[mark_id]
+        fp = now[area_id]
         out.append(Change(
-            mark_id, fp.marknr, fra, option.choice, _describe(fra, option.choice, ctx.names),
+            area_id, fp.omraade or fp.marknr, fra, option.choice,
+            _describe(fra, option.choice, ctx.names),
             option.db_kr - _z(fp.db_kr), option.udledning_kg - _z(fp.udledning_kg),
         ))  # fmt: skip
     return sorted(out, key=lambda c: -c.delta_db_kr)
@@ -197,18 +236,21 @@ class Work:
 
 
 def work(db: Session, saeson: int, choices: dict[int, Choice]) -> Work:
-    """Hours (in all and per month) and costs kept apart: diesel, contractor, own machines."""
+    """Hours (in all and per month) and costs kept apart: diesel, contractor, own machines.
+    `choices` is keyed by area."""
     a = antagelser.of(db)
     machines = maskiner.active(db)
     out, months = Work(), defaultdict(lambda: ZERO)
-    fields = db.scalars(select(MarkVersion).where(MarkVersion.saeson == saeson)).all()
-    for v in fields:
-        c = choices.get(v.mark_id)
+    areas = db.scalars(select(Dyrkningsomraade).join(
+        MarkVersion, MarkVersion.id == Dyrkningsomraade.mark_version_id).where(
+        MarkVersion.saeson == saeson)).all()  # fmt: skip
+    for v in areas:
+        c = choices.get(v.id)
         if c is None or c.kode is None:
             continue
         templates = skabeloner.for_crop(db, c.kode)
         if not templates:
-            out.mangler.append(f"Mark {v.mark.marknr}: ingen skabelon")
+            out.mangler.append(f"Område {v.navn}: ingen skabelon")
             continue
         for s in templates[0].trin:
             if s.type == "vanding" and not c.vandes:
@@ -241,7 +283,7 @@ def work(db: Session, saeson: int, choices: dict[int, Choice]) -> Work:
 
 @dataclass
 class Panel:
-    mark_id: int
+    id: int  # the dyrkningsområde
     afgroede: str
     svg: str
     norm_kg_ha: int
@@ -251,17 +293,18 @@ class Panel:
 
 
 def curve_panel(
-    db: Session, saeson: int, mark_id: int, n: Decimal | None, kode: int | None = None,
+    db: Session, saeson: int, area_id: int, n: Decimal | None, kode: int | None = None,
     ctx: markplan.Context | None = None,
 ) -> Panel | None:  # fmt: skip
-    """The field's nitrogen curve with the norm, the economic optimum and the chosen kg N."""
+    """The area's nitrogen curve with the norm, the economic optimum and the chosen kg N (the
+    soil and preceding crop from its markgrænse)."""
     ctx = ctx or markplan.Context(db, saeson)
-    found = next(((v, mk) for v, mk in ctx.fields if v.mark_id == mark_id), None)
+    found = next((v for o, v, _ in ctx.units if o.id == area_id), None)
     if found is None:
         return None
-    v, _ = found
+    v = found
     if kode is None:
-        kode = markplan.plan_choices(db, saeson).get(mark_id, Choice(None)).kode
+        kode = markplan.plan_choices(db, saeson).get(area_id, Choice(None)).kode
     curve = kvaelstofkurver.curve_for(db, kode, ctx.form)
     if curve is None:
         return None
@@ -271,51 +314,67 @@ def curve_panel(
     opt = curve.optimum(price.kr_pr_t, Decimal(str(ctx.a.N_KR_PER_KG))) if price else None
     chosen = int(n) if n is not None else norm
     marks = [("norm", norm), ("valgt", chosen)] + ([("optimum", opt)] if opt else [])
-    return Panel(mark_id, ctx.names.get(kode, str(kode)), kvaelstofkurver.svg(curve, (), marks),
+    return Panel(area_id, ctx.names.get(kode, str(kode)), kvaelstofkurver.svg(curve, (), marks),
                  norm, opt, chosen, price.kr_pr_t if price else None)  # fmt: skip
 
 
-def save(db: Session, saeson: int, changes: dict, n: dict | None = None) -> list[str]:
-    """Write the board to the plan; returns the fields changed. A field whose crop cannot change
-    (a done sowing) raises plan.PlanError, and nothing is saved."""
+def save(db: Session, saeson: int, changes: dict, n: dict | None = None,
+         texts: dict | None = None) -> list[str]:  # fmt: skip
+    """Write the board to the plan, area by area; returns the areas changed. An area whose crop
+    cannot change (a done sowing) raises plan.PlanError, and nothing is saved."""
     current = markplan.plan_choices(db, saeson)
-    done = []
+    stored = saved_texts(db, saeson)
+    done, fields = [], set()
+    rows = db.execute(
+        select(Dyrkningsomraade, MarkVersion)
+        .join(MarkVersion, MarkVersion.id == Dyrkningsomraade.mark_version_id)
+        .where(MarkVersion.saeson == saeson)
+    ).all()
     with db.begin_nested():
-        for v in db.scalars(select(MarkVersion).where(MarkVersion.saeson == saeson)):
-            c = markplan.as_choice(changes[v.mark_id]) if v.mark_id in changes else None
+        for o, v in rows:
+            c = markplan.as_choice(changes[o.id]) if o.id in changes else None
+            text = (texts or {}).get(o.id)
+            old = stored.get(o.id, Text())
             touched = False
             if c is not None:
-                if c.kode is not None and c.kode != current.get(v.mark_id, Choice(None)).kode:
-                    areas = list(db.scalars(select(Dyrkningsomraade.id).where(
-                        Dyrkningsomraade.mark_version_id == v.id)))  # fmt: skip
-                    plan.set_crop(db, saeson, areas, striber.CropInput(c.kode, None))
+                kode = c.kode if c.kode is not None else current.get(o.id, Choice(None)).kode
+                new_text = text if text is not None else old
+                if kode is not None and (kode != current.get(o.id, Choice(None)).kode
+                                         or new_text != old):  # fmt: skip
+                    catch = new_text.efterafgroede if c.efterafgroede else ""
+                    if catch == "Efterafgrøde":
+                        catch = ""  # the placeholder for a catch crop without a name
+                    plan.set_crop(db, saeson, [o.id], striber.CropInput(
+                        kode, new_text.sort or None, catch or None))  # fmt: skip
                     touched = True
-                if (v.vandes, v.efterafgroede) != (c.vandes, c.efterafgroede):
-                    v.vandes, v.efterafgroede = c.vandes, c.efterafgroede
-                    if c.vandes:
-                        v.mark.kan_vandes = True
+                if (o.vandes, o.efterafgroede) != (c.vandes, c.efterafgroede):
+                    o.vandes, o.efterafgroede = c.vandes, c.efterafgroede
                     touched = True
-            if n and v.mark_id in n and v.planlagt_n_kg_ha != n[v.mark_id]:
-                v.planlagt_n_kg_ha = n[v.mark_id]
+            if n and o.id in n and o.planlagt_n_kg_ha != n[o.id]:
+                o.planlagt_n_kg_ha = n[o.id]
                 touched = True
             if touched:
-                done.append(f"Mark {v.mark.marknr}")
+                done.append(f"Område {o.navn}")
+                fields.add(v)
+        for v in fields:
+            markplan.sync_field(db, v)
         db.flush()
     return done
 
 
 class Fact(NamedTuple):
-    """A field's facts set on the board (moved from Markplan, P10): can it be irrigated, the
-    water in mm, and its lock for the optimiser (None: from the crop)."""
+    """A markgrænse's facts set on the board (moved from Markplan, P10): can it be irrigated and
+    the water in mm."""
 
     kan_vandes: bool
     vanding_mm: int | None
-    laast: bool | None
 
 
-def apply_facts(db: Session, saeson: int, facts: dict[int, Fact]) -> list[str]:
-    """Set the facts on the season's fields, without committing: the board and its suggestions
-    then use them, and they are kept only if the board is saved. Returns the fields changed."""
+def apply_facts(db: Session, saeson: int, facts: dict[int, Fact],
+                locks: dict[int, bool | None] | None = None) -> list[str]:  # fmt: skip
+    """Set the facts on the season's markgrænser (keyed by field) and the locks on its areas,
+    without committing: the board and its suggestions then use them, and they are kept only if
+    the board is saved. Returns what changed."""
     done = []
     for v in db.scalars(select(MarkVersion).where(MarkVersion.saeson == saeson)):
         f = facts.get(v.mark_id)
@@ -325,8 +384,13 @@ def apply_facts(db: Session, saeson: int, facts: dict[int, Fact]) -> list[str]:
             raise plan.PlanError("Vandmængden skal være mellem 0 og 500 mm.")
         kan = f.kan_vandes or bool(v.vandes)
         mm = f.vanding_mm if kan else None
-        if (v.mark.kan_vandes, v.vanding_mm, v.laast) != (kan, mm, f.laast):
-            v.mark.kan_vandes, v.vanding_mm, v.laast = kan, mm, f.laast
-            done.append(f"Mark {v.mark.marknr}")
+        if (v.mark.kan_vandes, v.vanding_mm) != (kan, mm):
+            v.mark.kan_vandes, v.vanding_mm = kan, mm
+            done.append(f"Markgrænse {v.mark.marknr}")
+    for area_id, lock in (locks or {}).items():
+        o = db.get(Dyrkningsomraade, area_id)
+        if o is not None and o.laast != lock:
+            o.laast = lock
+            done.append(f"Område {o.navn}")
     db.flush()
     return done

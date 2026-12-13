@@ -14,8 +14,8 @@
   </form>
   </div>
 </div>
-{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
+{% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
 {% if satellit %}<p class="hint">Satellitdata (Copernicus Sentinel):
   {% if satellit.slut is none %}hentes nu (startet {{ satellit.start.astimezone().strftime("%d.%m kl. %H:%M") }}); genindlæs siden for at se status.
   {% else %}sidst hentet {{ satellit.slut.astimezone().strftime("%d.%m.%Y kl. %H:%M") }}, {{ satellit.billeder }} nye dage{% if satellit.credits %}, {{ tal(satellit.credits|float, 0) }} credits{% endif %}.

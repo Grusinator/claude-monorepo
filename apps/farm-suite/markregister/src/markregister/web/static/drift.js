@@ -25,7 +25,9 @@
   const field = (root, name) => root.querySelector(`[data-field="${name}"]`);
   const fmt = (n, d = 2) => Number(n).toLocaleString("da-DK", { minimumFractionDigits: d, maximumFractionDigits: d });
 
+  // Results go to the shared notifications (app.js); a "… working" text stays in the page.
   function say(text, kind = "") {
+    if (window.mrBesked && text && !/…$/.test(text)) { msg.hidden = true; window.mrBesked(text, kind); return; }
     msg.hidden = !text;
     msg.className = "mapmsg " + kind;
     msg.textContent = text;

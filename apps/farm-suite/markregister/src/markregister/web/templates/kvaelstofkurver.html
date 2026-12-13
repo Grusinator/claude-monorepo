@@ -2,8 +2,8 @@
 {% block title %}Kvælstofkurver · Markregister{% endblock %}
 {% block content %}
 <h1>Kvælstofkurver</h1>
-{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
+{% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
 <p class="hint">Hvor meget udbyttet stiger med kvælstof. Planen bruger kurven til at regne udbytte og det økonomiske optimum.
   Uden egne målepunkter bruges en antaget kurve. Tast punkter fra landsforsøg eller jeres egne striber og tilpas en kurve.</p>
 

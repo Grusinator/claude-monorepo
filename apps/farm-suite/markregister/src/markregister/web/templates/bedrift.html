@@ -7,12 +7,11 @@
 {% block content %}
 <div class="pagehead">
   <h1>Marker{% if aar %} {{ aar }}{% endif %}</h1>
-  {% if aar %}<div class="actions"><a class="button primary small" href="/plan?aar={{ aar }}">Planlæg {{ aar }}</a><a class="button secondary small" href="/bedrift/markaar/{{ aar }}">Rediger markår {{ aar }}</a></div>{% endif %}
 </div>
 <div class="split">
 <div class="split-top">
-{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
-{% if not aar %}<p><a class="button primary" href="/bedrift/markaar/ny">Opret nyt markår</a></p>{% endif %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
+{% if not aar %}<p class="hint">Ingen marker endnu. Markåret oprettes under Sæsonplan → <a href="/bedrift/markaar/ny">Markår</a>.</p>{% endif %}
 {% if aar %}<p class="hint">{{ antal }} marker · {{ ha(areal) }} ha</p>{% endif %}
 </div>
 {% if aar %}
@@ -28,7 +27,7 @@
     </pattern></defs></svg>
 </div>
 <div id="oversigtskort" class="map" data-layers="{{ layers }}" data-view="{{ view }}" data-colours="{{ colours }}" data-aar="{{ aar }}"
-     data-jordproever="{{ jordproever }}" data-lag="{{ lag }}"></div>
+     data-jordproever="{{ jordproever }}" data-hydranter="{{ hydranter }}" data-lag="{{ lag }}"></div>
 <div id="lagforklaring" class="farveforklaring small" aria-live="polite"></div>
 </div>
 <div class="split-side">

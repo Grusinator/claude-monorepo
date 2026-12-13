@@ -146,9 +146,9 @@ class MarkVersion(Base):
 
 
 class Dyrkningsomraade(Base):
-    """A cultivation area: part of a field that has one crop mix in one season.
-
-    Every MarkVersion has at least one, and together they cover the field without gaps or overlaps.
+    """A cultivation area (dyrkningsområde): part of a field boundary (markgrænse) that has one
+    crop mix in one season. The areas lie inside the boundary without overlapping; land they do
+    not cover is not cultivated that season (PO 2026-12-13).
     Areas that are not cultivated (buffer strip, track, fallow) have dyrket = False.
     """
 
@@ -158,6 +158,10 @@ class Dyrkningsomraade(Base):
         CheckConstraint("ST_IsValid(geometri)", name="dyrkningsomraade_geometri_gyldig"),
         CheckConstraint(
             "(mark_version_id IS NULL) = (nedlagt IS NOT NULL)", name="dyrkningsomraade_nedlagt"
+        ),
+        CheckConstraint(
+            "planlagt_n_kg_ha IS NULL OR planlagt_n_kg_ha BETWEEN 0 AND 600",
+            name="dyrkningsomraade_planlagt_n",
         ),
         Index("ix_dyrkningsomraade_geometri", "geometri", postgresql_using="gist"),
     )
@@ -169,12 +173,20 @@ class Dyrkningsomraade(Base):
         ForeignKey("mark_version.id", ondelete="CASCADE")
     )
     navn: Mapped[str] = mapped_column(String(50))
+    indberetningsnr: Mapped[str | None] = mapped_column(String(20))  # fællesskema, e.g. 5-0c
     geometri = mapped_column(
         Geometry("MULTIPOLYGON", srid=SRID, spatial_index=False), nullable=False
     )
     areal_ha: Mapped[float] = mapped_column(Numeric(10, 4), Computed(AREA_HA, persisted=True))
     sortering: Mapped[int] = mapped_column(Integer, default=0)
     dyrket: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    # The crop plan per area (PO 2026-12-13, migration 0051): irrigated, catch crop, kg N, lock
+    vandes: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    efterafgroede: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
+    planlagt_n_kg_ha: Mapped[Decimal | None] = mapped_column(Numeric(5, 0))
+    laast: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     nedlagt: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     nedlagt_version_id: Mapped[int | None] = mapped_column(
         ForeignKey("mark_version.id", ondelete="CASCADE"), index=True
@@ -939,9 +951,11 @@ class ScenarieMark(Base):
     scenarie_id: Mapped[int] = mapped_column(
         ForeignKey("scenarie.id", ondelete="CASCADE"), primary_key=True
     )
-    mark_id: Mapped[int] = mapped_column(
-        ForeignKey("mark.id", ondelete="CASCADE"), primary_key=True
+    # one row per dyrkningsområde (migration 0051); mark_id is the area's markgrænse
+    omraade_id: Mapped[int] = mapped_column(
+        ForeignKey("dyrkningsomraade.id", ondelete="CASCADE"), primary_key=True
     )
+    mark_id: Mapped[int] = mapped_column(ForeignKey("mark.id", ondelete="CASCADE"))
     afgroede_kode: Mapped[int | None] = mapped_column(ForeignKey("afgroede.kode"))
     vandes: Mapped[bool] = mapped_column(server_default=text("false"))
     efterafgroede: Mapped[bool] = mapped_column(server_default=text("false"))
@@ -1348,3 +1362,43 @@ class PlanTrin(Base):
     aftryk: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     godkendt: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     bruger_id: Mapped[int | None] = mapped_column(ForeignKey("bruger.id", ondelete="SET NULL"))
+
+
+class Markblok(Base):
+    """A field block from Landbrugsstyrelsen (markblok): land bounded by fixed features (roads,
+    hedges, ditches) that fields lie in. Fetched per year around the farm's fields
+    (markblokke.py)."""
+
+    __tablename__ = "markblok"
+    __table_args__ = (
+        UniqueConstraint("bedrift_id", "aar", "markbloknr", name="markblok_en_pr_aar"),
+        Index("ix_markblok_geometri", "geometri", postgresql_using="gist"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
+    aar: Mapped[int] = mapped_column(Integer)
+    markbloknr: Mapped[str] = mapped_column(String(20))
+    type: Mapped[str | None] = mapped_column(String(40))
+    gb_areal_ha: Mapped[Decimal | None] = mapped_column(Numeric(10, 4))
+    geometri = mapped_column(
+        Geometry("MULTIPOLYGON", srid=SRID, spatial_index=False), nullable=False
+    )
+    hentet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Hydrant(Base):
+    """A water hydrant for irrigation, placed by hand on the map (PO 2026-12-13)."""
+
+    __tablename__ = "hydrant"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bedrift_id: Mapped[int] = mapped_column(
+        ForeignKey("bedrift.id"), index=True, server_default=text("aktuel_bedrift()")
+    )
+    navn: Mapped[str] = mapped_column(String(60))
+    note: Mapped[str | None] = mapped_column(String(500))
+    punkt = mapped_column(Geometry("POINT", srid=SRID, spatial_index=False), nullable=False)
+    oprettet: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

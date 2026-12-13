@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy.orm import Session
 
 from markregister import priser, scenarier
-from tests.helpers import login
+from tests.helpers import area_of, login
 from tests.test_udbyttemodel import setup
 
 RAPE = [{"aar": 2026, "kode": 22, "afgroede": "Vinterraps", "pct": 100}]
@@ -40,7 +40,7 @@ def test_scenario_pages(client, user, app_db):
     with Session(app_db) as db:
         v = setup(db, RAPE)
         db.commit()
-        mark_id = v.mark_id
+        mark_id = area_of(db, v)  # PO 2026-12-13: a scenario holds a choice per area
     login(client, user)
     page = client.get("/bedrift/scenarier?saeson=2027").text
     assert "Scenarier 2027" in page and "Planen" in page and "Dækningsbidrag med tilskud" in page
@@ -50,13 +50,13 @@ def test_scenario_pages(client, user, app_db):
     )
     assert r.status_code == 303
     url = r.headers["location"]
-    r = client.post(url, data={"csrf_token": token, f"mark_{mark_id}": "30"})
+    r = client.post(url, data={"csrf_token": token, f"omr_{mark_id}": "30"})
     assert r.status_code == 303
     page = client.get(url).text
     assert "Ærter (2027)" in page and "ændret" in page
     overview = client.get("/bedrift/scenarier?saeson=2027").text
     assert "<strong>Ærter</strong>" in overview
-    bad = client.post(url, data={"csrf_token": token, f"mark_{mark_id}": "x"})
+    bad = client.post(url, data={"csrf_token": token, f"omr_{mark_id}": "x"})
     assert bad.status_code == 422
     r = client.post(f"{url}/slet", data={"csrf_token": token})
     assert r.status_code == 303 and "Ærter" not in client.get("/bedrift/scenarier?saeson=2027").text

@@ -8,8 +8,8 @@
   <h1>Ejendom og matrikler</h1>
   <a class="button secondary" href="/bedrift">Bedrift</a>
 </div>
-{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
+{% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
 {% if not has_key %}<p class="mapmsg warn">Der er ingen API-nøgle til Datafordeleren i <code>.env</code>, så matriklerne kan ikke hentes.</p>{% endif %}
 
 <p class="hint">Matriklerne hentes fra Datafordeleren og gemmes her. <strong>Tryk på et jordstykke på kortet</strong> for at tage det med i ejendommen

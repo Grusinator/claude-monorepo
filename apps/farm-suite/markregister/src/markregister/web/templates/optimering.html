@@ -23,9 +23,9 @@
   {% if s.valg %}
   <div class="tablewrap">
   <table class="table">
-    <thead><tr><th>Mark</th><th>Planen</th><th>Forslag</th><th class="num">DB, kr.</th><th class="num">Udledning, kg N</th><th>Udeladt</th></tr></thead>
+    <thead><tr><th>Område</th><th>Planen</th><th>Forslag</th><th class="num">DB, kr.</th><th class="num">Udledning, kg N</th><th>Udeladt</th></tr></thead>
     <tbody>
-    {% for mark_id, nr in s.marknr.items() %}{% set o = s.valg.get(mark_id) %}{% set p = plan.marker|selectattr("mark_id", "equalto", mark_id)|first %}
+    {% for mark_id, nr in s.marknr.items() %}{% set o = s.valg.get(mark_id) %}{% set p = plan.marker|selectattr("id", "equalto", mark_id)|first %}
       <tr><td>{{ nr }}</td><td class="small">{{ p.afgroede or "–" }}{% if p.vandes %} · vandes{% endif %}{% if p.efterafgroede %} · efterafgrøde{% endif %}</td>
         <td>{% if o %}{% if o.choice != plan_choices.get(mark_id) %}<strong>{{ o.label }}</strong>{% else %}{{ o.label }}{% endif %}{% else %}<span class="hint">ingen kandidater</span>{% endif %}</td>
         <td class="num">{{ tal(o.db_kr, 0) if o else "–" }}</td><td class="num">{{ tal(o.udledning_kg, 0) if o else "–" }}</td>

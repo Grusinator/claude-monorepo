@@ -6,8 +6,11 @@
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
   const fmt = (n) => Number(n).toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+  // Results go to the shared notifications (app.js); a "… working" text stays in the page.
   function say(el, text, kind = "") {
-    el.hidden = false;
+    if (!el) return;
+    if (window.mrBesked && text && !/…$/.test(text)) { el.hidden = true; window.mrBesked(text, kind); return; }
+    el.hidden = !text;
     el.className = "mapmsg " + kind;
     el.replaceChildren(document.createTextNode(text));
   }
@@ -137,6 +140,20 @@
       });
       map.layerControl.addOverlay(soil, "Jordprøver");
     }
+    // Hydrants (PO 2026-12-13), shown to begin with; placed on the Hydranter page under Data.
+    const hydrants = JSON.parse(overEl.dataset.hydranter || "null");
+    if (hydrants && hydrants.features.length && map.layerControl) {
+      const water = L.geoJSON(hydrants, {
+        pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 7, color: "#fff", weight: 2, fillColor: "#1e6fd9", fillOpacity: 1 }),
+        onEachFeature: (f, l) => {
+          const tip = document.createElement("span"); // text only
+          tip.append(f.properties.navn);
+          if (f.properties.note) tip.append(document.createElement("br"), f.properties.note);
+          l.bindTooltip(tip);
+        },
+      }).addTo(map);
+      map.layerControl.addOverlay(water, "Hydranter");
+    }
 
     // --- layers on and off (U9a): hillshade, regulation, driven tracks, live positions ---
     const extra = JSON.parse(overEl.dataset.lag || "[]");
@@ -239,6 +256,10 @@
     ? { color: "#ffffff", weight: 2, fillColor: "#2f8f4e", fillOpacity: 0.55 }
     : { color: "#ffffff", weight: 1.5, fillColor: "#ffffff", fillOpacity: 0.06 };
   const layer = L.geoJSON(null).addTo(map);
+  window.mrSignatur(map, [
+    { label: "Valgt", colour: "#2f8f4e" },
+    { label: "Ikke valgt", colour: "#ffffff" },
+  ]);
 
   function refresh() {
     loaded.forEach(({ layer: l }, id) => l.setStyle(style(selected.has(id))));

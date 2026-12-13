@@ -9,8 +9,8 @@
     <button type="button" class="secondary" data-dialog="jord-tast">Tast en prøve</button>
   </div>
 </div>
-{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
-{% if error and not aaben %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
+{% if error and not aaben %}<p data-besked="error">{{ error }}</p>{% endif %}
 {% if aaben %}<span id="aaben-dialog" data-id="{{ aaben }}" hidden></span>{% endif %}
 
 <div class="twocol">

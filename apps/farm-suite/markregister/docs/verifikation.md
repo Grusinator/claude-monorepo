@@ -1114,3 +1114,34 @@ Nye tests i `tests/test_sidelayout.py` (de fleste i Edge mod en rigtig server):
 `plan.html`, som stadig tjekkes).
 
 Skærmbilleder: `docs/screenshots/p11-*` (`scripts/screenshot_p11.py`).
+
+## P12: markgrænser, ny menu, Afgrødeplan pr. dyrkningsområde, hydranter (2026-12-13, PO: "ui er godkendt for nu")
+
+Kørt: `uv run pytest` → **715 passed, 9 skipped**. `ruff check` og `ruff format --check` er rene. Deployet til
+https://localhost og https://192.168.32.8 (begge `/health` ok); migrationerne 0047–0051 er kørt på den rigtige
+database efter backup (`auto_backup.ps1`, kode 0).
+
+Nye tests:
+
+- `tests/test_hydranter.py`: opret, ret, flyt og slet; fejl ved manglende navn, for langt navn, uden punkt og uden for
+  Danmark; laget på Kort og liste; gårdene holdes adskilt (`test_faelles_data`).
+- `test_bord`: Afgrødeplan pr. dyrkningsområde (afgrøde, sort, efterafgrøde, kg N, lås), kg N i rækken, ingen
+  "Byt afgrøder" og ingen "Regn igen", vanding pr. markgrænse og lås pr. område, i Edge.
+- `test_proces`: hvad planen mangler (vist på Afgrødeplan og Driftsplan), og kørsler fra skabelonerne pr. område.
+- `test_saaning_saasaed`: egen såsæd står øverst i Afgrødeplans afgrødeliste og udfylder afgrøde og sort.
+- `test_sidelayout`: en afgrøde gemt på Afgrødeplan vises på Driftsplan.
+
+Ændrede eksisterende tests (kravet ændret af PO): valg, scenarier, beregneren og låsen er nu pr. dyrkningsområde
+(`test_bord`, `test_markplan`, `test_scenarier`, `test_optimering`, `test_optimering_andel`, `test_afgroedeprofiler`,
+`test_antagelser`, `test_vanding`, `test_proces`). Ny menu og nye sidenavne (`test_menu`, `test_sidelayout`, `test_idag`,
+`test_drift`, `test_behov`, `test_vanding`, `test_kort`, `test_markaar`, `test_bedrift_sider`, `test_plan_sider`,
+`test_saesonplan`, `test_soegeliste`, `test_kvaelstof`, `test_notater`, `test_saedskifte`). Beskeder er toasts
+(`#beskeder`). Fjernet, fordi funktionen er fjernet: testene af Oversigt-sidens fem trin og godkendelse, og
+`test_crops_are_swapped_between_two_fields` ("Byt afgrøder").
+
+Fundet ved skærmbilledet og rettet: kg N-feltet havde `step="5"`, så browseren nægtede at gemme, når en mængde ikke gik
+op i 5; afgrødefeltet og kg N-feltet var for smalle.
+
+Kendt: på pc ligger kolonnerne Udledning og Point uden for tabellens bredde; tabellen ruller vandret i sin boks.
+
+Skærmbilleder (testdata): `docs/screenshots/p12-afgroedeplan-pc.png`, `-mobil.png`, `p12-hydranter-pc.png`, `-mobil.png`.

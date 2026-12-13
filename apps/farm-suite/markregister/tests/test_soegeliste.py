@@ -187,20 +187,28 @@ def test_without_the_script_it_is_an_ordinary_list(browser):
 @pytest.mark.parametrize(
     ("template", "names"),
     [
-        ("plan.html", {"afgroede_kode", "kode", "input_id"}),
+        ("plan.html", {"afgroede_kode", "input_id"}),  # PO 2026-12-13: crops on Afgrødeplan
+        ("bord.html", {"kode_{{ r.id }}", "valgt-afgroede"}),
         ("lager.html", {"afgroede", "input_id", "standard"}),
         ("priser.html", {"afgroede"}),
         ("udbytte.html", {"afgroede"}),
-        ("scenarie.html", {"mark_{{ f.mark_id }}"}),
+        ("scenarie.html", {"omr_{{ f.id }}"}),
         ("marker_side.html", {"kode"}),
     ],
 )
 def test_every_long_list_can_be_searched(template, names):
     html = (WEB / "templates" / template).read_text(encoding="utf-8")
-    crops = {"afgroede_kode", "kode", "afgroede", "mark_{{ f.mark_id }}"}
+    crops = {
+        "afgroede_kode",
+        "kode",
+        "afgroede",
+        "omr_{{ f.id }}",
+        "kode_{{ r.id }}",
+        "valgt-afgroede",
+    }
     found = set()
     for tag in re.findall(r"<select\b[^>]*>", html):
-        name = re.search(r'(?:name|data-field)="([^"]+)"', tag).group(1)
+        name = re.search(r'(?:name|data-field|id)="([^"]+)"', tag).group(1)
         if name in names:
             found.add(name)
             assert "data-soeg" in tag, tag

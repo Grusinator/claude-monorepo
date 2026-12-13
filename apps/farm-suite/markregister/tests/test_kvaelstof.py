@@ -87,10 +87,8 @@ def test_nitrogen_page(client, user, app_db):
     text = page.text
     assert "Vårbyg" in text and "136 kg/ha" in text and "Vinterraps" in text and "472 kg" in text
     assert "-24" in text or "−24" in text
-    steps = client.get(
-        "/plan/trin?saeson=2027"
-    ).text  # P10 (PO 2026-12-11): linked from step 3, not a tab
-    assert 'href="/bedrift/kvaelstof?saeson=2027"' in steps
+    board = client.get("/plan/bord?saeson=2027").text  # PO 2026-12-13: no Oversigt page
+    assert 'href="/bedrift/kvaelstof?saeson=2027"' in board
 
 
 def test_phosphorus_potassium_and_the_soil_sample(db):

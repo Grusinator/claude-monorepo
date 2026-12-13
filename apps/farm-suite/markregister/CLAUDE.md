@@ -190,17 +190,24 @@ docker compose exec markregister-db dropdb -U markregister --force markregister_
   A saved curve (table `kvaelstofkurve`, per farm) replaces the assumed one. Page: `/viden/kvaelstofkurver`.
 - `Bedrift.dyrkningsformer` (oekologisk/konventionel, plus regenerativ) chooses prices (`priser.farm_form`) and
   templates (`skabeloner.for_crop`).
-- `MarkVersion.laast` overrides the default lock (perennials are locked); the optimiser keeps a locked field's crop.
+- `Dyrkningsomraade.laast` overrides the default lock (perennials are locked); the optimiser keeps a locked area's crop.
 - Machines: `kapacitet_ha_t`, `diesel_l_t` and `maskinstation_kr_ha`; `maskiner.hours_and_costs` falls back to
   `maskiner.PROPOSED`. `pris_kr_time` is the cost without diesel.
 - Tillage has a kind (`TILLAGE_KINDS`, `aktivitet_jordbearbejdning.art`, `skabelon_trin.art`), defaulting from the
   machine's kind (`aktiviteter.ART_OF_KIND`).
-- `bord.py` (`/plan/bord`, called Sæsonplan in the app): the planning board. The draft travels in the form; `markplan.evaluate` works out the
-  draft and the saved plan with one context, shown as + and −. A chosen kg N (`MarkVersion.planlagt_n_kg_ha`) moves
-  the yield along the crop's curve; the quota follows the norm. Nothing is saved before "Gem i planen".
-- `proces.py` (`/plan/trin`, tab "Oversigt"): the five steps. Approving stores fingerprints of the step and the ones
-  before it (`plan_trin`); a changed fingerprint shows "skal tjekkes igen". `make_field_plan` makes step 4's passes
-  from the templates; steps already planned in the period are not made twice.
+- `bord.py` (`/plan/bord`, Afgrødeplan): the planning board, one row per dyrkningsområde grouped under its markgrænse
+  (migration 0051, PO 2026-12-13). Per area: crop (own seed fills crop and variety), variety, irrigated, catch crop
+  (name), kg N and the lock; per markgrænse: can be irrigated and mm. The draft travels in the form and is worked out at
+  once on every change; `markplan.evaluate` works out the draft and the saved plan with one context, shown as + and −.
+  A chosen kg N (`Dyrkningsomraade.planlagt_n_kg_ha`) moves the yield along the crop's curve; the quota follows the
+  norm and is shared by area. Nothing is saved before "Gem i planen". `markplan.sync_field` keeps the markgrænse's
+  irrigation and catch-crop flags as "any of its areas".
+- The plan's unit is the dyrkningsområde: `markplan.Context.units`, choices keyed by area id, scenarios
+  (`scenarie_mark.omraade_id`), the optimiser and `proces.template_choices` all work per area.
+- `proces.py`: what the plan still misses (shown on Afgrødeplan and Driftsplan) and `make_field_plan`, which makes
+  each area's passes from its crop's template ("Lav kørsler fra skabelonerne" on Driftsplan); steps already planned
+  in the period are not made twice. The Oversigt page with five steps is gone (`/plan/trin` redirects to Afgrødeplan;
+  table `plan_trin` is no longer used).
 
 ## Layout and saving in place (P11)
 
@@ -209,8 +216,27 @@ docker compose exec markregister-db dropdb -U markregister --force markregister_
   safe to run twice: bind to elements in the content, not to `document`/`window` (or remove the listener). Put
   `data-fuld` on a form that should load a page as usual.
 - A page with one row per field gets the map panel: add its path to `menu.KORTPANEL` and `data-marknr` to its rows.
-- Names: Sæsonplan = `/plan/bord` (bord.py), Markplan = `/plan` (plan.js + saesonplan.js; `/plan/saeson` redirects),
-  "Beregning pr. mark" = `/bedrift/markplan` (markplan.py).
+- Menu (P12, PO 2026-12-13): Kør · Sæsonplan · Data · Ressourcer · Rapporter (`menu.py`). Sæsonplan's tabs follow the
+  order the plan is made: Markår, Markgrænser, Dyrkningsområder (`/bedrift/tegn`), Afgrødeplan (`/plan/bord`),
+  Driftsplan (`/plan`, plan.js; `/plan/saeson` redirects), Skabeloner. "Beregning pr. område" = `/bedrift/markplan`
+  (read only). Afgrødeplan links to Kvælstofbalance, Sædskifte and Gemte scenarier.
+- Messages: `mrBesked(text, kind)` in app.js shows a toast in `#beskeder`; `?besked=` and `[data-besked]` become toasts.
+  Map legends: `mrSignatur`. Drawing (markgrænser, områder, parts of a pass): `static/tegn.js`.
+
+## Markgrænse and dyrkningsområde (migrations 0047–0049, PO 2026-12-13)
+
+- A markgrænse (`Mark`/`MarkVersion`) is the physical field, slow to change, with its own number and an alias; a
+  dyrkningsområde (`Dyrkningsomraade`) is the season's piece inside it, with the crop, the passes and the reported
+  field number (`indberetningsnr`, e.g. 5-0c). Areas may leave gaps, never overlap, and never cross markgrænser.
+- A markgrænse is one connected piece: the database refuses a version with more than one polygon (0049);
+  `markform.clean` joins pieces less than 1 m apart first. `markregister rens-markgraenser --saeson N [--gem]` removes
+  seams and needless points from a season's boundaries (without `--gem` it only shows what it would do).
+- Markblokke (0047) from Landbrugsstyrelsen are used only clipped to the farm's own parcels, as a starting point.
+
+## Hydrants (migration 0050)
+
+- Data → Hydranter (`/bedrift/hydranter`, `hydranter.py`, `hydrant_routes.py`): a point with a name and a note per
+  hydrant, placed by tapping the map or with the phone's position ("Her"). Shown as a layer on Kort og liste.
 
 ## Several farms (M10, migration 0017)
 

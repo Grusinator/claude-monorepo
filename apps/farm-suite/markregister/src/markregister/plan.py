@@ -537,6 +537,16 @@ def merge_fields(db: Session, saeson: int, area_ids: list[int]) -> Mark:
     if len(versions) < 2:
         raise PlanError("Vælg områder i mindst to forskellige marker.")
     keep = versions[max(areas, key=lambda a: float(a.areal_ha)).mark_version_id]
+    from markregister import markform  # PO 2026-12-13: the joined field must be one piece
+
+    try:
+        joined = markform.one_piece(
+            markform.close_gaps(
+                unary_union([omraader.to_shape(v.geometri) for v in versions.values()])
+            )
+        )
+    except markform.ShapeError as e:
+        raise PlanError("Markerne rører ikke hinanden og kan ikke samles. " + str(e)) from e
     target_mark = db.get(Mark, keep.mark_id)
     taken = set(
         db.scalars(select(Dyrkningsomraade.navn).where(Dyrkningsomraade.mark_version_id == keep.id))
@@ -570,7 +580,7 @@ def merge_fields(db: Session, saeson: int, area_ids: list[int]) -> Mark:
         db.flush()
         if not db.scalar(select(MarkVersion.id).where(MarkVersion.mark_id == old_mark_id)):
             db.execute(delete(Mark).where(Mark.id == old_mark_id))
-    keep.geometri = omraader.ewkt(unary_union(shapes))
+    keep.geometri = omraader.ewkt(joined)
     db.flush()
     db.expire_all()
     return db.get(Mark, target_mark.id)

@@ -293,6 +293,7 @@ def page(request: Request, name: str, ctx: dict, status: int = 200) -> HTMLRespo
                 "colours": json.dumps({g: c for g, (_, c) in display.CROP_GROUPS.items()}),
             }
     helpers = {
+        "afgroedegrupper": json.dumps({g: list(v) for g, v in display.CROP_GROUPS.items()}),
         "local_time": display.local_time,
         "device_name": display.device_name,
         "ha": display.hectares,

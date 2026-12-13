@@ -46,8 +46,8 @@
     <a class="button secondary small" href="/priser">Salg og priser</a>
   </div>
 </div>
-{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
-{% if error and not open_dialog %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
+{% if error and not open_dialog %}<p data-besked="error">{{ error }}</p>{% endif %}
 <nav class="actions toolbar" aria-label="Lagerets dele">
   {% for key, s in sections.items() %}<a class="button link" href="#{{ key }}">{{ s.title }}</a>{% endfor %}
   {% if to_buy %}<a class="button link" href="#indkoeb">Indkøbsliste</a>{% endif %}

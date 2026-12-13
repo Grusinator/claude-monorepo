@@ -5,7 +5,7 @@
 <div class="pagehead"><h1>Maskiner</h1><div class="actions">
   {% if standard %}<button type="button" class="secondary small" data-dialog="standard-form">Tilføj standardmaskiner</button>{% endif %}
   <a class="button primary small" href="/maskiner?ny=1">Ny maskine</a></div></div>
-{% if message %}<p class="mapmsg" role="status">{{ message }}</p>{% endif %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
 
 
 <section class="panel">

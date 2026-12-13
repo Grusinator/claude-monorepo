@@ -3,7 +3,7 @@
 {% block content %}
 <section class="panel narrow">
   <h1>Log ind</h1>
-  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
   <form method="post" action="/login" class="form">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
     <label>E-mail
