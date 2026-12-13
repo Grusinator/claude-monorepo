@@ -58,7 +58,6 @@
     <nav class="usernav">
       {{ year_switch() }}
       {{ farm_switch() }}
-      <a href="/mock/" class="mocklink">UI MOCK</a>
       <a href="/sessioner"{% if menu.bruger %} aria-current="page"{% endif %}>{{ request.state.user.navn }}</a>
       <form method="post" action="/logout">
         <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
@@ -73,8 +72,7 @@
         <hr>
         {{ year_switch() }}
         {{ farm_switch() }}
-        <a href="/mock/" class="mocklink">UI MOCK</a>
-      <a href="/sessioner"{% if menu.bruger %} aria-current="page"{% endif %}>{{ request.state.user.navn }}</a>
+        <a href="/sessioner"{% if menu.bruger %} aria-current="page"{% endif %}>{{ request.state.user.navn }}</a>
         <form method="post" action="/logout">
           <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
           <button type="submit" class="link">Log ud</button>

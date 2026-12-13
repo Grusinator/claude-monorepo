@@ -69,11 +69,6 @@ app.add_middleware(SecurityHeadersMiddleware, image_hosts=get_settings().map_ima
 # Unknown Host headers get 400 (protects against DNS rebinding and host header tricks).
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=get_settings().host_names())
 app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
-# UI MOCK (PO 2026-12-13): sketches with made-up data, read straight from mock/ so edits show
-# without a rebuild (compose mounts the folder). No database behind it. See docs/ui-session.md.
-MOCK = Path(__file__).resolve().parents[2] / "mock"
-if MOCK.is_dir():
-    app.mount("/mock", StaticFiles(directory=MOCK, html=True), name="mock")
 app.include_router(auth.router)
 app.include_router(marker_routes.router)
 app.include_router(log_routes.router)

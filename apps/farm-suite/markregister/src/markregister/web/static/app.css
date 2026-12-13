@@ -686,4 +686,3 @@ tr[data-marknr], .saesonplan tr[data-omraade] { cursor: pointer; }
   .gembar { gap: 0.4rem; flex-wrap: nowrap; padding: 0.4rem 1.25rem; }
   .gembar button, .gembar a.button { min-height: 40px; padding: 0.35rem 0.55rem; font-size: 0.82rem; }
 }
-.usernav .mocklink, .menupanel .mocklink { font-weight: 700; }

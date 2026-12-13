@@ -31,9 +31,6 @@ services:
     environment:
       MARKREGISTER_ENVIRONMENT: docker
       MARKREGISTER_DATABASE_URL: postgresql+psycopg://markregister:${MARKREGISTER_DB_PASSWORD:-markregister}@markregister-db:5432/markregister
-    volumes:
-      # UI MOCK: sketches with made-up data, served at /mock and editable without a rebuild.
-      - ./mock:/app/mock:ro
     depends_on:
       markregister-db:
         condition: service_healthy

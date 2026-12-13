@@ -212,12 +212,6 @@ docker compose exec markregister-db dropdb -U markregister --force markregister_
 - Names: Sæsonplan = `/plan/bord` (bord.py), Markplan = `/plan` (plan.js + saesonplan.js; `/plan/saeson` redirects),
   "Beregning pr. mark" = `/bedrift/markplan` (markplan.py).
 
-## UI sessions (UI MOCK)
-
-`mock/` holds UI sketches with made-up data, served at `/mock` (button "UI MOCK") and bind-mounted, so edits
-show without a rebuild. When the PO asks for a "UI-session", follow `docs/ui-session.md`: no tests, backup or deploy
-per round; an approved sketch then goes through the normal feature flow.
-
 ## Several farms (M10, migration 0017)
 
 - The database keeps farms apart (row-level security). The web app connects as `markregister_app` (`SET ROLE`, not a
