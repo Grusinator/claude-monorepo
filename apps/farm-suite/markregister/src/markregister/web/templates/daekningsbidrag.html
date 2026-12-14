@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Dækningsbidrag · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Dækningsbidrag {{ saeson }}</h1><a class="button secondary" href="/priser">Salg og priser</a></div>
+{% if total is not none %}
+<section class="panel">
+  <dl class="facts">
+    <dt>Dækningsbidrag i alt</dt><dd><strong>{{ tal(total, 0) }} kr.</strong> på {{ ha(total_ha) }} ha{% if not complete %} (kun marker med alle tal){% endif %}</dd>
+    <dt>Arealtilskud, opfyldte ordninger</dt><dd>{{ tal(tilskud.kr_opfyldt, 0) }} kr.{% if tilskud.foraeldet %} (satser fra {{ tilskud.rates.aar }}){% endif %} · <a href="/bedrift/tilskud?saeson={{ saeson }}">se ordningerne</a></dd>
+    <dt>Dækningsbidrag med tilskud</dt><dd><strong>{{ tal(total + tilskud.kr_opfyldt, 0) }} kr.</strong></dd>
+  </dl>
+</section>
+{% endif %}
+<section class="panel">
+  {% if rows %}
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Mark</th><th>Afgrøde</th><th class="num">ha</th><th class="num">t/ha</th><th class="num">kr./t</th><th class="num">Indtægt</th><th class="num">Omkostninger</th><th class="num">DB</th><th class="num">DB/ha</th><th>Mangler</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr data-marknr="{{ r.marknr }}"><td>{{ r.marknr }}{% if r.navn %} {{ r.navn }}{% endif %}</td><td>{{ r.afgroede or "–" }}</td><td class="num">{{ ha(r.areal_ha) }}</td>
+        <td class="num">{{ tal(r.udbytte_t_ha) if r.udbytte_t_ha is not none else "–" }}</td>
+        <td class="num">{% if r.pris_kr_t is not none %}<span title="{{ r.pris_grundlag }}">{{ tal(r.pris_kr_t, 0) }}</span>{% if r.pris_offentlig %}<br><span class="badge" title="{{ r.pris_grundlag }}">offentlig</span>{% endif %}{% else %}–{% endif %}</td>
+        <td class="num">{{ tal(r.indtaegt_kr, 0) if r.indtaegt_kr is not none else "–" }}</td>
+        <td class="num">{% if r.omkostninger %}<details><summary>{{ tal(r.omkostning_kr, 0) }}</summary><ul class="small">{% for c in r.omkostninger %}<li>{{ c.navn }}: {{ tal(c.maengde) }} {{ c.enhed }}{% if c.kr is not none %}, {{ tal(c.kr, 0) }} kr.{% else %}, ingen pris{% endif %}</li>{% endfor %}</ul></details>{% else %}0{% endif %}</td>
+        <td class="num">{% if r.db_kr is not none %}<strong>{{ tal(r.db_kr, 0) }}</strong><br><span class="hint">{{ tal(r.db_lav_kr, 0) }} til {{ tal(r.db_hoej_kr, 0) }}</span>{% else %}–{% endif %}</td>
+        <td class="num">{{ tal(r.db_kr_ha, 0) if r.db_kr_ha is not none else "–" }}</td>
+        <td class="small">{% if r.mangler %}<span class="badge warn">mangler</span> {{ r.mangler|join("; ") }}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="hint">Ingen marker i {{ saeson }}.</p>{% endif %}
+  <p class="hint">DB = forventet udbytte (Udbytte) × pris at planlægge med (Salg og priser) − planlagte og udførte kørslers
+    udsæd, gødning og midler til lagerets købspris. Uden egen pris bruges Danmarks Statistiks gennemsnit (konventionel, seneste 12 måneder), markeret "offentlig".
+    Intervallet følger udbyttets interval. Tilskud og maskiner er ikke med endnu.</p>
+</section>
+{% endblock %}

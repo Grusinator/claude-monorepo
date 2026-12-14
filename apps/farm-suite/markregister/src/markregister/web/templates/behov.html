@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Behov {{ aar }} · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Behov {{ aar }}</h1></div>
+<p class="visning"><a class="button secondary" href="/bedrift/udskrift?saeson={{ aar }}">Udskrift til traktoren</a></p>
+{% if years|length > 1 %}
+<p class="actions">{% for y in years %}<a href="/plan/behov?aar={{ y }}"{% if y == aar %} aria-current="page"{% endif %}>{{ y }}</a> {% endfor %}</p>
+{% endif %}
+<p class="hint">Det, de planlagte kørsler i sæson {{ aar }} skal bruge. Lager er det, der er på lager nu (udført arbejde er trukket fra).</p>
+{% if not groups and not seed %}
+<section class="panel"><p>Ingen planlagte kørsler med mængder i {{ aar }}. Planlæg kørsler under <a href="/plan?aar={{ aar }}">Markplan</a>.</p></section>
+{% endif %}
+{% for g in groups %}
+<section class="panel">
+  <h2>{{ g.label }}</h2>
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Type</th><th class="num">Behov</th><th class="num">Lager</th><th class="num">Mangler</th></tr></thead>
+    <tbody>
+    {% for r in g.rows %}
+      <tr><td>{{ r.navn }}<br><span class="hint">{{ r.koersler }} kørsel{% if r.koersler > 1 %}er{% endif %}</span></td><td class="num">{{ tal(r.maengde, 0) }} {{ r.enhed }}</td>
+        <td class="num">{{ tal(r.beholdning, 0) }} {{ r.enhed }}</td>
+        <td class="num">{% if r.mangler > 0 %}<strong>{{ tal(r.mangler, 0) }} {{ r.enhed }}</strong>{% else %}–{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endfor %}
+{% if seed %}
+<section class="panel">
+  <h2>Udsæd pr. afgrøde og sort</h2>
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Afgrøde</th><th>Sort</th><th class="num">Areal</th><th class="num">Udsæd</th></tr></thead>
+    <tbody>
+    {% for s in seed %}
+      <tr><td>{{ s.afgroede }}</td><td>{{ s.sort or "–" }}</td><td class="num">{{ ha(s.areal_ha) }} ha</td>
+        <td class="num">{% if s.kg is not none %}{{ tal(s.kg, 0) }} kg{% else %}–{% endif %}
+          {% if s.uden_maengde %}<br><span class="hint">{{ s.uden_maengde }} såning{% if s.uden_maengde > 1 %}er{% endif %} uden udsæd i kg/ha</span>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

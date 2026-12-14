@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Kamera · Markregister{% endblock %}
+{% block content %}
+<div id="kamera" class="kamera">
+  <h1>Tag billede</h1>
+  <p class="mapmsg warn" data-offline hidden>Ingen forbindelse. Billederne gemmes på telefonen og sendes, når der er net og appen er åben.</p>
+  <p id="kamerabesked" class="mapmsg" role="status" hidden></p>
+
+  <div id="start">
+    <label class="kameraknap">
+      <input type="file" accept="image/*" capture="environment" data-kamera>
+      {% include "_kameraikon.html" %}<span>Tag billede</span>
+    </label>
+  </div>
+
+  <form id="kladde" class="panel form" hidden>
+    <div class="billeder" data-billeder></div>
+    <label class="flere" data-flere>
+      <input type="file" accept="image/*" capture="environment" data-kamera>
+      {% include "_kameraikon.html" %}<span>Et billede mere</span>
+    </label>
+    <fieldset class="maerker">
+      <legend>Hvad viser det?</legend>
+      {% for k, label in topics.items() %}<label><input type="radio" name="emne" value="{{ k }}"><span>{{ label }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <label>Tekst <textarea name="tekst" rows="3" maxlength="4000" placeholder="Kan også skrives senere"></textarea></label>
+    <p class="small muted" data-sted></p>
+    <div class="actions">
+      <button type="submit" class="primary big">Færdig</button>
+      <button type="button" class="link" data-kasser>Kassér</button>
+    </div>
+  </form>
+
+  <p class="hint" data-venter hidden></p>
+  <ul class="worklist" data-fejlede></ul>
+  <p class="small"><a href="/notater">Se alle notater</a></p>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', path='kamera.js') }}" defer></script>{% endblock %}

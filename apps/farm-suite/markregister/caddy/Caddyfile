@@ -1,0 +1,40 @@
+# Caddy in front of markregister: HTTPS, http -> https, and the real client IP to the app.
+#
+# Test phase: certificates come from Caddy's own local CA ("tls internal"). Each phone must trust
+# the CA's root certificate once; it can be downloaded over plain http at /markregister-ca.crt.
+# With a real domain (T0.6) the `tls internal` line is replaced by Let's Encrypt; see CLAUDE.md.
+
+{
+	# Browsers send no server name (SNI) when they connect to an IP address; use the LAN host's cert.
+	default_sni {$MARKREGISTER_LAN_HOST:mark.lan}
+	# The :80 block below does the redirects itself, so it can serve the CA certificate first.
+	auto_https disable_redirects
+	pki {
+		ca local {
+			name "Markregister lokal CA"
+		}
+	}
+}
+
+# Plain http: only the CA certificate download and a redirect to https.
+:80 {
+	handle /markregister-ca.crt {
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		file_server
+	}
+	handle {
+		redir https://{host}{uri} 308
+	}
+}
+
+localhost, {$MARKREGISTER_LAN_HOST:mark.lan} {
+	tls internal
+	encode zstd gzip
+	reverse_proxy markregister:8000
+	log {
+		output stdout
+		format console
+	}
+}

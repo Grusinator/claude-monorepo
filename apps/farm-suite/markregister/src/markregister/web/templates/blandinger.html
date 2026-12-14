@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Blandinger · Markregister{% endblock %}
+{% macro kg(x) %}{{ tal(x, 0 if x >= 10 else 1) }}{% endmacro %}
+{% block content %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
+{% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
+<h1>Blandinger</h1>
+<p class="hint">Samdyrkning og efterafgrødeblandinger af jeres såsæd. Angiv hver komponents andel af frøene og det samlede antal frø pr. m²; kg pr. ha, vægt og pris regnes ud fra tusindkornsvægt, spireevne og lagerets købspriser. En blanding blandes først, når den bruges: den kan sås og vælges på Afgrødeplan, og lageret trækkes fra komponenterne efter vægt.</p>
+
+{% for item, mix in mixes %}
+<section class="panel">
+  <h2>{{ item.navn }} <span class="badge">{{ "Efterafgrøde" if item.er_efterafgroede else "Samdyrkning" }}</span></h2>
+  <p class="small">{{ tal(item.froe_pr_m2, 0) }} frø pr. m²
+    {% if mix.kg_ha is not none %} · {{ kg(mix.kg_ha) }} kg/ha i alt{% endif %}
+    {% if mix.kr_ha is not none %} · {{ tal(mix.kr_ha, 0) }} kr./ha{% endif %}
+    {% if item.afgroede_kode %} · Fællesskema: {{ item.afgroede_kode }} {{ codes.get(item.afgroede_kode, "") }}{% endif %}</p>
+  {% set held, kr_kg = stock[item.id] %}
+  <p class="small">Kan blandes af lageret: {{ tal(held, 0) }} kg{% if kr_kg is not none %} · {{ tal(kr_kg, 2) }} kr./kg{% endif %}. Blandingen har intet eget lager: komponenterne trækkes, når den bruges.</p>
+  <div class="tablewrap"><table class="table compact">
+    <thead><tr><th>Komponent</th><th class="num">Andel af frø</th><th class="num">kg/ha</th><th class="num">Vægt</th><th class="num">kr./ha</th></tr></thead>
+    <tbody>{% for p in mix.dele %}
+      <tr><td>{{ p.input.navn }}</td><td class="num">{{ tal(p.andel_pct, 0) }} %</td>
+        <td class="num">{{ kg(p.kg_ha) ~ " kg/ha" if p.kg_ha is not none else "–" }}</td>
+        <td class="num">{{ tal(p.vaegt_pct, 1) ~ " %" if p.vaegt_pct is not none else "–" }}</td>
+        <td class="num">{{ tal(p.kr_ha, 0) if p.kr_ha is not none else "–" }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% for m in mix.mangler %}<p class="hint">⚠ {{ m }}</p>{% endfor %}
+  <div class="actions">
+    <a class="button small secondary" href="/blandinger?ret={{ item.id }}#blandingform">Ret</a>
+    <form method="post" action="/blandinger/{{ item.id }}/fjern" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+      <button type="submit" class="small secondary danger">Fjern</button>
+    </form>
+  </div>
+</section>
+{% else %}
+<p class="hint">Ingen blandinger endnu.</p>
+{% endfor %}
+
+<section class="panel" id="blandingform">
+  <h2>{{ "Ret " ~ editing.navn if editing else "Ny blanding" }}</h2>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if not seeds %}<p class="hint">Opret først såsæd under <a href="/lager#saasaed">Lager</a>.</p>{% endif %}
+  <form method="post" action="/blandinger" class="form">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+    {% if editing %}<input type="hidden" name="id" value="{{ editing.id }}">{% endif %}
+    <label>Navn <input name="navn" maxlength="200" required value="{{ typed.navn }}" placeholder="Fx Byg/ærter"></label>
+    <label>Type <select name="type">{% for k, v in types.items() %}<option value="{{ k }}"{% if typed.type == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Frø pr. m² <input name="froe_pr_m2" inputmode="numeric" required value="{{ typed.froe_pr_m2 }}" placeholder="Fx 350"></label>
+    <label>Fællesskemakode (samdyrkning) <select name="afgroede_kode" data-soeg="kode"><option value="">Foreslå ud fra komponenterne</option>{% for k, n in codes.items() %}<option value="{{ k }}"{% if typed.afgroede_kode == k|string %} selected{% endif %}>{{ n }} ({{ k }})</option>{% endfor %}</select></label>
+    <div class="tablewrap"><table class="table compact">
+      <thead><tr><th>Komponent (såsæd)</th><th>Andel af frø, %</th></tr></thead>
+      <tbody>{% for did, share in typed.dele %}
+        <tr><td><select name="del_id" aria-label="Komponent {{ loop.index }}" data-soeg><option value="">–</option>{% for s in seeds %}<option value="{{ s.id }}"{% if did == s.id|string %} selected{% endif %}>{{ s.navn }}{% if s.tkv_g is none %} (mangler TKV){% endif %}</option>{% endfor %}</select></td>
+          <td><input name="andel" inputmode="decimal" size="5" value="{{ share }}" aria-label="Andel {{ loop.index }}"></td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    <div class="actions">
+      <button type="submit" class="primary">Gem blanding</button>
+      {% if editing %}<a class="button secondary" href="/blandinger">Annuller</a>{% endif %}
+    </div>
+  </form>
+</section>
+{% endblock %}

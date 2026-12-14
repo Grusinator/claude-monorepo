@@ -1,0 +1,17 @@
+# Override for tests/test_backup.py: a throwaway copy of the stack with its own volumes and no
+# published ports, so the test can delete its data without touching the real one.
+services:
+  markregister:
+    ports: !reset []
+  markregister-db:
+    ports: !reset []
+  markregister-proxy:
+    ports: !reset []
+
+volumes:
+  markregister-db-data:
+    name: mrbackuptest-db-data
+  markregister-caddy-data:
+    name: mrbackuptest-caddy-data
+  markregister-caddy-config:
+    name: mrbackuptest-caddy-config

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Sæsonopgørelse {{ saeson }} · Markregister{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Sæsonopgørelse {{ saeson }}</h1></div>
+<p class="hint">Pr. afgrøde og sort: dyrket areal, høstet mængde fra udførte høstkørsler og antal kørsler pr. arbejde
+  (planlagte i parentes). En høst over flere afgrøder deles efter de hektar, den dækkede. Udbytte pr. mark og år
+  over flere sæsoner står under <a href="/bedrift/udbytte?saeson={{ saeson }}">Udbytte</a>.</p>
+<section class="panel">
+  {% if not rows %}<p class="muted">Ingen dyrkede områder eller kørsler i {{ saeson }}.</p>{% else %}
+  <div class="tablewrap">
+  <table class="table">
+    <thead><tr><th>Afgrøde</th><th class="num">Areal ha</th><th class="num">Høstet t</th><th class="num">t/ha</th><th>Kørsler</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><strong>{{ r.navn }}</strong>{% if r.kode is not none %} <span class="muted small">({{ r.kode }})</span>{% endif %}</td>
+        <td class="num">{{ ha(r.areal_ha) }}</td>
+        <td class="num">{% if r.hoestet_t %}{{ ("%.1f" % r.hoestet_t)|replace(".", ",") }}{% else %}–{% endif %}</td>
+        <td class="num">{% if r.t_ha %}{{ ("%.1f" % r.t_ha)|replace(".", ",") }}{% if r.standard_t_ha %}<br><span class="muted small">{{ ("%.1f" % r.standard_t_ha)|replace(".", ",") }} ved {{ r.standard_vand }} % vand</span>{% endif %}{% else %}–{% endif %}</td>
+        <td>{% for label, done, planned in r.koersler %}{{ label }} {{ done }}{% if planned %} ({{ planned }}){% endif %}{% if not loop.last %}, {% endif %}{% else %}<span class="muted">ingen</span>{% endfor %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th>I alt</th><th class="num">{{ ha(areal) }}</th><th class="num">{{ ("%.1f" % hoestet)|replace(".", ",") }}</th><th colspan="2"></th></tr></tfoot>
+  </table>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Notater {{ aar }} · Markregister{% endblock %}
+{% block content %}
+{% macro emnevalg(valgt) %}<select name="emne"><option value="">– intet –</option>{% for k, label in topics.items() %}<option value="{{ k }}"{% if k == valgt %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>{% endmacro %}
+{% set kan_skrive = request.state.farm and request.state.farm.rolle != "konsulent" %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
+{% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
+{% if kan_skrive %}
+<p class="actions"><button type="button" class="primary big" data-dialog="nytnotat">+ Nyt notat</button></p>
+{% if lat is not none or error %}<span id="aaben-dialog" data-id="nytnotat" hidden></span>{% endif %}
+
+<dialog id="nytnotat" class="popup">
+  <form method="post" action="/notater" enctype="multipart/form-data" class="form" data-fuld>
+    <h2>Nyt notat</h2>
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+    <input type="hidden" name="aar" value="{{ aar }}">
+    <label class="button secondary fotoknap">
+      <input type="file" name="foto" accept="image/*" capture="environment" data-foto>
+      {% include "_kameraikon.html" %}<span data-foto-tekst>Tag billede</span>
+    </label>
+    <img class="fotovisning" data-foto-vis alt="Det valgte billede" hidden>
+    <fieldset class="maerker">
+      <legend>Hvad viser det?</legend>
+      {% for k, label in topics.items() %}<label><input type="radio" name="emne" value="{{ k }}"><span>{{ label }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <label>Tekst <textarea name="tekst" rows="3" maxlength="4000" placeholder="Fx ukrudt i hjørnet, vandskade, god fremspiring"></textarea></label>
+    <label>Dato <input type="date" name="dato" value="{{ today.isoformat() }}"></label>
+    {% if lat is not none %}
+    <input type="hidden" name="lat" value="{{ '%.6f' % lat }}"><input type="hidden" name="lon" value="{{ '%.6f' % lon }}">
+    <p class="small"><span data-geo-status>Sted fra kortet: {{ sted }}.</span>
+      <button type="button" class="link" data-geo>Brug min position i stedet</button></p>
+    {% else %}
+    <input type="hidden" name="lat"><input type="hidden" name="lon">
+    <p class="small"><button type="button" class="secondary small" data-geo data-geo-auto>Brug min position</button>
+      <span data-geo-status class="muted">Uden position kobles notatet ikke til en mark.</span></p>
+    {% endif %}
+    <div class="actions">
+      <button type="submit" class="primary">Gem notat</button>
+      <button type="button" class="link" data-close>Annullér</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+
+<section class="panel">
+  {% if mark %}<h2>Notater for marken</h2>{% endif %}
+  {% if mark %}<p class="small"><a href="/notater?aar={{ aar }}">Vis alle</a></p>{% endif %}
+  {% if notes %}
+  <ul class="worklist">
+    {% for n in notes %}
+    <li class="workcard notekort" id="notat-{{ n.id }}">
+      <div>
+        <strong>{{ n.sted }}</strong> <span class="muted">{{ n.dato.strftime('%d.%m.%Y') }}</span>{% if n.emne %} <span class="badge">{{ topics[n.emne] }}</span>{% endif %}<br>
+        {% if n.tekst %}<span class="small">{{ n.tekst }}</span>{% endif %}
+        {% if n.fotos %}<div class="notefotos">{% for f in n.fotos %}<a href="{% if loop.first %}/notater/{{ n.id }}/foto{% else %}/notater/foto/{{ f }}{% endif %}"><img class="notefoto" src="/notater/foto/{{ f }}" alt="Foto {{ loop.index }} til notatet" loading="lazy"></a>{% endfor %}</div>{% endif %}
+        {% if n.artsbud %}<div class="artsbud small"><strong>Pl@ntNet:</strong>
+          <ol>{% for g in n.artsbud %}<li>{% if g.dansk %}{{ g.dansk }} <i class="muted">{{ g.latin }}</i>{% else %}<i>{{ g.latin }}</i>{% endif %} · {{ g.procent }} %</li>{% endfor %}</ol></div>{% endif %}
+        {% if plantnet and n.fotos %}<form method="post" action="/notater/{{ n.id }}/plante" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}"><input type="hidden" name="aar" value="{{ aar }}">
+          <button type="submit" class="secondary small">{% if n.artsbud %}Spørg igen{% else %}Hvilken plante?{% endif %}</button>
+        </form>{% endif %}
+        <details class="small"><summary>Ret tekst og mærke</summary>
+          <form method="post" action="/notater/{{ n.id }}/ret" class="form">
+            <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}"><input type="hidden" name="aar" value="{{ aar }}">
+            <label>Notat <textarea name="tekst" rows="3" maxlength="4000">{{ n.tekst }}</textarea></label>
+            <label>Mærke {{ emnevalg(n.emne) }}</label>
+            <div class="actions"><button type="submit" class="primary">Gem</button></div>
+          </form>
+        </details>
+      </div>
+      <div class="actions">
+        {% if n.mark_id %}<a class="button secondary small" href="/marker/{{ n.mark_id }}?saeson={{ aar }}">Åbn mark</a>{% endif %}
+        <form method="post" action="/notater/{{ n.id }}/slet" data-confirm="Slet notatet?">
+          <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}"><input type="hidden" name="aar" value="{{ aar }}">
+          <button type="submit" class="link">Slet</button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="hint">Ingen notater i {{ aar }}.</p>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', path='popup.js') }}" defer></script>
+<script src="{{ url_for('static', path='notater.js') }}" defer></script>{% endblock %}

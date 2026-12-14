@@ -1,0 +1,7 @@
+<div class="satlag">
+  <label>Lag <select id="satlag">{% for key, navn in lag_valg %}
+    <option value="{{ key }}"{% if key == (lag or indeks) %} selected{% endif %}>{{ navn }}</option>{% endfor %}
+  </select></label>
+  <label>Synlighed <input type="range" id="satgennemsigtig" min="0" max="100" step="5" value="85"
+    aria-describedby="satsynlig"> <span id="satsynlig" class="muted small">85 %</span></label>
+</div>

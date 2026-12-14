@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Mark {{ mark.marknr }} {{ saeson }} · Markregister{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Mark {{ mark.marknr }}{% if mark.navn %} · {{ mark.navn }}{% endif %}</h1>
+  <div class="actions">
+    <a class="button secondary" href="/marker/{{ mark.id }}/satellit?saeson={{ saeson }}">Satellit</a>
+    <a class="button secondary" href="/bedrift/tegn?saeson={{ saeson }}">Tegn og ret</a>
+    <a class="button secondary" href="/marker?saeson={{ saeson }}">Alle marker</a>
+  </div>
+</div>
+<p class="hint">{{ saeson }} · {{ ha(mv.areal_ha|float) }} ha{% if parts|length > 1 %} · {{ parts|length }} områder{% endif %}{% if mv.markblok %} · markblok {{ mv.markblok }}{% endif %}</p>
+
+<nav class="tabs" aria-label="Marksidens faner">
+  {% for key, label in faner.items() %}<a href="/marker/{{ mark.id }}?saeson={{ saeson }}&fane={{ key }}"{% if key == fane %} aria-current="page" class="active"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+
+{% if fane == "koersler" %}
+{% for title, rows, empty in (("Planlagt", planlagt, "Intet planlagt."), ("Udført", udfoert, "Intet udført endnu.")) %}
+<section class="panel">
+  <h2>{{ title }} {{ saeson }}</h2>
+  {% if not rows %}<p class="muted">{{ empty }}</p>{% else %}
+  <div class="tablewrap"><table class="table stack">
+    <thead><tr><th>Dato</th><th>Arbejde</th><th>Områder</th><th class="num">ha</th><th>Detaljer</th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr{% if r.annulleret %} class="muted"{% endif %}><td>{{ periode(r) }}</td><td>{{ r.label }}{% if r.nummer and r.nummer > 1 %} <span class="badge">{{ r.nummer }}. kørsel</span>{% endif %}{% if r.annulleret %} <span class="badge">annulleret</span>{% endif %}</td>
+        <td data-label="Områder">{{ r.omraader }}</td><td class="num" data-label="ha">{{ ha(r.areal_ha) }}</td><td class="wide">{{ r.detaljer }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</section>
+{% endfor %}
+<p><a class="button secondary" href="/plan?aar={{ saeson }}">Planlæg og registrér i Plan</a></p>
+
+{% elif fane == "historik" %}
+<section class="panel">
+  <h2>Historik</h2>
+  <p>{{ historik.vendt_tekst }}</p>
+  <div class="tablewrap"><table class="table stack">
+    <thead><tr><th>Sæson</th><th>Sammensætning</th><th>Udbytte pr. område</th><th>Vendt</th></tr></thead>
+    <tbody>{% for s in historik.saesoner %}
+      <tr><td><a href="/marker/{{ mark.id }}?saeson={{ s.saeson }}&fane=historik">{{ s.saeson }}</a>{% if s.areal_ha %}<br><span class="muted small">{{ ha(s.areal_ha) }} ha</span>{% endif %}</td>
+        <td class="wide">{{ s.sammensaetning }}</td>
+        <td class="wide">{% for a in s.omraader if a.t_ha is not none %}{{ a.navn }}: {{ ("%.1f" % a.t_ha)|replace(".", ",") }} t/ha{% if not loop.last %}<br>{% endif %}{% endfor %}
+          {% for crop, t_ha in s.indtastet %}<br>{{ crop }}: {{ ("%.1f" % t_ha)|replace(".", ",") }} t/ha <span class="muted small">(indtastet)</span>{% endfor %}</td>
+        <td data-label="Vendt">{{ "pløjet" if s.vendt else "–" }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  <p class="hint">Udbytte fra udførte høstkørsler, fordelt på områderne efter de hektar, kørslen dækkede. Ældre år tastes ind under <a href="/bedrift/udbytte">Udbytte</a>.</p>
+</section>
+
+{% elif fane == "graense" %}
+<section class="panel">
+  <h2>Grænse {{ saeson }}</h2>
+  {% if kort %}
+  <svg class="fieldmap" viewBox="{{ kort.viewbox }}" role="img" aria-label="Kort over mark {{ mark.marknr }}">
+    {% for a in kort.omraader %}<path d="{{ a.sti }}" fill="{{ a.farve }}" stroke="#333" stroke-width="{{ kort.streg }}" fill-rule="evenodd"/>{% endfor %}
+    {% for a in kort.omraader %}<text x="{{ a.x }}" y="{{ a.y }}" font-size="{{ kort.skrift }}" text-anchor="middle" dominant-baseline="middle">{{ a.navn }}</text>{% endfor %}
+  </svg>
+  <table class="table">
+    <thead><tr><th>Område</th><th class="num">ha</th><th>Afgrøde</th></tr></thead>
+    <tbody>{% for a in kort.omraader %}<tr><td>{{ a.navn }}</td><td class="num">{{ ha(a.areal_ha) }}</td><td>{{ a.afgroede or "–" }}{% if a.sort %}, {{ a.sort }}{% endif %}</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><th>I alt</th><th class="num">{{ ha(kort.areal_ha) }}</th><th></th></tr></tfoot>
+  </table>
+  {% else %}<p class="muted">Ingen grænse i {{ saeson }}.</p>{% endif %}
+  <p><a class="button secondary" href="/bedrift/tegn?saeson={{ saeson }}">Ret grænse og del områder</a></p>
+</section>
+
+{% else %}
+{% for part, choice, crop in parts %}
+<section class="panel strip-card" id="stribe-{{ part.id }}">
+  <div class="strip-head">
+    <span class="swatch" {% if crop %}data-colour="{{ group_colour(crop.gruppe) }}"{% endif %}></span>
+    <h2>{{ part.navn }}</h2>
+    <span class="muted">{{ ha(part.areal_ha|float) }} ha</span>
+    {% if saved == part.id %}<span class="badge">Gemt</span>{% endif %}
+  </div>
+  {% if error and error[0] == part.id %}<p class="error" role="alert">{{ error[1] }}</p>{% endif %}
+
+  <form method="post" action="/marker/{{ mark.id }}/omraade/{{ part.id }}/afgroede" class="form grid2">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+    <label class="wide">Afgrøde {{ saeson }}
+      <select name="kode" data-soeg="kode">
+        <option value="">– ingen valgt –</option>
+        {% if used %}
+        <optgroup label="Brugt på bedriften">
+          {% for c in used %}<option value="{{ c.kode }}" {% if choice and choice.hovedafgroede_kode == c.kode %}selected{% endif %}>{{ c.navn }} ({{ c.kode }})</option>{% endfor %}
+        </optgroup>
+        {% endif %}
+        {% for group, crops in groups.items() %}
+        <optgroup label="{{ group_label(group) }}">
+          {% for c in crops %}<option value="{{ c.kode }}" {% if choice and choice.hovedafgroede_kode == c.kode and c not in used %}selected{% endif %}>{{ c.navn }} ({{ c.kode }})</option>{% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Sort
+      <input name="sort" maxlength="100" value="{{ choice.sort if choice and choice.sort else '' }}">
+    </label>
+    <label>Rækkeafstand (cm)
+      <input name="raekkeafstand" type="number" inputmode="numeric" min="5" max="300"
+             value="{{ choice.raekkeafstand_cm if choice and choice.raekkeafstand_cm else '' }}">
+    </label>
+    <label class="wide">Efterafgrøde
+      <input name="efterafgroede" maxlength="100" list="efterafgroeder"
+             value="{{ choice.efterafgroede if choice and choice.efterafgroede else '' }}">
+    </label>
+    <div class="actions wide"><button type="submit" class="primary">Gem afgrøde</button></div>
+  </form>
+
+  <details class="rename">
+    <summary>Omdøb {{ part.navn }}</summary>
+    <form method="post" action="/marker/{{ mark.id }}/omraade/{{ part.id }}/navn" class="form inline">
+      <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+      <label>Nyt navn <input name="navn" maxlength="50" value="{{ part.navn }}" required></label>
+      <button type="submit" class="secondary">Omdøb</button>
+    </form>
+  </details>
+</section>
+{% endfor %}
+
+<datalist id="efterafgroeder">
+  {% for s in suggestions %}<option value="{{ s }}">{% endfor %}
+</datalist>
+{% endif %}
+{% endblock %}

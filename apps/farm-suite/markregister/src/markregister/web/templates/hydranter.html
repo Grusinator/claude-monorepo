@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Hydranter · Markregister{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
+{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+{% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
+<div class="split">
+<div class="split-top">
+  <h1>Hydranter</h1>
+  <p class="hint">Hvor vandet kan tages. Tryk "Tilføj hydrant", og tryk så på kortet, eller tryk "Her", når du står ved den.</p>
+</div>
+<div class="split-map">
+<div id="hydrantkort" class="map" data-layers="{{ layers }}" data-view="{{ view }}" data-aar="{{ aar or '' }}"></div>
+</div>
+<div class="split-side">
+
+<form id="hydrant-form" class="panel form" data-fuld hidden>
+  <h2 data-field="titel">Ny hydrant</h2>
+  <p class="hint" data-field="sted">Tryk på kortet, hvor hydranten står, eller tryk "Her".</p>
+  <label>Navn <input name="navn" maxlength="60" required placeholder="Fx Hydrant ved laden"></label>
+  <label>Note <input name="note" maxlength="500" placeholder="Fx 2 tommer, slange ligger i laden"></label>
+  <div class="actions">
+    <button type="submit" class="primary">Gem</button>
+    <button type="button" class="secondary" data-action="her">Her</button>
+    <button type="button" class="secondary" data-action="flyt" hidden>Flyt</button>
+    <button type="button" class="secondary danger" data-action="slet" hidden>Slet</button>
+    <button type="button" class="link" data-action="annuller">Annuller</button>
+  </div>
+</form>
+
+<section class="panel">
+  <div class="actions"><button type="button" class="primary" data-action="ny">Tilføj hydrant</button></div>
+  {% if rows %}
+  <div class="tablewrap">
+  <table class="table" id="hydranter">
+    <thead><tr><th>Navn</th><th>Note</th><th></th></tr></thead>
+    <tbody>
+    {% for h, lon, lat in rows %}
+      <tr data-id="{{ h.id }}" data-navn="{{ h.navn }}" data-note="{{ h.note or '' }}" data-lon="{{ lon }}" data-lat="{{ lat }}">
+        <td><strong>{{ h.navn }}</strong></td><td>{{ h.note or "–" }}</td>
+        <td><button type="button" class="link" data-action="ret">Ret</button></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="hint">Ingen hydranter endnu.</p>
+  {% endif %}
+</section>
+
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', path='hydranter.js') }}" defer></script>
+{% endblock %}

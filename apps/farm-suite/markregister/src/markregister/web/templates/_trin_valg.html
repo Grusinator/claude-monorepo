@@ -1,0 +1,7 @@
+{# Choices of a step: a machine the farm has, or a kind of machine it may get later #}
+{% macro machine_options(chosen, type=None) %}
+<option value="">–</option>
+{% if machines %}<optgroup label="Jeres maskiner">{% for m in machines %}<option value="id:{{ m.id }}"{% if chosen == "id:%d" % m.id %} selected{% endif %}>{{ m.navn }}</option>{% endfor %}</optgroup>{% endif %}
+<optgroup label="Kun slags">{% for k, label in kinds.items() %}<option value="slags:{{ k }}"{% if chosen == "slags:" ~ k %} selected{% endif %}>{{ label }}</option>{% endfor %}</optgroup>
+{% endmacro %}
+{% macro product(i, chosen) %}<option value="{{ i.id }}"{% if chosen == i.id|string %} selected{% endif %}>{{ i.navn }} ({{ i.enhed|replace('m3', 'm³') }})</option>{% endmacro %}

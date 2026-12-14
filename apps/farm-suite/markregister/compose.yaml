@@ -1,0 +1,66 @@
+services:
+  markregister-db:
+    image: postgis/postgis:16-3.5
+    environment:
+      POSTGRES_USER: markregister
+      # Test phase on the local network only. Set a real password in .env before exposing anything.
+      POSTGRES_PASSWORD: ${MARKREGISTER_DB_PASSWORD:-markregister}
+      POSTGRES_DB: markregister
+    volumes:
+      - markregister-db-data:/var/lib/postgresql/data
+    ports:
+      # Only reachable from this machine (for tests and local development).
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U markregister -d markregister"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  markregister:
+    build:
+      context: .
+    image: claude-monorepo/markregister:latest
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      # Only from this machine (development, screenshots). Phones go through Caddy below.
+      - "127.0.0.1:8001:8000"
+    environment:
+      MARKREGISTER_ENVIRONMENT: docker
+      MARKREGISTER_DATABASE_URL: postgresql+psycopg://markregister:${MARKREGISTER_DB_PASSWORD:-markregister}@markregister-db:5432/markregister
+    depends_on:
+      markregister-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  markregister-proxy:
+    image: caddy:2-alpine
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Holds the local CA's private key and the certificates: back it up with the database.
+      - markregister-caddy-data:/data
+      - markregister-caddy-config:/config
+    depends_on:
+      markregister:
+        condition: service_healthy
+    restart: unless-stopped
+
+# Fixed names, so the same data is used whether compose runs from this folder or from the repo
+# root (otherwise the project name would prefix them differently). These names are the ones the
+# first deployment created; do not change them, or the database and the phones' CA are lost.
+volumes:
+  markregister-db-data:
+    name: markregister_markregister-db-data
+  markregister-caddy-data:
+    name: markregister_markregister-caddy-data
+  markregister-caddy-config:
+    name: markregister_markregister-caddy-config

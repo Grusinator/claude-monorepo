@@ -4,4 +4,5 @@ name: claude-monorepo
 
 include:
   - apps/demo-api/compose.yaml
+  - apps/farm-suite/markregister/compose.yaml
   - services/home-assistant/compose.yaml

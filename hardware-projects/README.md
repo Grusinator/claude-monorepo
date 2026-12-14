@@ -55,3 +55,4 @@ Every hardware project goes through these phases. The template `TASKS.md` lists 
 ## Projects
 
 - [sheep-virtual-fence](sheep-virtual-fence/): FlockFence, a GPS virtual-fence collar for sheep
+- [autostyring](autostyring/): RTK autosteer for an old tractor with AgOpenGPS (draft)

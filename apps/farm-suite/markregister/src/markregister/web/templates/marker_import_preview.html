@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Tjek import · Markregister{% endblock %}
+{% block content %}
+<h1>Tjek importen</h1>
+<p class="hint">{{ imp.filnavn }} · {{ imp.features|length }} figurer · koordinatsystem: {{ imp.koordinatsystem }}</p>
+
+<form method="get" action="/marker/import/{{ imp.id }}" class="form inline">
+  <label>Marknummer står i
+    <select name="marknr_felt" data-autosubmit>
+      <option value="">– vælg felt –</option>
+      {% for f in imp.felter %}<option {% if f == marknr_felt %}selected{% endif %}>{{ f }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Marknavn står i
+    <select name="navn_felt" data-autosubmit>
+      <option value="">– intet –</option>
+      {% for f in imp.felter %}<option {% if f == navn_felt %}selected{% endif %}>{{ f }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Sæson
+    <input type="number" name="saeson" value="{{ saeson }}" min="1990" max="2100" data-autosubmit>
+  </label>
+  <noscript><button type="submit" class="secondary">Opdatér</button></noscript>
+</form>
+
+<table class="table">
+  <thead><tr><th>#</th><th>Nr.</th><th>Navn</th><th class="num">Areal (ha)</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr class="{% if r.error %}row-error{% elif r.exists or r.warnings %}row-warn{% endif %}">
+      <td class="muted">{{ r.index }}</td>
+      <td>{{ r.marknr or "" }}</td>
+      <td>{{ r.navn or "" }}</td>
+      <td class="num">{{ ha(r.areal_ha) }}</td>
+      <td>
+        {% if r.error %}Springes over: {{ r.error }}
+        {% elif r.exists %}Findes allerede i {{ saeson }}
+        {% else %}Ny{% endif %}
+        {% for w in r.warnings %}<br><span class="muted">{{ w }}</span>{% endfor %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><th colspan="3">{{ ok|length }} kan importeres</th><th class="num">{{ ha(total) }}</th><th></th></tr></tfoot>
+</table>
+
+<form method="post" action="/marker/import/{{ imp.id }}" class="form">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+  <input type="hidden" name="saeson" value="{{ saeson }}">
+  <input type="hidden" name="marknr_felt" value="{{ marknr_felt or '' }}">
+  <input type="hidden" name="navn_felt" value="{{ navn_felt or '' }}">
+  {% if conflicts %}
+  <fieldset class="choice">
+    <legend>{{ conflicts|length }} marker findes allerede i {{ saeson }}</legend>
+    <label><input type="radio" name="ved_konflikt" value="spring_over" checked> Spring dem over</label>
+    <label><input type="radio" name="ved_konflikt" value="overskriv"> Erstat deres grænse med den nye</label>
+  </fieldset>
+  {% endif %}
+  <div class="actions">
+    <button type="submit" class="primary" {% if not ok %}disabled{% endif %}>Importér {{ ok|length }} marker</button>
+    <a class="button secondary" href="/marker/import">Annullér</a>
+  </div>
+</form>
+{% endblock %}

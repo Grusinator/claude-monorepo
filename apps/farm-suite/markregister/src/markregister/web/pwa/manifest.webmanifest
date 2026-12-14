@@ -1,0 +1,20 @@
+{
+  "name": "Markregister",
+  "short_name": "Marker",
+  "description": "Log over marker, striber, afgrøder og markarbejde",
+  "lang": "da",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f5f0",
+  "theme_color": "#2f5d34",
+  "shortcuts": [
+    {"name": "Tag billede", "url": "/kamera", "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Drift", "url": "/drift", "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192"}]}
+  ],
+  "icons": [
+    {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/static/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

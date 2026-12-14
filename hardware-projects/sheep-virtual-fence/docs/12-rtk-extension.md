@@ -37,6 +37,8 @@ import it ([docs/09](09-boundary-setup.md#3-import-rtk-survey-qgis-google-earth-
   Raspberry Pi.
 - The Pi can host the caster for the rover (`str2str -in serial://ttyACM1 -out ntripc://:2101/FARM`).
 - You can share the corrections with other farm equipment (GPS steering on tractors, drones).
+  The tractor autosteer project plans to use this same base: see
+  [`../../autostyring/docs/02-arkitektur-og-integration.md`](../../autostyring/docs/02-arkitektur-og-integration.md).
 
 ### Survey workflow
 1. Walk the line with the RTK pole, logging a point at each corner (fixed solution only).

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Mine sessioner · Markregister{% endblock %}
+{% block content %}
+<h1>Mine sessioner</h1>
+<p>Enheder, hvor du er logget ind. Log en enhed ud, hvis du ikke genkender den eller har mistet den.</p>
+<ul class="list">
+  {% for s in sessions %}
+  <li class="card row">
+    <div>
+      <strong>{{ device_name(s.user_agent) }}</strong>
+      {% if s.id == current.id %}<span class="badge">denne enhed</span>{% endif %}
+      <span>Logget ind {{ local_time(s.oprettet) }} · sidst brugt {{ local_time(s.sidst_brugt) }}{% if s.ip %} · {{ s.ip }}{% endif %}</span>
+    </div>
+    <form method="post" action="/sessioner/{{ s.id }}/log-ud">
+      <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
+      <button type="submit" class="secondary">Log ud</button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}
