@@ -269,8 +269,8 @@ def work(db: Session, saeson: int, choices: dict[int, Choice]) -> Work:
             out.mangler.append(f"Område {v.navn}: ingen skabelon")
             continue
         for s in templates[0].trin:
-            if s.type == "vanding" and not c.vandes:
-                continue
+            if s.type == "vanding":
+                continue  # P16: irrigation is worked out from its norm (markplan, vandingsbehov)
             m = next((x for x in machines if x.id == s.maskine_id), None) or next(
                 (x for x in machines if s.maskintype and x.kategori == s.maskintype), None
             )
@@ -378,32 +378,12 @@ def save(db: Session, saeson: int, changes: dict, n: dict | None = None,
     return done
 
 
-class Fact(NamedTuple):
-    """A markgrænse's facts set on the board (moved from Markplan, P10): can it be irrigated and
-    the water in mm."""
-
-    kan_vandes: bool
-    vanding_mm: int | None
-
-
-def apply_facts(db: Session, saeson: int, facts: dict[int, Fact],
-                locks: dict[int, bool | None] | None = None) -> list[str]:  # fmt: skip
-    """Set the facts on the season's markgrænser (keyed by field) and the locks on its areas,
-    without committing: the board and its suggestions then use them, and they are kept only if
-    the board is saved. Returns what changed."""
+def apply_locks(db: Session, locks: dict[int, bool | None]) -> list[str]:
+    """Set the locks on the areas without committing: the board and its suggestions then use
+    them, and they are kept only if the board is saved. Returns what changed. (P16: can it be
+    irrigated is set on Markgrænser, and the water follows the weather: vandingsbehov.)"""
     done = []
-    for v in db.scalars(select(MarkVersion).where(MarkVersion.saeson == saeson)):
-        f = facts.get(v.mark_id)
-        if f is None:
-            continue
-        if f.vanding_mm is not None and not 0 <= f.vanding_mm <= 500:
-            raise plan.PlanError("Vandmængden skal være mellem 0 og 500 mm.")
-        kan = f.kan_vandes or bool(v.vandes)
-        mm = f.vanding_mm if kan else None
-        if (v.mark.kan_vandes, v.vanding_mm) != (kan, mm):
-            v.mark.kan_vandes, v.vanding_mm = kan, mm
-            done.append(f"Markgrænse {v.mark.marknr}")
-    for area_id, lock in (locks or {}).items():
+    for area_id, lock in locks.items():
         o = db.get(Dyrkningsomraade, area_id)
         if o is not None and o.laast != lock:
             o.laast = lock

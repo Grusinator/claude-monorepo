@@ -260,6 +260,16 @@ docker compose exec markregister-db dropdb -U markregister --force markregister_
   by `inputs.guess_kind`). `goedning.utilisation` is the type's own value, else `MANURE_UTILISATION[kind]` (the legal
   requirement, Oversigt 5.6). `goedning.manure_n_per_ha` (total N in the season's manure passes per ha of fields) picks
   `CATCH_CROP_EFFECT_HIGH` over `MANURE_HIGH_KG_N_HA` (`markplan.Context.manure_kg_ha`). Decisions: `docs/status-p15.md`.
+- P16 (migration 0055): `vandingsbehov.py`. The water is not typed: the norm is vanding.py's balance run on the
+  last `IRRIGATION_YEARS` ended seasons of DMI's 10 km grid for the field's cell, `IRRIGATION_DOSE_MM` each time the
+  threshold is reached (crop Kc and root depth, soil mm/dm, place). `fetch_history` (button "Hent vejret fra DMI" on
+  Afgrødeplan) fills `vejr_doegn`; without it `IRRIGATION_MM`, marked assumed. Cost = electricity (machine
+  `effekt_kw`/`vand_m3_t`, else `IRRIGATION_KWH_PER_M3`, × `ELECTRICITY_KR_PER_KWH`) + the irrigator's hours ×
+  price (else `IRRIGATION_KR_PER_MM_HA`); `markplan.Context.water_norm`, `FieldPlan.vanding_*`, `Result.vanding_*`.
+  Template irrigation steps are left out of `bord.work` (no double count). "Kan vandes" is set on Markgrænser
+  (`PUT /api/marker/{id}/vanding`, `markgraenser.set_irrigable`); the board only sets locks (`bord.apply_locks`).
+  The board shows the N account (given, caught, leached, to the coast, both quotas) per area and in all
+  (`Result.n_tildelt_kg`, `efterafgroede_kg`, `udvasket_kg`). Decisions: `docs/status-p16.md`.
 
 ## Several farms (M10, migration 0017)
 

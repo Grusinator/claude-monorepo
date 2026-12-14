@@ -181,13 +181,24 @@ def test_the_board_works_out_and_saves_in_place(open_page, web, app_db):
         assert markplan.plan_choices(db, S)[web.areas[0]].kode == WHEAT
 
 
-def test_an_error_is_shown_and_the_typed_values_stay(open_page, web):
+def test_an_error_is_shown_and_the_typed_values_stay(open_page, web, app_db, monkeypatch):
+    # P16: the mm field is gone from the board (the water follows the weather); the error now
+    # comes from fetching DMI's past seasons for the irrigation norm while DMI is down
+    from markregister.adapters import dmi
+
+    def down(*args, **kwargs):
+        raise dmi.DmiError("503")
+
+    monkeypatch.setattr(dmi, "grid_daily_values", down)
+    with Session(app_db) as db:
+        db.get(Mark, web.ids[0]).kan_vandes = True
+        db.commit()
     page = open_page(f"/plan/bord?saeson={S}", viewport=WIDE)
     page.evaluate(STAYS)
-    page.locator(f"[name=kan_{web.ids[0]}]").check()  # mm is asked only where it can be watered
-    page.locator(f"[name=mm_{web.ids[0]}]").fill("900")
-    page.locator(f"[name=mm_{web.ids[0]}]").press("Enter")
-    page.wait_for_selector("#beskeder .besked.error:has-text('mellem 0 og 500')")
+    page.locator(f"[name=sort_{web.areas[0]}]").fill("Sejet")
+    page.locator("button[value=hent_vejr]").click()
+    page.wait_for_selector("#beskeder .besked.error:has-text('DMI svarede ikke')")
+    assert page.locator(f"[name=sort_{web.areas[0]}]").input_value() == "Sejet"
     assert page.evaluate("window.samme") and not page.errors
 
 

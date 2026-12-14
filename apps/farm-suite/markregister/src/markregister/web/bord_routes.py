@@ -24,28 +24,40 @@ from markregister import (
     proces,
     saasaed,
     striber,
+    vanding,
+    vandingsbehov,
+    vejr,
 )
 from markregister.db import get_session
 from markregister.markplan import Choice
-from markregister.models import MarkVersion
+from markregister.models import Input
 from markregister.web import aar_valg
 
 router = APIRouter()
 DbDep = Annotated[Session, Depends(get_session)]
 
 
-def _facts(form, fields, areas) -> tuple[dict, dict]:
-    """Can be irrigated and mm per markgrænse, the lock per area (P10: moved here from Markplan)."""
-    facts, locks = {}, {}
-    for m in fields:
-        text = (form.get(f"mm_{m}") or "").strip()
-        if text and not text.isdigit():
-            raise plan.PlanError("Vandmængden skal være et helt antal mm.")
-        facts[m] = bord.Fact(bool(form.get(f"kan_{m}")), int(text) if text else None)
-    for a in areas:
-        if f"laas_{a}" in form:
-            locks[a] = {"ja": True, "nej": False}.get(form.get(f"laas_{a}") or "")
-    return facts, locks
+def _locks(form, areas) -> dict:
+    """The lock per area (P10). P16: can it be irrigated is set on Markgrænser, and the water
+    follows the weather (vandingsbehov), so neither is on the board."""
+    return {a: {"ja": True, "nej": False}.get(form.get(f"laas_{a}") or "")
+            for a in areas if f"laas_{a}" in form}  # fmt: skip
+
+
+def catch_options(db, extra=()) -> list[tuple[str, list[str]]]:
+    """P16: the catch crops to pick from, grouped: the farm's catch-crop mixtures, its other
+    catch-crop seed, the common ones; and any name already on the board."""
+    mixes = blandinger.blend_ids(db)
+    _, own = saasaed.for_crop_picker(db)
+    ids = dict(db.execute(select(Input.navn, Input.id).where(Input.type == "froe")).all())
+    blends = [n for n in own if ids.get(n) in mixes]
+    seed = [n for n in own if n not in blends]
+    common = [n for n in striber.CATCH_CROP_SUGGESTIONS if n not in own]
+    known = set(own) | set(common)
+    other = [n for n in dict.fromkeys(extra) if n and n not in known]
+    groups = [("Blandinger", blends), ("Egen frø", seed), ("Almindelige", common),
+              ("Andre", other)]  # fmt: skip
+    return [(g, names) for g, names in groups if names]
 
 
 def _form_state(form, ids) -> tuple[dict, dict, dict]:
@@ -74,7 +86,7 @@ def _page(request, db, year, changes=None, n=None, suggestions=None, message=Non
     choices = {r.id: r.valg for r in board.rows}
     names = ctx.names
     crops = {p.koder[0]: names.get(p.koder[0], p.navn) for p in afgroedeprofiler.PROFILES.values()}
-    own_seed, own_catch = saasaed.for_crop_picker(db)
+    own_seed, _ = saasaed.for_crop_picker(db)
     mixes = blandinger.intercrops(db)
     for k in [s.afgroede_kode for s in [*own_seed, *mixes]] + [
         k for r in board.rows for k in (r.valg.kode, r.plan.afgroede_kode)
@@ -87,15 +99,15 @@ def _page(request, db, year, changes=None, n=None, suggestions=None, message=Non
         if p is not None:
             p.svg = Markup(p.svg)
             panels[r.id] = p
-    mm = dict(db.execute(select(MarkVersion.mark_id, MarkVersion.vanding_mm)
-                         .where(MarkVersion.saeson == year)).all())  # fmt: skip
+    irrigable = any(r.kladde.kan_vandes for r in board.rows)
     return auth.page(request, "bord.html", {
         "saeson": year, "board": board, "crops": dict(sorted(crops.items(), key=lambda c: c[1])),
         "panels": panels, "work": bord.work(db, year, choices), "suggestions": suggestions,
         "message": message, "error": error,
-        "n_sat": set((n or {}).keys()), "notes": notes, "mm": mm,
-        "standard_mm": antagelser.of(db).IRRIGATION_MM,
-        "catch_crops": list(dict.fromkeys([*own_catch, *striber.CATCH_CROP_SUGGESTIONS])),
+        "n_sat": set((n or {}).keys()), "notes": notes,
+        "a": antagelser.of(db), "irrigator": ctx.irrigator,
+        "vejr_mangler": vandingsbehov.missing_history(db, year) if irrigable else [],
+        "catch_options": catch_options(db, [r.tekst.efterafgroede for r in board.rows]),
         "own_seed": own_seed,
         "mixes": mixes,
         "efter_kilde": efterafgroeder.SOURCE,
@@ -121,15 +133,22 @@ async def post(request: Request, db: DbDep):
     except ValueError:
         return RedirectResponse("/plan/bord", status_code=303)
     ctx = markplan.Context(db, year)
-    fields, ids = [v.mark_id for v, _ in ctx.fields], [o.id for o, _, _ in ctx.units]
+    ids = [o.id for o, _, _ in ctx.units]
     changes, n, texts = _form_state(form, ids)
-    try:  # the facts count at once (not committed unless saved)
-        facts_done = bord.apply_facts(db, year, *_facts(form, fields, ids))
-    except plan.PlanError as e:
-        db.rollback()
-        return _page(request, db, year, changes, n, error=str(e), status=422, texts=texts)
+    facts_done = bord.apply_locks(db, _locks(form, ids))  # counts at once, kept only if saved
     action = form.get("handling") or "regn"
     suggestions, notes = None, []
+    if action == "hent_vejr":  # P16: DMI's past seasons for the irrigation norm
+        db.rollback()  # the board's locks are not saved by fetching the weather
+        try:
+            got = vandingsbehov.fetch_history(db, year)
+        except (vejr.WeatherError, vanding.WaterError) as e:
+            db.rollback()
+            return _page(request, db, year, changes, n, error=str(e), status=502, texts=texts)
+        db.commit()  # weather is shared data, kept whether or not the board is saved
+        bord.apply_locks(db, _locks(form, ids))
+        return _page(request, db, year, changes, n, texts=texts,
+                     message=f"Hentet {got} dagsværdier fra DMI til vandingsnormen.")  # fmt: skip
     if action.startswith("tag:") or action == "foreslaa":
         draft = bord.draft(db, year, changes)
         try:

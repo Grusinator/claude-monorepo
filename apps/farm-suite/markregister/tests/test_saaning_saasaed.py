@@ -320,7 +320,9 @@ def test_own_seed_comes_first_in_the_plan_crop_picker(open_page):
     )
     assert groups[0] == ["Egen såsæd", 1]  # catch crop seed is not a main crop
     assert groups[1][0] == "Afgrøder" and groups[1][1] > 2  # the whole list is below
-    assert page.evaluate("document.querySelector('#efterafgroeder option').value") == "Olieræddike"
+    # P16: the catch crops are a drop-down; the farm's own catch crop seed comes first
+    first = "document.querySelector('select[name^=efter_] optgroup option').value"
+    assert page.evaluate(first) == "Olieræddike"
 
 
 def test_own_seed_in_the_season_plan_sets_code_and_variety(open_page, web, app_db):

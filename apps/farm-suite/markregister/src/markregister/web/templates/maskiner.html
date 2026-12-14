@@ -84,6 +84,8 @@
   <label>Effektiv kapacitet (ha/time) <input name="kapacitet" inputmode="decimal" maxlength="6" value="{{ v.kapacitet_ha_t }}" placeholder="det du faktisk når"></label>
   <label>Diesel (l/time) <input name="diesel" inputmode="decimal" maxlength="5" value="{{ v.diesel_l_t }}"></label>
   <label>Maskinstation (kr/ha) <input name="maskinstation" inputmode="numeric" maxlength="7" value="{{ v.maskinstation_kr_ha }}" placeholder="kun hvis arbejdet købes"></label>
+  <label>Strøm (kW) <input name="effekt" inputmode="decimal" maxlength="6" value="{{ v.effekt_kw }}" placeholder="vandingsmaskine, pumpe"></label>
+  <label>Vand (m³/time) <input name="vand" inputmode="decimal" maxlength="6" value="{{ v.vand_m3_t }}" placeholder="vandingsmaskine"></label>
   <fieldset class="wide choice">
     <legend>Vender jorden</legend>
     <label class="check"><input type="radio" name="vender_jord" value="" {% if v.vender_jord is none %}checked{% endif %}> Ved ikke / ikke relevant</label>
@@ -93,7 +95,8 @@
   <label class="wide">Note <input name="note" maxlength="500" value="{{ v.note or '' }}" placeholder="fx årgang, indstillinger, sliddele"></label>
   <p class="hint wide">Dybde og hastighed er det, du normalt kører med. En plov sættes til at vende jorden, hvis du ikke vælger andet.
     Effektiv kapacitet er de hektar, du faktisk når på en time med vendinger og påfyldning; uden den regnes med bredde × hastighed, og ellers med et foreslået tal.
-    Køber I arbejdet hos en maskinstation, så skriv prisen pr. ha: så tæller hverken diesel eller egne omkostninger.</p>
+    Køber I arbejdet hos en maskinstation, så skriv prisen pr. ha: så tæller hverken diesel eller egne omkostninger.
+    For en vandingsmaskine giver strøm (kW) og vand (m³/time) strømforbruget pr. m³; uden dem regnes med en antagelse.</p>
   <div class="actions wide">
     <button type="submit" class="primary">{% if edit %}Gem{% else %}Tilføj{% endif %}</button>
     <a class="button secondary" href="/maskiner">Fortryd</a>

@@ -26,6 +26,7 @@ class Leaching:
     retention_pct: float
     retention_kilde: str
     forklaring: list = field(default_factory=list)
+    efterafgroede_kg_ha: float = 0.0  # P16: what the catch crop took off the leaching
 
 
 SAND_COLUMNS = {"uvandet_grovsand", "uvandet_finsand", "vandet_sand", "humus"}
@@ -65,7 +66,7 @@ def leaching(
     if code in (5, 216):  # maize
         crop = a.LEACH_MAIZE
     why.append(f"{crop_name}: × {crop}.")
-    value = base * crop
+    value, caught = base * crop, 0.0
     if catch_crop and group in a.CATCH_CROP_GROUPS:
         kind = soil_kind(column)
         # P15: more effect on a farm with much manure (the farm's total N in manure per ha)
@@ -82,7 +83,8 @@ def leaching(
         else:
             why.append(f"Efterafgrøde: −{effect:.0f} kg N/ha ({label}) × {catch_factor:g}"
                        + (f": {catch_why}" if catch_why else "") + ".")  # fmt: skip
-        value = max(0.0, value - effect * catch_factor)
+        caught = min(value, effect * catch_factor)
+        value -= caught
     if winter_rain and winter_normal:
         rain = (winter_rain / winter_normal) ** a.RAIN_EXPONENT
         value *= rain
@@ -102,4 +104,4 @@ def leaching(
         ret, source = float(retention_pct), "SGAV, kvælstofretention UMR 2027"
     emission = value * (1 - ret / 100)
     why.append(f"Retention {ret:.0f} % ({source}): {emission:.1f} kg N/ha når kysten.")
-    return Leaching(round(value, 1), round(emission, 1), ret, source, why)
+    return Leaching(round(value, 1), round(emission, 1), ret, source, why, round(caught, 1))

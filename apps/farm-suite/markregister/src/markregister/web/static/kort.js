@@ -243,6 +243,21 @@
       + (p.siden < saeson ? ` · uændret siden ${p.siden}` : "");
     actions.append(button("Ret grænse", () => startEdit(boundary)), button("Del", startBoundarySplit),
       button("Omdøb", () => startRename()));
+    // P16: can it be irrigated (water and equipment reach it); saved at once
+    const water = document.createElement("label");
+    water.className = "check";
+    const tick = document.createElement("input");
+    tick.type = "checkbox";
+    tick.name = "kan_vandes";
+    tick.checked = !!p.kan_vandes;
+    water.append(tick, " Kan vandes");
+    tick.addEventListener("change", async () => {
+      const r = await send("PUT", `/api/marker/${f.id}/vanding`, { saeson, kan_vandes: tick.checked });
+      if (r.status !== 200) { tick.checked = !tick.checked; return message(r.data.detail || "Det lykkedes ikke.", "error"); }
+      p.kan_vandes = r.data.kan_vandes;
+      message(`Markgrænse ${p.marknr} ${p.kan_vandes ? "kan vandes" : "kan ikke vandes"}.`);
+    });
+    actions.append(water);
     if (p.aar.length) {
       const pick = document.createElement("select");
       p.aar.forEach((y) => { const o = document.createElement("option"); o.value = y; o.textContent = y; pick.append(o); });

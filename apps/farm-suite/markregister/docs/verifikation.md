@@ -1194,3 +1194,19 @@ Skærmbilleder (testdata): `docs/screenshots/p12-afgroedeplan-pc.png`, `-mobil.p
   linje er flyttet til testen med en plan (uden marker er der ingen sæson at måle).
 - Hele pakken: **759 bestået, 9 sprunget over**. `ruff check` og `ruff format --check` rene.
 - Skærmbilleder: `screenshots/p15-husdyrart-{pc,mobil}.png`, `p15-antagelser-{pc,mobil}.png`.
+
+## P16: Afgrødeplan enklere, vandingsnorm, vandingens pris og kvælstofregnskab (14. december 2026)
+
+- Nye tests: `tests/test_afgroedeplan_p16.py`:
+  - én sæson vandet, hver gang tærsklen nås (570 mm i 19 vandinger; regn halverer);
+  - normen er gennemsnittet af 10 sæsoner og afhænger af afgrøde og jord; uden historik 100 mm, antaget;
+  - DMI's tidligere sæsoner hentes én gang (20 opslag, 3.660 værdier);
+  - pris: strøm og arbejde med og uden vandingsmaskinens kW, m³/t, timepris eller maskinstation;
+  - planen bruger normen og summerer m³, kWh og kr;
+  - kvælstofregnskab pr. område og i alt (tildelt, fanget, udvasket, til kysten);
+  - "Kan vandes" sættes på Markgrænser og kan ikke fjernes, mens et område vandes;
+  - siden: knapper én gang øverst, efterafgrøde-dropdown med blandingerne først, formlerne, "Hent vejret fra DMI";
+  - vandingsmaskinens strøm og vand i formularen.
+- Ændrede tests, fordi kravet er ændret: se listen i `docs/status-p16.md`.
+- Skærmbilleder: `screenshots/p16-afgroedeplan-{pc,mobil}.png`, `p16-udregning-{pc,mobil}.png`,
+  `p16-markgraense-{pc,mobil}.png`.

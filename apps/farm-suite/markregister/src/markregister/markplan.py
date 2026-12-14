@@ -39,6 +39,7 @@ from markregister import (
     udbyttemodel,
     udvaskning,
     vanding,
+    vandingsbehov,
 )
 from markregister import antagelser as A
 from markregister.models import (
@@ -100,6 +101,19 @@ class FieldPlan:
     udvaskning_kg_ha: float | None = None
     udledning_kg: Decimal | None = None
     udledning_graense_kg: Decimal | None = None  # the field's share of the farm's UMR quota
+    # P16: the nitrogen account per area: norm (the fertiliser quota), given, caught, leached
+    n_norm_kg_ha: Decimal | None = None
+    efterafgroede_kg_ha: float = 0.0
+    udledning_kg_ha: float | None = None
+    retention_pct: float | None = None
+    # P16: irrigation from the norm (vandingsbehov) and its cost
+    vanding_norm: object | None = None  # vandingsbehov.Norm, also when not irrigated
+    vanding_mm: float = 0.0
+    vanding_gange: float = 0.0
+    vanding_kwh: Decimal = Decimal(0)
+    vanding_kr: Decimal = Decimal(0)
+    vanding_timer: Decimal = Decimal(0)
+    vanding_forklaring: list = field(default_factory=list)
     udvaskning_forklaring: list = field(default_factory=list)
     saedskifte_point: int | None = None
     saedskifte_fund: list = field(default_factory=list)
@@ -137,6 +151,15 @@ class Result:
     mangler: int = 0  # fields without income figures
     afgroeder: dict = field(default_factory=dict)  # crop name -> ha
     tilskud_kr: Decimal = Decimal(0)  # area subsidies the plan meets (conventional)
+    # P16: the farm's nitrogen account and irrigation
+    n_tildelt_kg: Decimal = Decimal(0)
+    efterafgroede_kg: Decimal = Decimal(0)
+    udvasket_kg: Decimal = Decimal(0)
+    vanding_m3: Decimal = Decimal(0)
+    vanding_kwh: Decimal = Decimal(0)
+    vanding_kr: Decimal = Decimal(0)
+    vanding_timer: Decimal = Decimal(0)
+    vandet_ha: Decimal = Decimal(0)
 
     @property
     def db_med_tilskud_kr(self) -> Decimal:
@@ -188,6 +211,32 @@ class Context:
         self.catch_cache: dict = {}  # P14: templates and last sowing days
         self._catch_cost: dict = {}
         self.manure_kg_ha = goedning.manure_n_per_ha(db, saeson)  # P15: decides the catch effect
+        self._cells: dict | None = None  # P16: field id -> DMI grid cell
+        self._irrigator: list | None = None
+        self.water_cache: dict = {}
+
+    def water_norm(self, v: MarkVersion, kode: int):
+        """P16: the irrigation norm of the crop on the field's soil and grid cell."""
+        if self._cells is None:
+            self._cells = vanding.cells(self.db, self.saeson)
+        jb = self.soil(v)[0]
+        col = kvaelstof.column(jb)
+        prof = vanding.profile(self.groups.get(kode), self.names.get(kode))
+        taw = float(self.a.AWC_MM_PER_DM.get(col, self.a.AWC_UNKNOWN) * self.a.ROOT_DM[prof])
+        key = ("norm", self._cells.get(v.mark_id), prof, taw)
+        if key not in self.water_cache:
+            cell = self._cells.get(v.mark_id)
+            self.water_cache[key] = (
+                vandingsbehov.norm(self.db, cell, prof, taw, self.saeson, self.a, self.water_cache)
+                if cell else vandingsbehov.norm(self.db, "", prof, taw, 0, self.a)
+            )  # fmt: skip
+        return self.water_cache[key]
+
+    @property
+    def irrigator(self):
+        if self._irrigator is None:
+            self._irrigator = [vandingsbehov.irrigator(self.db)]
+        return self._irrigator[0]
 
     def catch_name(self, area_id: int) -> str:
         """The catch crop named in the plan for the area ("" for none)."""
@@ -326,6 +375,7 @@ def field_plan(
         fp.mangler.append("udbytte" if fp.udbytte_t_ha is None else "pris")
     # nitrogen: the quota follows the norm, the cost and leaching the N given
     fp.n_kg_ha = n_ha
+    fp.n_norm_kg_ha = norm_ha
     fp.n_kvote_kg = _kr(norm_ha * ha)
     # costs (standard, see antagelser)
     a = ctx.a
@@ -339,10 +389,18 @@ def field_plan(
         fp.efterafgroede_navn = catch
     if choice.efterafgroede and group in a.CATCH_CROP_GROUPS:
         per_ha += ctx.catch_cost(catch) if catch else _d(a.CATCH_CROP_KR_HA)
+    if mark.kan_vandes or choice.vandes:  # P16: the norm from DMI's past seasons
+        fp.vanding_norm = ctx.water_norm(v, kode)
     if choice.vandes:
-        mm = max(v.vanding_mm or a.IRRIGATION_MM, ctx.vandet.get(v.mark_id, 0))  # given counts
-        per_ha += _d(mm) * _d(a.IRRIGATION_KR_PER_MM_HA)
-    fp.omkostning_kr = _kr(per_ha * ha)
+        norm_w = fp.vanding_norm
+        given = float(ctx.vandet.get(v.mark_id, 0))  # registered irrigation counts when more
+        mm = max(norm_w.mm, given)
+        times = norm_w.gange * mm / norm_w.mm if norm_w.mm else mm / float(a.IRRIGATION_DOSE_MM)
+        c = vandingsbehov.cost(mm, ha, times, ctx.irrigator, a)
+        fp.vanding_mm, fp.vanding_gange = mm, round(times, 1)
+        fp.vanding_kwh, fp.vanding_kr, fp.vanding_timer = c.kwh, c.kr, c.timer
+        fp.vanding_forklaring = c.forklaring
+    fp.omkostning_kr = _kr(per_ha * ha + fp.vanding_kr)
     if fp.indtaegt_kr is not None:
         fp.db_kr = fp.indtaegt_kr - fp.omkostning_kr
     # leaching and emission (N applied = the quota: fertilised to the norm)
@@ -352,6 +410,8 @@ def field_plan(
         catch_factor=factor, catch_why=catch_why, manure_kg_ha=float(ctx.manure_kg_ha),
     )  # fmt: skip
     fp.udvaskning_kg_ha = lea.rodzone_kg_ha
+    fp.udledning_kg_ha, fp.retention_pct = lea.udledning_kg_ha, lea.retention_pct
+    fp.efterafgroede_kg_ha = lea.efterafgroede_kg_ha
     fp.udledning_kg = _kr(Decimal(str(lea.udledning_kg_ha)) * ha)
     fp.udvaskning_forklaring = lea.forklaring
     return fp
@@ -385,6 +445,15 @@ def evaluate(
         out.omkostning_kr += fp.omkostning_kr
         out.n_kvote_kg += fp.n_kvote_kg or 0
         out.udledning_kg += fp.udledning_kg or 0
+        out.n_tildelt_kg += _kr((fp.n_kg_ha or 0) * fp.areal_ha)
+        out.udvasket_kg += _kr(Decimal(str(fp.udvaskning_kg_ha or 0)) * fp.areal_ha)
+        out.efterafgroede_kg += _kr(Decimal(str(fp.efterafgroede_kg_ha)) * fp.areal_ha)
+        if fp.vandes:
+            out.vandet_ha += fp.areal_ha
+            out.vanding_m3 += _kr(Decimal(str(fp.vanding_mm)) * 10 * fp.areal_ha)
+            out.vanding_kwh += fp.vanding_kwh
+            out.vanding_kr += fp.vanding_kr
+            out.vanding_timer += fp.vanding_timer
         found, score = ctx.rotation(v.mark_id, fp.afgroede_kode)
         if score is not None:
             fp.saedskifte_point, fp.saedskifte_fund = score, found

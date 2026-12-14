@@ -15,10 +15,10 @@
     const sort = form.elements[s.name.replace("kode_", "sort_")];
     if (sort) sort.value = own.dataset.sort || "";
   }, true));
-  form.querySelectorAll("[name^=kode_], [name^=sort_], [name^=vandes_], [name^=efter_], [name^=kan_], [name^=mm_], [name^=laas_]")
+  form.querySelectorAll("[name^=kode_], [name^=sort_], [name^=vandes_], [name^=efter_], [name^=laas_]")
     .forEach((el) => el.addEventListener("change", work));
   form.addEventListener("keydown", (e) => { // Enter in a field works it out; it must not save
-    if (e.key === "Enter" && e.target.matches("input[name^=mm_], input[name^=sort_], input[name^=efter_], input[name^=n_]")) { e.preventDefault(); e.target.blur(); }
+    if (e.key === "Enter" && e.target.matches("input[name^=sort_], input[name^=n_]")) { e.preventDefault(); e.target.blur(); }
   });
 
   const bar = document.getElementById("valgbar");

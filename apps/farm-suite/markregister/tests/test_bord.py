@@ -159,38 +159,34 @@ def test_the_board_in_the_browser(open_page, web, app_db):  # noqa: F811
         assert markplan.plan_choices(db, 2027)[ids[0]].kode == 1  # still not saved
 
 
-def test_irrigation_and_the_lock_are_set_on_the_board(client, user, app_db):
-    """P10 (PO 2026-12-10): Markplan leaves the menu; can be irrigated, mm and the lock move here.
-    They count for the board's suggestions at once and are kept only when the board is saved."""
+def test_the_lock_is_set_on_the_board(client, user, app_db):
+    """P10 (PO 2026-12-10): the lock is set here; it counts for the board's suggestions at once
+    and is kept only when the board is saved. P16 (PO 2026-12-14): can it be irrigated moved to
+    Markgrænser and the mm follow the weather, so neither is typed on the board."""
     with Session(app_db) as db:
         a, b = field(db), second_field(db)
-        ids = a.mark_id, b.mark_id  # can be irrigated and mm: per markgrænse
+        ids = a.mark_id, b.mark_id
         areas = area_of(db, a), area_of(db, b)  # the lock: per dyrkningsområde (PO 2026-12-13)
         db.commit()
     login(client, user)
     page = client.get("/plan/bord?saeson=2027")
-    for name in (f"kan_{ids[0]}", f"laas_{areas[0]}"):
-        assert f'name="{name}"' in page.text
+    assert f'name="laas_{areas[0]}"' in page.text
+    assert f'name="kan_{ids[0]}"' not in page.text and f'name="mm_{ids[0]}"' not in page.text
+    assert f'name="vandes_{areas[0]}"' not in page.text  # cannot be irrigated
     base = {"csrf_token": csrf_from(page), "saeson": "2027", f"kode_{areas[0]}": "1",
             f"kode_{areas[1]}": str(WHEAT)}  # fmt: skip
-    facts = {f"kan_{ids[0]}": "1", f"mm_{ids[0]}": "80", f"laas_{areas[1]}": "ja"}
-    r = client.post("/plan/bord", data={**base, **facts, "handling": "regn"})
-    assert r.status_code == 200 and f'name="vandes_{areas[0]}"' in r.text  # can be irrigated now
-    assert f'name="mm_{ids[0]}"' in r.text
+    r = client.post("/plan/bord", data={**base, f"laas_{areas[1]}": "ja", "handling": "regn"})
+    assert r.status_code == 200
     with Session(app_db) as db:  # not saved by looking
-        v = db.scalar(select(MarkVersion).where(MarkVersion.mark_id == ids[0]))
-        assert not v.mark.kan_vandes and v.vanding_mm is None
-    bad = client.post("/plan/bord", data={**base, f"mm_{ids[0]}": "900", "handling": "gem"})
-    assert bad.status_code == 422 and "mellem 0 og 500 mm" in bad.text
-    r = client.post("/plan/bord", data={**base, **facts, "handling": "gem"}, follow_redirects=False)
+        assert db.get(Dyrkningsomraade, areas[1]).laast is None
+    r = client.post("/plan/bord", data={**base, f"laas_{areas[1]}": "ja", "handling": "gem"},
+                    follow_redirects=False)  # fmt: skip
     assert r.status_code == 303
     with Session(app_db) as db:
-        va = db.scalar(select(MarkVersion).where(MarkVersion.mark_id == ids[0]))
-        assert va.mark.kan_vandes and va.vanding_mm == 80
         assert db.get(Dyrkningsomraade, areas[1]).laast is True
 
 
 def test_a_lock_set_on_the_board_holds_for_its_suggestions(db, no_assumed_figures):
     v = field(db)
-    bord.apply_facts(db, 2027, {v.mark_id: bord.Fact(False, None)}, {area_of(db, v): True})
+    bord.apply_locks(db, {area_of(db, v): True})
     assert bord.suggestions(db, 2027, bord.draft(db, 2027, {}), D(1000)) == []  # locked: kept

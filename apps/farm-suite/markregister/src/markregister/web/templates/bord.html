@@ -2,34 +2,49 @@
 {% block title %}Afgrødeplan {{ saeson }} · Markregister{% endblock %}
 {% macro delta(x, unit="", digits=0, worse_up=False) %}{% if x %}<span class="delta {{ 'ned' if (x > 0) == worse_up else 'op' }}">{{ "+" if x > 0 else "" }}{{ tal(x, digits) }}{{ unit }}</span>{% endif %}{% endmacro %}
 {% block sidetal %}
-{% set ns = namespace(n=0) %}{% for r in board.rows %}{% if r.kladde.n_kg_ha is not none and r.kladde.afgroede_kode is not none %}{% set ns.n = ns.n + r.kladde.n_kg_ha * r.kladde.areal_ha %}{% endif %}{% endfor %}
+{% set K = board.kladde %}
 <section class="noegletal" aria-label="Nøgletal for sæsonen">
   <h2>Nøgletal {{ saeson }} {% if board.aendret %}<span class="badge warn">ikke gemt</span>{% endif %}</h2>
   <dl>
-    <div><dt>Dækningsbidrag</dt><dd>{{ tal(board.kladde.db_kr, 0) }} kr. {{ delta(board.delta_db_kr, " kr.") }}</dd></div>
+    <div><dt>Dækningsbidrag</dt><dd>{{ tal(K.db_kr, 0) }} kr. {{ delta(board.delta_db_kr, " kr.") }}</dd></div>
     <div><dt>Udgifter, maskiner</dt><dd>{{ tal(work.diesel_kr + work.maskinstation_kr + work.egne_kr, 0) }} kr.</dd></div>
-    <div><dt>Kvælstof</dt><dd>{{ tal(ns.n, 0) }} kg {{ delta(board.delta_n_kg, " kg") }}</dd></div>
-    <div><dt>N-udledning til kysten</dt><dd>{{ tal(board.kladde.udledning_kg, 0) }} kg{% if board.kladde.udledning_kvote_kg is not none %} af {{ tal(board.kladde.udledning_kvote_kg, 0) }}{% endif %} {{ delta(board.delta_udledning_kg, " kg", 0, True) }}</dd></div>
-    <div><dt>Sædskifte</dt><dd>{{ board.kladde.saedskifte_point if board.kladde.saedskifte_point is not none else "–" }} point {{ delta(board.delta_point) }}</dd></div>
-    <div><dt>Timer i alt</dt><dd>{{ tal(work.timer, 0) }} t</dd></div>
+    <div><dt>Vanding</dt><dd>{% if K.vandet_ha %}{{ tal(K.vanding_kr, 0) }} kr. <span class="small">{{ ha(K.vandet_ha) }} ha</span>{% else %}–{% endif %}</dd></div>
+    <div><dt>Kvælstof tildelt i gødning</dt><dd>{{ tal(K.n_tildelt_kg, 0) }} kg <span class="small">af kvote {{ tal(K.n_kvote_kg, 0) }}</span> {{ delta(board.delta_n_kg, " kg") }}</dd></div>
+    <div><dt>Kvælstof udvasket fra rodzonen</dt><dd>{{ tal(K.udvasket_kg, 0) }} kg{% if K.efterafgroede_kg %} <span class="small">efterafgrøder −{{ tal(K.efterafgroede_kg, 0) }}</span>{% endif %}</dd></div>
+    <div><dt>N-udledning til kysten</dt><dd>{{ tal(K.udledning_kg, 0) }} kg{% if K.udledning_kvote_kg is not none %} <span class="small">af kvote {{ tal(K.udledning_kvote_kg, 0) }}</span>{% endif %} {{ delta(board.delta_udledning_kg, " kg", 0, True) }}</dd></div>
+    <div><dt>Sædskifte</dt><dd>{{ K.saedskifte_point if K.saedskifte_point is not none else "–" }} point {{ delta(board.delta_point) }}</dd></div>
+    <div><dt>Timer i alt</dt><dd>{{ tal(work.timer + K.vanding_timer, 0) }} t</dd></div>
   </dl>
+  <details id="kvaelstofformel">
+    <summary>Sådan regnes kvælstof og kvoter</summary>
+    <table class="table compact formel">
+      <tr><th>Gødningskvote</th><td>Σ N-norm × ha = <strong>{{ tal(K.n_kvote_kg, 0) }} kg</strong></td></tr>
+      <tr><th>Tildelt i gødning</th><td>Σ valgt kg N/ha × ha = <strong>{{ tal(K.n_tildelt_kg, 0) }} kg</strong>
+        ({{ "over" if K.n_tildelt_kg > K.n_kvote_kg else "under" }} kvoten med {{ tal((K.n_tildelt_kg - K.n_kvote_kg)|abs, 0) }} kg)</td></tr>
+      <tr><th>Udvasket fra rodzonen</th><td>Σ [(grundudvaskning × afgrøde − efterafgrøde) × vinternedbør + andel × (tildelt − norm)] × ha = <strong>{{ tal(K.udvasket_kg, 0) }} kg</strong>{% if K.efterafgroede_kg %}; efterafgrøderne fanger {{ tal(K.efterafgroede_kg, 0) }} kg{% endif %}</td></tr>
+      <tr><th>Til kysten</th><td>Σ udvasket × (1 − retention) = <strong>{{ tal(K.udledning_kg, 0) }} kg</strong></td></tr>
+      <tr><th>Udledningskvote</th><td>{% if K.udledning_kvote_kg is not none %}Σ markens udledningsgrænse × ha = <strong>{{ tal(K.udledning_kvote_kg, 0) }} kg</strong>; {{ "over" if K.udledning_kg > K.udledning_kvote_kg else "tilbage" }}: {{ tal((K.udledning_kvote_kg - K.udledning_kg)|abs, 0) }} kg{% else %}ingen udledningsgrænse hentet (Markdata){% endif %}</td></tr>
+    </table>
+    <p class="hint">Hvert område viser sin egen udregning under rækken. Tallene er antagelser (<a href="/viden/antagelser">Antagelser</a>), ikke SGAV's beregning.</p>
+  </details>
   <details>
     <summary>Timer og udgifter</summary>
     <table class="table compact">
       <tr><th>Diesel</th><td class="num">{{ tal(work.diesel_l, 0) }} l · {{ tal(work.diesel_kr, 0) }} kr.</td></tr>
       <tr><th>Maskinstation</th><td class="num">{{ tal(work.maskinstation_kr, 0) }} kr.</td></tr>
       <tr><th>Egne maskiner, øvrige</th><td class="num">{{ tal(work.egne_kr, 0) }} kr.</td></tr>
+      <tr><th>Vanding</th><td class="num">{% if K.vandet_ha %}{{ tal(K.vanding_m3, 0) }} m³ · {{ tal(K.vanding_kwh, 0) }} kWh · {{ tal(K.vanding_timer, 0) }} t · {{ tal(K.vanding_kr, 0) }} kr.{% else %}–{% endif %}</td></tr>
     </table>
-    {% if work.timer_pr_maaned %}<p class="small">Timer pr. måned: {% for m, t in work.timer_pr_maaned.items() %}{{ ["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"][m-1] }} {{ tal(t, 0) }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
-    <p class="hint">Fra afgrødernes skabeloner og jeres maskiner{% if work.foreslaaet %}; nogle tal er foreslåede (Maskiner){% endif %}. Udsæd og gødning er med i dækningsbidraget, ikke her.{% if work.mangler %} Mangler: {{ work.mangler|join(", ") }}.{% endif %}</p>
+    {% if work.timer_pr_maaned %}<p class="small">Timer pr. måned (uden vanding): {% for m, t in work.timer_pr_maaned.items() %}{{ ["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"][m-1] }} {{ tal(t, 0) }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+    <p class="hint">Fra afgrødernes skabeloner og jeres maskiner{% if work.foreslaaet %}; nogle tal er foreslåede (Maskiner){% endif %}. Vanding regnes af vandingsnormen: strøm ({{ tal(a.ELECTRICITY_KR_PER_KWH, 2) }} kr/kWh){% if irrigator and irrigator.pris_kr_time %} og {{ irrigator.navn }}s timer{% else %} og arbejde/slid pr. mm{% endif %}. Udsæd og gødning er med i dækningsbidraget, ikke her.{% if work.mangler %} Mangler: {{ work.mangler|join(", ") }}.{% endif %}</p>
   </details>
   <details id="afgroedetotal">
     <summary>Areal pr. afgrøde</summary>
-  {% if board.kladde.afgroeder %}
+  {% if K.afgroeder %}
   <div class="tablewrap"><table class="table compact">
     <thead><tr><th>Afgrøde</th><th class="num">Areal</th><th class="num">Andel</th></tr></thead>
-    {% set total = board.kladde.afgroeder.values()|sum %}
-    <tbody>{% for navn, areal in board.kladde.afgroeder|dictsort(by="value", reverse=true) %}
+    {% set total = K.afgroeder.values()|sum %}
+    <tbody>{% for navn, areal in K.afgroeder|dictsort(by="value", reverse=true) %}
       <tr><td>{{ navn }}</td><td class="num">{{ ha(areal) }} ha</td><td class="num">{{ tal(areal * 100 / total, 0) if total else "–" }} %</td></tr>
     {% endfor %}</tbody>
     <tfoot><tr><th>I alt</th><th class="num">{{ ha(total) }} ha</th><th></th></tr></tfoot>
@@ -41,15 +56,39 @@
 {% block content %}
 <h1>Afgrødeplan {{ saeson }}</h1>
 {% if message %}<p data-besked="ok">{{ message }}</p>{% endif %}
-{% if mangler %}<details class="mapmsg warn manglerliste"><summary>{{ mangler|length }} {{ "ting mangler" if mangler|length > 1 else "ting mangler" }}</summary>
+{% if mangler %}<details class="mapmsg warn manglerliste"><summary>{{ mangler|length }} ting mangler</summary>
   <ul>{% for m in mangler %}<li>{{ m }}</li>{% endfor %}</ul></details>{% endif %}
 {% if error %}<p data-besked="error">{{ error }}</p>{% endif %}
-<p class="hint">Vælg afgrøde, sort, efterafgrøde, vanding og kvælstof for hvert dyrkningsområde. Tallene regnes med det samme, når du ændrer noget, som + og − mod den gemte plan.
-  Intet ændres, før du trykker "Gem i planen".</p>
 
 <form method="post" action="/plan/bord" id="bord" class="form">
 <input type="hidden" name="csrf_token" value="{{ request.state.csrf }}">
 <input type="hidden" name="saeson" value="{{ saeson }}">
+
+<div class="actions gembar top">
+  <button type="submit" name="handling" value="gem" class="primary">Gem i planen</button>
+  <a class="button secondary" href="/plan/bord?saeson={{ saeson }}">Kassér ændringerne</a>
+  <button type="submit" name="handling" value="foreslaa" class="secondary">Foreslå plan</button>
+</div>
+
+{% if suggestions is not none or notes %}
+<section class="panel" id="forslag">
+  <h2>Forslag fra beregneren</h2>
+  {% for t in notes %}<p class="hint">{{ t }}</p>{% endfor %}
+  {% if suggestions is none %}{% elif not suggestions %}<p>Ingen forslag: kladden er allerede beregnerens bedste bud.</p>
+  {% else %}
+  <p class="hint">Højeste dækningsbidrag under udledningskvoten. Hvert forslag ændrer ét område; låste områder ændres aldrig.</p>
+  <ul class="worklist">{% for c in suggestions %}
+    <li class="workcard"><div><strong>{{ c.navn }}</strong>: {{ c.tekst }}<br><span class="small">DB {{ delta(c.delta_db_kr, " kr.") or "±0" }} · udledning {{ delta(c.delta_udledning_kg, " kg", 0, True) or "±0" }}</span></div>
+      <button type="submit" name="handling" value="tag:{{ c.id }}" class="secondary small">Tag</button></li>
+  {% endfor %}</ul>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if vejr_mangler %}
+<p class="mapmsg warn" id="vejrhistorik">Vandingsnormen mangler DMI's vejr for {{ vejr_mangler|length }} tidligere {{ "sæson" if vejr_mangler|length == 1 else "sæsoner" }} ({{ vejr_mangler|first }}–{{ vejr_mangler|last }}); indtil da regnes med {{ a.IRRIGATION_MM }} mm (antaget).
+  <button type="submit" name="handling" value="hent_vejr" class="secondary small">Hent vejret fra DMI</button></p>
+{% endif %}
 
 <section class="panel">
   <h2>Dyrkningsområder</h2>
@@ -57,37 +96,42 @@
     <span data-field="antal"></span>
     <select id="valgt-afgroede" data-soeg="kode" aria-label="Afgrøde på de valgte markgrænser"><option value="">Afgrøde på de valgte …</option>{% for code, name in crops.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}</select>
   </div>
-  <datalist id="efterafgroeder">{% for e in catch_crops %}<option value="{{ e }}">{% endfor %}</datalist>
   <div class="tablewrap rul bordtabel" tabindex="0" role="region" aria-label="Dyrkningsområder">
   <table class="table">
-    <thead><tr><th>Område</th><th>Afgrøde</th><th>Sort</th><th>Vandes</th><th>Efterafgrøde</th><th class="num">kg N/ha</th><th class="num">t/ha</th><th class="num">DB, kr.</th><th class="num">Udledning, kg</th><th class="num">Point</th></tr></thead>
+    <thead><tr><th>Område</th><th>Afgrøde</th><th>Sort</th><th>Efterafgrøde</th><th>Vandes</th><th class="num">N tildelt, kg/ha</th><th class="num">N udvasket, kg/ha</th><th class="num">Til kysten, kg</th><th class="num">t/ha</th><th class="num">DB, kr.</th><th class="num">Point</th></tr></thead>
     {% for g, rows in board.groups %}
     <tbody class="graense">
       <tr class="graenserad" data-graense="{{ g.mark_id }}">
-        <th colspan="3">Markgrænse {{ g.marknr }}{% if g.marknavn %} · {{ g.marknavn }}{% endif %} <span class="hint nowrap">{{ ha(rows|sum(attribute="kladde.areal_ha")) }} ha</span></th>
-        <td colspan="7"><div class="faktarad">
-          <label class="check"><input type="checkbox" name="kan_{{ g.mark_id }}" value="1"{% if g.kan_vandes %} checked{% endif %}> Kan vandes</label>
-          {% if g.kan_vandes %}<label>Vanding, mm <input name="mm_{{ g.mark_id }}" inputmode="numeric" size="4" value="{{ mm.get(g.mark_id) or '' }}" placeholder="{{ standard_mm }}"></label>{% endif %}
-        </div></td>
+        <th colspan="11">Markgrænse {{ g.marknr }}{% if g.marknavn %} · {{ g.marknavn }}{% endif %} <span class="hint nowrap">{{ ha(rows|sum(attribute="kladde.areal_ha")) }} ha · {% if g.kan_vandes %}kan vandes{% else %}kan ikke vandes{% endif %}</span></th>
       </tr>
-    {% for r in rows %}{% set k = r.kladde %}
+    {% for r in rows %}{% set k = r.kladde %}{% set wn = k.vanding_norm %}
       <tr data-omraade="{{ r.id }}" data-kode="{{ r.valg.kode or '' }}" data-marknr="{{ k.marknr }}"{% if r.aendret %} class="aendret"{% endif %}>
         <td>{{ k.omraade }} <span class="hint nowrap">{{ ha(k.areal_ha) }} ha</span>{% if k.laast %} <span class="badge" title="Låst for forslag">låst</span>{% endif %}</td>
         <td><select name="kode_{{ r.id }}" data-soeg="kode" aria-label="Afgrøde på {{ k.omraade }}"><option value="">–</option>{% if own_seed %}<optgroup label="Egen såsæd">{% for i in own_seed %}<option value="saasaed:{{ i.id }}" data-kode="{{ i.afgroede_kode }}" data-sort="{{ i.sort or '' }}">{{ i.navn }}</option>{% endfor %}</optgroup>{% endif %}{% if mixes %}<optgroup label="Blandinger">{% for i in mixes %}<option value="blanding:{{ i.id }}" data-kode="{{ i.afgroede_kode }}" data-sort="{{ i.navn }}">{{ i.navn }}</option>{% endfor %}</optgroup>{% endif %}{% if own_seed or mixes %}<optgroup label="Afgrøder">{% endif %}{% for code, name in crops.items() %}<option value="{{ code }}"{% if code == r.valg.kode %} selected{% endif %}>{{ name }}</option>{% endfor %}{% if own_seed or mixes %}</optgroup>{% endif %}</select>
           {% if r.plan.afgroede_kode != k.afgroede_kode %}<br><span class="hint">var {{ r.plan.afgroede or "–" }}</span>{% endif %}</td>
         <td><input name="sort_{{ r.id }}" maxlength="100" size="10" value="{{ r.tekst.sort }}" placeholder="Sort" aria-label="Sort på {{ k.omraade }}"></td>
-        <td>{% if k.kan_vandes %}<input type="checkbox" name="vandes_{{ r.id }}" value="1"{% if r.valg.vandes %} checked{% endif %} aria-label="{{ k.omraade }} vandes">{% else %}<span class="hint">kan ikke</span>{% endif %}</td>
-        <td><input name="efter_{{ r.id }}" maxlength="100" size="10" list="efterafgroeder" value="{{ r.tekst.efterafgroede }}" placeholder="Ingen" aria-label="Efterafgrøde på {{ k.omraade }}"></td>
+        <td><select name="efter_{{ r.id }}" aria-label="Efterafgrøde på {{ k.omraade }}"><option value="">Ingen</option>{% for gruppe, names in catch_options %}<optgroup label="{{ gruppe }}">{% for e in names %}<option value="{{ e }}"{% if e == r.tekst.efterafgroede %} selected{% endif %}>{{ e }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+          {% if k.efterafgroede_kg_ha %}<span class="hint nowrap">fanger {{ tal(k.efterafgroede_kg_ha, 0) }} kg N/ha</span>{% endif %}</td>
+        <td>{% if k.kan_vandes %}<input type="checkbox" name="vandes_{{ r.id }}" value="1"{% if r.valg.vandes %} checked{% endif %} aria-label="{{ k.omraade }} vandes">{% if wn %}<span class="hint nowrap" title="{{ wn.kilde }}">{{ "%d"|format(k.vanding_mm if r.valg.vandes else wn.mm) }} mm{% if wn.antaget %}*{% endif %}</span>{% endif %}{% else %}<span class="hint">–</span>{% endif %}</td>
         {% set p = panels.get(r.id) %}{% set nval = p.valgt_kg_ha if p else (k.n_kg_ha|int if k.n_kg_ha is not none else none) %}
         <td class="num">{% if nval is not none %}<input type="number" name="n_{{ r.id }}" min="0" max="600" step="1" value="{{ nval }}" inputmode="numeric" class="ninput" aria-label="kg N/ha på {{ k.omraade }}" data-regn>
-          <input type="hidden" name="n0_{{ r.id }}" value="{{ nval }}">{% if r.id in n_sat %}<input type="hidden" name="nsat_{{ r.id }}" value="1">{% endif %}{% else %}–{% endif %}
+          <input type="hidden" name="n0_{{ r.id }}" value="{{ nval }}">{% if r.id in n_sat %}<input type="hidden" name="nsat_{{ r.id }}" value="1">{% endif %}{% if k.n_norm_kg_ha is not none %}<span class="hint nowrap">norm {{ tal(k.n_norm_kg_ha, 0) }}</span>{% endif %}{% else %}–{% endif %}
           {{ delta(r.delta_n_kg / k.areal_ha if k.areal_ha else 0) }}</td>
+        <td class="num">{{ tal(k.udvaskning_kg_ha, 0) if k.udvaskning_kg_ha is not none else "–" }}</td>
+        <td class="num">{{ tal(k.udledning_kg, 0) if k.udledning_kg is not none else "–" }}{% if k.udledning_graense_kg is not none %} <span class="hint nowrap">af {{ tal(k.udledning_graense_kg, 0) }}</span>{% endif %} {{ delta(r.delta_udledning_kg, "", 0, True) }}</td>
         <td class="num">{{ tal(k.udbytte_t_ha) if k.udbytte_t_ha is not none else "–" }}{% if k.udbytte_antaget %}*{% endif %} {{ delta(r.delta_udbytte_t_ha, "", 2) }}</td>
         <td class="num">{{ tal(k.db_kr, 0) if k.db_kr is not none else "–" }} {{ delta(r.delta_db_kr) }}</td>
-        <td class="num">{{ tal(k.udledning_kg, 0) if k.udledning_kg is not none else "–" }} {{ delta(r.delta_udledning_kg, "", 0, True) }}</td>
         <td class="num">{{ k.saedskifte_point if k.saedskifte_point is not none else "–" }} {{ delta(r.delta_point) }}</td>
       </tr>
-      <tr class="panelrow"><td colspan="10"><details><summary>{{ k.omraade }}: {% if p %}kvælstofkurve (norm {{ p.norm_kg_ha }}{% if p.optimum_kg_ha is not none %}, økonomisk optimum {{ p.optimum_kg_ha }}{% endif %} kg N/ha) og {% endif %}lås</summary>
+      <tr class="panelrow"><td colspan="11"><details><summary>{{ k.omraade }}: kvælstof{% if k.vandes %}, vanding{% endif %}{% if p %}, kvælstofkurve{% endif %} og lås</summary>
+        {% if k.afgroede_kode is not none %}
+        <div class="omraadeformel">
+          <p><strong>Kvælstof:</strong> tildelt {{ tal(k.n_kg_ha, 0) }} kg N/ha × {{ ha(k.areal_ha) }} ha = {{ tal((k.n_kg_ha or 0) * k.areal_ha, 0) }} kg; gødningskvote (norm {{ tal(k.n_norm_kg_ha, 0) }}) = {{ tal(k.n_kvote_kg, 0) }} kg.</p>
+          <p><strong>Udvasket:</strong> {{ k.udvaskning_forklaring[:-1]|join(" ") }} = {{ tal(k.udvaskning_kg_ha, 1) }} kg N/ha.</p>
+          <p><strong>Til kysten:</strong> {{ tal(k.udvaskning_kg_ha, 1) }} × (1 − {{ tal(k.retention_pct, 0) }} % retention) = {{ tal(k.udledning_kg_ha, 1) }} kg N/ha × {{ ha(k.areal_ha) }} ha = {{ tal(k.udledning_kg, 0) }} kg{% if k.udledning_graense_kg is not none %} (grænse {{ tal(k.udledning_graense_kg, 0) }} kg){% endif %}.</p>
+          {% if k.vandes and wn %}<p><strong>Vanding:</strong> {{ "%d"|format(k.vanding_mm) }} mm i {{ tal(k.vanding_gange, 1) }} vandinger à {{ a.IRRIGATION_DOSE_MM }} mm ({{ wn.kilde }}{% if wn.spaend %}; fra {{ "%d"|format(wn.spaend[0]) }} til {{ "%d"|format(wn.spaend[1]) }} mm{% endif %}). {{ k.vanding_forklaring|join(" ") }}</p>{% endif %}
+        </div>
+        {% endif %}
         {% if p %}<div class="nkurvewrap">{{ p.svg }}</div>{% endif %}
         <div class="faktarad">
           <label>Låst for forslag <select name="laas_{{ r.id }}">
@@ -97,37 +141,20 @@
           </select></label>
         </div>
       </details></td></tr>
-      {% if efter_adv.get(r.id) %}<tr class="advarselrad"><td colspan="10">{% for w in efter_adv[r.id] %}<span class="advarsel" title="{{ efter_kilde }}">⚠ Efterafgrøde på {{ k.omraade }}: {{ w }}</span>{% endfor %}</td></tr>{% endif %}
+      {% if efter_adv.get(r.id) %}<tr class="advarselrad"><td colspan="11">{% for w in efter_adv[r.id] %}<span class="advarsel" title="{{ efter_kilde }}">⚠ Efterafgrøde på {{ k.omraade }}: {{ w }}</span>{% endfor %}</td></tr>{% endif %}
     {% endfor %}
     </tbody>
     {% endfor %}
   </table>
   </div>
-  <div class="actions gembar">
-    <button type="submit" name="handling" value="gem" class="primary">Gem i planen</button>
-    <a class="button secondary" href="/plan/bord?saeson={{ saeson }}">Kassér ændringerne</a>
-  </div>
-  <p class="hint"><a href="/bedrift/markplan?saeson={{ saeson }}">Detaljer pr. område (udledning, DB og udregninger)</a> ·
+  <p class="hint"><a href="/bedrift/markplan?saeson={{ saeson }}">Detaljer pr. område</a> ·
     <a href="/bedrift/kvaelstof?saeson={{ saeson }}">Kvælstofbalance</a> ·
     <a href="/plan/saedskifte?saeson={{ saeson }}">Sædskifte</a> ·
     <a href="/bedrift/scenarier?saeson={{ saeson }}">Gemte scenarier</a></p>
-  <p class="hint">* = antaget udbytte. Kvælstof på et område gemmes som områdets planlagte mængde; uden den bruges normen.
-    Jordtype, forfrugt og udledningsgrænse kommer fra markgrænsen. Områder deles og samles på <a href="/bedrift/tegn?saeson={{ saeson }}">Dyrkningsområder</a>.</p>
-</section>
-
-<section class="panel">
-  <h2>Forslag fra beregneren</h2>
-  {% for t in notes %}<p class="hint">{{ t }}</p>{% endfor %}
-  {% if suggestions is none %}
-  <p class="hint">Beregneren finder det højeste dækningsbidrag under udledningskvoten. Hvert forslag er en ændring af ét område, du kan tage eller lade være. Låste områder ændres aldrig.</p>
-  <div class="actions"><button type="submit" name="handling" value="foreslaa" class="secondary">Foreslå plan</button></div>
-  {% elif not suggestions %}<p>Ingen forslag: kladden er allerede beregnerens bedste bud.</p>
-  {% else %}
-  <ul class="worklist">{% for c in suggestions %}
-    <li class="workcard"><div><strong>{{ c.navn }}</strong>: {{ c.tekst }}<br><span class="small">DB {{ delta(c.delta_db_kr, " kr.") or "±0" }} · udledning {{ delta(c.delta_udledning_kg, " kg", 0, True) or "±0" }}</span></div>
-      <button type="submit" name="handling" value="tag:{{ c.id }}" class="secondary small">Tag</button></li>
-  {% endfor %}</ul>
-  {% endif %}
+  <p class="hint">Tallene regnes med det samme, når du ændrer noget, som + og − mod den gemte plan; intet gemmes før "Gem i planen".
+    * = antaget. Kvælstof på et område gemmes som områdets planlagte mængde; uden den bruges normen.
+    Vandmængden er vandingsnormen for afgrøden på markens jord ud fra DMI's vejr de seneste {{ a.IRRIGATION_YEARS }} år. Om en markgrænse kan vandes, sættes på <a href="/bedrift/markgraenser?saeson={{ saeson }}">Markgrænser</a>.
+    Områder deles og samles på <a href="/bedrift/tegn?saeson={{ saeson }}">Dyrkningsområder</a>.</p>
 </section>
 </form>
 {% endblock %}

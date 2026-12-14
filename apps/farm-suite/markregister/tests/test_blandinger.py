@@ -200,5 +200,8 @@ def test_mixtures_on_afgroedeplan(client, user, app_db):
     page = client.get("/plan/bord?saeson=2027").text
     assert '<optgroup label="Blandinger">' in page
     assert 'data-kode="18" data-sort="Byg/bønner"' in page  # fills crop and variety
-    catch = page[page.index('<datalist id="efterafgroeder">') :]
+    # P16 (PO 2026-12-14): the catch crop is a drop-down, the mixtures first
+    catch = page[page.index('<select name="efter_') :]
+    catch = catch[: catch.index("</select>")]
+    assert '<optgroup label="Blandinger"><option value="Sennep/havre">' in catch
     assert catch.index("Sennep/havre") < catch.index("Gul sennep")

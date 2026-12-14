@@ -79,6 +79,8 @@ class MachineForm:
     kapacitet_ha_t: Decimal | None = None
     diesel_l_t: Decimal | None = None
     maskinstation_kr_ha: Decimal | None = None
+    effekt_kw: Decimal | None = None  # P16: electric power (irrigator, pump)
+    vand_m3_t: Decimal | None = None  # P16: water an hour
 
 
 @dataclass(frozen=True)
@@ -134,6 +136,8 @@ def parse_form(
     kapacitet: str = "",
     diesel: str = "",
     maskinstation: str = "",
+    effekt: str = "",
+    vand: str = "",
 ) -> MachineForm:
     navn = " ".join((navn or "").split())
     if not navn:
@@ -163,6 +167,8 @@ def parse_form(
             0,
             100000,
         ),
+        effekt_kw=_num(effekt, "Strøm (kW)", 0, 2000),
+        vand_m3_t=_num(vand, "Vand (m³/time)", 0.1, 2000),
     )
 
 
@@ -277,6 +283,8 @@ def as_dict(m: Maskine) -> dict:
         "kapacitet_ha_t": plain(m.kapacitet_ha_t),
         "diesel_l_t": plain(m.diesel_l_t),
         "maskinstation_kr_ha": plain(m.maskinstation_kr_ha),
+        "effekt_kw": plain(m.effekt_kw),
+        "vand_m3_t": plain(m.vand_m3_t),
         "note": m.note,
     }
 
@@ -333,6 +341,8 @@ PROPOSED = {
     "saamaskine": ("1.6", "8"), "goedningsspreder": ("7", "6"), "gyllevogn": ("1.5", "10"),
     "sproejte": ("6", "6"), "mejetaersker": ("0.8", "18"), "presser": ("2", "10"),
     "andet": ("1.5", "10"),
+    # P16: moving the irrigator's hose and gun, ha watered per hour of work; electric, no diesel
+    "vandingsmaskine": ("4", "0"),
 }  # fmt: skip
 
 

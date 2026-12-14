@@ -203,6 +203,7 @@ def geojson(db: Session, saeson: int) -> dict:
                 "properties": {
                     "marknr": m.marknr,
                     "navn": m.navn,
+                    "kan_vandes": bool(m.kan_vandes),  # P16: set here, not on Afgrødeplan
                     "areal_ha": float(v.areal_ha),
                     "dyrket_ha": round(float(cultivated.get(v.id) or 0), 2),
                     "omraader": counts.get(v.id, 0),
@@ -570,3 +571,33 @@ def join(db: Session, saeson: int, mark_ids: list[int]) -> Division:
         graenser=[(mark.marknr, union)],
         koersler_kopieret=inddeling.settle_passes(db, saeson, passes),
     )
+
+
+# --- can it be irrigated (P16, PO 2026-12-14: moved here from Afgrødeplan) ---
+
+
+class IrrigationError(ValueError):
+    pass
+
+
+def set_irrigable(db: Session, mark_id: int, kan: bool, saeson: int) -> Mark:
+    """Water and equipment reach the markgrænse. It cannot be unset while an area of it is
+    irrigated in the plan for `saeson` or later."""
+    mark = db.get(Mark, mark_id)
+    if mark is None:
+        raise IrrigationError("Markgrænsen findes ikke.")
+    if not kan:
+        watered = db.scalars(
+            select(Dyrkningsomraade.navn)
+            .join(MarkVersion, MarkVersion.id == Dyrkningsomraade.mark_version_id)
+            .where(MarkVersion.mark_id == mark_id, MarkVersion.saeson >= saeson,
+                   Dyrkningsomraade.vandes.is_(True))
+        ).all()  # fmt: skip
+        if watered:
+            raise IrrigationError(
+                f"Område {', '.join(watered)} vandes i planen."
+                " Fjern vandingen på Afgrødeplan først."
+            )
+    mark.kan_vandes = kan
+    db.flush()
+    return mark

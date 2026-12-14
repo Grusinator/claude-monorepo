@@ -57,7 +57,8 @@ def test_the_models_use_the_farms_values(db):
     A.change(db, "IRRIGATION_KR_PER_MM_HA", "15", None, None)
     A.change(db, "LEACH_BASE.uvandet_grovsand", "100", None, None)
     (g,) = markplan.evaluate(db, 2027, choice, "x").marker
-    assert g.omkostning_kr - f.omkostning_kr == 5 * 100 * 4  # 100 mm at 5 kr more per mm, 4 ha
+    # 100 mm at 7 kr more per mm, 4 ha (P16: the standard is 8 kr/mm/ha besides electricity)
+    assert g.omkostning_kr - f.omkostning_kr == 7 * 100 * 4
     assert g.udvaskning_kg_ha == pytest.approx(f.udvaskning_kg_ha * 100 / 80, abs=0.2)
     assert vanding.balance(db, 2027).marker[0].taw_mm == 60.0
     A.change(db, "AWC_MM_PER_DM.uvandet_grovsand", "12", None, None)

@@ -740,6 +740,21 @@ def rename_field(mark_id: int, request: Request, db: DbDep, payload: Annotated[d
     return {"marknr": mark.marknr, "navn": mark.navn}
 
 
+@router.put("/api/marker/{mark_id}/vanding")
+def set_irrigable(mark_id: int, request: Request, db: DbDep, payload: Annotated[dict, Body()]):
+    """P16: can the markgrænse be irrigated (moved here from Afgrødeplan)."""
+    kan = payload.get("kan_vandes") is True
+    try:
+        mark = markgraenser.set_irrigable(db, mark_id, kan, _year(payload))
+    except markgraenser.IrrigationError as e:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    auth.audit(db, request, "mark_vanding", request.state.user.id,
+               {"mark_id": mark_id, "kan_vandes": kan})  # fmt: skip
+    db.commit()
+    return {"kan_vandes": mark.kan_vandes}
+
+
 # --- field page: strips, names and crops (T1.10, T2.1) ---
 
 

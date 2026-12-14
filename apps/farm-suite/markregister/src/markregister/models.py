@@ -500,6 +500,8 @@ class Maskine(Base):
             "maskinstation_kr_ha IS NULL OR maskinstation_kr_ha BETWEEN 0 AND 100000",
             name="maskine_maskinstation",
         ),
+        CheckConstraint("effekt_kw IS NULL OR effekt_kw BETWEEN 0 AND 2000", name="maskine_effekt"),
+        CheckConstraint("vand_m3_t IS NULL OR vand_m3_t BETWEEN 0.1 AND 2000", name="maskine_vand"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -520,6 +522,9 @@ class Maskine(Base):
     kapacitet_ha_t: Mapped[float | None] = mapped_column(Numeric(6, 2))
     diesel_l_t: Mapped[float | None] = mapped_column(Numeric(5, 1))
     maskinstation_kr_ha: Mapped[float | None] = mapped_column(Numeric(7, 0))
+    # P16: an irrigator's (or pump's) electric power and the water it gives an hour
+    effekt_kw: Mapped[float | None] = mapped_column(Numeric(6, 1))
+    vand_m3_t: Mapped[float | None] = mapped_column(Numeric(6, 1))
     note: Mapped[str | None] = mapped_column(Text)
     standard: Mapped[str | None] = mapped_column(String(40))  # added from maskiner.STANDARD (S1)
     aktiv: Mapped[bool] = mapped_column(Boolean, default=True)

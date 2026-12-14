@@ -148,7 +148,8 @@ def test_registered_mm_counts_in_the_field_plan_when_more(db):
     db.add(Vanding(mark_id=v.mark_id, dato=date(2027, 6, 1), mm=D(150)))
     db.flush()
     (g,) = markplan.evaluate(db, 2027, choice, "x").marker
-    assert g.omkostning_kr - f.omkostning_kr == 50 * 10 * 4  # 150 instead of 100 mm
+    # 150 instead of 100 mm; P16: 8 kr/mm/ha work + 10 m3 x 0.43 kWh x 1.5 kr electricity
+    assert g.omkostning_kr - f.omkostning_kr == 50 * 4 * (8 + 10 * D("0.43") * D("1.5"))
 
 
 def field_2026(db):

@@ -1268,3 +1268,42 @@ egen produktion ud fra besætning, udnyttelse af P og K.
 - [x] Art på husdyrgødning, gæt ud fra navn, udnyttelse pr. art i Antagelser.
 - [x] Husdyrgødning målt på bedriften styrer efterafgrødens effekt.
 - [ ] Godkend tallene og beslutningerne i `docs/status-p15.md`. **(you)**
+
+## P16: Afgrødeplan enklere, vandingsnorm fra DMI, vandingens pris og kvælstofregnskab (PO 2026-12-14)
+
+**Mål.** Afgrødeplan kræver for meget scroll, og vandmængden skal ikke tastes, for den afhænger af vejret.
+Vanding skal koste det, maskinerne og strømmen koster. Efterafgrødeblandinger skal kunne vælges, og det skal være
+tydeligt, hvad der tildeles i gødning, og hvad der udvaskes, pr. område og i alt, med formlen for kvoterne.
+
+**Adfærd.**
+- Givet Afgrødeplan, så står "Gem i planen", "Kassér ændringerne" og "Foreslå plan" én gang øverst, og forslagene
+  vises over listen.
+- Givet en markgrænse, så sættes "Kan vandes" på Markgrænser (afkrydsning i markgrænsens panel, gemmes med det
+  samme). Den kan ikke fjernes, mens et af dens områder vandes i planen. Afgrødeplan har hverken "Kan vandes" eller mm.
+- Givet en afgrøde på en jord i et DMI 10 km-felt, så er vandingsnormen gennemsnittet af de seneste 10 afsluttede
+  sæsoner (1/4–30/9): markens vandbalance (som Vanding-siden) med 30 mm hver gang tærsklen nås. Uden hentet
+  vejrhistorik bruges 100 mm, markeret som antaget, og siden tilbyder "Hent vejret fra DMI".
+- Givet et vandet område, så koster vandingen strøm (mm × 10 m³ × ha × kWh/m³ × kr/kWh; kWh/m³ fra
+  vandingsmaskinens kW og m³/t, ellers en antagelse) plus vandingsmaskinens timer × timepris (eller maskinstationens
+  pris pr. ha; uden pris en antagelse pr. mm). Nøgletal og "Timer og udgifter" viser m³, kWh, timer og kr.
+- Givet efterafgrøde på et område, så vælges den i en dropdown: blandinger først, så egen frø og de almindelige.
+  Rækken viser, hvor mange kg N/ha den fanger.
+- Givet planen, så viser nøgletal kvælstof tildelt (af gødningskvoten), udvasket fra rodzonen (og hvad
+  efterafgrøderne fanger) og udledning til kysten (af udledningskvoten), med formlen. Hvert område viser sin
+  udregning under rækken.
+
+**Uden for.** Vandingstilladelsens mængde, vandingens effekt på udbyttet ud over lovens forhold (uændret),
+dagspriser på strøm, efterafgrødernes N-eftervirkning året efter.
+
+**Data.** Migration 0055: `maskine.effekt_kw` og `maskine.vand_m3_t`. DMI's 10 km-gridværdier for tidligere sæsoner
+i `vejr_doegn` (delt data). Nye antagelser `IRRIGATION_KWH_PER_M3`, `ELECTRICITY_KR_PER_KWH`, `IRRIGATION_DOSE_MM`,
+`IRRIGATION_YEARS`; `IRRIGATION_KR_PER_MM_HA` er nu arbejde og slid uden strøm (8). `mark_version.vanding_mm` bruges
+ikke længere.
+
+**Verifikation.** `tests/test_afgroedeplan_p16.py`; opdaterede tests (se `docs/status-p16.md`); hele pakken;
+skærmbilleder af Afgrødeplan og Markgrænser.
+
+- [x] Knapper og forslag øverst; "Kan vandes" på Markgrænser.
+- [x] Vandingsnorm fra DMI's tidligere sæsoner og vandingens pris (strøm og maskine).
+- [x] Efterafgrøder i dropdown med blandingerne; kvælstofregnskab pr. område og i alt med formel.
+- [ ] Godkend tallene og beslutningerne i `docs/status-p16.md`. **(you)**

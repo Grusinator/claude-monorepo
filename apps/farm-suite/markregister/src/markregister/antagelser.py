@@ -124,8 +124,15 @@ DIRECT_COSTS = {
 }
 CATCH_CROP_KR_HA = 600  # seed and sowing, when the seed's price is not known
 CATCH_CROP_SOW_KR_HA = 300  # P14: sowing alone (DCA 174: machines 125-325 kr/ha)
-IRRIGATION_KR_PER_MM_HA = 10  # energy, labour, wear
-IRRIGATION_MM = 100  # a normal season on sand
+# P16: irrigation = electricity (mm x 10 m3 x kWh/m3 x kr/kWh) + the irrigator's hours, or this
+# per mm when it has no price. Landbrugsavisen (2022 season): 25 mm on 1 ha cost 251 kr at
+# 0.50 kr/kWh and 326 kr at 1.20 kr/kWh, i.e. about 0.43 kWh/m3 and 7.9 kr/mm/ha besides power.
+IRRIGATION_KR_PER_MM_HA = 8  # labour and wear, without electricity
+IRRIGATION_KWH_PER_M3 = 0.43  # pump and irrigator, when the machine has no kW and m3/h
+ELECTRICITY_KR_PER_KWH = 1.5  # farm electricity with grid tariff, without VAT (assumed, 2026)
+IRRIGATION_MM = 100  # a normal season on sand: only when DMI's history is not fetched
+IRRIGATION_DOSE_MM = 30  # P16: water given each time the threshold is reached
+IRRIGATION_YEARS = 10  # P16: the norm is the mean of this many past seasons (DMI grid)
 # --- harvest (D5): the water % an amount is converted to, per crop group (only those sold dry)
 STANDARD_WATER = {"korn": 15, "baelgsaed": 15, "olie": 9}
 
@@ -333,20 +340,60 @@ def _items() -> list[Item]:
         Item(
             "IRRIGATION_KR_PER_MM_HA",
             ECON,
-            "Vanding",
+            "Vanding, arbejde og slid",
             "kr/mm/ha",
-            "Energi, arbejde og slid.",
+            "Uden strøm. Bruges, når vandingsmaskinen ikke har en timepris"
+            " (Landbrugsavisen 2022: ca. 8).",
             0,
             200,
         ),
         Item(
-            "IRRIGATION_MM",
+            "IRRIGATION_KWH_PER_M3",
             ECON,
-            "Vandmængde",
+            "Vanding, strøm",
+            "kWh/m³",
+            "Pumpe og spreder, når vandingsmaskinen ikke har kW og m³/t"
+            " (Landbrugsavisen 2022: ca. 0,43).",
+            0,
+            5,
+        ),
+        Item(
+            "ELECTRICITY_KR_PER_KWH",
+            ECON,
+            "Elpris",
+            "kr/kWh",
+            "Med nettarif, uden moms. Antaget for 2026.",
+            0,
+            20,
+        ),
+        Item(
+            "IRRIGATION_MM",
+            WATER,
+            "Vandmængde uden vejrhistorik",
             "mm",
-            "Standard, når der ikke er skrevet andet.",
+            "Kun når DMI's vejr for de seneste år ikke er hentet.",
             0,
             500,
+            True,
+        ),
+        Item(
+            "IRRIGATION_DOSE_MM",
+            WATER,
+            "Vand pr. vanding",
+            "mm",
+            "Gives hver gang tærsklen nås.",
+            5,
+            80,
+            True,
+        ),
+        Item(
+            "IRRIGATION_YEARS",
+            WATER,
+            "År i vandingsnormen",
+            "år",
+            "Normen er gennemsnittet af så mange tidligere sæsoner.",
+            1,
+            30,
             True,
         ),
     ]

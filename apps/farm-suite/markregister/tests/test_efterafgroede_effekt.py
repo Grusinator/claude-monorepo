@@ -139,5 +139,7 @@ def test_the_suggestion_brings_the_name_to_the_board(client, user, app_db):
     tag = r.text.split('name="handling" value="tag:')[1].split('"')[0]
     r = client.post("/plan/bord", data=data | {"handling": f"tag:{tag}"})
     assert f'name="efter_{area}"' in r.text
-    field_html = r.text.split(f'name="efter_{area}"')[1].split(">")[0]
-    assert "(udlæg)" in field_html
+    # P16: the catch crop is a drop-down; the suggested name is the chosen option
+    field_html = r.text.split(f'name="efter_{area}"')[1].split("</select>")[0]
+    chosen = field_html.split(" selected>")[1].split("<")[0]
+    assert "(udlæg)" in chosen
