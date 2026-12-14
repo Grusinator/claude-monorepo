@@ -1210,3 +1210,13 @@ Skærmbilleder (testdata): `docs/screenshots/p12-afgroedeplan-pc.png`, `-mobil.p
 - Ændrede tests, fordi kravet er ændret: se listen i `docs/status-p16.md`.
 - Skærmbilleder: `screenshots/p16-afgroedeplan-{pc,mobil}.png`, `p16-udregning-{pc,mobil}.png`,
   `p16-markgraense-{pc,mobil}.png`.
+
+## P17: vandingsplan med datoer i Driftsplan (14. december 2026)
+
+- Nye tests: `tests/test_vandingsplan_p17.py`: datoer fra DMI's historik og ellers skabelonens vindue; én kørsel pr.
+  vanding og ingen ændring ved anden kørsel; område der ikke vandes mister planens vandinger; egne og udførte
+  vandinger tæller og bliver; sæsonen i gang flytter planen efter balancen og "I dag" fortæller det; kø på
+  vandingsmaskinen; "Lav kørsler fra skabelonerne" bruger planen; morgenjobbets tidspunkt; DMI nede; siderne.
+- Ændret test: se `docs/status-p17.md`.
+- Skærmbilleder: `screenshots/p17-driftsplan-{pc,mobil}.png`, `p17-idag-{pc,mobil}.png`,
+  `p17-afgroedeplan-{pc,mobil}.png`.

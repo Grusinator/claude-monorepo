@@ -1307,3 +1307,45 @@ skærmbilleder af Afgrødeplan og Markgrænser.
 - [x] Vandingsnorm fra DMI's tidligere sæsoner og vandingens pris (strøm og maskine).
 - [x] Efterafgrøder i dropdown med blandingerne; kvælstofregnskab pr. område og i alt med formel.
 - [ ] Godkend tallene og beslutningerne i `docs/status-p16.md`. **(you)**
+
+## P17: vandingsplan med datoer i Driftsplan, antal på Afgrødeplan, genberegnet hver morgen (PO 2026-12-14)
+
+**Mål.** Normen siger, hvor meget der skal vandes, men ikke hvornår. Driftsplan skal have en planlagt vanding med dato
+for hver vanding på hvert vandet område, så de kan køres; Afgrødeplan viser antallet. Planen følger vejret: den
+regnes igen hver morgen i sæsonen ud fra DMI's målinger og prognose.
+
+**Adfærd.**
+- Givet et område, der vandes på Afgrødeplan, når kørslerne laves fra skabelonerne (Driftsplan), så får området én
+  planlagt vanding pr. forventet vanding (antal = normens antal, afrundet) med 30 mm og vandingsmaskinen.
+  Skabelonens vandingstrin bruges ikke længere direkte.
+- Datoerne: med DMI's historik er den k'te vanding medianen af de år, hvor marken nåede en k'te vanding (samme
+  vandbalance som normen); uden historik fordeles de jævnt i skabelonens vandingsvindue.
+- Givet sæsonen er i gang og vejret er hentet, så bruges markens vandbalance med DMI's prognose: næste vanding er
+  dagen, hvor tærsklen nås, og de efterfølgende flyttes lige så meget. Udførte vandinger tæller med. Viser balancen
+  en vanding, som planen ikke har, tilføjes den.
+- Givet to vandinger, der overlapper på den ene vandingsmaskine, så stilles de i kø: en vanding tager
+  mm × 10 × ha / m³ pr. time (maskinens, ellers antaget 40) timer, højst 20 timer i døgnet.
+- Genberegningen flytter, tilføjer og fjerner kun vandinger, som vandingsplanen selv har lagt. Udførte vandinger og
+  vandinger, du selv har flyttet eller lagt, røres ikke, men tæller med og optager maskinen.
+- Hver morgen kl. 6 fra 1/4 til 30/9 henter appen DMI's vejr og regner planen igen for hver bedrift. Knappen på
+  Vanding-siden og kommandoen `markregister vandingsplan` gør det samme.
+- Givet en vanding, der er flyttet af genberegningen inden for de sidste 7 dage, så står det på "I dag", f.eks.
+  "Mosen, område 1: vanding flyttet fra 20/5 til 14/5".
+- Afgrødeplan viser antallet pr. vandet område, f.eks. "4 vandinger · 132 mm".
+
+**Uden for.** Jordsensorer (senere: en måling kan nulstille underskuddet), styring af pumpe og vandingsmaskine,
+flere vandingsmaskiner, hydrantplacering, mail og push.
+
+**Fejl.** DMI nede: planen regnes med det vejr, der er, og fejlen logges; næste morgen prøves igen. Ingen
+vandingsmaskine: kø med antaget kapacitet. Område, der ikke længere vandes: planens vandinger fjernes.
+
+**Data.** Migration 0056: `aktivitet.vandingsplan_dato` (datoen planen sidst gav, tom = ikke lagt af planen),
+`aktivitet.vandingsplan_fra` og `aktivitet.vandingsplan_flyttet` (sidste flytning). Nye antagelser
+`IRRIGATION_M3_PER_HOUR` (40) og `IRRIGATION_HOURS_PER_DAY` (20). Indstilling `MARKREGISTER_VANDINGSPLAN_AUTO`.
+
+**Verifikation.** `tests/test_vandingsplan_p17.py`; hele pakken; skærmbilleder af Driftsplan, I dag og Afgrødeplan.
+
+- [x] Datoer fra historik eller skabelon, kø på vandingsmaskinen, planlagte vandinger i Driftsplan.
+- [x] Genberegning fra DMI's vejr og prognose; morgenjob, knap og kommando; besked på I dag.
+- [x] Antal på Afgrødeplan.
+- [ ] Godkend beslutningerne i `docs/status-p17.md`. **(you)**

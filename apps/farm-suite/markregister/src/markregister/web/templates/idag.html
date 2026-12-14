@@ -22,6 +22,14 @@
   <a class="button secondary" href="/notater?aar={{ aar }}">Notat</a>
 </p>
 
+{% if vandingsplan %}
+<section class="panel" id="vandingsplan">
+  <h2>Vandingsplanen er flyttet</h2>
+  <ul>{% for line in vandingsplan %}<li>{{ line }}</li>{% endfor %}</ul>
+  <p class="hint">Vandingsplanen regnes igen hver morgen ud fra DMI's vejr og prognose. Se <a href="/plan?aar={{ aar }}">Driftsplan</a>.</p>
+</section>
+{% endif %}
+
 {% if overdue %}
 <section class="panel">
   <h2>Forfaldent</h2>

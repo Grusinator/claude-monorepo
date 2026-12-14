@@ -4,6 +4,8 @@ import os
 os.environ.setdefault("MARKREGISTER_SECRET_KEY", "dGVzdC1rZXktb25seS1mb3ItdGVzdHMtMTIzNDU2Nzg=")
 # The test client calls itself "testserver".
 os.environ.setdefault("MARKREGISTER_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver")
+# P17: no morning job in tests (the tests run the irrigation plan themselves)
+os.environ.setdefault("MARKREGISTER_VANDINGSPLAN_AUTO", "false")
 
 import pytest  # noqa: E402
 from sqlalchemy import create_engine, text  # noqa: E402
@@ -67,6 +69,11 @@ def migrated_engine(engine):
     from alembic import command
 
     cfg = alembic_config()
+    # Data a test committed last run (e.g. irrigation passes) can stop old check constraints from
+    # coming back on the way down: empty the tables first, when they exist.
+    with engine.begin() as c:
+        if c.execute(text("SELECT to_regclass('aktivitet')")).scalar() is not None:
+            c.execute(text(f"TRUNCATE {AUTH_TABLES} RESTART IDENTITY CASCADE"))
     command.downgrade(cfg, "base")
     command.upgrade(cfg, "head")
     return engine

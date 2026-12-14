@@ -215,17 +215,20 @@ class Context:
         self._irrigator: list | None = None
         self.water_cache: dict = {}
 
-    def water_norm(self, v: MarkVersion, kode: int):
-        """P16: the irrigation norm of the crop on the field's soil and grid cell."""
+    def water_setup(self, v: MarkVersion, kode: int) -> tuple[str | None, str, float]:
+        """P16/P17: the field's DMI grid cell, the crop's profile and the root zone's water (mm)."""
         if self._cells is None:
             self._cells = vanding.cells(self.db, self.saeson)
-        jb = self.soil(v)[0]
-        col = kvaelstof.column(jb)
+        col = kvaelstof.column(self.soil(v)[0])
         prof = vanding.profile(self.groups.get(kode), self.names.get(kode))
         taw = float(self.a.AWC_MM_PER_DM.get(col, self.a.AWC_UNKNOWN) * self.a.ROOT_DM[prof])
-        key = ("norm", self._cells.get(v.mark_id), prof, taw)
+        return self._cells.get(v.mark_id), prof, taw
+
+    def water_norm(self, v: MarkVersion, kode: int):
+        """P16: the irrigation norm of the crop on the field's soil and grid cell."""
+        cell, prof, taw = self.water_setup(v, kode)
+        key = ("norm", cell, prof, taw)
         if key not in self.water_cache:
-            cell = self._cells.get(v.mark_id)
             self.water_cache[key] = (
                 vandingsbehov.norm(self.db, cell, prof, taw, self.saeson, self.a, self.water_cache)
                 if cell else vandingsbehov.norm(self.db, "", prof, taw, 0, self.a)

@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     cdse_client_id: str | None = None
     plantnet_api_key: str | None = None  # D10: my.plantnet.org, free up to 500 a day
     cdse_client_secret: str | None = None
+    # P17: recompute the irrigation plan from DMI every morning at 6 (1 April to 30 September)
+    vandingsplan_auto: bool = True
 
     def map_layers(self) -> list[dict]:
         """Background layers for the map page; the orthophoto only when an API key is set."""

@@ -14,7 +14,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from markregister import auth, marker, plan
+from markregister import auth, marker, plan, vandingsplan
 from markregister.db import get_session
 from markregister.models import Aktivitet
 from markregister.web import aar_valg
@@ -62,5 +62,6 @@ def page(request: Request, db: DbDep, aar: int | None = None):
             "rests": _rests(db, [r.id for r in overdue + soon]),
             "latest": latest,
             "ahead": AHEAD_DAYS,
+            "vandingsplan": vandingsplan.moved(db, year, today),  # P17
         },
     )

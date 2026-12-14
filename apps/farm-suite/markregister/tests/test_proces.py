@@ -52,6 +52,11 @@ def test_the_field_plan_is_made_from_the_templates_with_the_chosen_n(db):
 def test_irrigation_only_where_the_field_can_be_irrigated(db):
     v = field(db)
     db.scalar(select(MarkVersion).where(MarkVersion.id == v.id)).mark.kan_vandes = True
+    # P17: irrigation comes from the irrigation plan: only areas irrigated on Afgrødeplan
+    proces.make_field_plan(db, 2027, {}, None, None)
+    kinds = db.scalars(select(Aktivitet.type).where(Aktivitet.mark_id == v.mark_id)).all()
+    assert "vanding" not in kinds
+    db.get(Dyrkningsomraade, area_of(db, v)).vandes = True
     proces.make_field_plan(db, 2027, {}, None, None)
     kinds = db.scalars(select(Aktivitet.type).where(Aktivitet.mark_id == v.mark_id)).all()
     assert "vanding" in kinds

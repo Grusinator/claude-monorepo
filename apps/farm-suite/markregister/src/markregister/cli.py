@@ -137,6 +137,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     rg.add_argument("--saeson", type=int, required=True)
     rg.add_argument("--gem", action="store_true")
+    vp = sub.add_parser(
+        "vandingsplan",
+        help="Hent DMI's vejr og regn vandingsplanen igen for alle bedrifter (P17)",
+    )
+    vp.add_argument("--saeson", type=int, default=None)
 
     args = p.parse_args(argv)
 
@@ -270,6 +275,13 @@ def main(argv: list[str] | None = None) -> int:
                         print(f"  {f}", file=sys.stderr)
                     if r.stoppet:
                         return 1
+            elif args.cmd == "vandingsplan":
+                from datetime import date
+
+                from markregister import vandingsplan
+
+                for line in vandingsplan.run_all(db, args.saeson or date.today().year):
+                    print(line)
             elif args.cmd == "nyt-kodeord":
                 users.set_password(db, args.email, _ask_password())
                 db.commit()

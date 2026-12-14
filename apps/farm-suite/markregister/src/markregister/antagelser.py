@@ -133,6 +133,8 @@ ELECTRICITY_KR_PER_KWH = 1.5  # farm electricity with grid tariff, without VAT (
 IRRIGATION_MM = 100  # a normal season on sand: only when DMI's history is not fetched
 IRRIGATION_DOSE_MM = 30  # P16: water given each time the threshold is reached
 IRRIGATION_YEARS = 10  # P16: the norm is the mean of this many past seasons (DMI grid)
+IRRIGATION_M3_PER_HOUR = 40  # P17: the irrigator's water when it has no m3/h of its own
+IRRIGATION_HOURS_PER_DAY = 20  # P17: hours a day the irrigator runs (moving it takes the rest)
 # --- harvest (D5): the water % an amount is converted to, per crop group (only those sold dry)
 STANDARD_WATER = {"korn": 15, "baelgsaed": 15, "olie": 9}
 
@@ -394,6 +396,26 @@ def _items() -> list[Item]:
             "Normen er gennemsnittet af så mange tidligere sæsoner.",
             1,
             30,
+            True,
+        ),
+        Item(
+            "IRRIGATION_M3_PER_HOUR",
+            WATER,
+            "Vandingsmaskinens vand",
+            "m³/time",
+            "Når vandingsmaskinen ikke har sit eget tal. Bruges til vandingsplanens kø.",
+            1,
+            500,
+            True,
+        ),
+        Item(
+            "IRRIGATION_HOURS_PER_DAY",
+            WATER,
+            "Vandingstimer i døgnet",
+            "timer",
+            "Hvor mange timer vandingsmaskinen kører i døgnet; resten går med at flytte den.",
+            1,
+            24,
             True,
         ),
     ]

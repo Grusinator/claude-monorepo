@@ -1,3 +1,5 @@
+import threading
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
@@ -7,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from markregister import __version__, auth
+from markregister import __version__, auth, vandingsplan
 from markregister.config import get_settings
 from markregister.db import db_is_up, get_engine
 from markregister.web import (
@@ -56,6 +58,20 @@ from markregister.web.headers import SecurityHeadersMiddleware
 
 WEB = Path(__file__).parent / "web"
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """P17: the irrigation plan is recomputed every morning in the season (a thread, as the
+    app runs as one process)."""
+    stop = threading.Event()
+    if get_settings().vandingsplan_auto:
+        threading.Thread(
+            target=vandingsplan.morning_job, args=(stop,), daemon=True, name="vandingsplan"
+        ).start()
+    yield
+    stop.set()
+
+
 # Every route requires a logged-in user, except auth.PUBLIC_PATHS and /static.
 # The OpenAPI docs are off until they can sit behind login (T7.1).
 app = FastAPI(
@@ -65,6 +81,7 @@ app = FastAPI(
     docs_url=None,
     redoc_url=None,
     openapi_url=None,
+    lifespan=lifespan,
 )
 app.add_middleware(SecurityHeadersMiddleware, image_hosts=get_settings().map_image_hosts())
 # Unknown Host headers get 400 (protects against DNS rebinding and host header tricks).

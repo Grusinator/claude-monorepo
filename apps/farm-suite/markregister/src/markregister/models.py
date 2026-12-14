@@ -621,6 +621,11 @@ class Aktivitet(Base):
     # Done work is never overwritten: a correction is a new row that replaces this one,
     # and a cancellation keeps the row with a reason. The database enforces it (migration 0011).
     erstatter_id: Mapped[int | None] = mapped_column(ForeignKey("aktivitet.id"), index=True)
+    # P17: made by the irrigation plan: the date it last gave (empty: not the plan's), and its
+    # last move (the date before, and when)
+    vandingsplan_dato: Mapped[date | None] = mapped_column(Date)
+    vandingsplan_fra: Mapped[date | None] = mapped_column(Date)
+    vandingsplan_flyttet: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # A planned pass for what was left when a pass was only partly done (D6)
     rest_af_id: Mapped[int | None] = mapped_column(ForeignKey("aktivitet.id"), index=True)
     erstattet: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

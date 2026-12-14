@@ -270,6 +270,12 @@ docker compose exec markregister-db dropdb -U markregister --force markregister_
   (`PUT /api/marker/{id}/vanding`, `markgraenser.set_irrigable`); the board only sets locks (`bord.apply_locks`).
   The board shows the N account (given, caught, leached, to the coast, both quotas) per area and in all
   (`Result.n_tildelt_kg`, `efterafgroede_kg`, `udvasket_kg`). Decisions: `docs/status-p16.md`.
+- P17 (migration 0056): `vandingsplan.py`. One planned irrigation pass per expected irrigation of each irrigated
+  area (norm count, median days of the past seasons, else the template window; in season the balance + forecast
+  move them), queued on the one irrigator. `Aktivitet.vandingsplan_dato` marks the plan's own; a pass moved by
+  hand is the user's and stays. `sync` is called by `proces.make_field_plan`, the Vanding fetch button,
+  `markregister vandingsplan` and a morning thread (06:00, April–September, `MARKREGISTER_VANDINGSPLAN_AUTO`,
+  off in tests). "I dag" shows moves (`vandingsplan.moved`). Decisions: `docs/status-p17.md`.
 
 ## Several farms (M10, migration 0017)
 

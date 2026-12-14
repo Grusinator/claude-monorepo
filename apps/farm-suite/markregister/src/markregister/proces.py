@@ -12,7 +12,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from markregister import goedning, markplan, plan, saesonplan, skabeloner
+from markregister import goedning, markplan, plan, saesonplan, skabeloner, vandingsplan
 from markregister.models import (
     Aktivitet,
     Dyrkningsomraade,
@@ -105,8 +105,9 @@ def template_choices(db: Session, saeson: int) -> list[tuple[Dyrkningsomraade, o
 def make_field_plan(db: Session, saeson: int, chosen: dict[int, str], goedning_id: int | None,
                     bruger_id: int | None, today: date | None = None) -> Made:  # fmt: skip
     """Each area's passes from its crop's template (the chosen one, else the first), with the
-    area's kg N (chosen on Afgrødeplan, else the norm) in the fertiliser passes and irrigation only
-    where the field can be irrigated. Steps already there are not made twice; a step that needs
+    area's kg N (chosen on Afgrødeplan, else the norm) in the fertiliser passes. Irrigation comes
+    from the irrigation plan (P17: one pass per expected irrigation of each irrigated area).
+    Steps already there are not made twice; a step that needs
     seed or a product the farm has not chosen is left out and listed."""
     today = today or date.today()
     made = Made()
@@ -122,8 +123,9 @@ def make_field_plan(db: Session, saeson: int, chosen: dict[int, str], goedning_i
             continue
         t = next((t for t in templates if t.noegle == chosen.get(o.id)), templates[0])
         areas = [o.id]
+        # P17: irrigation comes from the irrigation plan (vandingsplan.sync, below)
         props = [p for p in skabeloner.propose(db, saeson, areas, t.noegle, today, True)
-                 if p.valgt]  # fmt: skip
+                 if p.valgt and p.type != "vanding"]  # fmt: skip
         n = Decimal(n_of.get(o.id) or 0)
         ferts = [p for p in props if p.type == "goedskning"]
         steps_ = []
@@ -156,4 +158,6 @@ def make_field_plan(db: Session, saeson: int, chosen: dict[int, str], goedning_i
             continue
         made.koersler += len(new)
         made.marker.append(label)
+    water = vandingsplan.sync(db, saeson, bruger_id, today)
+    made.koersler += water.oprettet
     return made

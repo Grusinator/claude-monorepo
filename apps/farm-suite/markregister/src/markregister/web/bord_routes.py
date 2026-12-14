@@ -26,6 +26,7 @@ from markregister import (
     striber,
     vanding,
     vandingsbehov,
+    vandingsplan,
     vejr,
 )
 from markregister.db import get_session
@@ -106,6 +107,7 @@ def _page(request, db, year, changes=None, n=None, suggestions=None, message=Non
         "message": message, "error": error,
         "n_sat": set((n or {}).keys()), "notes": notes,
         "a": antagelser.of(db), "irrigator": ctx.irrigator,
+        "vandinger": vandingsplan.counts(db, year),  # P17: irrigations in Driftsplan per area
         "vejr_mangler": vandingsbehov.missing_history(db, year) if irrigable else [],
         "catch_options": catch_options(db, [r.tekst.efterafgroede for r in board.rows]),
         "own_seed": own_seed,

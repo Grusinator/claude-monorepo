@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from markregister import auth, marker, vanding, vejr
+from markregister import auth, marker, vanding, vandingsplan, vejr
 from markregister.db import get_session
 from markregister.models import Mark, MarkVersion
 from markregister.web import aar_valg
@@ -61,9 +61,16 @@ def fetch(request: Request, db: DbDep, saeson: Annotated[int, Form()]):
     except (vanding.WaterError, vejr.WeatherError) as e:
         db.rollback()
         return _back(saeson, "fejl", str(e))
-    auth.audit(db, request, "vanding_vejr_hentet", request.state.user.id, {"vaerdier": n})
+    # P17: the irrigation plan follows the new weather
+    r = vandingsplan.sync(db, saeson, request.state.user.id, forecast=vejr.forecast(db))
+    auth.audit(db, request, "vanding_vejr_hentet", request.state.user.id,
+               {"vaerdier": n, "flyttet": r.flyttet, "oprettet": r.oprettet})  # fmt: skip
     db.commit()
-    return _back(saeson, "besked", f"{n} værdier fra DMI er hentet.")
+    return _back(
+        saeson, "besked",
+        f"{n} værdier fra DMI er hentet. Vandingsplanen: {r.oprettet} nye, {r.flyttet} flyttet, "
+        f"{r.fjernet} fjernet.",
+    )  # fmt: skip
 
 
 @router.post("/bedrift/vanding/registrer")

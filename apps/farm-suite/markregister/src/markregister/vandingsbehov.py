@@ -18,6 +18,7 @@ The cost of irrigating an area:
                   (a contractor's price per ha instead; without a price: IRRIGATION_KR_PER_MM_HA)
 """
 
+import statistics
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
@@ -72,17 +73,23 @@ def simulate(et: dict, rain: dict, prof: str, taw: float, threshold: float, dose
              start: date, stop: date) -> tuple[float, int]:  # fmt: skip
     """mm given and the number of irrigations in one season, irrigating `dose` each time the
     deficit reaches `threshold` (the same balance as vanding.balance)."""
-    deficit, given, times, d = 0.0, 0.0, 0, start
+    days = irrigation_days(et, rain, prof, taw, threshold, dose, start, stop)
+    return sum(mm for _, mm in days), len(days)
+
+
+def irrigation_days(et: dict, rain: dict, prof: str, taw: float, threshold: float, dose: float,
+                    start: date, stop: date) -> list[tuple[date, float]]:  # fmt: skip
+    """P17: the day and mm of each irrigation in one season (see `simulate`)."""
+    out, deficit, d = [], 0.0, start
     while d <= stop:
         e = vanding.kc(prof, d) * et.get(d, 0.0)
         deficit = min(max(deficit + e - rain.get(d, 0.0), 0.0), taw)
         if deficit >= threshold:
             water = min(dose, deficit)
             deficit -= water
-            given += water
-            times += 1
+            out.append((d, water))
         d += timedelta(days=1)
-    return given, times
+    return out
 
 
 def _series(db: Session, key: str, first: date, last: date) -> tuple[dict, dict]:
@@ -126,6 +133,41 @@ def norm(db: Session, cell: str, prof: str, taw: float, saeson: int, a=None,
         return Norm(mm, round(mm / dose, 1) if dose else 0.0, 0)
     mean = sum(mm for _, mm in per_year) / len(per_year)
     return Norm(round(mean), round(sum(times) / len(times), 1), len(per_year), tuple(per_year))
+
+
+def expected_days(db: Session, cell: str, prof: str, taw: float, saeson: int, n: int, a=None,
+                  cache: dict | None = None, today: date | None = None) -> list[date]:  # fmt: skip
+    """P17: the expected day of each of `n` irrigations in `saeson`: the k'th is the median day of
+    the year of the k'th irrigation in the past seasons that had one (the norm's seasons). Empty
+    without DMI's history."""
+    a = a or A.of(db)
+    cache = cache if cache is not None else {}
+    past = years(saeson, a, today)
+    if not past or not cell or n <= 0:
+        return []
+    if ("vejr", cell) not in cache:
+        first, last = vanding.window(past[0])[0], vanding.window(past[-1])[1]
+        cache[("vejr", cell)] = _series(db, vanding.store_key(cell), first, last)
+    et, rain = cache[("vejr", cell)]
+    dose = float(a.IRRIGATION_DOSE_MM)
+    per_k: list[list[int]] = [[] for _ in range(n)]
+    for y in past:
+        start, stop = vanding.window(y)
+        days = (stop - start).days + 1
+        if sum(1 for i in range(days) if start + timedelta(days=i) in et) < MIN_SHARE * days:
+            continue
+        got = irrigation_days(et, rain, prof, taw, taw * float(a.IRRIGATION_THRESHOLD), dose,
+                              start, stop)  # fmt: skip
+        for k, (d, _) in enumerate(got[:n]):
+            per_k[k].append((d - start).days)
+    start = vanding.window(saeson)[0]
+    out: list[date] = []
+    for offsets in per_k:
+        if not offsets:
+            break
+        day = start + timedelta(days=int(statistics.median(offsets)))
+        out.append(max(day, out[-1] + timedelta(days=1)) if out else day)
+    return out
 
 
 def missing_history(db: Session, saeson: int, today: date | None = None) -> list[int]:
