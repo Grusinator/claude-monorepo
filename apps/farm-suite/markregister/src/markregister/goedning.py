@@ -12,15 +12,17 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from markregister import inputs
+from markregister import antagelser, inputs
 from markregister.display import number
 from markregister.models import (
     STOCK_KINDS,
     Aktivitet,
     AktivitetInput,
+    AktivitetOmraade,
     BlandingDel,
     Input,
     Lagerpost,
+    MarkVersion,
 )
 
 # Weight of one unit in kg (m³ of slurry is counted as one tonne).
@@ -82,7 +84,7 @@ PRESETS = [
         "p": 0.8,
         "k": 4.0,
         "s": 0.5,
-        "udnyttelse": 70,
+        "art": "kvaeggylle",
     },
     {
         "navn": "Svinegylle",
@@ -92,7 +94,7 @@ PRESETS = [
         "p": 1.0,
         "k": 2.5,
         "s": 0.4,
-        "udnyttelse": 75,
+        "art": "svinegylle",
     },
     {
         "navn": "Afgasset gylle",
@@ -102,7 +104,7 @@ PRESETS = [
         "p": 0.8,
         "k": 3.0,
         "s": 0.4,
-        "udnyttelse": 75,
+        "art": "afgasset",
     },
     {
         "navn": "Dybstrøelse, kvæg",
@@ -112,7 +114,7 @@ PRESETS = [
         "p": 1.2,
         "k": 7.0,
         "s": 0.8,
-        "udnyttelse": 45,
+        "art": "dybstroelse",
     },
     {
         "navn": "Fast møg",
@@ -122,7 +124,7 @@ PRESETS = [
         "p": 1.5,
         "k": 4.0,
         "s": 0.8,
-        "udnyttelse": 65,
+        "art": "anden",
     },
     {
         "navn": "Hønsegødning, tørret",
@@ -132,7 +134,7 @@ PRESETS = [
         "p": 10,
         "k": 20,
         "s": 3,
-        "udnyttelse": 65,
+        "art": "fjerkrae",
     },
 ]
 
@@ -156,15 +158,33 @@ def per_unit(item: Input) -> dict[str, Decimal]:
     }
 
 
-def content_text(item: Input) -> str:
-    """'N 27 · S 4 %' for commercial fertiliser, '5 kg N · 0,8 kg P … pr. t' for manure."""
+def kind_label(kind: str | None) -> str:
+    """'Svinegylle'; the short form, without the examples in brackets."""
+    return antagelser.MANURE_KINDS.get(kind or "anden", "").split(" (")[0]
+
+
+def utilisation(item: Input, a: antagelser.Values | None = None) -> Decimal:
+    """% of the manure's N that counts (P15): the type's own value, else the requirement for its
+    kind in the farm's assumptions."""
+    if item.udnyttelse_pct is not None:
+        return Decimal(str(item.udnyttelse_pct))
+    a = a or antagelser.DEFAULT
+    return Decimal(str(a.MANURE_UTILISATION[item.husdyr_art or "anden"]))
+
+
+def content_text(item: Input, a: antagelser.Values | None = None) -> str:
+    """'N 27 · S 4 %' for commercial fertiliser, '5 kg N · 0,8 kg P … pr. t' for manure, with
+    its kind (unless the name says it) and the utilisation."""
     if item.type == "husdyrgoedning":
         u = per_unit(item)
         parts = [f"{number(u[k])} kg {k.upper()}" for k in ("n", "p", "k", "s") if u.get(k)]
-        text = " · ".join(parts) + f" pr. {item.enhed.replace('m3', 'm³')}" if parts else ""
-        if item.udnyttelse_pct:
-            text += f" · udnyttelse {number(item.udnyttelse_pct)} %"
-        return text
+        bits = [" · ".join(parts) + f" pr. {item.enhed.replace('m3', 'm³')}"] if parts else []
+        kind = kind_label(item.husdyr_art).lower()
+        if kind and kind not in item.navn.lower():
+            bits.append(kind)
+        own = item.udnyttelse_pct is not None
+        bits.append(f"udnyttelse {number(utilisation(item, a))} %" + ("" if own else " (krav)"))
+        return " · ".join(bits)
     parts = [
         f"{k.upper()} {number(getattr(item, f'{k}_pct'))}"
         for k in ("n", "p", "k", "s")
@@ -252,6 +272,7 @@ def stock(db: Session, saeson: int | None = None, types=inputs.FERTILISERS) -> l
     }
     done, planned = _used(db, "udfoert"), _used(db, "planlagt")
     spread = _used(db, "udfoert", saeson) if saeson else {}
+    a = antagelser.of(db)
     rows = []
     for item in items:
         held = ins.get(item.id, Decimal(0)) - done.get(item.id, Decimal(0))
@@ -259,7 +280,7 @@ def stock(db: Session, saeson: int | None = None, types=inputs.FERTILISERS) -> l
         rows.append(
             StockRow(
                 input=item,
-                indhold=content_text(item),
+                indhold=content_text(item, a),
                 tilgaaet=ins.get(item.id, Decimal(0)),
                 brugt=done.get(item.id, Decimal(0)),
                 beholdning=held,
@@ -420,3 +441,31 @@ def dose_per_ha(item: Input, kind: str, value: Decimal, area_ha: Decimal) -> Dec
 
         return _q(kg_per_ha(value, Decimal(str(item.tkv_g))))
     raise FertiliserError("Vælg om mængden er pr. ha, i alt eller kg N pr. ha.")
+
+
+def manure_n_per_ha(db: Session, saeson: int) -> Decimal:
+    """Total N in the season's manure passes (planned and done) per ha of the farm's fields
+    (P15): what decides the catch crop's effect (DCA rapport 174: over 80 kg N/ha)."""
+    farm_ha = db.scalar(select(func.sum(MarkVersion.areal_ha)).where(MarkVersion.saeson == saeson))
+    if not farm_ha:
+        return Decimal(0)
+    rows = db.execute(
+        select(Input, AktivitetInput.dosis_pr_ha, func.sum(AktivitetOmraade.areal_ha))
+        .join(AktivitetInput, AktivitetInput.input_id == Input.id)
+        .join(Aktivitet, Aktivitet.id == AktivitetInput.aktivitet_id)
+        .join(AktivitetOmraade, AktivitetOmraade.aktivitet_id == Aktivitet.id)
+        .where(
+            Input.type == "husdyrgoedning",
+            Aktivitet.saeson == saeson,
+            Aktivitet.slettet.is_(None),
+            Aktivitet.erstattet.is_(None),
+            Aktivitet.annulleret.is_(None),
+        )
+        .group_by(Input.id, AktivitetInput.id, AktivitetInput.dosis_pr_ha)
+    ).all()
+    kg = sum(
+        (Decimal(str(dose or 0)) * (per_unit(item).get("n") or 0) * Decimal(str(ha))
+         for item, dose, ha in rows),
+        Decimal(0),
+    )  # fmt: skip
+    return _q(kg / Decimal(str(farm_ha)), "0.1")

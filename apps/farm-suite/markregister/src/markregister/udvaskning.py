@@ -52,6 +52,7 @@ def leaching(
     a: A.Values | None = None,
     catch_factor: float = 1.0,
     catch_why: str = "",
+    manure_kg_ha: float | None = None,
 ) -> Leaching:
     a = a or A.DEFAULT  # the farm's assumptions when the caller has them (V25)
     base = a.LEACH_BASE.get(column, a.LEACH_BASE_UNKNOWN) if column else a.LEACH_BASE_UNKNOWN
@@ -67,10 +68,15 @@ def leaching(
     value = base * crop
     if catch_crop and group in a.CATCH_CROP_GROUPS:
         kind = soil_kind(column)
-        effect = (float(a.CATCH_CROP_EFFECT["sand"]) + float(a.CATCH_CROP_EFFECT["ler"])) / 2
+        # P15: more effect on a farm with much manure (the farm's total N in manure per ha)
+        high = manure_kg_ha is not None and manure_kg_ha > float(a.MANURE_HIGH_KG_N_HA)
+        table = a.CATCH_CROP_EFFECT_HIGH if high else a.CATCH_CROP_EFFECT
+        effect = (float(table["sand"]) + float(table["ler"])) / 2
         if kind is not None:
-            effect = float(a.CATCH_CROP_EFFECT[kind])
+            effect = float(table[kind])
         label = kind or "jord ukendt"
+        if manure_kg_ha is not None:
+            label += f"; husdyrgødning {manure_kg_ha:.0f} kg N/ha"
         if catch_factor == 1:
             why.append(f"Efterafgrøde: −{effect:.0f} kg N/ha ({label}).")
         else:

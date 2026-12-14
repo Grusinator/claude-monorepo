@@ -13,6 +13,13 @@
 {% for title, rows, fixed in groups %}
 <section class="panel">
   <h2>{{ title }}</h2>
+  {% if title == "Husdyrgødning" %}
+  <p class="hint">Andel af husdyrgødningens kvælstof, der tæller i kvælstofregnskabet, pr. art: lovkravet for planperioden 2026/27
+    (vejledningen om gødsknings- og harmoniregler, Oversigt 5.6). En gødningstype med sin egen udnyttelse under Lager bruger den i stedet.</p>
+  {% if gylle %}<p><strong>Husdyrgødning i planen {{ gylle.aar }}: {{ gylle.kg|round|int }} kg N/ha</strong>
+    (total-N i planens kørsler pr. ha af bedriftens marker). Det er {{ "over" if gylle.over else "ikke over" }} {{ gylle.graense }} kg N/ha,
+    så en efterafgrøde regnes med {{ gylle.sand }} kg N/ha på sandjord og {{ gylle.ler }} på lerjord (Udvaskning fra rodzonen).</p>{% endif %}
+  {% endif %}
   <div class="tablewrap">
   <table class="table antagelser">
     <thead><tr><th>Antagelse</th><th class="num">Værdi</th><th>Enhed</th><th>Standard</th><th>Note</th></tr></thead>

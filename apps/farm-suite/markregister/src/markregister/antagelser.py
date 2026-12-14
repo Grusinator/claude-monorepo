@@ -15,6 +15,7 @@ from decimal import Decimal, InvalidOperation
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from markregister.models import MANURE_KINDS as _KIND_KEYS
 from markregister.models import Antagelse
 
 # --- nitrogen leaching from the root zone (V14) ---
@@ -48,6 +49,48 @@ LEACH_MAIZE = 1.3
 # 2020, "Virkemidler til reduktion af kvælstofbelastningen": catch crops without legumes, farms
 # under 80 kg N/ha in manure; over 80: sand 45, clay 24)
 CATCH_CROP_EFFECT = {"sand": 32, "ler": 12}
+CATCH_CROP_EFFECT_HIGH = {"sand": 45, "ler": 24}  # P15: farms over MANURE_HIGH_KG_N_HA (DCA 174)
+MANURE_HIGH_KG_N_HA = 80  # total N in manure per ha of the farm's fields (DCA 174)
+# P15: the share of manure N that counts in the N budget, per kind: the legal requirement in
+# "Vejledning om gødsknings- og harmoniregler 2026/2027", Oversigt 5.6. Digested biomass has the
+# requirement the biogas plant states on the receipt; 75 is an assumption until it is entered.
+MANURE_KINDS = {
+    "svinegylle": "Svinegylle",
+    "kvaeggylle": "Kvæggylle",
+    "fjerkraegylle": "Fjerkrægylle",
+    "pelsdyrgylle": "Gylle fra kødædende pelsdyr",
+    "dybstroelse": "Dybstrøelse (kvæg og svin)",
+    "fjerkrae": "Dybstrøelse og anden gødning fra fjerkræ",
+    "kvaeg_direkte": "Kvæggødning afsat direkte på mark",
+    "svin_direkte": "Svinegødning afsat direkte på mark",
+    "fjerkrae_direkte": "Fjerkrægødning afsat direkte på mark",
+    "anden_direkte": "Anden husdyrgødning afsat direkte på mark",
+    "heste": "Hestegødning",
+    "ajle": "Ajle og væskefraktion",
+    "fiber": "Fiberfraktion",
+    "afgasset": "Afgasset biomasse",
+    "biokul": "Biokul af husdyrgødning",
+    "anden": "Anden husdyrgødning (fx fast møg, får, geder)",
+}
+assert tuple(MANURE_KINDS) == _KIND_KEYS
+MANURE_UTILISATION = {
+    "svinegylle": 80,
+    "kvaeggylle": 75,
+    "fjerkraegylle": 80,
+    "pelsdyrgylle": 75,
+    "dybstroelse": 50,
+    "fjerkrae": 70,
+    "kvaeg_direkte": 50,
+    "svin_direkte": 50,
+    "fjerkrae_direkte": 70,
+    "anden_direkte": 55,
+    "heste": 55,
+    "ajle": 85,
+    "fiber": 55,
+    "afgasset": 75,
+    "biokul": 0,
+    "anden": 55,
+}
 # the harvest may end after the last sowing day: uptake 17-23 instead of 37-51 kg N/ha (DCA 174)
 CATCH_CROP_LATE_FACTOR = 0.45
 # next year's winter crop is sown before it may be destroyed: an intercrop, about half (DCA 174)
@@ -149,6 +192,7 @@ class Item:
 
 LEACH, ECON, WATER = "Udvaskning fra rodzonen", "Økonomi", "Vandbalance og vanding"
 HARVEST = "Høst"
+MANURE = "Husdyrgødning"
 
 
 def _label(k: str) -> str:
@@ -191,6 +235,27 @@ def _items() -> list[Item]:
                 100,
             )
             for k, label, high in (("sand", "sandjord", 45), ("ler", "lerjord", 24))
+        ),  # fmt: skip
+        *(
+            Item(
+                f"CATCH_CROP_EFFECT_HIGH.{k}",
+                LEACH,
+                f"Efterafgrøde, {label}, meget husdyrgødning",
+                "kg N/ha",
+                "Når bedriften har over grænsen i husdyrgødning (DCA rapport 174).",
+                0,
+                100,
+            )
+            for k, label in (("sand", "sandjord"), ("ler", "lerjord"))
+        ),  # fmt: skip
+        Item(
+            "MANURE_HIGH_KG_N_HA",
+            LEACH,
+            "Grænse for meget husdyrgødning",
+            "kg N/ha",
+            "Total-N i planens husdyrgødning pr. ha af bedriftens marker (DCA rapport 174: 80).",
+            0,
+            300,
         ),  # fmt: skip
         Item(
             "CATCH_CROP_LATE_FACTOR",
@@ -319,6 +384,20 @@ def _items() -> list[Item]:
             60,
         )
         for k in AWC_MM_PER_DM
+    ]
+    out += [
+        Item(
+            f"MANURE_UTILISATION.{k}",
+            MANURE,
+            label,
+            "% af N",
+            "Afgasset: kravet fra biogasanlæggets gødningskvittering; 75 er antaget."
+            if k == "afgasset"
+            else "Lovkrav 2026/27, vejledningen om gødsknings- og harmoniregler, Oversigt 5.6.",
+            0,
+            100,
+        )
+        for k, label in MANURE_KINDS.items()
     ]
     out += [Item("AWC_UNKNOWN", WATER, "Jordtype ukendt", "mm/dm", "Når JB mangler.", 1, 60)]
     out += [
@@ -508,9 +587,10 @@ def listing(db: Session | None = None) -> list[tuple[str, list[Row], list[tuple[
             for k, v in KC.items()
         ]
         + [("Sæsonstart", "1/4", "Rodzonen antages fyldt (markkapacitet).")],
+        MANURE: [],
     }
     out = []
-    for group in (LEACH, ECON, WATER):
+    for group in (LEACH, ECON, WATER, MANURE):
         items = []
         for i in ITEMS:
             if i.gruppe != group:

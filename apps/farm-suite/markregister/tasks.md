@@ -1240,3 +1240,31 @@ og efterafgrøde pr. dyrkningsområde ud fra forskningsbaserede effekter, sådat
 - [x] Efterafgrødeeffekt i kg N/ha med timing og mellemafgrøde.
 - [x] Beregneren vælger efterafgrøde pr. område.
 - [ ] Godkend tallene og beslutningerne i `docs/status-p14.md`. **(you)**
+
+## P15: husdyrgødningens art, udnyttelseskrav pr. art og husdyrgødning målt på bedriften (PO 2026-12-14)
+
+**Mål.** P14 antog, at bedriften har under 80 kg N/ha i husdyrgødning. Det kan måles på bedriftsniveau ud fra planen.
+Husdyrgødning skal have en art, og hver art sit tal i Antagelser.
+
+**Adfærd.**
+- Givet en ny husdyrgødningstype, så vælges en art (svinegylle, kvæggylle, dybstrøelse, fjerkræ, afsat direkte på
+  mark, hest, ajle, fiber, afgasset, biokul, anden). Uden valg gættes arten ud fra navnet, ellers "anden".
+  En ukendt art afvises.
+- Givet en art, så er N-udnyttelsen lovkravet for arten (vejledningen 2026/27, Oversigt 5.6) fra Antagelser, med
+  mindre typen har sin egen udnyttelse. Kvælstofbalancen bruger den.
+- Givet planens kørsler med husdyrgødning, så måles bedriftens total-N i husdyrgødning pr. ha af sæsonens marker.
+- Givet over 80 kg N/ha (en antagelse, kan rettes), så regnes efterafgrøden med 45 kg N/ha på sand og 24 på ler,
+  ellers 32 og 12. Forklaringen viser den målte mængde.
+- Antagelser viser en gruppe "Husdyrgødning" og den målte mængde for den nyeste sæson.
+
+**Uden for.** Husdyrgødningens eftervirkning (N i jorden året efter), harmoniregler og husdyrefterafgrøder,
+egen produktion ud fra besætning, udnyttelse af P og K.
+
+**Data.** Migration 0054: `input.husdyr_art` (kun på husdyrgødning). Nye antagelser `MANURE_UTILISATION.<art>`,
+`CATCH_CROP_EFFECT_HIGH.sand/ler`, `MANURE_HIGH_KG_N_HA`.
+
+**Verifikation.** `tests/test_husdyrgoedning.py`; hele pakken; skærmbilleder af formularen og Antagelser.
+
+- [x] Art på husdyrgødning, gæt ud fra navn, udnyttelse pr. art i Antagelser.
+- [x] Husdyrgødning målt på bedriften styrer efterafgrødens effekt.
+- [ ] Godkend tallene og beslutningerne i `docs/status-p15.md`. **(you)**

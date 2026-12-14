@@ -187,6 +187,7 @@ class Context:
         self._next: dict | None = None  # P14: markgrænse id -> next season's crops
         self.catch_cache: dict = {}  # P14: templates and last sowing days
         self._catch_cost: dict = {}
+        self.manure_kg_ha = goedning.manure_n_per_ha(db, saeson)  # P15: decides the catch effect
 
     def catch_name(self, area_id: int) -> str:
         """The catch crop named in the plan for the area ("" for none)."""
@@ -348,7 +349,7 @@ def field_plan(
     lea = udvaskning.leaching(
         col, fp.afgroede or str(kode), group, choice.efterafgroede,
         float(n_ha), float(norm_ha), retention_pct=retention, code=kode, a=a,
-        catch_factor=factor, catch_why=catch_why,
+        catch_factor=factor, catch_why=catch_why, manure_kg_ha=float(ctx.manure_kg_ha),
     )  # fmt: skip
     fp.udvaskning_kg_ha = lea.rodzone_kg_ha
     fp.udledning_kg = _kr(Decimal(str(lea.udledning_kg_ha)) * ha)

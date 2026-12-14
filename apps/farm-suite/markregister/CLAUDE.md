@@ -256,6 +256,10 @@ docker compose exec markregister-db dropdb -U markregister --force markregister_
   carries the catch crop's name (`evaluate(efter=…)`, `Context.catch_name`); its cost is own seed + sowing when
   priced. The optimiser chooses the catch crop by name (`optimering.catch_candidates`, `Option.efter_navn`).
   Decisions: `docs/status-p14.md`.
+- P15 (migration 0054): manure has a kind (`input.husdyr_art`, `antagelser.MANURE_KINDS`; guessed from the name
+  by `inputs.guess_kind`). `goedning.utilisation` is the type's own value, else `MANURE_UTILISATION[kind]` (the legal
+  requirement, Oversigt 5.6). `goedning.manure_n_per_ha` (total N in the season's manure passes per ha of fields) picks
+  `CATCH_CROP_EFFECT_HIGH` over `MANURE_HIGH_KG_N_HA` (`markplan.Context.manure_kg_ha`). Decisions: `docs/status-p15.md`.
 
 ## Several farms (M10, migration 0017)
 

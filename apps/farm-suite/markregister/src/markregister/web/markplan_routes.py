@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from markregister import antagelser, auth, marker, markplan
+from markregister import antagelser, auth, goedning, marker, markplan
 from markregister.db import get_session
 from markregister.web import aar_valg
 
@@ -36,12 +36,27 @@ def old_save(saeson: int | None = None):
     return RedirectResponse("/plan/bord" + (f"?saeson={saeson}" if saeson else ""), 303)
 
 
+def _manure(db) -> dict | None:
+    """P15: the farm's manure in the newest season with fields, and the catch crop's effect it
+    gives."""
+    years = marker.years_with_fields(db)
+    if not years:
+        return None
+    a = antagelser.of(db)
+    kg = goedning.manure_n_per_ha(db, years[0])
+    over = kg > a.MANURE_HIGH_KG_N_HA
+    table = a.CATCH_CROP_EFFECT_HIGH if over else a.CATCH_CROP_EFFECT
+    return {"aar": years[0], "kg": kg, "over": over, "graense": a.MANURE_HIGH_KG_N_HA,
+            "sand": table["sand"], "ler": table["ler"]}  # fmt: skip
+
+
 def _assumptions(request, db, error=None, status=200, message=None, entered=None):
     return auth.page(
         request,
         "antagelser.html",
         {
             "groups": antagelser.listing(db),
+            "gylle": _manure(db),
             "error": error,
             "message": message,
             "entered": entered or {},

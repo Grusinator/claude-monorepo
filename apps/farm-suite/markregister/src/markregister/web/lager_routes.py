@@ -12,7 +12,17 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
-from markregister import auth, display, goedning, inputs, marker, midler, saasaed, striber
+from markregister import (
+    antagelser,
+    auth,
+    display,
+    goedning,
+    inputs,
+    marker,
+    midler,
+    saasaed,
+    striber,
+)
 from markregister.db import get_session
 from markregister.web import aar_valg
 
@@ -60,6 +70,8 @@ def render(
             "seed_kinds": {**goedning.KIND_LABELS, "produceret": "Egen udsæd"},
             "presets": json.dumps(goedning.PRESETS),
             "preset_list": goedning.PRESETS,
+            "manure_kinds": antagelser.MANURE_KINDS,
+            "manure_utilisation": antagelser.of(db).MANURE_UTILISATION,
             "product_types": midler.TYPE_LABELS,
             "units": midler.UNIT_LABELS,
             "used_crops": used,

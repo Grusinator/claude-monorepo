@@ -20,9 +20,17 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    op.add_column("dyrkningsomraade", sa.Column("vandes", sa.Boolean(), nullable=False, server_default=sa.false()))
-    op.add_column("dyrkningsomraade", sa.Column("efterafgroede", sa.Boolean(), nullable=False, server_default=sa.false()))
-    op.add_column("dyrkningsomraade", sa.Column("planlagt_n_kg_ha", sa.Numeric(5, 0), nullable=True))
+    op.add_column(
+        "dyrkningsomraade",
+        sa.Column("vandes", sa.Boolean(), nullable=False, server_default=sa.false()),
+    )
+    op.add_column(
+        "dyrkningsomraade",
+        sa.Column("efterafgroede", sa.Boolean(), nullable=False, server_default=sa.false()),
+    )
+    op.add_column(
+        "dyrkningsomraade", sa.Column("planlagt_n_kg_ha", sa.Numeric(5, 0), nullable=True)
+    )
     op.add_column("dyrkningsomraade", sa.Column("laast", sa.Boolean(), nullable=True))
     op.create_check_constraint(
         "dyrkningsomraade_planlagt_n", "dyrkningsomraade",

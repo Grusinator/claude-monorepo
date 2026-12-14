@@ -10,6 +10,7 @@
     const manure = f.type.value === "husdyrgoedning";
     q("indhold-tekst").textContent = manure ? "Indhold i kg pr. t (eller m³)" : "Indhold i % (kg pr. 100 kg)";
     q("udnyttelse").hidden = !manure;
+    q("husdyr_art").hidden = !manure;
   }
   f.type.addEventListener("change", () => {
     f.enhed.value = f.type.value === "husdyrgoedning" ? "t" : "kg";
@@ -23,6 +24,7 @@
     f.enhed.value = p.enhed;
     for (const k of ["n", "p", "k", "s"]) f[k].value = p[k] ? String(p[k]).replace(".", ",") : "";
     f.udnyttelse.value = p.udnyttelse || "";
+    if (p.art) f.husdyr_art.value = p.art;
     kind();
   });
   kind();

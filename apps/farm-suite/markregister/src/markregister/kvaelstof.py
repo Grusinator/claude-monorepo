@@ -19,7 +19,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from markregister import goedning
+from markregister import antagelser, goedning
 from markregister.models import (
     Afgroede,
     Afgroedevalg,
@@ -191,12 +191,13 @@ def _applied(db: Session, mark_id: int, saeson: int, nutrient: str = "n") -> Dec
         .group_by(AktivitetInput.id, AktivitetInput.dosis_pr_ha, AktivitetInput.input_id)
     ).all()
     total = Decimal(0)
+    a = antagelser.of(db)
     for dose, input_id, ha in rows:
         item = db.get(Input, input_id)
         n = goedning.per_unit(item).get(nutrient) or Decimal(0)
         kg = Decimal(str(dose)) * n * Decimal(str(ha))
-        if nutrient == "n" and item.type == "husdyrgoedning" and item.udnyttelse_pct is not None:
-            kg = kg * Decimal(str(item.udnyttelse_pct)) / 100
+        if nutrient == "n" and item.type == "husdyrgoedning":
+            kg = kg * goedning.utilisation(item, a) / 100  # P15: the kind's requirement
         total += kg
     return total.quantize(Decimal("0.1"))
 

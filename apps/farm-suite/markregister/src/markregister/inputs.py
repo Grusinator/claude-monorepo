@@ -5,7 +5,14 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from markregister.models import INPUT_TYPES, INPUT_UNITS, AktivitetInput, Input, Lagerpost
+from markregister.models import (
+    INPUT_TYPES,
+    INPUT_UNITS,
+    MANURE_KINDS,
+    AktivitetInput,
+    Input,
+    Lagerpost,
+)
 
 TYPE_LABELS = {
     "froe": "Frø/udsæd",
@@ -30,6 +37,40 @@ class InputError(ValueError):
     pass
 
 
+# P15: the kind of manure from words in its name, when none is chosen (first match wins)
+_KIND_WORDS = (
+    ("afgasset", "afgasset"),
+    ("biogas", "afgasset"),
+    ("biokul", "biokul"),
+    ("ajle", "ajle"),
+    ("væskefraktion", "ajle"),
+    ("fiber", "fiber"),
+    ("dybstrøelse", "dybstroelse"),
+    ("høns", "fjerkrae"),
+    ("fjerkræ", "fjerkrae"),
+    ("kylling", "fjerkrae"),
+    ("hest", "heste"),
+    ("pelsdyr", "pelsdyrgylle"),
+    ("mink", "pelsdyrgylle"),
+    ("svinegylle", "svinegylle"),
+    ("kvæggylle", "kvaeggylle"),
+    ("svin", "svinegylle"),
+    ("so", "svinegylle"),
+    ("kvæg", "kvaeggylle"),
+    ("ko", "kvaeggylle"),
+)
+
+
+def guess_kind(navn: str) -> str:
+    """'Kvæggylle' -> kvaeggylle; anything not recognised is "anden" (fx fast møg)."""
+    words = navn.lower().replace(",", " ").split()
+    low = navn.lower()
+    for word, kind in _KIND_WORDS:
+        if (len(word) > 2 and word in low) or word in words:
+            return kind
+    return "anden"
+
+
 @dataclass
 class InputForm:
     type: str
@@ -41,6 +82,7 @@ class InputForm:
     k_pct: float | None = None
     s_pct: float | None = None
     udnyttelse_pct: float | None = None
+    husdyr_art: str | None = None
 
 
 def _pct(value: str | None, label: str) -> float | None:
@@ -66,6 +108,7 @@ def parse_form(
     k: str = "",
     s: str = "",
     udnyttelse: str = "",
+    husdyr_art: str = "",
 ) -> InputForm:
     """Content as % of the weight. For manure the page asks for kg per t and divides by 10."""
     if type_ not in INPUT_TYPES:
@@ -87,6 +130,9 @@ def parse_form(
         form.s_pct = _pct(s, "S")
     if type_ == "husdyrgoedning":
         form.udnyttelse_pct = _pct(udnyttelse, "Udnyttelse")
+        form.husdyr_art = (husdyr_art or "").strip() or guess_kind(navn)
+        if form.husdyr_art not in MANURE_KINDS:
+            raise InputError("Vælg husdyrgødningens art.")
     return form
 
 
@@ -108,6 +154,7 @@ def create(db: Session, form: InputForm) -> Input:
         k_pct=form.k_pct,
         s_pct=form.s_pct,
         udnyttelse_pct=form.udnyttelse_pct,
+        husdyr_art=form.husdyr_art,
         arkiveret=False,
     )
     db.add(item)

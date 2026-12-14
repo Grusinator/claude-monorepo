@@ -21,8 +21,7 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     op.add_column("dyrkningsomraade", sa.Column("indberetningsnr", sa.String(20), nullable=True))
     op.execute(
-        "UPDATE dyrkningsomraade SET indberetningsnr = navn "
-        "WHERE navn ~ '^[0-9]+-[0-9]+[a-z0-9]*$'"
+        "UPDATE dyrkningsomraade SET indberetningsnr = navn WHERE navn ~ '^[0-9]+-[0-9]+[a-z0-9]*$'"
     )
 
 

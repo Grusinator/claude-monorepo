@@ -1179,3 +1179,18 @@ Skærmbilleder (testdata): `docs/screenshots/p12-afgroedeplan-pc.png`, `-mobil.p
   1.384 kg), med efterafgrøde på alle 25 områder (17 × Olieræddike, 8 × Græs (udlæg)).
 - I browser (Edge, testdata): "Tag" på et forslag sætter efterafgrødens navn i rækken, på pc og mobil.
 - Skærmbilleder: `screenshots/p14-blandinger-{pc,mobil}.png`, `p14-forslag-{pc,mobil}.png`, `p14-taget-{pc,mobil}.png`.
+
+## P15: husdyrgødningens art og bedriftens husdyrgødning (14. december 2026)
+
+- Nye tests, skrevet først og set fejle: `tests/test_husdyrgoedning.py`:
+  - udnyttelseskrav pr. art som i Oversigt 5.6 og som antagelser;
+  - art valgt, gættet ud fra navn eller afvist;
+  - kravet tæller i kvælstofbalancen og følger en rettet antagelse;
+  - husdyrgødning målt pr. ha fra planen;
+  - efterafgrødens effekt over og under 80 kg N/ha, også i planen;
+  - formularen og Antagelser-siden.
+- Fejlen før: husdyrgødning uden egen udnyttelse talte med 100 % (testen viste 616 kg i stedet for 516).
+- I min egen nye test: forklaringen er en liste af sætninger, så hele sætningen sammenlignes; én påstand om den målte
+  linje er flyttet til testen med en plan (uden marker er der ingen sæson at måle).
+- Hele pakken: **759 bestået, 9 sprunget over**. `ruff check` og `ruff format --check` rene.
+- Skærmbilleder: `screenshots/p15-husdyrart-{pc,mobil}.png`, `p15-antagelser-{pc,mobil}.png`.

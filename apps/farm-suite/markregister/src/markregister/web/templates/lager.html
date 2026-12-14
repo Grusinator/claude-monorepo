@@ -156,8 +156,12 @@
     <label>P <input name="p" inputmode="decimal" maxlength="6"></label>
     <label>K <input name="k" inputmode="decimal" maxlength="6"></label>
     <label>S <input name="s" inputmode="decimal" maxlength="6"></label>
-    <label data-field="udnyttelse" hidden>N-udnyttelse % <input name="udnyttelse" inputmode="decimal" maxlength="5"></label>
-    <p class="hint wide">Standardtyperne har typiske værdier. Ret dem efter fakturaen eller gødningsanalysen.</p>
+    <label class="wide" data-field="husdyr_art" hidden>Art af husdyrgødning
+      <select name="husdyr_art">{% for k, label in manure_kinds.items() %}<option value="{{ k }}">{{ label }} ({{ manure_utilisation[k] }} %)</option>{% endfor %}</select>
+    </label>
+    <label data-field="udnyttelse" hidden>Egen N-udnyttelse % <input name="udnyttelse" inputmode="decimal" maxlength="5" placeholder="artens krav"></label>
+    <p class="hint wide">Standardtyperne har typiske værdier. Ret dem efter fakturaen eller gødningsanalysen.
+      Husdyrgødning bruger lovkravet for sin art (Antagelser), med mindre du skriver en egen udnyttelse.</p>
     <div class="actions wide"><button type="submit" class="primary">Tilføj</button>{{ close() }}</div>
   </form>
 </dialog>

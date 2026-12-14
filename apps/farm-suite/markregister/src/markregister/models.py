@@ -386,6 +386,12 @@ class MarkImport(Base):
 # --- Inputs and field work (M3: T3.1, T4.1, T4.6) ---
 
 INPUT_TYPES = ("froe", "goedning", "husdyrgoedning", "kalk", "middel", "andet")
+# P15 (migration 0054): kinds of manure; labels and utilisation in antagelser.MANURE_KINDS
+MANURE_KINDS = (
+    "svinegylle", "kvaeggylle", "fjerkraegylle", "pelsdyrgylle", "dybstroelse", "fjerkrae",
+    "kvaeg_direkte", "svin_direkte", "fjerkrae_direkte", "anden_direkte", "heste", "ajle",
+    "fiber", "afgasset", "biokul", "anden",
+)  # fmt: skip
 INPUT_UNITS = ("kg", "t", "l", "m3", "stk")
 ACTIVITY_TYPES = (
     "jordbearbejdning",
@@ -426,6 +432,10 @@ class Input(Base):
         CheckConstraint(_in("type", INPUT_TYPES), name="input_type_kendt"),
         CheckConstraint(_in("enhed", INPUT_UNITS), name="input_enhed_kendt"),
         CheckConstraint("type <> 'middel' OR reg_nr IS NOT NULL", name="input_middel_har_regnr"),
+        CheckConstraint(_in("husdyr_art", MANURE_KINDS), name="input_husdyr_art_kendt"),
+        CheckConstraint(
+            "husdyr_art IS NULL OR type = 'husdyrgoedning'", name="input_husdyr_art_kun_husdyr"
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -444,6 +454,8 @@ class Input(Base):
     s_pct: Mapped[float | None] = mapped_column(Numeric(5, 2))
     # Manure: the share of its N that counts as effect (the legal minimum or the farm's own)
     udnyttelse_pct: Mapped[float | None] = mapped_column(Numeric(5, 1))
+    # Manure: its kind (P15); without an own udnyttelse_pct the kind's requirement counts
+    husdyr_art: Mapped[str | None] = mapped_column(String(30))
     # Seed: what it is, thousand-grain weight (g) and germination (%)
     afgroede_kode: Mapped[int | None] = mapped_column(ForeignKey("afgroede.kode"))
     sort: Mapped[str | None] = mapped_column(String(100))

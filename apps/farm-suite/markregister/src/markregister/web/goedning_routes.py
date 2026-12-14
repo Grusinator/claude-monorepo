@@ -62,12 +62,16 @@ def create_type(
     k: Annotated[str, Form()] = "",
     s: Annotated[str, Form()] = "",
     udnyttelse: Annotated[str, Form()] = "",
+    husdyr_art: Annotated[str, Form()] = "",
 ):
     try:
         if type not in goedning.PAGE_TYPES:
             raise inputs.InputError("Vælg handelsgødning eller husdyrgødning.")
         n, p, k, s = goedning.form_values(type, n, p, k, s)
-        item = inputs.create(db, inputs.parse_form(type, navn, enhed, "", n, p, k, s, udnyttelse))
+        art = husdyr_art if type == "husdyrgoedning" else ""
+        item = inputs.create(
+            db, inputs.parse_form(type, navn, enhed, "", n, p, k, s, udnyttelse, husdyr_art=art)
+        )
     except (inputs.InputError, goedning.FertiliserError) as e:
         db.rollback()
         return _page(request, db, error=str(e), status=422, dialog="ny-goedning")
