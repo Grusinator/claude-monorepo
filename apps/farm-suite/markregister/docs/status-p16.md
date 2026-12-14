@@ -98,3 +98,19 @@ Kilde: [Vanding er stadig rentabelt trods høje elpriser, Landbrugsavisen](https
   områdetabellen.
 - Nøgletallene hedder "Kvælstof tildelt i gødning" og "Kvælstof udvasket fra rodzonen". Den eksisterende test, der
   leder efter "Kvælstof", er uændret.
+
+## Produktion efter deploy (14. december 2026)
+
+- DMI's vejr for 2017–2025 er hentet (3.294 dagsværdier; 2026 fandtes). Normen bygger nu på 10 sæsoner.
+- Normer i planen for 2027 (kun læst):
+  - vinterraps: 111–132 mm (3,7–4,4 vandinger);
+  - vinterhvede: 147 mm (4,9 vandinger);
+  - brak og blomsterfrø: 159 mm.
+  - Fra tørt til vådt år: 30–300 mm. 2018 var det tørre år.
+- Ingen områder vandes i den gemte plan, så vanding koster 0 kr.
+- Kvælstof i den gemte plan:
+  - tildelt 10.721 kg mod en gødningskvote på 9.591 kg, altså **1.130 kg over kvoten**: nogle områder har en
+    planlagt mængde over normen;
+  - udvasket 3.889 kg, heraf fanger efterafgrøderne 1.969 kg;
+  - til kysten 1.774 kg mod en udledningskvote på 1.347 kg, altså **427 kg over**.
+- Se tallene pr. område på Afgrødeplan.
