@@ -68,4 +68,5 @@ uv run pytest; uv run ruff check .; uv run ruff format --check .
 If Docker in WSL fails to pull with "Credentials store error", pull once with an empty config:
 `DOCKER_CONFIG=/tmp/dockercfg docker pull <image>` (with `{}` in `/tmp/dockercfg/config.json`).
 
-CI: `.github/workflows/homelab.yml` runs all of the above on pull requests.
+CI: `.github/workflows/homelab.yml` runs all of the above on pull requests (pushing workflow
+files needs a GitHub token with the `workflow` scope).

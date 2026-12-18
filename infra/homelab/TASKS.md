@@ -291,7 +291,9 @@ boot log and `tailscale status`; photo/screenshot of the discovery result.
       playbooks `bootstrap.yml` and `node.yml`; `requirements.yml` / `requirements-dev.txt` pinned
 - [x] Molecule `node` (Ubuntu 24.04) and `bootstrap` (Debian 12, PXE on) pass: converge, idempotence
       (0 changes), verify. yamllint + ansible-lint (production profile) clean. 71 pytest tests pass.
-- [x] CI: `.github/workflows/homelab.yml` (pytest + ruff, yamllint + ansible-lint, Molecule matrix)
+- [ ] CI: `.github/workflows/homelab.yml` (pytest + ruff, yamllint + ansible-lint, Molecule matrix) is
+      written but **not pushed**: GitHub refuses workflow files without the `workflow` scope.
+      **(you)** run `gh auth refresh -h github.com -s workflow`, then Claude pushes it
 - [x] Runbook: [docs/runbooks/phase2-provisioning.md](docs/runbooks/phase2-provisioning.md)
 - [ ] **(you)** Phase 1a done (UCG behind the ZTE, switch, Pi with fixed IP); tell me the LAN subnet
 - [ ] **(you)** Flash the Pi (runbook step 1); set `ansible_host` and `lab_subnet` (step 2)
@@ -300,7 +302,7 @@ boot log and `tailscale status`; photo/screenshot of the discovery result.
 - [ ] **(you)** In each laptop's UEFI: network boot first, Secure Boot off, Wake-on-LAN on
 - [ ] Discover the laptops; commit node files from `homelab-discovery propose --write`
 - [ ] Wipe-and-reinstall test on one laptop in < 30 min (time it; boot log + `tailscale status`)
-- [ ] CI run on GitHub green (first run happens on this PR)
+- [ ] CI run on GitHub green (first run after the workflow file is pushed)
 
 ### Status and decisions made while building (2026-12-18, for your review)
 
