@@ -34,7 +34,7 @@ UCG**, in two steps:
   and `advertise_addr` in Home Assistant's `configuration.yaml` (project
   `services/home-assistant`), and reserve fixed IPs for both in the UCG.
 - The UniFi APs need **PoE**: a PoE switch port or the PoE injectors that came with them.
-- **Data volume** matters on mobile: model files are 2-70 GB and OS installs ~3 GB per node.
+- **Data volume** matters on mobile (plan: probably ~200 GB/month; homelab budget 40 GB/month): model files are 2-70 GB and OS installs ~3 GB per node.
   Cache everything once inside (an apt cache and the model cache on the Pi/cluster), and do
   big downloads in cheap/quiet hours. Unlimited data is strongly preferred (phase 1 question).
 - **Fibre** exists on the property and will be brought back up later. Then the fibre box goes

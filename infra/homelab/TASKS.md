@@ -62,7 +62,7 @@ Proposed defaults in brackets count only when you say yes.
 
 ## Phase 1 - Network foundation
 
-### Brief (DRAFT - needs your yes on the items marked "?")
+### Brief (agreed 2026-12-18)
 
 **Goal.** A network core that the cluster can grow on: the UCG-Max behind the ZTE 5G router
 with our own UniFi Wi-Fi and all devices behind it, a separate LAB network for the Pi and laptops, names under `lab.wsh-it.dk` with real
@@ -98,7 +98,10 @@ hardware. Bridge mode on the ZTE is optional (step 2 in docs/network.md).
 - Mobile internet down: LAN and LAB keep working locally; remote access is lost until it
   returns (accepted).
 - Mobile router changes its subnet or our WAN IP: the UCG uses DHCP on WAN, nothing depends on it.
-- Data cap reached: big downloads are scheduled and cached (phase 2+). ? depends on question P1.
+- Data cap: the mobile plan probably has a **~200 GB/month cap** and a mediocre connection.
+  The homelab gets a budget of **40 GB/month** until fibre is back (adjustable): every image,
+  package and model is downloaded once and cached locally; the UCG's WAN traffic stats are
+  checked weekly; no big model downloads before fibre.
 - UCG firmware updates: automatic updates **off**; update by hand in a quiet hour after reading
   the release notes.
 - A wrong firewall rule locks you out: keep the admin PC on port 1 and the UCG's local
@@ -109,7 +112,7 @@ outside git (or SOPS-encrypted in git). DNS records: in deSEC, later managed fro
 external-dns. Tailscale ACL policy: in git (`network/tailscale-acl.hujson`).
 
 **Config and secrets.** UCG **local admin account only, remote management via ui.com off**
-(we use Tailscale) ?. deSEC account (you) + API token (SOPS). Tailscale auth key for the Pi (SOPS).
+(we use Tailscale). deSEC account (you) + API token (SOPS). Tailscale auth key for the Pi (SOPS).
 
 **Interfaces.** UCG ports: WAN = the 2.5 GbE WAN port; port 1 = USERS (native VLAN 40) ->
 switch -> APs, desktop/HA; port 2 = LAB (native VLAN 20) -> switch -> Pi, laptops; port 3
@@ -117,7 +120,8 @@ spare; port 4 reserved for failover WAN. Home Assistant: new Sonos IP and `adver
 (change in `services/home-assistant`, its own small task). DNS names under
 `lab.wsh-it.dk`. Tailscale tags `tag:bootstrap`, `tag:lab-node`.
 
-**Constraints.** No new hardware (switches, cables and APs are on hand). Power: UCG
+**Constraints.** No new hardware (switches with PoE, cables and APs are on hand). Mobile data
+~200 GB/month, homelab share 40 GB; slow uplink, so no large transfers over the tailnet. Power: UCG
 ~10-15 W + Pi ~3 W always on. Mobile data volume. Open source / EU (deSEC).
 
 **Verification.** Screenshots of the UCG network and firewall pages; a reachability matrix
@@ -127,17 +131,17 @@ the staging certificate; `tailscale ping` from outside.
 
 **Questions for this brief.**
 - ~~P1a. Router model~~ - ZTE MC888 Pro; bridge mode is supported (two-step plan in docs/network.md).
-- P1b. Data plan: unlimited or a cap? Typical speed?
+- ~~P1b. Data plan~~ - probably a 200 GB cap, connection not great -> data budget above.
 - ~~P2. Switch and cables~~ - on hand, plus UniFi APs.
-- P2a. Which switch(es) and APs exactly? Is a switch a UniFi/managed one, and does it have PoE?
-  (A managed switch lets LAB and USERS share one cable; PoE powers the APs.)
-- P3. OK to run the UCG with a local account only and ui.com remote access off?
+- ~~P2a. PoE~~ - yes, the switch has PoE. Exact models are recorded when the UCG adopts them.
+- ~~P3. Local account~~ - yes.
 - ~~P4. Fibre~~ - answered: fibre will be brought back up later; then fibre = primary WAN,
   mobile = failover on port 4 (docs/network.md).
 
 ### Tasks
 
-- [ ] Brief agreed (answer P1b, P2a, P3 and say yes)
+- [x] Brief agreed (2026-12-18)
+- [ ] Runbook with exact steps for the (you) parts: `docs/runbooks/phase1-network.md`
 - [ ] **(you)** Cable mobile router -> UCG WAN; set up UCG with a local admin account
 - [ ] **(you)** Create USERS (port 1) and LAB (port 2) networks, firewall zones and DHCP per docs/network.md
 - [ ] **(you)** Adopt the APs; UniFi Wi-Fi with the ZTE's SSID/password; turn the ZTE's Wi-Fi off
