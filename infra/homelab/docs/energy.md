@@ -17,9 +17,10 @@ Fill in P from your own bill (energy price + grid tariff + taxes + VAT):
 | 1.0 kr/kWh | 9 kr | 440 kr | 2,600 kr |
 | 2.0 kr/kWh | 18 kr | 880 kr | 5,300 kr |
 
-## Our contract: Norlys, variable price, DK1
+## Our contract: Norlys, hourly price, DK1
 
-What can be saved by moving work in time depends on the contract (round 3, question 2):
+Norlys charges an **hourly (spot) price**, so both the energy price and the grid tariff vary
+over the day, and moving work to cheap windows pays off on both. For reference:
 
 | Part of the price | Varies over the day? |
 |-------------------|----------------------|
@@ -28,9 +29,9 @@ What can be saved by moving work in time depends on the contract (round 3, quest
 | **Grid tariff** (the local grid company, time-of-use) | yes - highest 17-21, lowest at night, for everyone |
 | Taxes, Energinet fees | no |
 
-So with a monthly price we optimise against the grid tariff only (still worth it: avoid 17-21),
-and switching to an hourly-price product makes the cheap-window scheduling pay off more. The
-price fetcher supports both: it reads the contract type from config.
+The price fetcher computes: spot price + Norlys' markup per kWh + grid tariff for the hour +
+taxes + VAT. Norlys' markup and the grid company's tariff are config values, read from the
+bill/contract (a task in phase 7).
 
 ## Strategy
 

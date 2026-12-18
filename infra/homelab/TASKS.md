@@ -27,15 +27,14 @@ Round 2 (2026-12-18):
 - **Prefer open source, else EU**, wherever there is a real choice (new principle in README).
 - Forgejo and Matrix are new to you -> explained in plain words in ADR-0010/0012.
 - Round 3, question 1: **yes to Forgejo and Matrix** -> ADR-0010 and ADR-0012 Accepted.
+- Round 3, question 2: Norlys charges **hourly prices** -> full effect of cheap-window scheduling.
 
 ## Open questions (round 3)
 
 Proposed defaults in brackets count only when you say yes.
 
 1. ~~Forgejo and Matrix~~ - answered: yes.
-2. Norlys "variabel pris": is it a **price per month** or a **price per hour** (spot)? It says
-   on the bill or in the Norlys app. With a monthly price, only the grid tariff varies over the
-   day, so shifting work saves less (see docs/energy.md). [check the bill]
+2. ~~Norlys price type~~ - answered: hourly prices.
 3. Remote access: keep **Tailscale** (already in use; open-source clients, but the
    coordination server is a US service) or move to **Headscale** (open-source, self-hosted
    coordination server; needs a small EU VPS to be reachable from outside)?
@@ -123,7 +122,7 @@ Proposed defaults in brackets count only when you say yes.
 
 ## Phase 7 - Energy-aware operation
 
-- [ ] Find the grid company and its tariff for the address (bill or eloverblik.dk)
+- [ ] Find the grid company and its tariff for the address, and Norlys' markup per kWh (bill or eloverblik.dk)
 - [ ] Price fetcher (Energi Data Service day-ahead + tariffs) exporting metrics
 - [ ] Batch scheduling into cheap windows (KEDA/CronJobs driven by price signal)
 - [ ] Node power manager: drain + suspend idle nodes, Wake-on-LAN on demand
