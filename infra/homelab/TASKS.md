@@ -115,10 +115,8 @@ hardware. Bridge mode on the ZTE is optional (step 2 in docs/network.md).
 - Mobile internet down: LAN and LAB keep working locally; remote access is lost until it
   returns (accepted).
 - Mobile router changes its subnet or our WAN IP: the UCG uses DHCP on WAN, nothing depends on it.
-- Data cap: the mobile plan probably has a **~200 GB/month cap** and a mediocre connection.
-  The homelab gets a budget of **40 GB/month** until fibre is back (adjustable): every image,
-  package and model is downloaded once and cached locally; the UCG's WAN traffic stats are
-  checked weekly; no big model downloads before fibre.
+- Data: assume there is enough mobile data for now (owner, 2026-12-18); we tighten up if it
+  becomes a problem. Local caching stays, because it also makes reinstalls faster on the slow link.
 - UCG firmware updates: automatic updates **off**; update by hand in a quiet hour after reading
   the release notes.
 - A wrong firewall rule locks you out: keep the admin PC on port 1 and the UCG's local
@@ -137,9 +135,9 @@ spare; port 4 reserved for failover WAN. Home Assistant: new Sonos IP and `adver
 (change in `services/home-assistant`, its own small task). DNS names under
 `lab.wsh-it.dk`. Tailscale tags `tag:bootstrap`, `tag:lab-node`.
 
-**Constraints.** No new hardware (switches with PoE, cables and APs are on hand). Mobile data
-~200 GB/month, homelab share 40 GB; slow uplink, so no large transfers over the tailnet. Power: UCG
-~10-15 W + Pi ~3 W always on. Mobile data volume. Open source / EU (deSEC).
+**Constraints.** No new hardware (switches with PoE, cables and APs are on hand). Slow
+mobile uplink, so avoid large transfers over the tailnet. Power: UCG
+~10-15 W + Pi ~3 W always on. Open source / EU (deSEC).
 
 **Verification.** Screenshots of the UCG network and firewall pages; a reachability matrix
 (from USERS, LAB and the tailnet: what answers and what is blocked) recorded in
@@ -148,7 +146,7 @@ the staging certificate; `tailscale ping` from outside.
 
 **Questions for this brief.**
 - ~~P1a. Router model~~ - ZTE MC888 Pro; bridge mode is supported (two-step plan in docs/network.md).
-- ~~P1b. Data plan~~ - probably a 200 GB cap, connection not great -> data budget above.
+- ~~P1b. Data plan~~ - assume enough data for now; connection not great.
 - ~~P2. Switch and cables~~ - on hand, plus UniFi APs.
 - ~~P2a. PoE~~ - yes, the switch has PoE. Exact models are recorded when the UCG adopts them.
 - ~~P3. Local account~~ - yes.
@@ -198,8 +196,8 @@ care about most, and it needs no network changes beyond phase 1a.
    `tag:lab-node`, node_exporter running, lid switch ignored, Wi-Fi/Bluetooth off, battery charge
    limit set where the laptop supports it. `install` is set back to `false`.
 6. Given an installed node, when the `node` playbook runs again, then it reports 0 changes.
-7. Given a node is wiped and reinstalled, then it is back in under 30 minutes, and installs after
-   the first one download less than 300 MB each from the internet (rest comes from the Pi's cache).
+7. Given a node is wiped and reinstalled, then it is back in under 30 minutes; installs after the
+   first one take their packages from the Pi's cache.
 
 **Out of scope.** Kubernetes (phase 3), NVIDIA drivers (phase 6), disk encryption (decided
 later), Secure Boot, laptops without wired Ethernet (unless a USB adapter PXE-boots), VLANs,
@@ -213,7 +211,7 @@ DNS names, automatic PRs from the Pi.
 - USB-Ethernet adapter: the adapter's MAC is what PXE sees; it is recorded as the node's MAC.
 - Facts receiver down: discovery retries for 5 minutes, then powers off without saving.
 - Swollen/worn battery reported by discovery: flagged in the proposal (take it out).
-- Mobile data: ISO downloaded once to the Pi; packages through the Pi's apt cache.
+- Slow uplink: ISO downloaded once to the Pi; packages through the Pi's apt cache.
 
 **Data.** In git: `inventory/hosts.yaml`, discovery facts (`inventory/discovery/<host>.json`),
 SSH public keys, SOPS-encrypted secrets. On the Pi (rebuildable): ISO, apt cache, raw facts.
@@ -228,7 +226,7 @@ boot files and discovery, apt cache (3142) - lab network only, plus SSH over Tai
 Ansible runs on the Pi; you and Claude edit in the repo on your PC and push.
 
 **Constraints.** Pi 3: 1 GB RAM, 100 Mbit - fine for a handful of nodes, one install at a time.
-Data budget 40 GB/month. No new hardware except a USB stick for the Pi (Q2). Laptops: wired
+No new hardware except a USB stick for the Pi (Q2). Laptops: wired
 Ethernet, PXE enabled in UEFI.
 
 **Verification.** `ansible-lint` + `yamllint` clean; idempotence runs (0 changes) shown;
