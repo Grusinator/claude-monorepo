@@ -6,17 +6,44 @@ This is the only record of the physical setup. Keep it current.
 
 | Name | Device | CPU / RAM / disk | GPU | Network | Role | Idle W | Status |
 |------|--------|------------------|-----|---------|------|--------|--------|
-| gw | UniFi Cloud Gateway Max (to be confirmed, question A1) | - | - | 5x 2.5 GbE | gateway, firewall, DHCP, VPN | ~10-15 (est.) | owned |
-| lap1 | laptop (model?) | ? | ? | ? | bootstrap + worker (test) | ? | owned |
-| lap2 | laptop (model?) | ? | ? | ? | control + worker (test) | ? | owned |
+| gw | UniFi Cloud Gateway Max (UCG-Max) | - | - | 5x 2.5 GbE (1 WAN + 4 LAN) | gateway, firewall, DHCP, VPN | ~10-15 (est.) | owned |
+| pi | Raspberry Pi 3 | 4x Cortex-A53, 1 GB, SD/USB | - | 100 Mbit Ethernet | bootstrap: PXE, discovery, Ansible, Tang, uptime checks | ~2-3 | owned |
+| lap-gpu | laptop with GTX 1060 (model?) | ? | GTX 1060 (6 GB if the standard laptop variant) | ? | control + worker + gpu (start) | ? | owned |
+| lap-* | further laptops (count and models filled in by discovery) | ? | ? | some with wired Ethernet | workers | ? | owned |
 | desktop | main desktop (runs HA, markregister) | ? | ? | LAN | not in cluster (yet) | ? | owned |
 
-Measure idle watts with a smart plug after install, and fill them in.
+Laptop rows are filled in by **hardware discovery** when a laptop first PXE-boots (see
+[provisioning.md](provisioning.md#hardware-discovery)): CPU, RAM, disks, GPU, NICs, Wake-on-LAN
+support and battery health are collected automatically and proposed as a PR. Measure idle watts
+with a smart plug after install, and fill them in.
+
+## Start with what we have (no purchases)
+
+The first stages work with the hardware above:
+
+| Need | Covered by | Limit |
+|------|-----------|-------|
+| PXE/bootstrap, always on | Raspberry Pi 3 (~2-3 W) | 1 GB RAM and 100 Mbit: fine for dnsmasq, TFTP/HTTP, Ansible, Tang, Gatus; not a k3s node. A full Ubuntu install image (~3 GB) takes ~4-5 min per node over its link. Run it from a USB stick/SSD rather than the SD card if you have one (SD cards wear out); everything on it is rebuilt from git anyway |
+| k3s control plane | one laptop that stays on | no HA until 3 control nodes |
+| Workers | the other laptops with wired Ethernet | laptops without Ethernet: a USB-Ethernet adapter (~100-150 kr) or leave them out |
+| GPU | the GTX 1060 laptop | 6 GB VRAM, see [ai-platform.md](ai-platform.md#starting-point-gtx-1060) |
+| VLANs | UCG-Max ports: give one LAN port the LAB VLAN as native VLAN, put a plain (unmanaged) switch behind it for the nodes | a managed switch is only needed to mix VLANs on one cable |
+
+**If the GTX 1060 laptop is also your daily laptop**, it should not be a cluster node:
+nodes get wiped by PXE and run around the clock. Decide in question A1 of `TASKS.md`.
+
+### GTX 1060 notes
+
+- Pascal generation (compute capability 6.1). NVIDIA's **580 driver branch is the last to
+  support Pascal**; pin it (it gets security fixes for a few more years). CUDA 13 does not
+  target Pascal, so use CUDA 12 images.
+- Works with **Ollama** and **llama.cpp**; **not with vLLM** (needs compute 7.0+).
+- Laptop GPUs (Optimus) are fine for compute; disable the display side, run headless.
 
 ## The UniFi gateway
 
-If it is a **UCG-Max**, it is a router/firewall appliance, not a compute node. It is well
-suited as the network core:
+The **UCG-Max** is a router/firewall appliance, not a compute node. It is well suited as
+the network core:
 
 - VLANs and zone-based firewall between networks.
 - DHCP per VLAN, including the **Network Boot** option (next-server + boot file), which can
@@ -42,9 +69,9 @@ Laptops are good first nodes: low idle power and a built-in UPS (the battery). W
   swollen batteries are a fire risk. Check them every few months.
 - Turn off Wi-Fi and Bluetooth on nodes.
 
-## What to buy next (guidance, not a decision)
+## What to buy later (guidance, not a decision)
 
-Prioritise in this order; buy when a phase needs it.
+Nothing is needed to start. When a phase hits a limit, buy in this order.
 
 1. **Managed switch with VLANs** (UniFi Switch Lite 8 PoE or similar) - phase 1.
 2. **Always-on low-watt node** (mini PC with N100/N150 or a used business mini PC,

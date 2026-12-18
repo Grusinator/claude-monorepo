@@ -14,11 +14,13 @@ A small, growing cluster of machines on the farm's local network that:
    one OpenAI-compatible gateway, with the Claude API as the fallback for hard tasks.
 3. **Runs AI agents** (Claude Code headless, OpenClaw - formerly Clawdbot/Moltbot - and similar)
    in sandboxes, working on issues, reviews and ops tasks through pull requests.
-4. **Gives a robust software-delivery setup**: CI/CD, automated and human code review,
+4. **Hosts our own git forge, CI and chat**: Forgejo for all repos with deploys to the
+   cluster, Matrix for chat with people and agents.
+5. **Gives a robust software-delivery setup**: CI/CD, automated and human code review,
    quality gates, security scanning, GitOps deploys.
-5. **Optimises for electricity prices**: few watts always-on, heavy work moved to cheap hours,
+6. **Optimises for electricity prices**: few watts always-on, heavy work moved to cheap hours,
    machines asleep when idle.
-6. **Grows without redesign**: start on two old laptops, add nodes by plugging them in and
+7. **Grows without redesign**: start on the laptops and a Raspberry Pi we already have, add nodes by plugging them in and
    PXE-booting; later Kubernetes HA, distributed storage and a Spark cluster.
 
 ## Principles
@@ -48,11 +50,11 @@ flowchart TB
   ucg --- users[USERS / GUEST]
 
   subgraph lab_net [LAB VLAN]
-    boot[bootstrap node<br/>PXE: dnsmasq proxy-DHCP, iPXE,<br/>Ubuntu autoinstall, Ansible]
+    boot[bootstrap: Raspberry Pi 3<br/>PXE: dnsmasq proxy-DHCP, iPXE,<br/>discovery, autoinstall, Ansible]
     cp[k3s server<br/>low-watt, always on]
     w1[worker: laptop]
     w2[worker: laptop]
-    gpu[GPU worker<br/>wake on demand]
+    gpu[GPU worker: GTX 1060 laptop<br/>wake on demand]
   end
 
   subgraph k8s [k3s cluster - contents from git via Argo CD]
@@ -65,8 +67,8 @@ flowchart TB
 
   boot --> cp & w1 & w2 & gpu
   cp & w1 & w2 & gpu --- k8s
-  github[(GitHub: code, PRs, Actions)] <--> agents
-  github --> plat
+  forge[(Forgejo in cluster: code, PRs, CI, registry<br/>GitHub until the move, then mirror)] <--> agents
+  forge --> plat
 ```
 
 ## Documents

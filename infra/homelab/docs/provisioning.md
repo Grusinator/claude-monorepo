@@ -23,7 +23,28 @@ sequenceDiagram
   N-->>A: k3s node Ready, labelled per role
 ```
 
-## Components (on the bootstrap node)
+## Hardware discovery
+
+We do not type in hardware details. An **unknown MAC** never gets an installer; it boots a
+small **discovery image** that runs only in RAM and does not touch the disk:
+
+1. The machine PXE-boots; the iPXE script sees the MAC is not in `inventory/hosts.yaml` and
+   loads the discovery image (a minimal live Linux, e.g. Alpine or Ubuntu live in RAM).
+2. A script collects facts: vendor/model/serial (`dmidecode`), CPU, RAM, disks and their
+   health (`lsblk`, `smartctl`), GPU and VRAM (`lspci`, `nvidia-smi` if present), NICs and
+   whether Wake-on-LAN works (`ethtool`), UEFI/Secure Boot state, battery health
+   (`/sys/class/power_supply`), and idle power estimate where the battery reports it.
+3. It posts the facts as JSON to the bootstrap node and powers off.
+4. A tool on the bootstrap node proposes an inventory entry (hostname, suggested roles: e.g.
+   `gpu` if an NVIDIA card is found, `worker` otherwise) and opens a PR that also updates the
+   table in [hardware.md](hardware.md). Nothing is installed until you merge it and set
+   `install: true`.
+
+After install, Ansible facts keep the inventory current (RAM, disks, driver versions) and flag
+drift (e.g. a disk that is failing). Laptops **without wired Ethernet** cannot PXE-boot; for
+those, an iPXE USB stick + a USB-Ethernet adapter runs the same discovery and install flow.
+
+## Components (on the bootstrap node: the Raspberry Pi 3)
 
 | Part | Choice | Why |
 |------|--------|-----|
@@ -49,6 +70,7 @@ lap1:
   roles: [bootstrap, worker]
   disk: /dev/nvme0n1        # will be WIPED on PXE install
   install: false            # true only when a reinstall is wanted
+  facts: discovery/lap1.json  # written by hardware discovery
 ```
 
 Safety: a node only gets the install entry when `install: true`; otherwise iPXE boots from
@@ -76,7 +98,7 @@ ansible/
     monitoring_agent/     # node_exporter (until in-cluster DaemonSet takes over)
     k3s_server/  k3s_agent/
     nvidia/               # driver, container toolkit, k3s containerd config
-    pxe_server/           # dnsmasq, ipxe, nginx, templates
+    pxe_server/           # dnsmasq, ipxe, nginx, templates, discovery image + receiver
 ```
 
 Every role: Molecule test (Docker driver where possible), `ansible-lint` clean, idempotent
@@ -86,7 +108,8 @@ Every role: Molecule test (Docker driver where possible), `ansible-lint` clean, 
 
 | Action | How |
 |--------|-----|
-| Add | add to inventory (PR) -> **(you)** cable + power on -> PXE -> `node.yml` |
+| Discover | **(you)** cable + power on (PXE) -> discovery -> PR with facts and proposed roles |
+| Add | merge the discovery PR, set `install: true` -> power on -> PXE install -> `node.yml` |
 | Reinstall | set `install: true` -> reboot via SSH/WoL -> PXE |
 | Upgrade OS/k3s | `upgrade.yml` (rolling) or system-upgrade-controller for k3s |
 | Retire | drain, delete node, remove from inventory and Tailscale, wipe disk |

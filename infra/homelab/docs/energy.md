@@ -10,7 +10,7 @@ bill substantially without being slower for anyone who matters.
 ## Rule of thumb
 
 `1 W running all year = 8.76 kWh`. At an all-in price of P kr/kWh that is `8.76 x P` kr/year.
-Fill in P from your own bill (spot + grid tariff + taxes + VAT; question B7):
+Fill in P from your own bill (spot + grid tariff + taxes + VAT; question B6):
 
 | All-in price | 1 W all year | 50 W all year | 300 W all year |
 |--------------|--------------|---------------|----------------|
@@ -28,7 +28,8 @@ Fill in P from your own bill (spot + grid tariff + taxes + VAT; question B7):
 4. **Measure everything.** Watts per node, kWh and kr per day, per workload class.
 5. **Use the heat.** In winter a GPU node's heat replaces some heating; schedule big jobs
    where that helps.
-6. **Use own production** (if solar exists, question B8): treat surplus as price ~0.
+6. **Use own production**: no solar yet, but planned. When it comes, surplus counts as price ~0
+   and the price fetcher reads production from Home Assistant; the design already allows for it.
 
 ## Components (phase 7)
 
@@ -46,7 +47,7 @@ flowchart LR
 
 - **Price fetcher** (small Python tool in `tools/`, with tests): pulls day-ahead prices from
   Energi Data Service (`api.energidataservice.dk`, dataset `DayAheadPrices`, 15-minute
-  resolution) for our price area, adds the grid company's tariffs (`DatahubPricelist`) and
+  resolution) for our price area **DK1** (West Denmark), adds the grid company's tariffs (`DatahubPricelist`) and
   taxes, and exports `homelab_electricity_price_kr_per_kwh` plus a forecast for the next 24-36 h.
   No API key needed. Home Assistant may already have this data (Energi Data Service
   integration) - reuse it if so.

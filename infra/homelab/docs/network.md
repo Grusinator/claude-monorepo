@@ -8,7 +8,7 @@ until phase 1 is planned in detail; moving devices is a **(you)** step done in a
 | VLAN | ID | Subnet | Who | DHCP |
 |------|----|--------|-----|------|
 | MGMT | 10 | 10.10.10.0/24 | switches, APs, gateway, Intel AMT/BMC | static/reserved |
-| LAB | 20 | 10.10.20.0/24 | cluster nodes, bootstrap node | UniFi DHCP (reserved per MAC) + proxy-DHCP for PXE |
+| LAB | 20 | 10.10.20.0/24 | cluster nodes, bootstrap node (Pi) | UniFi DHCP (reserved per MAC) + proxy-DHCP for PXE |
 | SERVICES | 30 | 10.10.30.0/24 | k3s LoadBalancer IPs (kube-vip / ServiceLB) | none (static pool) |
 | USERS | 40 | existing LAN | laptops, phones of people | UniFi |
 | IOT | 50 | 10.10.50.0/24 | Home Assistant devices, Sonos, heat pump, FlockFence base | UniFi |
@@ -31,15 +31,34 @@ Default deny between zones; allow only:
 | GUEST -> anything | Internet only |
 | MGMT | reachable only from admin devices / Tailscale |
 
-## DNS and names
+Without a managed switch: assign the LAB VLAN as the native VLAN of one UCG-Max LAN port and
+connect the nodes through a plain switch on that port. Everything else stays on the existing
+LAN for now. Moving IoT devices to their own VLAN is optional and later: Sonos, Home Assistant
+discovery and similar rely on multicast (mDNS/SSDP), which needs the gateway's mDNS reflector
+across VLANs.
 
-- Internal zone: `lab.<domain>` (question D18). Nodes: `<host>.lab.<domain>`; services:
-  `<app>.<env>.lab.<domain>`.
-- Records from k8s via **external-dns** to a DNS server we control (options: the UniFi
-  gateway's local DNS, or a small CoreDNS/Technitium in the cluster with the gateway
-  forwarding `lab.<domain>` to it).
-- TLS: **cert-manager** with Let's Encrypt **DNS-01** (works for internal-only names, no port
-  opened). Needs an API token from the domain's DNS provider - a **(you)** step.
+## DNS and names (ADR-0011)
+
+Yes, we want internal names: typing IPs does not scale, and TLS certificates need names.
+We use the existing domain **wsh-it.dk**:
+
+| Name | Points to | Visible |
+|------|-----------|---------|
+| `<host>.lab.wsh-it.dk` | node IPs in LAB | internal only |
+| `*.lab.wsh-it.dk` | the cluster's ingress IP (SERVICES) | internal only |
+| `<app>.wsh-it.dk` | a public entry (tunnel), only when something goes public | public |
+
+- **Start (no extra servers)**: put the `*.lab.wsh-it.dk` wildcard and the host records in
+  the domain's public DNS, pointing at private 10.10.x.x addresses. They only work from inside
+  the LAN or the tailnet, and reveal little. external-dns keeps them updated from Kubernetes.
+- **Later, if needed**: an internal resolver (dnsmasq on the Pi, or in the cluster) for
+  split-horizon DNS, with Tailscale split DNS sending `lab.wsh-it.dk` to it. Only if we
+  want internal names hidden from public DNS or need to work during an internet outage.
+- **TLS**: cert-manager with Let's Encrypt **DNS-01** - real certificates for internal-only
+  names, no ports opened. This needs an **API** at the DNS provider for wsh-it.dk (question D15). If the current provider has none, move the DNS hosting (not the domain) to one that
+  has: **deSEC** (free, non-profit, EU) or Cloudflare (free, US).
+- Some DNS resolvers block answers with private IPs (rebind protection). If a client cannot
+  resolve `*.lab.wsh-it.dk`, that is the cause; whitelist the domain there.
 
 ## Remote access
 
@@ -48,8 +67,9 @@ Default deny between zones; allow only:
   (`network/tailscale-acl.hujson` when phase 1 starts).
 - Kubernetes API, SSH and Grafana reachable only over the tailnet.
 - Break-glass: the gateway's own VPN (WireGuard) with a separate key stored offline.
-- No port forwards on the gateway. Public services later only via Cloudflare Tunnel (or
-  Tailscale Funnel for small things), after a security review.
+- No port forwards on the gateway. Public services later (`<app>.wsh-it.dk`) only via a
+  tunnel - Cloudflare Tunnel, or for an EU/open-source option a small EU VPS (e.g. Hetzner)
+  running Pangolin/WireGuard - or Tailscale Funnel for small things, after a security review.
 
 ## Bandwidth
 

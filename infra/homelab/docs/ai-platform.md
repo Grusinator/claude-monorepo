@@ -24,6 +24,21 @@ flowchart LR
   throughput. Use **llama.cpp** for AMD / unified-memory machines.
 - **UIs**: Open WebUI for chat and RAG over documents; per-user login via SSO.
 
+## Starting point: GTX 1060
+
+The first GPU is a laptop **GTX 1060** (6 GB VRAM, Pascal). Realistic with it:
+
+| Works | Notes |
+|-------|-------|
+| 3-4B models (fast), 7-8B models at Q4 with short context | general chat, extraction, tool calling at small scale |
+| Embeddings, rerankers | RAG over farm documents |
+| Whisper (small/medium) | voice notes -> text |
+| Small vision models, YOLO-type detectors (inference; small fine-tunes) | wood/animal image experiments |
+
+Not realistic: strong coding models (30B class) or many agents at once - those use the Claude
+API through the gateway until a bigger GPU exists. Backend: **Ollama** (vLLM does not support
+Pascal). Driver: NVIDIA 580 branch, CUDA 12 images (see [hardware.md](hardware.md#gtx-1060-notes)).
+
 ## Model catalogue by available memory
 
 Quantised (Q4-class) sizes; leave ~10-20 % for context/KV cache. Concrete model names change

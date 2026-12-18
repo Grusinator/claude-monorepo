@@ -85,7 +85,17 @@ storage; point-in-time restore.
 - Default-deny NetworkPolicies per namespace; explicit allows.
 - ResourceQuotas per environment and per agent namespace.
 
+## Internal services (run on the platform)
+
+| Service | Choice | ADR | Note |
+|---------|--------|-----|------|
+| Git forge, CI, registry | Forgejo + Forgejo runners | 0010 | all repos move here; mirrored to GitHub |
+| Chat | Matrix (Continuwuity) + Element apps | 0012 | rooms for people, agents and alerts |
+| Phone push | ntfy | - | alerts |
+| AI chat UI | Open WebUI | 0007 | via LiteLLM |
+| SSO | Pocket ID or Authelia (decide in phase 3 brief) | - | one login for internal UIs |
+
 ## Container registry
 
-Start with **GHCR** (GitHub Container Registry). Add a local pull-through cache
+Start with **GHCR** (GitHub Container Registry), then Forgejo's built-in registry. Add a local pull-through cache
 (Harbor or Zot) when bandwidth or rate limits matter; Harbor also scans images.

@@ -3,73 +3,88 @@
 Tick `[x]` only when the work is in the repo (or, for **(you)** steps, done and recorded).
 Each phase gets a full brief (root `CLAUDE.md`, "Feature intake") before it starts.
 
-## Open questions (answer before phase 1)
+## Answers so far (2026-12-18)
 
-Grouped and numbered so they are easy to answer. Proposed defaults are in brackets; a default
-only counts when you have said yes to it.
+- Gateway: **UniFi Cloud Gateway Max** (fairly sure). No managed switch mentioned.
+- Always-on small machine: a **Raspberry Pi 3** -> bootstrap node.
+- Laptops: several; some have wired Ethernet, not all. One has a **GTX 1060** -> first GPU node.
+- No new hardware if we can avoid it -> stage 1 runs on what exists (docs/hardware.md).
+- Price area **DK1** (West Denmark). No solar yet; planned later.
+- Nothing is in real production yet -> we may experiment; ADR-0009 revised.
+- Repos (this one and the others) move to an **internal forge** with deploys to the cluster ->
+  proposal: Forgejo (ADR-0010).
+- Domain **wsh-it.dk** -> internal `lab.wsh-it.dk`, public `<app>.wsh-it.dk` if needed (ADR-0011).
+- Self-hosted chat, open source / ethical -> proposal: Matrix (ADR-0012).
+- Hardware details are collected automatically by PXE discovery, not typed in (docs/provisioning.md).
+
+## Open questions (round 2)
+
+Proposed defaults in brackets count only when you say yes.
 
 **A. Hardware**
-1. Which UniFi devices do you have, exactly? Is the "something Max" a **UniFi Cloud Gateway
-   Max (UCG-Max)**? Any UniFi switch (managed, PoE?) and access points? [assumed UCG-Max]
-2. The two test laptops: make/model, CPU, RAM, disk, GPU (if any), wired Ethernet port or
-   USB-C/USB adapter? Does the UEFI support PXE/HTTP boot and Wake-on-LAN?
-3. Your main desktop (runs Home Assistant and markregister today): CPU, RAM, GPU model and VRAM?
-   Should it ever join the cluster (e.g. as a GPU node at night)? [no, keep separate for now]
-4. Any spare small machine (Raspberry Pi, NUC, mini PC) for the always-on bootstrap/control node?
-5. Budget and timing for buying hardware in the next 6-12 months?
+1. Is the GTX 1060 laptop your daily laptop, or can it be a dedicated node? (Nodes get wiped
+   and run 24/7.) [dedicated node]
+2. How many laptops can go into the cluster? Details come from discovery.
+3. Raspberry Pi 3: model 3B or 3B+? Do you have a USB stick/SSD to boot it from instead of the
+   SD card? [USB stick if available]
+4. Main desktop: may it later join as a night-time batch/GPU worker? Which GPU does it have?
+   [no, keep it separate]
+5. Is the UCG-Max the router for today's 192.168.32.0/24 LAN, and is one LAN port free for the
+   LAB VLAN? [yes]
 
 **B. Site and power**
-6. Price area: DK1 (Jutland/Funen) or DK2 (Zealand)? Grid company (for tariffs)?
-7. Variable (spot) or fixed electricity contract? Does the company pay it (VAT, possible tax
-   refunds - ask your accountant)?
-8. Solar panels, battery or other own production on the property?
-9. Where will machines stand (office, barn, technical room)? Temperature, dust, humidity?
-   Could waste heat be useful (workshop, greenhouse, drying wood)?
-10. Internet: type and speed (fibre, 5G, ...)? Is a fallback line wanted?
-11. UPS wanted for the always-on part? [yes, small UPS for gateway + control node + switch]
+6. Grid company (N1, Konstant, TREFOR, Dinel, ...)? Spot or fixed price? Does the company pay?
+7. Where will the machines stand, and is the heat useful there in winter?
+8. Internet: type and speed? Fallback line wanted? [no fallback for now]
+9. UPS later for gateway + Pi? [later; laptops have their own batteries]
 
 **C. Workloads**
-12. Which services must run first? (markregister? the farming solution? Home Assistant stays
-    where it is?) [first: internal tools + dev/staging; HA and production stay on current
-    machines until phase 9]
-13. Will anything be reachable from the internet (customers, partners, field devices)?
-    [no public exposure until phase 9; Tailscale for staff]
-14. Which AI uses matter most: coding agents, chat/RAG over farm documents, vision (wood
-    grading, animal monitoring), speech, data analysis?
-15. Which agents do you want first: Claude Code on GitHub issues/PRs, OpenClaw as a personal
-    assistant on WhatsApp/Telegram/Slack, something else?
-16. Personal or customer data that will be stored (GDPR)? Any requirements from partners?
+10. Which AI uses matter most first: coding agents, RAG over farm documents, vision (wood,
+    animals), voice notes, data analysis?
+11. Which agents first: Claude Code on issues/PRs, OpenClaw (yes/no), something else?
+12. Will personal or customer data be stored (GDPR)?
+13. Chat: who uses it - only you and the agents, or also family, employees, customers?
+    Federation with other Matrix servers? [you + agents first, federation off]
+14. Which other repos move to the internal forge? Are any public / open source?
 
 **D. Accounts and ways of working**
-17. GitHub: is the repo private? Plan (Free/Team)? OK to use GitHub Actions + self-hosted runners?
-18. A domain name for internal hostnames and certificates (e.g. `lab.<yourdomain>.dk`)?
-19. Claude subscription/API key for agents, and a monthly spend cap? [cap per agent in LiteLLM]
+15. Where is DNS for wsh-it.dk hosted today, and does the provider have an API? Is anything on
+    the domain already (website, e-mail) that must keep working?
+16. Forgejo instead of GitLab (ADR-0010) - OK? Matrix for chat (ADR-0012) - OK?
+17. Prefer EU / open-source providers where there is a real choice (deSEC over Cloudflare,
+    Hetzner over US clouds)? [yes, when comparable]
+18. Off-site backup: OK with an EU storage box (e.g. Hetzner Storage Box, a few euros a month)?
+19. Claude subscription/API key for agents, and a monthly spend cap?
 20. Who else will work on this (people, access levels)?
-21. How should alerts reach you: phone push (ntfy), email, Telegram? Quiet hours?
+21. Alerts: ntfy push + a Matrix room OK? Quiet hours?
 
 ## Phase 0 - Design (this PR)
 
 - [x] Architecture, design docs, ADRs and ways of working in `infra/homelab/`
-- [ ] **(you)** Answer the open questions above
+- [x] **(you)** Answer round 1 of the open questions
+- [ ] **(you)** Answer round 2
 - [ ] Update docs/ADRs with the answers; mark ADRs Accepted
 
 ## Phase 1 - Network foundation
 
 - [ ] Brief agreed and written here
-- [ ] **(you)** Create VLANs, firewall zones and DHCP scopes in UniFi per docs/network.md
+- [ ] **(you)** Create the LAB VLAN on a free UCG-Max port, firewall zones and DHCP per docs/network.md
 - [ ] **(you)** Cable test laptops to a LAB port; enable PXE + WoL in their UEFI
-- [ ] Internal DNS plan and domain decided
+- [ ] **(you)** DNS for wsh-it.dk at a provider with an API; API token stored with SOPS
+- [ ] `*.lab.wsh-it.dk` records and a test certificate (DNS-01)
 - [ ] Tailscale: tags and ACL policy file in git
 - [ ] Reachability matrix verified and recorded
 
-## Phase 2 - Provisioning (PXE + Ansible) on the two laptops
+## Phase 2 - Provisioning (PXE + discovery + Ansible) on the laptops
 
 - [ ] Brief agreed
 - [ ] `inventory/hosts.yaml` with MAC, hostname, role
+- [ ] Raspberry Pi 3 set up as bootstrap node (by Ansible from your PC)
 - [ ] Bootstrap node: dnsmasq proxy-DHCP + TFTP/HTTP, iPXE menu, Ubuntu 24.04 autoinstall
+- [ ] Hardware discovery: RAM-only image, facts receiver, PR with inventory + hardware.md rows
 - [ ] Ansible `base` role: users, SSH keys, hardening, unattended-upgrades, Tailscale, node_exporter, laptop tweaks
 - [ ] Molecule/CI for Ansible roles; `ansible-lint` in CI
-- [ ] Wipe-and-reinstall test on both laptops in < 30 min, documented in a runbook
+- [ ] Wipe-and-reinstall test on the laptops in < 30 min, documented in a runbook
 
 ## Phase 3 - Kubernetes base
 
@@ -79,6 +94,7 @@ only counts when you have said yes to it.
 - [ ] Ingress (Traefik), cert-manager with DNS-01, internal DNS records
 - [ ] Storage: local-path; backups with Velero/restic to off-site
 - [ ] Pod Security Standards, default-deny NetworkPolicies, Kyverno baseline
+- [ ] First app moved from Compose (e.g. demo-api, then markregister), Compose kept as fallback (ADR-0009)
 
 ## Phase 4 - Observability and backups
 
@@ -90,16 +106,19 @@ only counts when you have said yes to it.
 
 ## Phase 5 - CI/CD, quality and agents
 
-- [ ] Actions Runner Controller with ephemeral runners in their own namespace
+- [ ] Forgejo in the cluster (PostgreSQL via CloudNativePG, backups), push mirrors to GitHub
+- [ ] Move this repo, then the other repos; Argo CD reads from Forgejo
+- [ ] Forgejo runners, ephemeral, rootless BuildKit
+- [ ] Matrix (Continuwuity) + Element, rooms for alerts and agents; ntfy for push
 - [ ] Reusable workflows: lint, test, SAST, secrets scan, image build, Trivy, SBOM, cosign
 - [ ] Quality dashboard (SonarQube Community Build) with gates on new code
 - [ ] Renovate for dependencies, images and Helm charts
-- [ ] Claude code review on PRs; Claude Code agent on labelled issues
+- [ ] Claude code review on PRs (Forgejo Actions job); Claude Code agent on labelled issues
 - [ ] Branch protection and CODEOWNERS on `main`
 
 ## Phase 6 - AI platform
 
-- [ ] GPU node (NVIDIA driver + container toolkit via Ansible, device plugin)
+- [ ] GPU node: GTX 1060 laptop (NVIDIA 580 driver branch + container toolkit via Ansible, device plugin)
 - [ ] Ollama (first) behind LiteLLM gateway with per-client keys and budgets
 - [ ] Open WebUI for chat; embeddings + vector store for RAG
 - [ ] Model catalogue matched to available VRAM, documented
@@ -123,5 +142,5 @@ only counts when you have said yes to it.
 
 - [ ] 3 control-plane nodes (embedded etcd), Longhorn replicated storage
 - [ ] Off-site backups (3-2-1) and a full disaster-recovery drill
-- [ ] Move production services (farm app, maybe Home Assistant) onto the cluster
+- [ ] Apps that go into real production get tested backups, alerts and DR first
 - [ ] Public exposure, if needed, via Cloudflare Tunnel + WAF; security review first

@@ -23,7 +23,7 @@ A node can hold several roles. Roles are Ansible groups and Kubernetes node labe
 
 | Role | Purpose | Always on? | Placement rule |
 |------|---------|------------|----------------|
-| `bootstrap` | PXE server, Ansible control node, break-glass access | yes | lowest-watt machine (Pi/mini PC); outside k3s so it can rebuild the cluster |
+| `bootstrap` | PXE server, hardware discovery, Ansible control node, Tang, uptime checks | yes | the Raspberry Pi 3; outside k3s so it can rebuild the cluster |
 | `control` | k3s server (API, embedded etcd/SQLite) | yes | low-watt; 1 now, 3 for HA later |
 | `worker` | general workloads | at least one yes | laptops, mini PCs |
 | `gpu` | AI inference/training | no - wake on demand | tainted `gpu=true:NoSchedule`; only GPU workloads tolerate it |
@@ -45,8 +45,8 @@ when, and how it is allowed to consume power. See [energy.md](energy.md).
 
 - `dev` - agents and developers deploy freely (from feature branches or `main`).
 - `staging` - deployed from `main` automatically; mirrors prod config with fake data.
-- `prod` - deployed by promoting a tested image tag via PR. Until phase 9 prod stays on the
-  current machines; the cluster runs dev/staging.
+- `prod` - deployed by promoting a tested image tag via PR. Nothing is in real production
+  yet, so `prod` is a rehearsal until an app goes live (ADR-0009).
 
 Environments are namespaces (`<app>-dev`, `<app>-staging`, `<app>-prod`) in one cluster,
 separated by NetworkPolicies and RBAC. A separate prod cluster is an option once there is
@@ -56,7 +56,7 @@ enough hardware (would be a new ADR).
 
 | Stage | Hardware | What it can do |
 |-------|----------|----------------|
-| 1. Test | 2 laptops (+ bootstrap on one of them or a Pi) | learn PXE/Ansible/k3s, dev/staging, small models on CPU |
+| 1. Test (now, no purchases) | Raspberry Pi 3 (bootstrap) + laptops, one with a GTX 1060 | learn PXE/Ansible/k3s, dev/staging, Forgejo, chat, small models (up to ~7-8B) on the GTX 1060 |
 | 2. Useful | + low-watt always-on mini PC + 1 GPU box | always-on platform, real local LLMs, agents |
 | 3. Resilient | 3 control nodes, shared storage, UPS | survive a node loss; host production |
 | 4. Data | + storage nodes, more RAM | object storage, Spark, larger models |
@@ -66,7 +66,7 @@ The design does not change between stages; only the inventory grows.
 ## What stays outside the cluster
 
 - **The UniFi gateway** (network must work when the cluster is down).
-- **The bootstrap node** (must be able to rebuild the cluster).
-- **Home Assistant and the current production apps** on the main desktop, until phase 9.
-  Home automation and farm operations must not depend on an experimental cluster.
+- **The bootstrap node** - the Raspberry Pi 3 (must be able to rebuild the cluster).
+- **Home Assistant** on the main desktop for now; apps move when the cluster is ready (ADR-0009).
+- **A git mirror on GitHub** (bootstrap source if the cluster and Forgejo are lost, ADR-0010).
 - **A dead-man's switch / uptime check** (something outside must notice the cluster is down).
