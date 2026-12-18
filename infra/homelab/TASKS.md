@@ -123,11 +123,12 @@ the staging certificate; `tailscale ping` from outside.
   unlimited or a cap? Typical speed?
 - P2. Do you have a plain switch (any 5/8-port) and cables for the LAB port?
 - P3. OK to run the UCG with a local account only and ui.com remote access off?
-- P4. Is wired internet (fibre) on the way? (Decides when WAN failover becomes relevant.)
+- ~~P4. Fibre~~ - answered: fibre will be brought back up later; then fibre = primary WAN,
+  mobile = failover on port 4 (docs/network.md).
 
 ### Tasks
 
-- [ ] Brief agreed (answer P1-P4 and say yes)
+- [ ] Brief agreed (answer P1-P3 and say yes)
 - [ ] **(you)** Cable mobile router -> UCG WAN; set up UCG with a local admin account
 - [ ] **(you)** Create USERS (port 1) and LAB (port 2) networks, firewall zones and DHCP per docs/network.md
 - [ ] **(you)** Pi on the LAB port with a fixed address; Tailscale subnet router on it
@@ -137,6 +138,8 @@ the staging certificate; `tailscale ping` from outside.
 - [ ] `*.lab.wsh-it.dk` records and a test certificate (DNS-01)
 - [ ] Tailscale: tags and ACL policy file in git
 - [ ] Reachability matrix verified and recorded
+
+- [ ] Later, when fibre is back: fibre on the WAN port, mobile router as failover WAN on port 4
 
 ## Phase 2 - Provisioning (PXE + discovery + Ansible) on the laptops
 

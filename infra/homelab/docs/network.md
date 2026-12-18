@@ -22,8 +22,10 @@ UCG-Max WAN port  ->  LAN ports: USERS (port 1), LAB (port 2 -> plain switch -> 
 - **Data volume** matters on mobile: model files are 2-70 GB and OS installs ~3 GB per node.
   Cache everything once inside (an apt cache and the model cache on the Pi/cluster), and do
   big downloads in cheap/quiet hours. Unlimited data is strongly preferred (phase 1 question).
-- When wired internet (fibre) arrives, it becomes the UCG's primary WAN and the mobile
-  router the **failover WAN** (the UCG-Max supports two WANs).
+- **Fibre** exists on the property and will be brought back up later. Then the fibre box goes
+  into the UCG's WAN port as the primary line, and the mobile router moves to UCG port 4,
+  configured as a second WAN for **failover** (the UCG-Max supports this). The LAB/USERS setup
+  does not change. Until then the mobile router alone is the uplink.
 
 ## VLANs and subnets (proposed)
 
