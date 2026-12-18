@@ -60,7 +60,24 @@ Proposed defaults in brackets count only when you say yes.
 - [ ] **(you)** Answer round 3
 - [ ] Update docs/ADRs with the answers; mark ADRs Accepted
 
-## Phase 1 - Network foundation
+## Phase 1a - Minimal lab network (now, ~15 min of your time)
+
+Priority (2026-12-18): **the laptop setup comes first**; the full network (phase 1b), DNS move
+and Wi-Fi move can wait. Phase 2 only needs this:
+
+- [ ] **(you)** ZTE LAN port -> UCG WAN port; set up the UCG with a **local admin account**,
+      ui.com remote access off; keep its default LAN network (no VLANs yet)
+- [ ] **(you)** UCG LAN port -> switch -> Raspberry Pi + laptops
+- [ ] **(you)** In the UCG: a fixed IP for the Pi (DHCP reservation)
+
+Why this is enough: the UCG's network sits *behind* the ZTE, so the Pi's PXE service can only
+ever answer machines plugged into the lab switch. Phones, Sonos, Home Assistant and the desktop
+stay on the ZTE's Wi-Fi, untouched. The desktop reaches the Pi through Tailscale.
+
+## Phase 1b - Full network foundation (later, when convenient)
+
+Moves the household behind the UCG, adds VLANs, DNS and certificates. Not needed before
+phase 3 (certificates for the cluster's web pages).
 
 ### Brief (agreed 2026-12-18)
 
@@ -147,8 +164,6 @@ the staging certificate; `tailscale ping` from outside.
 - [ ] **(you)** Adopt the APs; UniFi Wi-Fi with the ZTE's SSID/password; turn the ZTE's Wi-Fi off
 - [ ] Move desktop + Home Assistant to USERS; update Sonos IP / `advertise_addr` in services/home-assistant
 - [ ] Optional: ZTE in bridge mode
-- [ ] **(you)** Pi on the LAB port with a fixed address; Tailscale subnet router on it
-- [ ] **(you)** Cable test laptops to the LAB switch; enable PXE + WoL in their UEFI
 - [ ] **(you)** Create a deSEC account, add wsh-it.dk, switch the nameservers at DanDomain to deSEC, enable DNSSEC
 - [ ] deSEC API token stored with SOPS
 - [ ] `*.lab.wsh-it.dk` records and a test certificate (DNS-01)
@@ -159,12 +174,91 @@ the staging certificate; `tailscale ping` from outside.
 
 ## Phase 2 - Provisioning (PXE + discovery + Ansible) on the laptops
 
-- [ ] Brief agreed
+### Brief (DRAFT - needs your yes, and answers to Q1-Q7)
+
+**Goal.** Any laptop cabled to the lab switch is discovered automatically and can be
+reinstalled as a hardened Ubuntu node, reachable over Tailscale, in under 30 minutes without a
+keyboard or USB stick. This is the base for Kubernetes (phase 3). Why now: it is the step you
+care about most, and it needs no network changes beyond phase 1a.
+
+**Behaviour (acceptance criteria).**
+1. Given a freshly flashed Raspberry Pi, when the `bootstrap` playbook runs, then the Pi serves
+   PXE (proxy-DHCP, TFTP, HTTP), the discovery receiver and an apt cache, and is on the tailnet;
+   a second run reports 0 changes.
+2. Given a laptop whose MAC is unknown, when it PXE-boots, then it runs discovery in RAM, its
+   facts (model, CPU, RAM, disks + health, GPU, NICs + Wake-on-LAN, battery) are saved on the
+   Pi, and it powers off; its disk is untouched (it still boots its old OS afterwards).
+3. Given saved facts, when we run `tools/discovery-to-inventory`, then an entry in
+   `inventory/hosts.yaml` and a row in `docs/hardware.md` are proposed with a suggested hostname
+   and roles (`gpu` if an NVIDIA card is found), ready to commit in a PR.
+4. Given a known laptop with `install: false`, when it PXE-boots, then it boots from its own disk.
+5. Given a known laptop with `install: true`, when it PXE-boots, then Ubuntu installs unattended,
+   the node reboots, the `node` playbook runs, and the node ends up: admin user with SSH key only
+   (no passwords), unattended security upgrades, host firewall on, Tailscale joined with
+   `tag:lab-node`, node_exporter running, lid switch ignored, Wi-Fi/Bluetooth off, battery charge
+   limit set where the laptop supports it. `install` is set back to `false`.
+6. Given an installed node, when the `node` playbook runs again, then it reports 0 changes.
+7. Given a node is wiped and reinstalled, then it is back in under 30 minutes, and installs after
+   the first one download less than 300 MB each from the internet (rest comes from the Pi's cache).
+
+**Out of scope.** Kubernetes (phase 3), NVIDIA drivers (phase 6), disk encryption (decided
+later), Secure Boot, laptops without wired Ethernet (unless a USB adapter PXE-boots), VLANs,
+DNS names, automatic PRs from the Pi.
+
+**Edge cases and errors.**
+- Install fails midway: the laptop reboots into PXE, `install` is still `true`, so it retries;
+  after 2 failed attempts (counted on the Pi) it boots local disk/rescue and we get a log.
+- Pi down or unreachable: laptops' PXE times out and they boot from local disk.
+- A machine not in the inventory: discovery only - nothing can be wiped by accident.
+- USB-Ethernet adapter: the adapter's MAC is what PXE sees; it is recorded as the node's MAC.
+- Facts receiver down: discovery retries for 5 minutes, then powers off without saving.
+- Swollen/worn battery reported by discovery: flagged in the proposal (take it out).
+- Mobile data: ISO downloaded once to the Pi; packages through the Pi's apt cache.
+
+**Data.** In git: `inventory/hosts.yaml`, discovery facts (`inventory/discovery/<host>.json`),
+SSH public keys, SOPS-encrypted secrets. On the Pi (rebuildable): ISO, apt cache, raw facts.
+Nothing on the laptops needs backup (they are cattle).
+
+**Config and secrets.** age key for SOPS (on your PC, the Pi and an offline copy - (you));
+Tailscale pre-auth key, reusable, tagged `tag:lab-node` / `tag:bootstrap` - (you), stored with
+SOPS; your SSH public key.
+
+**Interfaces.** Pi on the lab switch: proxy-DHCP (UDP 67/4011), TFTP (UDP 69), HTTP (80) for
+boot files and discovery, apt cache (3142) - lab network only, plus SSH over Tailscale.
+Ansible runs on the Pi; you and Claude edit in the repo on your PC and push.
+
+**Constraints.** Pi 3: 1 GB RAM, 100 Mbit - fine for a handful of nodes, one install at a time.
+Data budget 40 GB/month. No new hardware except a USB stick for the Pi (Q2). Laptops: wired
+Ethernet, PXE enabled in UEFI.
+
+**Verification.** `ansible-lint` + `yamllint` clean; idempotence runs (0 changes) shown;
+Molecule tests for the roles that can run in a container, in CI on GitHub-hosted runners (no
+mobile data used); `pytest` for the discovery tool; a timed reinstall of one laptop with the
+boot log and `tailscale status`; photo/screenshot of the discovery result.
+
+**Questions for this brief.**
+- Q1. How many laptops, roughly? (Details come from discovery.)
+- Q2. Raspberry Pi 3: model 3B or 3B+? Do you have a USB stick of 32 GB or more for it?
+  [run the Pi from the USB stick]
+- Q3. Ubuntu **24.04 LTS** or **26.04 LTS**? [24.04: proven with the GTX 1060's 580 driver,
+  supported to 2029; move to 26.04 later]
+- Q4. Secure Boot off on the laptops for now? [yes - iPXE is not Secure Boot-signed; revisit
+  with disk encryption]
+- Q5. Discovery result: the Pi saves the facts and **we commit them from your PC**, so the Pi
+  needs no GitHub token? [yes]
+- Q6. Admin user on the nodes: name, and which SSH public key? [user `ops`, your existing key]
+- Q7. Phase 1a (UCG behind the ZTE with its default network as the lab network) - OK? [yes]
+
+### Tasks
+
+- [ ] Brief agreed (answer Q1-Q7 and say yes)
 - [ ] `inventory/hosts.yaml` with MAC, hostname, role
-- [ ] Raspberry Pi 3 set up as bootstrap node (by Ansible from your PC)
-- [ ] Bootstrap node: dnsmasq proxy-DHCP + TFTP/HTTP, iPXE menu, Ubuntu 24.04 autoinstall
-- [ ] Hardware discovery: RAM-only image, facts receiver, PR with inventory + hardware.md rows
-- [ ] Ansible `base` role: users, SSH keys, hardening, unattended-upgrades, Tailscale, node_exporter, laptop tweaks
+- [ ] **(you)** Flash the Pi (Raspberry Pi OS Lite 64-bit or Ubuntu Server) with SSH key; plug it in
+- [ ] Ansible `bootstrap` playbook: Pi as PXE server (dnsmasq proxy-DHCP, TFTP/HTTP, iPXE), apt cache, Tailscale
+- [ ] Ubuntu autoinstall templates per host; install flag handling and retry counter
+- [ ] Hardware discovery: RAM-only image, facts receiver, `tools/discovery-to-inventory` (with tests)
+- [ ] **(you)** In each laptop's UEFI: network/PXE boot on, Secure Boot off, Wake-on-LAN on
+- [ ] Ansible `base`, `hardening`, `laptop`, `tailscale`, `monitoring_agent` roles + `node` playbook
 - [ ] Molecule/CI for Ansible roles; `ansible-lint` in CI
 - [ ] Wipe-and-reinstall test on the laptops in < 30 min, documented in a runbook
 
