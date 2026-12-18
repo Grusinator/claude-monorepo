@@ -1,0 +1,53 @@
+---
+- name: SSH - keys only, no root login, only the admin user
+  ansible.builtin.template:
+    src: sshd-homelab.conf.j2
+    dest: /etc/ssh/sshd_config.d/10-homelab.conf
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reload sshd
+
+- name: Firewall needs to know the lab network
+  ansible.builtin.assert:
+    that:
+      - lab_subnet is not none
+      - (lab_subnet | ansible.utils.ipaddr('net')) not in [false, none, '']
+    fail_msg: >-
+      lab_subnet is not set (inventory/group_vars/all.yml). Set it when phase 1a is done,
+      or run with -e hardening_firewall=false.
+  when: hardening_firewall | bool
+
+- name: Do not cut off the SSH session we are running in
+  ansible.builtin.assert:
+    that: >-
+      ssh_client_ip in ['', '127.0.0.1', '::1']
+      or ssh_client_ip is ansible.utils.in_network(lab_subnet)
+      or ssh_client_ip is ansible.utils.in_network(tailscale_cidr)
+    fail_msg: >-
+      This SSH session comes from {{ ssh_client_ip }}, which the firewall would block
+      (allowed: {{ lab_subnet }} and Tailscale). Connect from the lab network or over Tailscale.
+  vars:
+    ssh_client_ip: "{{ (ansible_env.SSH_CLIENT | default('')).split(' ') | first }}"
+  when: hardening_firewall | bool
+
+- name: Install nftables
+  ansible.builtin.apt:
+    name: nftables
+    state: present
+  when: hardening_firewall | bool
+
+- name: Firewall rules
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    mode: "0644"
+    validate: nft -c -f %s
+  notify: Reload firewall
+  when: hardening_firewall | bool
+
+- name: Firewall on at boot
+  ansible.builtin.systemd_service:
+    name: nftables
+    enabled: true
+    state: started
+  when: hardening_firewall | bool

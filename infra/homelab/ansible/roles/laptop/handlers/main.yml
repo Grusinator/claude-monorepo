@@ -1,0 +1,11 @@
+---
+- name: Restart logind
+  ansible.builtin.command: systemctl try-restart systemd-logind  # noqa: command-instead-of-module
+  changed_when: true
+
+- name: Run laptop units
+  ansible.builtin.command:  # noqa: command-instead-of-module
+    cmd: >-
+      systemctl restart {{ 'homelab-radios-off.service' if laptop_radios_off | bool else '' }}
+      homelab-battery-limit.service
+  changed_when: true

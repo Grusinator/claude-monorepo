@@ -1,0 +1,24 @@
+# Managed by Ansible (role pxe_server).
+[Unit]
+Description=homelab boot server (PXE decisions, discovery facts, Ubuntu autoinstall)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=homelab-boot
+Environment=PYTHONPATH=/opt/homelab-boot
+ExecStart=/usr/bin/python3 -m homelab_discovery.server \
+    --host 127.0.0.1 --port {{ boot_server_port }} \
+    --facts-dir /var/lib/homelab-boot/facts \
+    --config /etc/homelab-boot/config.json \
+    --state /var/lib/homelab-boot/state.json
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+
+[Install]
+WantedBy=multi-user.target

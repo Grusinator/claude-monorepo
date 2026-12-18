@@ -1,0 +1,8 @@
+---
+tailscale_tags: ["tag:lab-node"]
+
+# Packages come through the Pi's apt cache (installs after the first one are fast).
+apt_proxy: "http://{{ bootstrap_ip }}:3142"
+
+firewall_allow:
+  - {proto: tcp, port: 9100, comment: node_exporter}

@@ -1,0 +1,31 @@
+#!/bin/sh
+# homelab discovery (runs at the end of boot in the Alpine RAM image; see role pxe_server).
+# Collects hardware facts, sends them to the boot server, powers off. Never mounts or writes a disk.
+(
+    exec > /dev/console 2>&1
+    echo "=== homelab discovery ==="
+
+    # The initramfs configured the network (ip=dhcp); make sure we still have a route.
+    if ! ip route | grep -q '^default'; then
+        for nic in /sys/class/net/e*; do
+            udhcpc -i "${nic##*/}" -n -q -t 5 && break
+        done
+    fi
+
+    repo=$(sed -n 's/.*alpine_repo=\([^ ]*\).*/\1/p' /proc/cmdline)
+    [ -n "$repo" ] && echo "$repo" > /etc/apk/repositories
+
+    if ! apk add --no-cache python3 lsblk pciutils hwdata-pci ethtool dmidecode smartmontools; then
+        echo "discovery: could not install the tools; facts may be incomplete"
+    fi
+    [ -d /sys/firmware/efi/efivars ] && mount -t efivarfs efivarfs /sys/firmware/efi/efivars 2>/dev/null
+
+    if python3 /opt/discovery/collect.py; then
+        echo "=== discovery: facts sent. Powering off in 30 seconds ==="
+        sleep 30
+    else
+        echo "=== discovery: FAILED to send the facts (see above). Powering off in 5 minutes ==="
+        sleep 300
+    fi
+    poweroff
+) &

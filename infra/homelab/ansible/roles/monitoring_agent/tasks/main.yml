@@ -1,0 +1,22 @@
+---
+- name: Install node_exporter (distribution package)
+  ansible.builtin.apt:
+    name: prometheus-node-exporter
+    state: present
+    install_recommends: false
+
+- name: Listen port
+  ansible.builtin.copy:
+    dest: /etc/default/prometheus-node-exporter
+    content: |
+      # Managed by Ansible (role monitoring_agent). The host firewall limits who can reach it.
+      ARGS="--web.listen-address=:{{ node_exporter_port }}"
+    mode: "0644"
+  register: node_exporter_args
+
+- name: Run node_exporter
+  ansible.builtin.systemd_service:
+    name: prometheus-node-exporter
+    enabled: true
+    state: "{{ 'restarted' if node_exporter_args is changed else 'started' }}"
+  changed_when: node_exporter_args is changed

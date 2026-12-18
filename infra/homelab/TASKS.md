@@ -282,16 +282,58 @@ boot log and `tailscale status`; photo/screenshot of the discovery result.
 - [x] Brief agreed (2026-12-18)
 - [x] Plan approved (2026-12-18; no hypervisor, see ADR-0002)
 - [x] Skeleton: `inventory/` (one file per node), `ansible/ansible.cfg`
-- [x] Discovery tool: tests reviewed (2026-12-18); receiver + `homelab-discovery propose`/`serve` implemented, 45 tests pass
-- [ ] **(you)** Phase 1a done (UCG behind the ZTE, switch, Pi with fixed IP)
-- [ ] **(you)** Flash the Pi (Raspberry Pi OS Lite 64-bit or Ubuntu Server) with SSH key; plug it in
-- [ ] Ansible `bootstrap` playbook: Pi as PXE server (dnsmasq proxy-DHCP, TFTP/HTTP, iPXE), apt cache, Tailscale
-- [ ] Ubuntu autoinstall templates per host; install flag handling and retry counter
-- [ ] Hardware discovery: RAM-only image (Alpine netboot + facts script); receiver runs on the Pi as a service
-- [ ] **(you)** In each laptop's UEFI: network/PXE boot on, Secure Boot off, Wake-on-LAN on
-- [ ] Ansible `base`, `hardening`, `laptop`, `tailscale`, `monitoring_agent` roles + `node` playbook
-- [ ] Molecule/CI for Ansible roles; `ansible-lint` in CI
-- [ ] Wipe-and-reinstall test on the laptops in < 30 min, documented in a runbook
+- [x] Discovery tool: tests reviewed (2026-12-18); receiver + `homelab-discovery propose` implemented
+- [x] Boot server (`tools/discovery`: `boot.py`, `server.py`): per-MAC decision discovery / install /
+      local disk, `install_generation` + 2-attempt limit, autoinstall user-data only while installing
+      (tests written first, not reviewed separately - you said "kør videre")
+- [x] Facts collector `collect.py` for the discovery image (tests with a fake /sys and captured tool output)
+- [x] Ansible roles `base`, `hardening`, `laptop`, `tailscale`, `monitoring_agent`, `pxe_server`;
+      playbooks `bootstrap.yml` and `node.yml`; `requirements.yml` / `requirements-dev.txt` pinned
+- [x] Molecule `node` (Ubuntu 24.04) and `bootstrap` (Debian 12, PXE on) pass: converge, idempotence
+      (0 changes), verify. yamllint + ansible-lint (production profile) clean. 71 pytest tests pass.
+- [x] CI: `.github/workflows/homelab.yml` (pytest + ruff, yamllint + ansible-lint, Molecule matrix)
+- [x] Runbook: [docs/runbooks/phase2-provisioning.md](docs/runbooks/phase2-provisioning.md)
+- [ ] **(you)** Phase 1a done (UCG behind the ZTE, switch, Pi with fixed IP); tell me the LAN subnet
+- [ ] **(you)** Flash the Pi (runbook step 1); set `ansible_host` and `lab_subnet` (step 2)
+- [ ] **(you)** Tailscale tags + auth key; age key; `all.sops.yaml` (runbook step 4) - can come later
+- [ ] Run `bootstrap.yml` against the real Pi (dry run first), then with `pxe_enabled: true`
+- [ ] **(you)** In each laptop's UEFI: network boot first, Secure Boot off, Wake-on-LAN on
+- [ ] Discover the laptops; commit node files from `homelab-discovery propose --write`
+- [ ] Wipe-and-reinstall test on one laptop in < 30 min (time it; boot log + `tailscale status`)
+- [ ] CI run on GitHub green (first run happens on this PR)
+
+### Status and decisions made while building (2026-12-18, for your review)
+
+Decided by Claude, as small defaults (say if you want any of them changed):
+
+1. **Ansible runs from WSL on your PC**, not on the Pi (the plan said the Pi). Your WSL Ubuntu
+   already has Docker, so Molecule runs there too; the Pi needs no repo or GitHub token.
+2. **Boot decisions are Python code** (`boot.py`, standard library) instead of per-host iPXE
+   templates: one small service on the Pi, behind nginx, and every safety rule has a test.
+3. **Own SSH and firewall settings instead of `devsec.hardening`**: a short sshd drop-in (keys
+   only, no root, `AllowUsers ops`) and an nftables table that only allows the lab network and
+   Tailscale. devsec's OS hardening changes kernel modules and sysctls that can clash with k3s;
+   we can add it in phase 3 with a test. One collection fewer to pin.
+4. **Admin key**: your WSL key `~/.ssh/id_rsa.pub` (RSA 3072) is in `ssh_keys/ops-pc.pub`.
+   Keys not in `ssh_keys/` are removed from `ops` on every run. An ed25519 key would be better.
+5. **Versions pinned**: Ubuntu 24.04.5 (SHA256 from releases.ubuntu.com), Alpine 3.25.1 netboot,
+   ansible-core 2.21.7, ansible-lint 26.11.1, molecule 26.12.0, collections ansible.posix 2.2.2,
+   ansible.utils 6.1.1, community.sops 2.5.2 (newest on 2026-12-18).
+6. **Node IP addresses** come from the UCG's DHCP. After the first install the IP goes in the
+   node file as `ansible_host` (or a UniFi reservation). DNS names come with phase 1b.
+7. **The node playbook is run by hand** after an install (runbook step 8), not triggered
+   automatically. Automating it needs either a repo checkout on the Pi or a callback; later.
+8. `wol` in the facts means the modes the NIC **supports** (FACTS.md updated).
+
+Not tested yet (needs the real Pi and a laptop) - most likely places for trouble:
+
+- **dnsmasq proxy-DHCP with the UCG and real UEFI firmware.** Config follows the documented
+  pattern (BC_EFI and X86-64_EFI, `snponly.efi`, user class iPXE); the container test only proves
+  it starts and parses.
+- **Alpine netboot + the overlay** (`apkovl`) starting the collector and getting network.
+- **Ubuntu installer loading the whole ISO into RAM** (`url=`): laptops with < 8 GB RAM may fail.
+- **Pi 3 speed**: ~3 GB ISO per install over 100 Mbit ~ 5 minutes.
+- The Tailscale join (no auth key yet), the battery limit and Wake-on-LAN on real laptops.
 
 ## Phase 3 - Kubernetes base
 

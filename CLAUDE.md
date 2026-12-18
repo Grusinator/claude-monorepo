@@ -57,7 +57,7 @@ infra/
 |-----|------|-------|-----------|
 | demo-api | `apps/demo-api` | Python 3.12, FastAPI, uv | http://localhost:8000 |
 | home-assistant | `services/home-assistant` | Official image (home automation) | http://localhost:8123 |
-| homelab | `infra/homelab` | Ansible, PXE, k3s, Argo CD (design phase) | not in Compose |
+| homelab | `infra/homelab` | Ansible, PXE, k3s, Argo CD (phase 2 built, rest designed) | not in Compose |
 | sheep-virtual-fence (FlockFence) | `hardware-projects/sheep-virtual-fence` | Arduino firmware, Python FastAPI server (pytest) | not in Compose |
 
 Update this table whenever an app is added, removed or moved to a new port.

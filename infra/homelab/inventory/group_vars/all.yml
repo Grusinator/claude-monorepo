@@ -1,0 +1,18 @@
+---
+# Defaults for every machine. No secrets here: secrets go in all.sops.yaml (SOPS + age).
+
+admin_user: ops
+# Public keys allowed to log in as admin_user (one file per key in ssh_keys/). Keys not listed
+# here are removed from the admin user's authorized_keys.
+admin_ssh_keys:
+  - "{{ lookup('ansible.builtin.file', inventory_dir + '/../ssh_keys/ops-pc.pub') }}"
+
+timezone: Europe/Copenhagen
+keyboard_layout: dk
+
+# The lab network (phase 1a: the UCG's default LAN). Firewalls allow SSH and the PXE
+# services only from here and from Tailscale. Set it when phase 1a is done, e.g. 192.168.1.0/24.
+lab_subnet: null
+
+# The Pi: PXE server, apt cache and discovery receiver.
+bootstrap_ip: "{{ hostvars['pi'].ansible_host }}"

@@ -7,8 +7,9 @@ Start with [README.md](README.md), then the doc for the area you touch, then [TA
 
 ## Status
 
-Design phase. Do not write Ansible, manifests or scripts until the phase in `TASKS.md` is
-started and its open questions are answered.
+Phase 2 (PXE provisioning of the laptops) is built and tested in containers, not yet on real
+hardware. Later phases are design only: do not write Ansible, manifests or scripts for a phase
+until it is started in `TASKS.md` and its open questions are answered.
 
 ## Rules that matter most here
 
@@ -45,4 +46,26 @@ Infra has few unit tests, so every change shows evidence from the list that appl
 
 ## Commands
 
-None yet. They are added here as each phase lands.
+Ansible does not run on Windows: use WSL (Ubuntu) with the venv from
+[the phase 2 runbook](docs/runbooks/phase2-provisioning.md), step 3. On the Windows drive
+Ansible ignores `ansible.cfg` unless `ANSIBLE_CONFIG` points at it.
+
+```bash
+# WSL, in infra/homelab/ansible
+source ~/.venvs/homelab/bin/activate && export ANSIBLE_CONFIG=$PWD/ansible.cfg
+yamllint -s .. && ansible-lint
+molecule test -s node          # node roles in an Ubuntu 24.04 systemd container
+molecule test -s bootstrap     # the Pi's roles in a Debian 12 container, PXE on, no big downloads
+ansible-playbook playbooks/bootstrap.yml --check --diff
+ansible-playbook playbooks/node.yml -l <host> --check --diff
+```
+
+```powershell
+# Windows or WSL, in infra/homelab/tools/discovery
+uv run pytest; uv run ruff check .; uv run ruff format --check .
+```
+
+If Docker in WSL fails to pull with "Credentials store error", pull once with an empty config:
+`DOCKER_CONFIG=/tmp/dockercfg docker pull <image>` (with `{}` in `/tmp/dockercfg/config.json`).
+
+CI: `.github/workflows/homelab.yml` runs all of the above on pull requests.

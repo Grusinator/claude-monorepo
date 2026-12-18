@@ -1,0 +1,14 @@
+---
+tailscale_tags: ["tag:bootstrap"]
+
+# Extra ports on the Pi, from the lab network only (SSH is always allowed from lab + Tailscale).
+firewall_allow:
+  - {proto: udp, port: 67, comment: proxy-DHCP}
+  - {proto: udp, port: 69, comment: TFTP}
+  - {proto: udp, port: 4011, comment: PXE boot server}
+  - {proto: tcp, port: 80, comment: "boot files, discovery, autoinstall"}
+  - {proto: tcp, port: 3142, comment: apt cache}
+  - {proto: tcp, port: 9100, comment: node_exporter}
+
+# Off until phase 1a is done and lab_subnet is set: PXE must only ever answer on the lab network.
+pxe_enabled: false

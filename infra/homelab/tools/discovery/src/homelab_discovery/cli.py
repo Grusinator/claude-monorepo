@@ -1,4 +1,4 @@
-"""Command line: `homelab-discovery propose ...` and `homelab-discovery serve ...`."""
+"""Command line on the PC: `homelab-discovery propose ...` (the Pi runs `server.py`)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ from datetime import date
 from pathlib import Path
 
 from homelab_discovery.proposal import Proposal, load_inventory, propose_all, write_proposal
-from homelab_discovery.receiver import make_server
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -22,11 +21,6 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--hardware-md", type=Path, required=True, help="docs/hardware.md")
     p.add_argument("--facts-store", type=Path, help="where to keep facts (discovery/facts)")
     p.add_argument("--write", action="store_true", help="write files (default: dry run)")
-
-    s = sub.add_parser("serve", help="run the facts receiver (on the Pi)")
-    s.add_argument("--dir", type=Path, required=True, help="folder to store facts in")
-    s.add_argument("--host", default="0.0.0.0")
-    s.add_argument("--port", type=int, default=8081)
     return parser
 
 
@@ -86,24 +80,9 @@ def _propose(args: argparse.Namespace) -> int:
     return 0
 
 
-def _serve(args: argparse.Namespace) -> int:
-    args.dir.mkdir(parents=True, exist_ok=True)
-    server = make_server(args.dir, args.host, args.port)
-    print(f"listening on {args.host}:{args.port}, storing facts in {args.dir}")
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        server.server_close()
-    return 0
-
-
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
-    if args.command == "propose":
-        return _propose(args)
-    return _serve(args)
+    return _propose(args)
 
 
 if __name__ == "__main__":

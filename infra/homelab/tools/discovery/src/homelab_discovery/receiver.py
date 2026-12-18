@@ -3,6 +3,12 @@
 POST /facts  - body: one JSON object (schema 1, see FACTS.md), max MAX_BODY bytes.
                201 on success; 400 on bad JSON/schema/MAC; 413 if too large.
 GET  /health - 200 "ok".
+
+With a BootService (see boot.py) the same server also answers the PXE clients:
+
+GET  /boot?mac=<mac>                          - iPXE script: discovery, install or local disk
+GET  /autoinstall/<mac>/{user,meta,vendor}-data - only while that host is being installed
+POST /installed/<mac>/<generation>            - 204, or 409 if no such install is running
 """
 
 from __future__ import annotations
@@ -14,6 +20,11 @@ import tempfile
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import TYPE_CHECKING
+from urllib.parse import parse_qs, urlsplit
+
+if TYPE_CHECKING:
+    from homelab_discovery.boot import BootService
 
 MAX_BODY = 1024 * 1024
 SCHEMA = 1
@@ -83,14 +94,19 @@ def store_facts(body: bytes, facts_dir: Path, now: datetime) -> Path:
     return path
 
 
-def make_server(facts_dir: Path, host: str = "0.0.0.0", port: int = 8081) -> ThreadingHTTPServer:
-    """Create (not start) the HTTP server."""
+def make_server(
+    facts_dir: Path,
+    host: str = "0.0.0.0",
+    port: int = 8081,
+    boot: BootService | None = None,
+) -> ThreadingHTTPServer:
+    """Create (not start) the HTTP server; with `boot`, also serve the PXE endpoints."""
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "homelab-discovery"
 
         def _answer(self, status: int, text: str) -> None:
-            data = (text + "\n").encode() if status != 200 else text.encode()
+            data = text.encode() if status == 200 else (text + "\n").encode()
             self.send_response(status)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
@@ -98,12 +114,47 @@ def make_server(facts_dir: Path, host: str = "0.0.0.0", port: int = 8081) -> Thr
             self.wfile.write(data)
 
         def do_GET(self) -> None:  # noqa: N802 - name required by BaseHTTPRequestHandler
-            if self.path == "/health":
+            url = urlsplit(self.path)
+            parts = [p for p in url.path.split("/") if p]
+            if url.path == "/health":
                 self._answer(200, "ok")
+            elif boot is not None and url.path == "/boot":
+                mac = parse_qs(url.query).get("mac", [""])[0]
+                try:
+                    script = boot.boot_script(mac, datetime.now(UTC))
+                except ValueError as e:
+                    self._answer(400, str(e))
+                    return
+                self.log_message("boot %s -> %s", mac, script.splitlines()[1])
+                self._answer(200, script)
+            elif boot is not None and len(parts) == 3 and parts[0] == "autoinstall":
+                self._autoinstall(parts[1], parts[2])
             else:
                 self._answer(404, "not found")
 
+        def _autoinstall(self, mac: str, name: str) -> None:
+            try:
+                if name == "user-data":
+                    text = boot.user_data(mac)
+                elif name == "meta-data":
+                    text = boot.meta_data(mac)
+                elif name == "vendor-data":
+                    text = "" if boot.user_data(mac) is not None else None
+                else:
+                    text = None
+            except ValueError as e:
+                self._answer(400, str(e))
+                return
+            if text is None:
+                self._answer(404, "no install running for this machine")
+            else:
+                self._answer(200, text)
+
         def do_POST(self) -> None:  # noqa: N802
+            parts = [p for p in urlsplit(self.path).path.split("/") if p]
+            if boot is not None and len(parts) == 3 and parts[0] == "installed":
+                self._installed(parts[1], parts[2])
+                return
             if self.path != "/facts":
                 self._answer(404, "not found")
                 return
@@ -124,5 +175,18 @@ def make_server(facts_dir: Path, host: str = "0.0.0.0", port: int = 8081) -> Thr
                 return
             self.log_message("stored %s", path.name)
             self._answer(201, path.name)
+
+        def _installed(self, mac: str, generation: str) -> None:
+            try:
+                ok = boot.installed(mac, int(generation), datetime.now(UTC))
+            except ValueError as e:
+                self._answer(400, str(e))
+                return
+            if not ok:
+                self._answer(409, "no install of that generation is running")
+                return
+            self.log_message("installed %s generation %s", mac, generation)
+            self.send_response(204)
+            self.end_headers()
 
     return ThreadingHTTPServer((host, port), Handler)

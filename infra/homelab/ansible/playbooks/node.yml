@@ -1,0 +1,18 @@
+---
+# Cluster nodes after a PXE install (and again any time: it is idempotent).
+#   ansible-playbook playbooks/node.yml -l lap1 --check --diff
+- name: Cluster nodes
+  hosts: nodes
+  become: true
+  vars:
+    laptop_form_factors: [Notebook, Laptop, Portable, Sub Notebook, Convertible, Detachable]
+  roles:
+    - base
+    - tailscale
+    - hardening
+    - monitoring_agent
+  tasks:
+    - name: Laptop settings (lid, radios, battery)
+      ansible.builtin.include_role:
+        name: laptop
+      when: ansible_facts.form_factor in laptop_form_factors

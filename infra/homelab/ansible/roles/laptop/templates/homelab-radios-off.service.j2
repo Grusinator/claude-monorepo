@@ -1,0 +1,13 @@
+# Managed by Ansible (role laptop). Nodes use wired Ethernet only.
+[Unit]
+Description=Turn Wi-Fi and Bluetooth off (homelab node)
+After=systemd-rfkill.service
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/sbin/rfkill block wlan
+ExecStart=-/usr/sbin/rfkill block bluetooth
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

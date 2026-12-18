@@ -1,0 +1,12 @@
+---
+# The Raspberry Pi: boot server for the lab (PXE, discovery, autoinstall, apt cache).
+#   ansible-playbook playbooks/bootstrap.yml --check --diff   # always first
+- name: Bootstrap node
+  hosts: bootstrap
+  become: true
+  roles:
+    - base
+    - tailscale
+    - hardening
+    - monitoring_agent
+    - pxe_server

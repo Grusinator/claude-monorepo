@@ -1,0 +1,36 @@
+---
+# PXE is OFF until phase 1a is done: it must only ever answer on the lab network.
+pxe_enabled: false
+lab_subnet: null
+pxe_interface: "{{ ansible_facts.default_ipv4.interface }}"
+pxe_server_ip: "{{ ansible_facts.default_ipv4.address }}"
+pxe_base_url: "http://{{ pxe_server_ip }}"
+pxe_root: /srv/pxe
+
+# Set false to skip the large downloads (Ubuntu ISO ~3 GB, Alpine netboot) - used in tests.
+pxe_download_images: true
+
+# Ubuntu Server for the nodes. releases.ubuntu.com keeps older 24.04 point releases.
+ubuntu_release: "24.04.5"
+ubuntu_iso_url: "https://releases.ubuntu.com/24.04/ubuntu-{{ ubuntu_release }}-live-server-amd64.iso"
+ubuntu_iso_checksum: "sha256:97f3d7ffb032c3eb3b23d2c8be9cc76e60c2c1f2c0146ba5ba9fe01cafae0fd8"
+
+# Alpine netboot for the discovery image (runs in RAM only).
+alpine_version: "3.25.1"
+alpine_branch: "v{{ alpine_version.split('.')[:2] | join('.') }}"
+alpine_mirror: https://dl-cdn.alpinelinux.org/alpine
+alpine_netboot_url: >-
+  {{ alpine_mirror }}/{{ alpine_branch }}/releases/x86_64/alpine-netboot-{{ alpine_version }}-x86_64.tar.gz
+alpine_netboot_checksum: "sha256:d5bb8a55d95e9f3afd7d69460bf4cf3ec7e53a9d5d62883a205162ecf0316221"
+
+# Boot server (tools/discovery): PXE decisions, discovery facts, autoinstall user-data.
+boot_server_port: 8081
+boot_install_max_attempts: 2
+boot_tool_src: "{{ role_path }}/../../../tools/discovery/src/homelab_discovery"
+
+apt_cache_port: 3142
+
+admin_user: ops
+admin_ssh_keys: []
+timezone: Europe/Copenhagen
+keyboard_layout: dk

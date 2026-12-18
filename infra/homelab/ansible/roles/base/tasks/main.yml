@@ -1,0 +1,97 @@
+---
+- name: Refuse to run without an admin SSH key (we would lock ourselves out)
+  ansible.builtin.assert:
+    that: admin_ssh_keys | length > 0
+    fail_msg: admin_ssh_keys is empty; add a key under ssh_keys/
+
+- name: Use the Pi's apt cache
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/01homelab-proxy
+    content: |
+      // Managed by Ansible (role base). HTTPS repositories are fetched directly.
+      Acquire::http::Proxy "{{ apt_proxy }}";
+    mode: "0644"
+  when: apt_proxy | length > 0
+
+- name: Install base packages
+  ansible.builtin.apt:
+    name: "{{ base_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Set the time zone
+  ansible.builtin.file:
+    src: "/usr/share/zoneinfo/{{ timezone }}"
+    dest: /etc/localtime
+    state: link
+    force: true
+
+- name: Record the time zone for tools that read /etc/timezone
+  ansible.builtin.copy:
+    dest: /etc/timezone
+    content: "{{ timezone }}\n"
+    mode: "0644"
+
+- name: Admin user exists
+  ansible.builtin.user:
+    name: "{{ admin_user }}"
+    groups: [sudo]
+    append: true
+    shell: /bin/bash
+    password: "!"
+    update_password: on_create
+
+- name: Admin user's SSH keys
+  ansible.posix.authorized_key:
+    user: "{{ admin_user }}"
+    key: "{{ admin_ssh_keys | join('\n') }}"
+    exclusive: true
+
+- name: Admin user may use sudo without a password (it has no password)
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/90-{{ admin_user }}"
+    content: "{{ admin_user }} ALL=(ALL) NOPASSWD:ALL\n"
+    mode: "0440"
+    validate: visudo -cf %s
+
+- name: Unattended security upgrades every day (no automatic reboot yet)
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      APT::Periodic::AutocleanInterval "7";
+    mode: "0644"
+
+- name: Folders for systemd drop-in settings
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /etc/systemd/journald.conf.d
+    - /etc/systemd/network
+
+- name: Keep the journal small and persistent
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/homelab.conf
+    content: |
+      [Journal]
+      Storage=persistent
+      SystemMaxUse={{ journald_max_use }}
+    mode: "0644"
+  notify: Restart journald
+
+- name: Time sync with chrony
+  ansible.builtin.systemd_service:
+    name: chrony
+    enabled: true
+    state: started
+
+- name: Wake-on-LAN (magic packet) on the boot NIC
+  ansible.builtin.template:
+    src: 70-homelab-wol.link.j2
+    dest: /etc/systemd/network/70-homelab-wol.link
+    mode: "0644"
+  when: wol_mac | length > 0

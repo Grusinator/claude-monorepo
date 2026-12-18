@@ -1,0 +1,74 @@
+---
+- name: Verify
+  hosts: bootstrap
+  become: true
+  tasks:
+    - name: Gather service states
+      ansible.builtin.service_facts:
+    - name: Services running
+      ansible.builtin.assert:
+        that: ansible_facts.services[item ~ '.service'].state == 'running'
+        fail_msg: "{{ item }} is not running"
+      loop: [dnsmasq, nginx, homelab-boot, apt-cacher-ng, prometheus-node-exporter]
+
+    - name: Check that dnsmasq is a proxy (never hands out addresses) and does no DNS
+      ansible.builtin.command: cat /etc/dnsmasq.d/homelab-pxe.conf
+      register: dnsmasq_conf
+      changed_when: false
+    - name: Proxy-DHCP only
+      ansible.builtin.assert:
+        that:
+          - dnsmasq_conf.stdout is search('dhcp-range=[0-9.]+,proxy,')
+          - "'port=0' in dnsmasq_conf.stdout_lines"
+
+    - name: Look for the iPXE files on TFTP
+      ansible.builtin.stat:
+        path: "/srv/pxe/tftp/{{ item }}"
+      register: tftp
+      loop: [snponly.efi, undionly.0, boot.ipxe, boot.0]
+    - name: All present
+      ansible.builtin.assert:
+        that: tftp.results | map(attribute='stat.exists') | min
+
+    - name: Boot server health through nginx
+      ansible.builtin.uri:
+        url: http://127.0.0.1/health
+        return_content: true
+      register: health
+      failed_when: health.content != 'ok'
+
+    - name: Unknown machine gets discovery
+      ansible.builtin.uri:
+        url: http://127.0.0.1/boot?mac=8c-16-45-aa-bb-01
+        return_content: true
+      register: unknown
+      failed_when: "'apkovl=' not in unknown.content or 'autoinstall' in unknown.content"
+
+    - name: Check that lap1 (install_generation 1) gets the installer
+      ansible.builtin.uri:
+        url: http://127.0.0.1/boot?mac=30-9c-23-11-22-33
+        return_content: true
+      register: lap1
+      failed_when: "'autoinstall' not in lap1.content"
+
+    - name: And its user-data
+      ansible.builtin.uri:
+        url: http://127.0.0.1/autoinstall/30-9c-23-11-22-33/user-data
+        return_content: true
+      register: user_data
+      failed_when: "not user_data.content.startswith('#cloud-config')"
+
+    - name: Discovery overlay is a valid archive with the collector
+      ansible.builtin.command:  # noqa: command-instead-of-module - only lists the archive
+        cmd: tar -tzf /srv/pxe/www/files/discovery.apkovl.tar.gz
+      register: apkovl
+      changed_when: false
+      failed_when: "'./opt/discovery/collect.py' not in apkovl.stdout_lines"
+
+    - name: Facts can be posted through nginx
+      ansible.builtin.uri:
+        url: http://127.0.0.1/facts
+        method: POST
+        body_format: json
+        body: {schema: 1, mac: "8c:16:45:aa:bb:01"}
+        status_code: 201

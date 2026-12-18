@@ -1,0 +1,42 @@
+---
+# The Pi's roles on Debian 12 (Raspberry Pi OS is Debian 12) in a systemd container, with PXE on
+# (the container network stands in for the lab network) but without the big image downloads.
+# Run from ansible/: molecule test -s bootstrap
+driver:
+  name: docker
+platforms:
+  - name: homelab-pi
+    image: geerlingguy/docker-debian12-ansible:latest
+    pre_build_image: true
+    command: ""
+    privileged: true
+    cgroupns_mode: host
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    groups: [bootstrap]
+provisioner:
+  name: ansible
+  config_options:
+    defaults:
+      roles_path: ${MOLECULE_PROJECT_DIRECTORY}/roles
+  inventory:
+    group_vars:
+      bootstrap:
+        admin_ssh_keys: ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMoleculeTestKeyOnly molecule@test"]
+        tailscale_start: false
+        pxe_enabled: true
+        pxe_download_images: false
+        firewall_allow:
+          - {proto: udp, port: 67}
+          - {proto: udp, port: 69}
+          - {proto: tcp, port: 80}
+          - {proto: tcp, port: 3142}
+    hosts:
+      nodes:
+        hosts:
+          lap1:
+            mac: "30:9c:23:11:22:33"
+            install_generation: 1
+            install_disk: /dev/nvme0n1
+scenario:
+  test_sequence: [destroy, create, prepare, converge, idempotence, verify, destroy]

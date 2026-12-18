@@ -9,7 +9,7 @@ specific to infrastructure.
 | What | Where |
 |------|-------|
 | Why we chose something | `docs/adr/` |
-| What exists physically | `docs/hardware.md`, `docs/network.md`, `inventory/hosts.yaml` |
+| What exists physically | `docs/hardware.md`, `docs/network.md`, `inventory/` (one file per node) |
 | What should run | git (`kubernetes/`, `ansible/`) - the cluster converges to it |
 | What is planned | `TASKS.md` and GitHub issues |
 | How to fix things | `docs/runbooks/` |

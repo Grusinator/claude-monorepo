@@ -1,0 +1,36 @@
+#!/usr/sbin/nft -f
+# Managed by Ansible (role hardening). Only our own table: Tailscale and (later) k3s add their own,
+# so there is no "flush ruleset" here. Declaring then deleting the table makes reloads idempotent.
+table inet homelab
+delete table inet homelab
+
+table inet homelab {
+    chain input {
+        type filter hook input priority filter; policy drop;
+
+        ct state established,related accept
+        ct state invalid drop
+        iif "lo" accept
+        meta l4proto { icmp, ipv6-icmp } accept
+
+        # DHCP client replies (broadcast, not tracked)
+        udp sport 67 udp dport 68 accept
+        # Tailscale direct connections
+        udp dport 41641 accept
+
+        # SSH from the lab network and over Tailscale
+        iifname "tailscale0" tcp dport 22 accept
+        ip saddr {{ lab_subnet }} tcp dport 22 accept
+{% for rule in firewall_allow %}
+
+        # {{ rule.comment | default(rule.proto ~ '/' ~ rule.port) }}
+        iifname "tailscale0" {{ rule.proto }} dport {{ rule.port }} accept
+        ip saddr {{ rule.from | default(lab_subnet) }} {{ rule.proto }} dport {{ rule.port }} accept
+{% endfor %}
+    }
+
+    # Forwarding is left open for now; k3s (phase 3) manages its own forwarding rules.
+    chain forward {
+        type filter hook forward priority filter; policy accept;
+    }
+}

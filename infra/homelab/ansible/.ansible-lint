@@ -1,0 +1,8 @@
+---
+profile: production
+exclude_paths:
+  - .cache/
+skip_list:
+  # Site-wide inventory variables (admin_user, lab_subnet, timezone, ...) are shared by several
+  # roles on purpose; role-specific ones already carry the role's prefix (pxe_, tailscale_, ...).
+  - var-naming[no-role-prefix]

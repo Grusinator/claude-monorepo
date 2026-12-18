@@ -1,0 +1,5 @@
+---
+# Stop charging at this level where the laptop supports it (ThinkPads and many others do).
+# Keeps an always-plugged battery from wearing out and swelling.
+laptop_charge_stop_pct: 80
+laptop_radios_off: true

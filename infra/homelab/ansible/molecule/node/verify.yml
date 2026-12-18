@@ -1,0 +1,57 @@
+---
+- name: Verify
+  hosts: nodes
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Effective sshd settings
+      ansible.builtin.command: sshd -T
+      register: sshd
+      changed_when: false
+    - name: Keys only, no root
+      ansible.builtin.assert:
+        that:
+          - "'passwordauthentication no' in sshd.stdout_lines"
+          - "'permitrootlogin no' in sshd.stdout_lines"
+          - "'allowusers ops' in sshd.stdout_lines"
+
+    - name: Firewall ruleset
+      ansible.builtin.command: nft list table inet homelab
+      register: nft
+      changed_when: false
+    - name: Default drop, SSH and node_exporter open
+      ansible.builtin.assert:
+        that:
+          - "'policy drop' in nft.stdout"
+          - "'tcp dport 22 accept' in nft.stdout"
+          - "'tcp dport 9100 accept' in nft.stdout"
+
+    - name: Admin user
+      ansible.builtin.command: id ops
+      register: ops
+      changed_when: false
+    - name: Admin user is in sudo
+      ansible.builtin.assert:
+        that: "'(sudo)' in ops.stdout"
+
+    - name: Check that node_exporter answers
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9100/metrics
+        return_content: false
+
+    - name: Tailscale installed
+      ansible.builtin.command: tailscale version
+      changed_when: false
+
+    - name: Laptop files
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      register: laptop_files
+      loop:
+        - /etc/systemd/logind.conf.d/homelab-lid.conf
+        - /etc/systemd/system/homelab-battery-limit.service
+        - /etc/systemd/network/70-homelab-wol.link
+        - /etc/apt/apt.conf.d/20auto-upgrades
+    - name: All present
+      ansible.builtin.assert:
+        that: laptop_files.results | map(attribute='stat.exists') | min

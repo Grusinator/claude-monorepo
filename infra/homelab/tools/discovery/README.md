@@ -1,14 +1,16 @@
 # homelab-discovery
 
-Two small pieces of the hardware discovery flow (see `../../docs/provisioning.md`):
+The code side of PXE provisioning (see `../../docs/provisioning.md`). Three parts:
 
-- **Receiver** (`homelab_discovery.receiver`, Python standard library only, runs on the Pi):
-  accepts `POST /facts` from a laptop running the discovery image and stores the facts as
-  `<mac>.json`. `GET /health` for monitoring.
-- **Proposal** (`homelab-discovery propose`, run on your PC after copying the facts from the
-  Pi): turns facts into a node file `inventory/nodes/<host>.yaml`, a copy of the facts in
-  `discovery/facts/<host>.json`, and a row in `docs/hardware.md`. Dry run by default;
-  `--write` writes the files, which you then commit in a PR.
+| Part | Runs on | Module | Dependencies |
+|------|---------|--------|--------------|
+| **Collector** | the laptop, inside the discovery image (Alpine in RAM) | `collect.py` (copied on its own) | Python stdlib |
+| **Boot server**: facts receiver + PXE decisions + autoinstall | the Pi (`homelab-boot.service`, behind nginx) | `server.py`, `receiver.py`, `boot.py` | Python stdlib |
+| **Proposal**: facts -> node file, facts copy, hardware.md row | your PC | `homelab-discovery propose` (`cli.py`, `proposal.py`) | PyYAML |
+
+Boot server endpoints: `GET /boot?mac=` (iPXE script: discovery, install or local disk),
+`POST /facts`, `GET /autoinstall/<mac>/user-data|meta-data|vendor-data` (only while that machine
+is being installed), `POST /installed/<mac>/<generation>`, `GET /health`.
 
 The facts format is described in [FACTS.md](FACTS.md); example files are in `tests/fixtures/`.
 
@@ -22,9 +24,9 @@ uv run ruff format --check .
 uv run homelab-discovery propose --facts <dir> --inventory ../../inventory --hardware-md ../../docs/hardware.md
 # write node files, facts copies and hardware.md rows (then commit in a PR)
 uv run homelab-discovery propose --facts <dir> --inventory ../../inventory --hardware-md ../../docs/hardware.md --facts-store ../../discovery/facts --write
-# receiver (on the Pi; installed by the bootstrap playbook)
-python -m homelab_discovery.cli serve --dir /srv/discovery/incoming --port 8081
+# the collector on any Linux machine, print only (nothing is sent)
+python3 src/homelab_discovery/collect.py --print
 ```
 
 Known MACs are reported as `known` and never proposed again; an existing node file is never
-overwritten.
+overwritten. The boot server is installed and started by the `pxe_server` Ansible role.

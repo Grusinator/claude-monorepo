@@ -1,0 +1,14 @@
+---
+- name: Converge
+  hosts: bootstrap
+  become: true
+  pre_tasks:
+    - name: Lab subnet = the container network
+      ansible.builtin.set_fact:
+        lab_subnet: "{{ ansible_facts.default_ipv4.network }}/{{ ansible_facts.default_ipv4.prefix }}"
+  roles:
+    - base
+    - tailscale
+    - hardening
+    - monitoring_agent
+    - pxe_server

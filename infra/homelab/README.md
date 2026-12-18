@@ -100,9 +100,10 @@ Folders appear when their phase starts; until then they are only planned.
 infra/homelab/
   README.md  CLAUDE.md  TASKS.md
   docs/            design docs, adr/, runbooks/
-  inventory/       hosts.yaml: MAC -> hostname, role, VLAN (no secrets)
-  provisioning/    PXE server: dnsmasq, iPXE scripts, autoinstall templates
-  ansible/         playbooks, roles, group_vars (secrets via SOPS)
+  inventory/       one file per node: MAC, roles, install disk, install generation (no secrets)
+  ssh_keys/        public SSH keys for the admin user
+  discovery/facts/ hardware facts reported by discovery, one file per node
+  ansible/         playbooks, roles (pxe_server = the PXE/boot server), Molecule tests
   kubernetes/
     bootstrap/     Argo CD install + root app
     platform/      ingress, cert-manager, monitoring, storage, ...

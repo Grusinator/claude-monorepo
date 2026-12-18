@@ -1,0 +1,13 @@
+---
+- name: Prepare (what Ubuntu autoinstall gives a real node)
+  hosts: nodes
+  become: true
+  tasks:
+    - name: SSH server
+      ansible.builtin.apt:
+        name: openssh-server
+        update_cache: true
+    - name: SSH server running (as on a real machine we connect to over SSH)
+      ansible.builtin.systemd_service:
+        name: ssh
+        state: started

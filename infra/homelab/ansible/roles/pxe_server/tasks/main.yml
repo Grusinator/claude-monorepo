@@ -1,0 +1,255 @@
+---
+- name: PXE only on the lab network
+  ansible.builtin.assert:
+    that:
+      - lab_subnet is not none
+      - pxe_server_ip is ansible.utils.in_network(lab_subnet)
+    fail_msg: >-
+      pxe_enabled is true, but lab_subnet ({{ lab_subnet }}) is unset or does not contain this
+      server's address {{ pxe_server_ip }}. PXE must never answer outside the lab network.
+  when: pxe_enabled | bool
+
+- name: Install packages
+  ansible.builtin.apt:
+    name:
+      - dnsmasq
+      - ipxe
+      - nginx
+      - apt-cacher-ng
+      - python3
+      - libarchive-tools  # bsdtar: kernel and initrd out of the ISO
+    state: present
+    install_recommends: false
+
+- name: Folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ pxe_root }}/tftp"
+    - "{{ pxe_root }}/www/files/ubuntu"
+    - "{{ pxe_root }}/www/files/alpine"
+    - "{{ pxe_root }}/cache"
+    - "{{ pxe_root }}/apkovl/etc/local.d"
+    - "{{ pxe_root }}/apkovl/etc/runlevels/default"
+    - "{{ pxe_root }}/apkovl/opt/discovery"
+    - /opt/homelab-boot/homelab_discovery
+    - /etc/homelab-boot
+
+# --- iPXE over TFTP ------------------------------------------------------------------------------
+
+- name: Copy the iPXE binaries from the distribution package
+  ansible.builtin.copy:
+    src: "/usr/lib/ipxe/{{ item.src }}"
+    dest: "{{ pxe_root }}/tftp/{{ item.dest }}"
+    remote_src: true
+    mode: "0644"
+  loop:
+    - {src: snponly.efi, dest: snponly.efi}   # UEFI: uses the firmware's own NIC driver
+    - {src: undionly.kpxe, dest: undionly.0}  # BIOS: dnsmasq adds ".0" for BIOS clients
+
+- name: First iPXE script (asks the boot server what to do with this MAC)
+  ansible.builtin.template:
+    src: boot.ipxe.j2
+    dest: "{{ item }}"
+    mode: "0644"
+  loop:
+    - "{{ pxe_root }}/tftp/boot.ipxe"
+    - "{{ pxe_root }}/tftp/boot.0"
+    - "{{ pxe_root }}/www/boot.ipxe"
+
+- name: Configure dnsmasq - proxy-DHCP and TFTP for PXE clients only (no DNS, no addresses)
+  ansible.builtin.template:
+    src: dnsmasq-homelab-pxe.conf.j2
+    dest: /etc/dnsmasq.d/homelab-pxe.conf
+    mode: "0644"
+    validate: dnsmasq --test --conf-file=%s
+  notify: Restart dnsmasq
+  when: lab_subnet is not none
+
+- name: Run dnsmasq only when PXE is enabled
+  ansible.builtin.systemd_service:
+    name: dnsmasq
+    enabled: "{{ pxe_enabled | bool }}"
+    state: "{{ 'started' if pxe_enabled | bool else 'stopped' }}"
+
+# --- Images: Ubuntu installer and Alpine discovery -----------------------------------------------
+
+- name: Ubuntu Server ISO
+  ansible.builtin.get_url:
+    url: "{{ ubuntu_iso_url }}"
+    checksum: "{{ ubuntu_iso_checksum }}"
+    dest: "{{ pxe_root }}/www/files/ubuntu/ubuntu-{{ ubuntu_release }}-live-server-amd64.iso"
+    mode: "0644"
+    timeout: 60
+  when: pxe_download_images | bool
+
+- name: Folder for this Ubuntu release
+  ansible.builtin.file:
+    path: "{{ pxe_root }}/www/files/ubuntu/{{ ubuntu_release }}"
+    state: directory
+    mode: "0755"
+
+- name: Ubuntu installer kernel and initrd out of the ISO
+  ansible.builtin.command:
+    cmd: >-
+      bsdtar -xf ubuntu-{{ ubuntu_release }}-live-server-amd64.iso
+      -C {{ ubuntu_release }} casper/vmlinuz casper/initrd
+    chdir: "{{ pxe_root }}/www/files/ubuntu"
+    creates: "{{ pxe_root }}/www/files/ubuntu/{{ ubuntu_release }}/casper/initrd"
+  when: pxe_download_images | bool
+
+- name: Alpine netboot files
+  ansible.builtin.get_url:
+    url: "{{ alpine_netboot_url }}"
+    checksum: "{{ alpine_netboot_checksum }}"
+    dest: "{{ pxe_root }}/cache/alpine-netboot-{{ alpine_version }}-x86_64.tar.gz"
+    mode: "0644"
+    timeout: 60
+  when: pxe_download_images | bool
+
+- name: Folder for this Alpine version
+  ansible.builtin.file:
+    path: "{{ pxe_root }}/www/files/alpine/{{ alpine_version }}"
+    state: directory
+    mode: "0755"
+
+- name: Unpack Alpine kernel, initramfs and modloop
+  ansible.builtin.unarchive:
+    src: "{{ pxe_root }}/cache/alpine-netboot-{{ alpine_version }}-x86_64.tar.gz"
+    dest: "{{ pxe_root }}/www/files/alpine/{{ alpine_version }}"
+    remote_src: true
+    creates: "{{ pxe_root }}/www/files/alpine/{{ alpine_version }}/boot/vmlinuz-lts"
+  when: pxe_download_images | bool
+
+# --- Discovery overlay (apkovl): collect facts, send them, power off ------------------------------
+
+- name: Discovery overlay files
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ pxe_root }}/apkovl/{{ item.dest }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - {src: discovery.start, dest: etc/local.d/discovery.start, mode: "0755"}
+    - {src: "{{ boot_tool_src }}/collect.py", dest: opt/discovery/collect.py, mode: "0644"}
+  notify: Build discovery overlay
+
+- name: Discovery overlay starts the local service
+  ansible.builtin.file:
+    src: /etc/init.d/local
+    dest: "{{ pxe_root }}/apkovl/etc/runlevels/default/local"
+    state: link
+    force: true
+    follow: false
+  notify: Build discovery overlay
+
+- name: Discovery overlay hostname
+  ansible.builtin.copy:
+    dest: "{{ pxe_root }}/apkovl/etc/hostname"
+    content: "discovery\n"
+    mode: "0644"
+  notify: Build discovery overlay
+
+- name: Build the discovery overlay the first time
+  ansible.builtin.command:  # noqa: command-instead-of-module - creates an archive; unarchive only extracts
+    cmd: >-
+      tar --owner=0 --group=0 -czf {{ pxe_root }}/www/files/discovery.apkovl.tar.gz
+      -C {{ pxe_root }}/apkovl .
+    creates: "{{ pxe_root }}/www/files/discovery.apkovl.tar.gz"
+
+# --- Boot server ---------------------------------------------------------------------------------
+
+- name: Boot server code (standard library only)
+  ansible.builtin.copy:
+    src: "{{ boot_tool_src }}/{{ item }}"
+    dest: "/opt/homelab-boot/homelab_discovery/{{ item }}"
+    mode: "0644"
+  loop: [__init__.py, receiver.py, boot.py, server.py]
+  notify: Restart boot server
+
+- name: Hosts from the inventory (MAC -> hostname, install generation, install disk)
+  ansible.builtin.set_fact:
+    pxe_hosts: >-
+      {{ pxe_hosts | default({}) | combine({
+           hostvars[item].mac: {
+             'hostname': item,
+             'install_generation': hostvars[item].install_generation | default(0) | int,
+             'install_disk': hostvars[item].install_disk | default(none)
+           }
+         }) }}
+  loop: "{{ groups['nodes'] | default([]) }}"
+  when: hostvars[item].mac is defined
+
+- name: Boot server config (re-read on every request, no restart needed)
+  ansible.builtin.template:
+    src: config.json.j2
+    dest: /etc/homelab-boot/config.json
+    mode: "0644"
+
+- name: Boot server service
+  ansible.builtin.template:
+    src: homelab-boot.service.j2
+    dest: /etc/systemd/system/homelab-boot.service
+    mode: "0644"
+  notify: Restart boot server
+
+- name: Run the boot server
+  ansible.builtin.systemd_service:
+    name: homelab-boot
+    enabled: true
+    state: started
+    daemon_reload: true
+
+# --- nginx and apt cache -------------------------------------------------------------------------
+
+- name: Configure the nginx site
+  ansible.builtin.template:
+    src: nginx-homelab-pxe.conf.j2
+    dest: /etc/nginx/sites-available/homelab-pxe
+    mode: "0644"
+  notify: Reload nginx
+
+- name: Enable our site, remove the default one
+  ansible.builtin.file:  # noqa: risky-file-permissions - a mode on a link would chmod its target
+    path: "/etc/nginx/sites-enabled/{{ item.name }}"
+    src: "{{ item.src | default(omit) }}"
+    state: "{{ item.state }}"
+  loop:
+    - {name: homelab-pxe, src: /etc/nginx/sites-available/homelab-pxe, state: link}
+    - {name: default, state: absent}
+  notify: Reload nginx
+
+- name: Cache folder for Alpine packages
+  ansible.builtin.file:
+    path: /var/cache/nginx/alpine
+    state: directory
+    owner: www-data
+    mode: "0750"
+
+- name: Check the nginx config
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Run nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    enabled: true
+    state: started
+
+- name: Configure the apt cache
+  ansible.builtin.copy:
+    dest: /etc/apt-cacher-ng/zz-homelab.conf
+    content: |
+      # Managed by Ansible (role pxe_server).
+      Port: {{ apt_cache_port }}
+      # Let HTTPS repositories (e.g. Tailscale) through as plain tunnels.
+      PassThroughPattern: .*
+    mode: "0644"
+  notify: Restart apt-cacher-ng
+
+- name: Run the apt cache
+  ansible.builtin.systemd_service:
+    name: apt-cacher-ng
+    enabled: true
+    state: started
