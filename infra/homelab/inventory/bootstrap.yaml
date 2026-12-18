@@ -1,0 +1,9 @@
+---
+# The always-on bootstrap node (Raspberry Pi 3). See docs/provisioning.md.
+all:
+  children:
+    bootstrap:
+      hosts:
+        pi:
+          ansible_host: null  # the fixed IP reserved in the UCG (phase 1a)
+          ansible_user: ops

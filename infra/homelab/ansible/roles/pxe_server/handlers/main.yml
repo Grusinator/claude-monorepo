@@ -1,0 +1,29 @@
+---
+- name: Restart dnsmasq
+  ansible.builtin.systemd_service:
+    name: dnsmasq
+    state: restarted
+  when: pxe_enabled | bool
+
+- name: Build discovery overlay
+  ansible.builtin.command:  # noqa: command-instead-of-module - creates an archive; unarchive only extracts
+    cmd: >-
+      tar --owner=0 --group=0 -czf {{ pxe_root }}/www/files/discovery.apkovl.tar.gz
+      -C {{ pxe_root }}/apkovl .
+  changed_when: true
+
+- name: Restart boot server
+  ansible.builtin.systemd_service:
+    name: homelab-boot
+    state: restarted
+    daemon_reload: true
+
+- name: Reload nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: reloaded
+
+- name: Restart apt-cacher-ng
+  ansible.builtin.systemd_service:
+    name: apt-cacher-ng
+    state: restarted

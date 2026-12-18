@@ -1,0 +1,7 @@
+---
+# Pre-auth key (reusable, tagged) from the Tailscale admin console - (you), kept in
+# inventory/group_vars/all.sops.yaml. Without it Tailscale is installed but not joined.
+tailscale_authkey: ""
+tailscale_tags: []
+tailscale_hostname: "{{ inventory_hostname }}"
+tailscale_start: true

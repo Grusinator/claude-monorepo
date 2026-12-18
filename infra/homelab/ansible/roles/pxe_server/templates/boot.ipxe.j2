@@ -1,0 +1,10 @@
+#!ipxe
+# Managed by Ansible (role pxe_server). Every PXE client runs this first: the boot server answers
+# with discovery (unknown MAC), the Ubuntu installer (install requested) or "boot local disk".
+echo homelab: asking {{ pxe_base_url }} what to do with ${netX/mac}
+chain {{ pxe_base_url }}/boot?mac=${netX/mac:hexhyp} || goto unreachable
+
+:unreachable
+echo homelab: boot server not reachable - booting the local disk
+sleep 5
+exit

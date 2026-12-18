@@ -1,0 +1,11 @@
+# Managed by Ansible (role laptop).
+[Unit]
+Description=Stop charging the battery at {{ laptop_charge_stop_pct }}% where supported
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/homelab-battery-limit {{ laptop_charge_stop_pct }}
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,21 @@
+# Managed by Ansible (role pxe_server).
+# proxy-DHCP: the UCG stays the only DHCP server and hands out the addresses; dnsmasq only adds
+# boot information for PXE clients on the lab network. No DNS (port=0).
+port=0
+interface={{ pxe_interface }}
+bind-interfaces
+dhcp-range={{ lab_subnet | ansible.utils.ipaddr('network') }},proxy,{{ lab_subnet | ansible.utils.ipaddr('netmask') }}
+log-dhcp
+
+enable-tftp
+tftp-root={{ pxe_root }}/tftp
+
+# Step 1: firmware PXE loads iPXE. Step 2: iPXE (user class "iPXE") loads boot.ipxe.
+# UEFI firmwares report either BC_EFI (7) or X86-64_EFI (9); BIOS gets ".0" added to the name.
+dhcp-userclass=set:ipxe,iPXE
+pxe-service=tag:!ipxe,x86PC,"homelab: load iPXE",undionly
+pxe-service=tag:!ipxe,BC_EFI,"homelab: load iPXE",snponly.efi
+pxe-service=tag:!ipxe,X86-64_EFI,"homelab: load iPXE",snponly.efi
+pxe-service=tag:ipxe,x86PC,"homelab",boot
+pxe-service=tag:ipxe,BC_EFI,"homelab",boot.ipxe
+pxe-service=tag:ipxe,X86-64_EFI,"homelab",boot.ipxe

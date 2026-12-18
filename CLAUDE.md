@@ -8,13 +8,16 @@ This repo holds several independent projects, run locally with Docker Compose:
 - `hardware-projects/<name>/`: buildable hardware (robotics, IoT): docs, BOM, enclosure,
   firmware, server, tools. Read `hardware-projects/README.md` (ground rules, standard layout,
   lifecycle) before working there; its safety rules apply. Start new ones from `_template/`.
+- `infra/<name>/`: infrastructure as code for the machines and network the apps run on
+  (provisioning, Ansible, Kubernetes, monitoring). Not in Compose. Its `CLAUDE.md` has extra
+  safety rules because changes touch real machines and the network.
 
 All of it runs on one machine for now. The same images can later be pushed
 to a registry and deployed somewhere bigger (a VM, Kubernetes, etc.).
 
 ## Which project am I working on?
 
-- Every project lives in `apps/<name>/`, `services/<name>/` or `hardware-projects/<name>/`
+- Every project lives in `apps/<name>/`, `services/<name>/`, `hardware-projects/<name>/` or `infra/<name>/`
   and has its own `CLAUDE.md` (hardware projects: `README.md` and `TASKS.md`).
   Below, "app" means either.
 - **Work out the active app before editing anything:**
@@ -41,6 +44,11 @@ services/
   <service-name>/
     CLAUDE.md      what it is, where its data lives, how to back it up
     compose.yaml   official image, ports, volumes
+infra/
+  <name>/
+    CLAUDE.md      what it manages, rules, how to verify changes
+    TASKS.md       phases and open questions
+    docs/          architecture, design docs, adr/, runbooks/
 ```
 
 ## Apps
@@ -49,6 +57,7 @@ services/
 |-----|------|-------|-----------|
 | demo-api | `apps/demo-api` | Python 3.12, FastAPI, uv | http://localhost:8000 |
 | home-assistant | `services/home-assistant` | Official image (home automation) | http://localhost:8123 |
+| homelab | `infra/homelab` | Ansible, PXE, k3s, Argo CD (phase 2 built, rest designed) | not in Compose |
 | sheep-virtual-fence (FlockFence) | `hardware-projects/sheep-virtual-fence` | Arduino firmware, Python FastAPI server (pytest) | not in Compose |
 
 Update this table whenever an app is added, removed or moved to a new port.

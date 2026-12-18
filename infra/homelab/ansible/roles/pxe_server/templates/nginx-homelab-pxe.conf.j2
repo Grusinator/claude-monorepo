@@ -1,0 +1,33 @@
+# Managed by Ansible (role pxe_server). Plain HTTP on the lab network only (host firewall).
+proxy_cache_path /var/cache/nginx/alpine levels=1:2 keys_zone=alpine:10m max_size=2g
+                 inactive=90d use_temp_path=off;
+
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+    root {{ pxe_root }}/www;
+    autoindex off;
+
+    # Boot server: PXE decisions, discovery facts, autoinstall user-data, install reports.
+    location = /boot         { proxy_pass http://127.0.0.1:{{ boot_server_port }}; }
+    location = /facts        { proxy_pass http://127.0.0.1:{{ boot_server_port }};
+                               client_max_body_size 1m; }
+    location = /health       { proxy_pass http://127.0.0.1:{{ boot_server_port }}; }
+    location /autoinstall/   { proxy_pass http://127.0.0.1:{{ boot_server_port }}; }
+    location /installed/     { proxy_pass http://127.0.0.1:{{ boot_server_port }}; }
+
+    # Static: boot.ipxe, Ubuntu ISO/kernel/initrd, Alpine netboot, discovery overlay.
+    location /files/ { sendfile on; tcp_nopush on; }
+
+    # Alpine packages for the discovery image, fetched once and then served from the Pi.
+    location /alpine/ {
+        proxy_pass {{ alpine_mirror }}/;
+        proxy_ssl_server_name on;
+        proxy_set_header Host {{ alpine_mirror | urlsplit('hostname') }};
+        proxy_cache alpine;
+        proxy_cache_valid 200 30d;
+        proxy_cache_valid 404 1m;
+        proxy_cache_use_stale error timeout updating;
+    }
+}

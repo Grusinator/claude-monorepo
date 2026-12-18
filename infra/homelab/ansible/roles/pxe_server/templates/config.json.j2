@@ -1,0 +1,24 @@
+{{ {
+  'settings': {
+    'base_url': pxe_base_url,
+    'max_attempts': boot_install_max_attempts | int,
+    'admin_user': admin_user,
+    'ssh_keys': admin_ssh_keys,
+    'apt_proxy': 'http://' ~ pxe_server_ip ~ ':' ~ apt_cache_port,
+    'timezone': timezone,
+    'keyboard': keyboard_layout,
+    'ubuntu': {
+      'kernel': pxe_base_url ~ '/files/ubuntu/' ~ ubuntu_release ~ '/casper/vmlinuz',
+      'initrd': pxe_base_url ~ '/files/ubuntu/' ~ ubuntu_release ~ '/casper/initrd',
+      'iso': pxe_base_url ~ '/files/ubuntu/ubuntu-' ~ ubuntu_release ~ '-live-server-amd64.iso',
+    },
+    'alpine': {
+      'kernel': pxe_base_url ~ '/files/alpine/' ~ alpine_version ~ '/boot/vmlinuz-lts',
+      'initrd': pxe_base_url ~ '/files/alpine/' ~ alpine_version ~ '/boot/initramfs-lts',
+      'modloop': pxe_base_url ~ '/files/alpine/' ~ alpine_version ~ '/boot/modloop-lts',
+      'repo': pxe_base_url ~ '/alpine/' ~ alpine_branch ~ '/main',
+      'apkovl': pxe_base_url ~ '/files/discovery.apkovl.tar.gz',
+    },
+  },
+  'hosts': pxe_hosts | default({}),
+} | to_nice_json(indent=2) }}

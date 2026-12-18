@@ -1,0 +1,17 @@
+#!/bin/sh
+# Managed by Ansible (role laptop). Sets the charge stop threshold on every battery that has one;
+# laptops without support are left alone. Usage: homelab-battery-limit <percent>
+set -u
+limit="${1:-80}"
+found=0
+for bat in /sys/class/power_supply/BAT*; do
+    [ -e "$bat/charge_control_end_threshold" ] || continue
+    found=1
+    if echo "$limit" > "$bat/charge_control_end_threshold" 2>/dev/null; then
+        echo "$(basename "$bat"): charging stops at ${limit}%"
+    else
+        echo "$(basename "$bat"): could not set the charge limit" >&2
+    fi
+done
+[ "$found" = 1 ] || echo "no battery with a charge limit setting: nothing to do"
+exit 0

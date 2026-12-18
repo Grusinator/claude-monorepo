@@ -1,0 +1,9 @@
+---
+admin_user: ops
+# The lab network; SSH and firewall_allow ports are open from here. Required for the firewall.
+lab_subnet: null
+# Extra open ports: [{proto: tcp|udp, port: 80, from: <cidr, default lab_subnet>, comment: ...}]
+firewall_allow: []
+hardening_firewall: true
+# Tailscale's address range; traffic from it arrives on tailscale0 and is allowed for SSH.
+tailscale_cidr: 100.64.0.0/10

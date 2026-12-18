@@ -1,0 +1,21 @@
+---
+admin_user: ops
+admin_ssh_keys: []
+timezone: Europe/Copenhagen
+# http://<pi>:3142 on the nodes; empty on the Pi itself (it is the cache).
+apt_proxy: ""
+base_packages:
+  - ca-certificates
+  - curl
+  - chrony
+  - unattended-upgrades
+  - tzdata
+  - jq
+  - htop
+  - ethtool
+  - smartmontools
+  - python3-apt
+  - python3-debian  # for deb822_repository
+journald_max_use: 200M
+# Wake-on-LAN (magic packet) on the NIC with this MAC, if set (nodes: their inventory `mac`).
+wol_mac: "{{ mac | default('') }}"

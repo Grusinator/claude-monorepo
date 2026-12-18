@@ -1,0 +1,11 @@
+# Managed by Ansible (role base). Turns on Wake-on-LAN for the NIC this node PXE-boots from,
+# so the power manager can wake it. A .link file replaces 99-default.link for this NIC, so the
+# naming settings below are the same as the default ones.
+[Match]
+MACAddress={{ wol_mac }}
+
+[Link]
+NamePolicy=keep kernel database onboard slot path
+AlternativeNamesPolicy=database onboard slot path
+MACAddressPolicy=persistent
+WakeOnLan=magic

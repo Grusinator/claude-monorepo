@@ -1,0 +1,49 @@
+---
+- name: Folder for logind settings
+  ansible.builtin.file:
+    path: /etc/systemd/logind.conf.d
+    state: directory
+    mode: "0755"
+
+- name: Keep running with the lid closed
+  ansible.builtin.copy:
+    dest: /etc/systemd/logind.conf.d/homelab-lid.conf
+    content: |
+      # Managed by Ansible (role laptop).
+      [Login]
+      HandleLidSwitch=ignore
+      HandleLidSwitchExternalPower=ignore
+      HandleLidSwitchDocked=ignore
+    mode: "0644"
+  notify: Restart logind
+
+- name: Install rfkill
+  ansible.builtin.apt:
+    name: rfkill
+    state: present
+  when: laptop_radios_off | bool
+
+- name: Battery charge limit script
+  ansible.builtin.copy:
+    src: homelab-battery-limit
+    dest: /usr/local/sbin/homelab-battery-limit
+    mode: "0755"
+
+- name: Boot-time units (radios off, battery limit)
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop:
+    - homelab-radios-off.service
+    - homelab-battery-limit.service
+  notify: Run laptop units
+
+- name: Enable the boot-time units
+  ansible.builtin.systemd_service:
+    name: "{{ item.name }}"
+    enabled: "{{ item.enabled }}"
+    daemon_reload: true
+  loop:
+    - {name: homelab-radios-off.service, enabled: "{{ laptop_radios_off | bool }}"}
+    - {name: homelab-battery-limit.service, enabled: true}
