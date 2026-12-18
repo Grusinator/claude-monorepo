@@ -282,12 +282,12 @@ boot log and `tailscale status`; photo/screenshot of the discovery result.
 - [x] Brief agreed (2026-12-18)
 - [x] Plan approved (2026-12-18; no hypervisor, see ADR-0002)
 - [x] Skeleton: `inventory/` (one file per node), `ansible/ansible.cfg`
-- [ ] Discovery tool: tests written (red, 45 failing for the right reason) - **waiting for your review**
+- [x] Discovery tool: tests reviewed (2026-12-18); receiver + `homelab-discovery propose`/`serve` implemented, 45 tests pass
 - [ ] **(you)** Phase 1a done (UCG behind the ZTE, switch, Pi with fixed IP)
 - [ ] **(you)** Flash the Pi (Raspberry Pi OS Lite 64-bit or Ubuntu Server) with SSH key; plug it in
 - [ ] Ansible `bootstrap` playbook: Pi as PXE server (dnsmasq proxy-DHCP, TFTP/HTTP, iPXE), apt cache, Tailscale
 - [ ] Ubuntu autoinstall templates per host; install flag handling and retry counter
-- [ ] Hardware discovery: RAM-only image, facts receiver, `tools/discovery-to-inventory` (with tests)
+- [ ] Hardware discovery: RAM-only image (Alpine netboot + facts script); receiver runs on the Pi as a service
 - [ ] **(you)** In each laptop's UEFI: network/PXE boot on, Secure Boot off, Wake-on-LAN on
 - [ ] Ansible `base`, `hardening`, `laptop`, `tailscale`, `monitoring_agent` roles + `node` playbook
 - [ ] Molecule/CI for Ansible roles; `ansible-lint` in CI

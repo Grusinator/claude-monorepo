@@ -18,5 +18,13 @@ The facts format is described in [FACTS.md](FACTS.md); example files are in `tes
 uv run pytest
 uv run ruff check .
 uv run ruff format --check .
+# dry run: show what would be added
 uv run homelab-discovery propose --facts <dir> --inventory ../../inventory --hardware-md ../../docs/hardware.md
+# write node files, facts copies and hardware.md rows (then commit in a PR)
+uv run homelab-discovery propose --facts <dir> --inventory ../../inventory --hardware-md ../../docs/hardware.md --facts-store ../../discovery/facts --write
+# receiver (on the Pi; installed by the bootstrap playbook)
+python -m homelab_discovery.cli serve --dir /srv/discovery/incoming --port 8081
 ```
+
+Known MACs are reported as `known` and never proposed again; an existing node file is never
+overwritten.
