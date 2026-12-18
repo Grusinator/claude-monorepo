@@ -64,8 +64,8 @@ Proposed defaults in brackets count only when you say yes.
 
 ### Brief (DRAFT - needs your yes on the items marked "?")
 
-**Goal.** A wired network core that the cluster can grow on: the UCG-Max behind the mobile
-router, a separate LAB network for the Pi and laptops, names under `lab.wsh-it.dk` with real
+**Goal.** A network core that the cluster can grow on: the UCG-Max behind the ZTE 5G router
+with our own UniFi Wi-Fi and all devices behind it, a separate LAB network for the Pi and laptops, names under `lab.wsh-it.dk` with real
 certificates, and remote access via Tailscale. Needed before PXE (phase 2). Why now: nothing
 else can start without it, and it needs no purchases.
 
@@ -76,6 +76,11 @@ else can start without it, and it needs no purchases.
    and has internet, and can open the UCG's admin page.
 3. Given a machine on UCG port 2 (LAB, via a plain switch), when it connects, then it gets an
    address in 10.10.20.0/24 (fixed per MAC for the Pi) and has internet.
+3a. Given the UniFi APs broadcast the same SSID/password as the ZTE did, when the ZTE's Wi-Fi
+   is turned off, then phones, Sonos, heat pump and Netatmo are back online within 10 minutes
+   with addresses in USERS, and Home Assistant shows them as available.
+3b. Given Home Assistant and Sonos are both on USERS, when a Sonos plays, then HA updates its
+   state within a few seconds (events reach HA).
 4. Given a machine on LAB, when it tries the UCG admin page or a USERS address, then it is
    blocked; USERS -> LAB SSH is allowed only from the admin PC (or via Tailscale).
 5. Given the Pi runs Tailscale as a subnet router for 10.10.20.0/24, when you are away from home
@@ -85,9 +90,9 @@ else can start without it, and it needs no purchases.
 7. Given a deSEC API token, when a Let's Encrypt **staging** certificate for
    `test.lab.wsh-it.dk` is requested by DNS-01, then it is issued without opening any port.
 
-**Out of scope.** PXE and installing nodes (phase 2), Kubernetes, IoT/GUEST/MGMT VLANs, access
-points and Wi-Fi, moving Home Assistant or other devices off the mobile router, public
-exposure, WAN failover, buying hardware.
+**Out of scope.** PXE and installing nodes (phase 2), Kubernetes, IoT/GUEST/MGMT VLANs (all
+wireless devices go on USERS for now), public exposure, WAN failover (needs fibre), buying
+hardware. Bridge mode on the ZTE is optional (step 2 in docs/network.md).
 
 **Edge cases and errors.**
 - Mobile internet down: LAN and LAB keep working locally; remote access is lost until it
@@ -106,11 +111,13 @@ external-dns. Tailscale ACL policy: in git (`network/tailscale-acl.hujson`).
 **Config and secrets.** UCG **local admin account only, remote management via ui.com off**
 (we use Tailscale) ?. deSEC account (you) + API token (SOPS). Tailscale auth key for the Pi (SOPS).
 
-**Interfaces.** UCG ports: WAN = the 2.5 GbE WAN port; port 1 = USERS (native VLAN 40);
-port 2 = LAB (native VLAN 20) -> plain switch; ports 3-4 unused. DNS names under
+**Interfaces.** UCG ports: WAN = the 2.5 GbE WAN port; port 1 = USERS (native VLAN 40) ->
+switch -> APs, desktop/HA; port 2 = LAB (native VLAN 20) -> switch -> Pi, laptops; port 3
+spare; port 4 reserved for failover WAN. Home Assistant: new Sonos IP and `advertise_addr`
+(change in `services/home-assistant`, its own small task). DNS names under
 `lab.wsh-it.dk`. Tailscale tags `tag:bootstrap`, `tag:lab-node`.
 
-**Constraints.** No new hardware (a plain switch and cables you already have ?). Power: UCG
+**Constraints.** No new hardware (switches, cables and APs are on hand). Power: UCG
 ~10-15 W + Pi ~3 W always on. Mobile data volume. Open source / EU (deSEC).
 
 **Verification.** Screenshots of the UCG network and firewall pages; a reachability matrix
@@ -119,18 +126,23 @@ docs/network.md; `dig pi.lab.wsh-it.dk` and `delv` (DNSSEC) output; cert-manager
 the staging certificate; `tailscale ping` from outside.
 
 **Questions for this brief.**
-- P1. Mobile router: make/model? Does it have a bridge / IP-passthrough mode? Data plan:
-  unlimited or a cap? Typical speed?
-- P2. Do you have a plain switch (any 5/8-port) and cables for the LAB port?
+- ~~P1a. Router model~~ - ZTE MC888 Pro; bridge mode is supported (two-step plan in docs/network.md).
+- P1b. Data plan: unlimited or a cap? Typical speed?
+- ~~P2. Switch and cables~~ - on hand, plus UniFi APs.
+- P2a. Which switch(es) and APs exactly? Is a switch a UniFi/managed one, and does it have PoE?
+  (A managed switch lets LAB and USERS share one cable; PoE powers the APs.)
 - P3. OK to run the UCG with a local account only and ui.com remote access off?
 - ~~P4. Fibre~~ - answered: fibre will be brought back up later; then fibre = primary WAN,
   mobile = failover on port 4 (docs/network.md).
 
 ### Tasks
 
-- [ ] Brief agreed (answer P1-P3 and say yes)
+- [ ] Brief agreed (answer P1b, P2a, P3 and say yes)
 - [ ] **(you)** Cable mobile router -> UCG WAN; set up UCG with a local admin account
 - [ ] **(you)** Create USERS (port 1) and LAB (port 2) networks, firewall zones and DHCP per docs/network.md
+- [ ] **(you)** Adopt the APs; UniFi Wi-Fi with the ZTE's SSID/password; turn the ZTE's Wi-Fi off
+- [ ] Move desktop + Home Assistant to USERS; update Sonos IP / `advertise_addr` in services/home-assistant
+- [ ] Optional: ZTE in bridge mode
 - [ ] **(you)** Pi on the LAB port with a fixed address; Tailscale subnet router on it
 - [ ] **(you)** Cable test laptops to the LAB switch; enable PXE + WoL in their UEFI
 - [ ] **(you)** Create a deSEC account, add wsh-it.dk, switch the nameservers at DanDomain to deSEC, enable DNSSEC
