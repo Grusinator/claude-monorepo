@@ -28,6 +28,9 @@ Round 2 (2026-12-18):
 - Forgejo and Matrix are new to you -> explained in plain words in ADR-0010/0012.
 - Round 3, question 1: **yes to Forgejo and Matrix** -> ADR-0010 and ADR-0012 Accepted.
 - Round 3, question 2: Norlys charges **hourly prices** -> full effect of cheap-window scheduling.
+- Round 3, question 3: **Tailscale for now** -> ADR-0006 Accepted.
+- Question 7: the UCG-Max is **not set up**; internet is a **mobile Wi-Fi router** (LAN down).
+  Plan: mobile router -> Ethernet -> UCG WAN (docs/network.md, "Internet uplink").
 
 ## Open questions (round 3)
 
@@ -35,14 +38,11 @@ Proposed defaults in brackets count only when you say yes.
 
 1. ~~Forgejo and Matrix~~ - answered: yes.
 2. ~~Norlys price type~~ - answered: hourly prices.
-3. Remote access: keep **Tailscale** (already in use; open-source clients, but the
-   coordination server is a US service) or move to **Headscale** (open-source, self-hosted
-   coordination server; needs a small EU VPS to be reachable from outside)?
-   [keep Tailscale now, Headscale later if wanted]
+3. ~~Tailscale or Headscale~~ - answered: Tailscale for now.
 4. Off-site backup in the EU, e.g. Hetzner Storage Box (~4 EUR/month for 1 TB)? [yes, phase 4]
 5. How many laptops can go into the cluster? (Details come from discovery.)
 6. Raspberry Pi 3: model 3B or 3B+? A USB stick to boot it from? [USB stick if available]
-7. Is the UCG-Max the router for today's 192.168.32.0/24 LAN, with a free LAN port? [yes]
+7. ~~UCG-Max~~ - answered: not set up yet; will sit behind the mobile router.
 8. Where will the machines stand, and is the heat useful there in winter?
 9. Internet: type and speed?
 10. Which AI uses come first: coding agents, RAG over farm documents, vision (wood, animals),
@@ -62,9 +62,76 @@ Proposed defaults in brackets count only when you say yes.
 
 ## Phase 1 - Network foundation
 
-- [ ] Brief agreed and written here
-- [ ] **(you)** Create the LAB VLAN on a free UCG-Max port, firewall zones and DHCP per docs/network.md
-- [ ] **(you)** Cable test laptops to a LAB port; enable PXE + WoL in their UEFI
+### Brief (DRAFT - needs your yes on the items marked "?")
+
+**Goal.** A wired network core that the cluster can grow on: the UCG-Max behind the mobile
+router, a separate LAB network for the Pi and laptops, names under `lab.wsh-it.dk` with real
+certificates, and remote access via Tailscale. Needed before PXE (phase 2). Why now: nothing
+else can start without it, and it needs no purchases.
+
+**Behaviour (acceptance criteria).**
+1. Given the UCG's WAN port is cabled to the mobile router, when the UCG boots, then it gets a
+   WAN address by DHCP and has internet; a reboot of the mobile router restores this without help.
+2. Given a PC on UCG port 1 (USERS), when it connects, then it gets an address in 10.10.40.0/24
+   and has internet, and can open the UCG's admin page.
+3. Given a machine on UCG port 2 (LAB, via a plain switch), when it connects, then it gets an
+   address in 10.10.20.0/24 (fixed per MAC for the Pi) and has internet.
+4. Given a machine on LAB, when it tries the UCG admin page or a USERS address, then it is
+   blocked; USERS -> LAB SSH is allowed only from the admin PC (or via Tailscale).
+5. Given the Pi runs Tailscale as a subnet router for 10.10.20.0/24, when you are away from home
+   on the tailnet, then you can SSH to the Pi and ping LAB machines.
+6. Given wsh-it.dk's DNS is hosted at deSEC, when you look up `pi.lab.wsh-it.dk`, then it
+   returns the Pi's LAB address; DNSSEC validates.
+7. Given a deSEC API token, when a Let's Encrypt **staging** certificate for
+   `test.lab.wsh-it.dk` is requested by DNS-01, then it is issued without opening any port.
+
+**Out of scope.** PXE and installing nodes (phase 2), Kubernetes, IoT/GUEST/MGMT VLANs, access
+points and Wi-Fi, moving Home Assistant or other devices off the mobile router, public
+exposure, WAN failover, buying hardware.
+
+**Edge cases and errors.**
+- Mobile internet down: LAN and LAB keep working locally; remote access is lost until it
+  returns (accepted).
+- Mobile router changes its subnet or our WAN IP: the UCG uses DHCP on WAN, nothing depends on it.
+- Data cap reached: big downloads are scheduled and cached (phase 2+). ? depends on question P1.
+- UCG firmware updates: automatic updates **off**; update by hand in a quiet hour after reading
+  the release notes.
+- A wrong firewall rule locks you out: keep the admin PC on port 1 and the UCG's local
+  console as the way back; export a config backup before each change.
+
+**Data.** UCG config backup (contains secrets): exported after each change, kept encrypted
+outside git (or SOPS-encrypted in git). DNS records: in deSEC, later managed from git by
+external-dns. Tailscale ACL policy: in git (`network/tailscale-acl.hujson`).
+
+**Config and secrets.** UCG **local admin account only, remote management via ui.com off**
+(we use Tailscale) ?. deSEC account (you) + API token (SOPS). Tailscale auth key for the Pi (SOPS).
+
+**Interfaces.** UCG ports: WAN = the 2.5 GbE WAN port; port 1 = USERS (native VLAN 40);
+port 2 = LAB (native VLAN 20) -> plain switch; ports 3-4 unused. DNS names under
+`lab.wsh-it.dk`. Tailscale tags `tag:bootstrap`, `tag:lab-node`.
+
+**Constraints.** No new hardware (a plain switch and cables you already have ?). Power: UCG
+~10-15 W + Pi ~3 W always on. Mobile data volume. Open source / EU (deSEC).
+
+**Verification.** Screenshots of the UCG network and firewall pages; a reachability matrix
+(from USERS, LAB and the tailnet: what answers and what is blocked) recorded in
+docs/network.md; `dig pi.lab.wsh-it.dk` and `delv` (DNSSEC) output; cert-manager/lego log of
+the staging certificate; `tailscale ping` from outside.
+
+**Questions for this brief.**
+- P1. Mobile router: make/model? Does it have a bridge / IP-passthrough mode? Data plan:
+  unlimited or a cap? Typical speed?
+- P2. Do you have a plain switch (any 5/8-port) and cables for the LAB port?
+- P3. OK to run the UCG with a local account only and ui.com remote access off?
+- P4. Is wired internet (fibre) on the way? (Decides when WAN failover becomes relevant.)
+
+### Tasks
+
+- [ ] Brief agreed (answer P1-P4 and say yes)
+- [ ] **(you)** Cable mobile router -> UCG WAN; set up UCG with a local admin account
+- [ ] **(you)** Create USERS (port 1) and LAB (port 2) networks, firewall zones and DHCP per docs/network.md
+- [ ] **(you)** Pi on the LAB port with a fixed address; Tailscale subnet router on it
+- [ ] **(you)** Cable test laptops to the LAB switch; enable PXE + WoL in their UEFI
 - [ ] **(you)** Create a deSEC account, add wsh-it.dk, switch the nameservers at DanDomain to deSEC, enable DNSSEC
 - [ ] deSEC API token stored with SOPS
 - [ ] `*.lab.wsh-it.dk` records and a test certificate (DNS-01)

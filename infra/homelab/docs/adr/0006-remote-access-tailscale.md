@@ -1,6 +1,6 @@
 # 0006. Remote access via Tailscale; nothing exposed directly
 
-Status: Proposed
+Status: Accepted (by the owner, 2026-12-18: Tailscale for now)
 Date: 2026-12-18
 
 ## Context

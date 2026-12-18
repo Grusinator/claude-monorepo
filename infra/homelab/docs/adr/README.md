@@ -13,7 +13,7 @@ the PR is merged) -> maybe `Superseded` / `Deprecated`.
 | [0003](0003-k3s.md) | k3s as the Kubernetes distribution | Proposed |
 | [0004](0004-gitops-argo-cd.md) | GitOps with Argo CD | Proposed |
 | [0005](0005-secrets-sops-age.md) | Secrets in git with SOPS + age | Proposed |
-| [0006](0006-remote-access-tailscale.md) | Remote access via Tailscale; nothing exposed directly | Proposed |
+| [0006](0006-remote-access-tailscale.md) | Remote access via Tailscale; nothing exposed directly | Accepted |
 | [0007](0007-llm-gateway-litellm.md) | One LLM gateway (LiteLLM) in front of all model backends | Proposed |
 | [0008](0008-energy-aware-workload-classes.md) | Energy-aware workload classes and node sleep | Proposed |
 | [0009](0009-move-existing-services-when-ready.md) | Move existing services onto the cluster when it is ready | Proposed |

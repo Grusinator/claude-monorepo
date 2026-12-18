@@ -1,16 +1,38 @@
 # Network
 
-## VLANs and subnets (proposed)
+## Internet uplink (today)
 
-The current LAN (192.168.32.0/24, see `services/home-assistant/CLAUDE.md`) stays as it is
-until phase 1 is planned in detail; moving devices is a **(you)** step done in a quiet hour.
+There is no wired internet at the moment: everything runs on a **mobile (4G/5G) Wi-Fi router**,
+whose network is 192.168.32.0/24 (Home Assistant, Sonos and the desktop are on it). The
+UCG-Max is not set up yet. Plan:
+
+```
+mobile router (192.168.32.0/24, Wi-Fi for phones, Sonos, HA, desktop)
+   | Ethernet
+UCG-Max WAN port  ->  LAN ports: USERS (port 1), LAB (port 2 -> plain switch -> Pi + laptops)
+```
+
+- **Double NAT** (mobile router + UCG, and usually carrier-grade NAT at the operator too) is fine:
+  we open no ports, and Tailscale works through NAT. If the mobile router has a bridge /
+  IP-passthrough mode, use it - simpler, one NAT less.
+- **The UCG-Max has no Wi-Fi.** Wireless devices stay on the mobile router's Wi-Fi until a UniFi
+  access point is added. Devices behind the UCG can reach them (outbound), but not the other
+  way round; so **Home Assistant stays on the mobile router's network** for now (Sonos sends
+  events back to HA, which would break behind the UCG's NAT).
+- **Data volume** matters on mobile: model files are 2-70 GB and OS installs ~3 GB per node.
+  Cache everything once inside (an apt cache and the model cache on the Pi/cluster), and do
+  big downloads in cheap/quiet hours. Unlimited data is strongly preferred (phase 1 question).
+- When wired internet (fibre) arrives, it becomes the UCG's primary WAN and the mobile
+  router the **failover WAN** (the UCG-Max supports two WANs).
+
+## VLANs and subnets (proposed)
 
 | VLAN | ID | Subnet | Who | DHCP |
 |------|----|--------|-----|------|
 | MGMT | 10 | 10.10.10.0/24 | switches, APs, gateway, Intel AMT/BMC | static/reserved |
 | LAB | 20 | 10.10.20.0/24 | cluster nodes, bootstrap node (Pi) | UniFi DHCP (reserved per MAC) + proxy-DHCP for PXE |
 | SERVICES | 30 | 10.10.30.0/24 | k3s LoadBalancer IPs (kube-vip / ServiceLB) | none (static pool) |
-| USERS | 40 | existing LAN | laptops, phones of people | UniFi |
+| USERS | 40 | 10.10.40.0/24 | wired admin PC behind the UCG (wireless stays on the mobile router for now) | UniFi |
 | IOT | 50 | 10.10.50.0/24 | Home Assistant devices, Sonos, heat pump, FlockFence base | UniFi |
 | GUEST | 60 | 10.10.60.0/24 | visitors, seasonal workers | UniFi, isolated |
 
