@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "mac": "30:9c:23:11:22:33",
+  "system": {"vendor": "Micro-Star International Co., Ltd.", "product": "GE62 7RE", "serial": "K1701N0012345", "chassis": "Notebook"},
+  "cpu": {"model": "Intel(R) Core(TM) i7-7700HQ CPU @ 2.80GHz", "cores": 4, "threads": 8},
+  "memory_mb": 16384,
+  "disks": [
+    {"name": "sda", "size_bytes": 1000204886016, "model": "HGST HTS721010A9", "rotational": true, "removable": false, "transport": "sata", "smart_ok": true},
+    {"name": "nvme0n1", "size_bytes": 256060514304, "model": "Toshiba THNSN5256", "rotational": false, "removable": false, "transport": "nvme", "smart_ok": true}
+  ],
+  "gpus": [
+    {"vendor": "Intel", "model": "HD Graphics 630", "vram_mb": null},
+    {"vendor": "NVIDIA", "model": "GeForce GTX 1060 Mobile", "vram_mb": 6144}
+  ],
+  "nics": [
+    {"name": "enp3s0", "mac": "30:9c:23:11:22:33", "driver": "alx", "speed_mbps": 1000, "wol": "d", "wired": true}
+  ],
+  "battery": {"present": true, "health_pct": 82},
+  "firmware": {"uefi": true, "secure_boot": true}
+}

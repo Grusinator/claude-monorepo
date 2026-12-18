@@ -11,6 +11,7 @@ This is the only record of the physical setup. Keep it current.
 | lap-gpu | old gaming laptop with GTX 1060 (model?) - dedicated node | ? | GTX 1060 (6 GB if the standard laptop variant) | ? | worker + gpu | 20-40 (est., gaming laptops idle high) | owned |
 | lap-* | further laptops (count and models filled in by discovery) | ? | ? | some with wired Ethernet | workers | ? | owned |
 | desktop | main desktop (runs HA, markregister) | ? | ? | LAN | not in cluster (yet) | ? | owned |
+<!-- discovery:rows - the discovery tool inserts new rows above this line -->
 
 Laptop rows are filled in by **hardware discovery** when a laptop first PXE-boots (see
 [provisioning.md](provisioning.md#hardware-discovery)): CPU, RAM, disks, GPU, NICs, Wake-on-LAN

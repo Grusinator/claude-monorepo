@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "mac": "8C-16-45-AA-BB-01",
+  "system": {"vendor": "LENOVO", "product": "ThinkPad T480", "serial": "PF1ABCDE", "chassis": "Notebook"},
+  "cpu": {"model": "Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz", "cores": 4, "threads": 8},
+  "memory_mb": 16384,
+  "disks": [
+    {"name": "nvme0n1", "size_bytes": 256060514304, "model": "SAMSUNG MZVLB256", "rotational": false, "removable": false, "transport": "nvme", "smart_ok": true},
+    {"name": "sda", "size_bytes": 32010928128, "model": "SanDisk Ultra", "rotational": false, "removable": true, "transport": "usb", "smart_ok": null}
+  ],
+  "gpus": [{"vendor": "Intel", "model": "UHD Graphics 620", "vram_mb": null}],
+  "nics": [
+    {"name": "enp0s31f6", "mac": "8c:16:45:aa:bb:01", "driver": "e1000e", "speed_mbps": 1000, "wol": "pumbg", "wired": true},
+    {"name": "wlp61s0", "mac": "8c:16:45:aa:bb:02", "driver": "iwlwifi", "speed_mbps": null, "wol": "", "wired": false}
+  ],
+  "battery": {"present": true, "health_pct": 55},
+  "firmware": {"uefi": true, "secure_boot": false}
+}
