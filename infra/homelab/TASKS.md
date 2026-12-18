@@ -153,6 +153,36 @@ the staging certificate; `tailscale ping` from outside.
 - ~~P4. Fibre~~ - answered: fibre will be brought back up later; then fibre = primary WAN,
   mobile = failover on port 4 (docs/network.md).
 
+### Plan (proposed)
+
+1. **Skeleton**: `inventory/hosts.yaml`, `ansible/` (ansible.cfg, pinned `requirements.yml`,
+   inventory plugin reading hosts.yaml), `.sops.yaml`, age key instructions.
+2. **Discovery tool first, test-first** (`tools/discovery/`, Python + uv, stdlib only at runtime
+   so it runs on the Pi): facts receiver + `discovery-to-inventory` (facts -> inventory entry,
+   hostname, roles, hardware.md row; duplicate/unknown MAC handling). pytest written first and
+   shown failing.
+3. **Discovery image**: Alpine netboot kernel/initramfs + an overlay with the facts script (small,
+   runs in RAM).
+4. **Ansible `pxe_server` role** (Pi): dnsmasq proxy-DHCP, iPXE from the distro package
+   (`snponly.efi` for broad UEFI NIC support), per-MAC iPXE scripts (discovery / install /
+   local disk), nginx with the Ubuntu 24.04 ISO and autoinstall user-data per host,
+   apt-cacher-ng. Install control by an `install_generation` number per host: the Pi records
+   which generation finished, so a reinstall is "bump the number" and nothing must be flipped
+   back in git afterwards; 2-failure limit.
+5. **Node roles**: `base`, `hardening` (devsec.hardening), `laptop`, `tailscale`,
+   `monitoring_agent`; `node` and `bootstrap` playbooks.
+6. **CI** (`.github/workflows/homelab.yml`, a shared root folder): yamllint, ansible-lint,
+   pytest + ruff, Molecule (Docker) for the roles that can run in a container.
+7. **Runbook**: Pi flashing, UEFI settings per laptop, reinstall procedure; then the timed test.
+
+New dependencies (need your OK): ansible-core, ansible-lint, molecule, yamllint;
+collections community.general, community.sops, devsec.hardening; pytest + ruff (dev) for the
+tool; on the Pi: dnsmasq, nginx, apt-cacher-ng, ipxe, sops, age, tailscale.
+
+Risks: Pi 3 speed (one install at a time); laptop UEFI quirks (USB-Ethernet adapters often cannot
+PXE); Ansible does not run natively on Windows, so it runs on the Pi (and in CI); lint/tests in
+CI so your PC needs nothing new.
+
 ### Tasks
 
 - [x] Brief agreed (2026-12-18)
@@ -172,7 +202,7 @@ the staging certificate; `tailscale ping` from outside.
 
 ## Phase 2 - Provisioning (PXE + discovery + Ansible) on the laptops
 
-### Brief (DRAFT - needs your yes, and answers to Q1-Q7)
+### Brief (agreed 2026-12-18, with the proposed defaults for Q2-Q7)
 
 **Goal.** Any laptop cabled to the lab switch is discovered automatically and can be
 reinstalled as a hardened Ubuntu node, reachable over Tailscale, in under 30 minutes without a
@@ -235,22 +265,23 @@ mobile data used); `pytest` for the discovery tool; a timed reinstall of one lap
 boot log and `tailscale status`; photo/screenshot of the discovery result.
 
 **Questions for this brief.**
-- Q1. How many laptops, roughly? (Details come from discovery.)
-- Q2. Raspberry Pi 3: model 3B or 3B+? Do you have a USB stick of 32 GB or more for it?
+- Q1. How many laptops, roughly? - open, not blocking: discovery will tell.
+- ~~Q2.~~ (yes to the default) Raspberry Pi 3: model 3B or 3B+? Do you have a USB stick of 32 GB or more for it?
   [run the Pi from the USB stick]
-- Q3. Ubuntu **24.04 LTS** or **26.04 LTS**? [24.04: proven with the GTX 1060's 580 driver,
+- ~~Q3.~~ (yes to the default) Ubuntu **24.04 LTS** or **26.04 LTS**? [24.04: proven with the GTX 1060's 580 driver,
   supported to 2029; move to 26.04 later]
-- Q4. Secure Boot off on the laptops for now? [yes - iPXE is not Secure Boot-signed; revisit
+- ~~Q4.~~ (yes to the default) Secure Boot off on the laptops for now? [yes - iPXE is not Secure Boot-signed; revisit
   with disk encryption]
-- Q5. Discovery result: the Pi saves the facts and **we commit them from your PC**, so the Pi
+- ~~Q5.~~ (yes to the default) Discovery result: the Pi saves the facts and **we commit them from your PC**, so the Pi
   needs no GitHub token? [yes]
-- Q6. Admin user on the nodes: name, and which SSH public key? [user `ops`, your existing key]
-- Q7. Phase 1a (UCG behind the ZTE with its default network as the lab network) - OK? [yes]
+- ~~Q6.~~ (yes to the default) Admin user on the nodes: name, and which SSH public key? [user `ops`, your existing key]
+- ~~Q7.~~ (yes to the default) Phase 1a (UCG behind the ZTE with its default network as the lab network) - OK? [yes]
 
 ### Tasks
 
-- [ ] Brief agreed (answer Q1-Q7 and say yes)
-- [ ] `inventory/hosts.yaml` with MAC, hostname, role
+- [x] Brief agreed (2026-12-18)
+- [ ] Plan approved (see "Plan" below)
+- [ ] **(you)** Phase 1a done (UCG behind the ZTE, switch, Pi with fixed IP)
 - [ ] **(you)** Flash the Pi (Raspberry Pi OS Lite 64-bit or Ubuntu Server) with SSH key; plug it in
 - [ ] Ansible `bootstrap` playbook: Pi as PXE server (dnsmasq proxy-DHCP, TFTP/HTTP, iPXE), apt cache, Tailscale
 - [ ] Ubuntu autoinstall templates per host; install flag handling and retry counter
