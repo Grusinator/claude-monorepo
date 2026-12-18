@@ -280,7 +280,9 @@ boot log and `tailscale status`; photo/screenshot of the discovery result.
 ### Tasks
 
 - [x] Brief agreed (2026-12-18)
-- [ ] Plan approved (see "Plan" below)
+- [x] Plan approved (2026-12-18; no hypervisor, see ADR-0002)
+- [x] Skeleton: `inventory/` (one file per node), `ansible/ansible.cfg`
+- [ ] Discovery tool: tests written (red, 45 failing for the right reason) - **waiting for your review**
 - [ ] **(you)** Phase 1a done (UCG behind the ZTE, switch, Pi with fixed IP)
 - [ ] **(you)** Flash the Pi (Raspberry Pi OS Lite 64-bit or Ubuntu Server) with SSH key; plug it in
 - [ ] Ansible `bootstrap` playbook: Pi as PXE server (dnsmasq proxy-DHCP, TFTP/HTTP, iPXE), apt cache, Tailscale

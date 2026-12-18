@@ -26,7 +26,8 @@ def inventory_dir(tmp_path: Path) -> Path:
     inv = tmp_path / "inventory"
     (inv / "nodes").mkdir(parents=True)
     (inv / "bootstrap.yaml").write_text(
-        "all:\n  children:\n    bootstrap:\n      hosts:\n        pi:\n          ansible_host: null\n",
+        "all:\n  children:\n    bootstrap:\n      hosts:\n"
+        "        pi:\n          ansible_host: null\n",
         encoding="utf-8",
     )
     return inv
