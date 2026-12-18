@@ -34,7 +34,10 @@ A small, growing cluster of machines on the farm's local network that:
   least privilege for humans *and* agents; secrets encrypted in git.
 - **Watts are a feature.** Every always-on component has a power budget; see
   [docs/energy.md](docs/energy.md).
-- **Boring first.** Mainstream, well-documented tools over clever ones. Each choice is an ADR
+- **Open source first, then EU.** Where there is a real choice, pick open-source software we
+  can run ourselves; for services we must buy, prefer EU providers (data stays under GDPR).
+  Exceptions (e.g. the Claude API, GitHub as a backup mirror) are named in an ADR with why.
+- **Boring first. Mainstream, well-documented tools over clever ones. Each choice is an ADR
   that can be revisited.
 - **Agents propose, humans merge.** Agents work through PRs and never hold production rights.
 

@@ -8,7 +8,7 @@ This is the only record of the physical setup. Keep it current.
 |------|--------|------------------|-----|---------|------|--------|--------|
 | gw | UniFi Cloud Gateway Max (UCG-Max) | - | - | 5x 2.5 GbE (1 WAN + 4 LAN) | gateway, firewall, DHCP, VPN | ~10-15 (est.) | owned |
 | pi | Raspberry Pi 3 | 4x Cortex-A53, 1 GB, SD/USB | - | 100 Mbit Ethernet | bootstrap: PXE, discovery, Ansible, Tang, uptime checks | ~2-3 | owned |
-| lap-gpu | laptop with GTX 1060 (model?) | ? | GTX 1060 (6 GB if the standard laptop variant) | ? | control + worker + gpu (start) | ? | owned |
+| lap-gpu | old gaming laptop with GTX 1060 (model?) - dedicated node | ? | GTX 1060 (6 GB if the standard laptop variant) | ? | worker + gpu | 20-40 (est., gaming laptops idle high) | owned |
 | lap-* | further laptops (count and models filled in by discovery) | ? | ? | some with wired Ethernet | workers | ? | owned |
 | desktop | main desktop (runs HA, markregister) | ? | ? | LAN | not in cluster (yet) | ? | owned |
 
@@ -29,8 +29,10 @@ The first stages work with the hardware above:
 | GPU | the GTX 1060 laptop | 6 GB VRAM, see [ai-platform.md](ai-platform.md#starting-point-gtx-1060) |
 | VLANs | UCG-Max ports: give one LAN port the LAB VLAN as native VLAN, put a plain (unmanaged) switch behind it for the nodes | a managed switch is only needed to mix VLANs on one cable |
 
-**If the GTX 1060 laptop is also your daily laptop**, it should not be a cluster node:
-nodes get wiped by PXE and run around the clock. Decide in question A1 of `TASKS.md`.
+The GTX 1060 gaming laptop is a dedicated node (not a daily laptop). Gaming laptops idle at
+more watts than office laptops, so it sleeps when no GPU work is queued, and it should not be
+the always-on control plane - use a frugal office laptop for that. Old gaming-laptop batteries
+are often worn or swollen: check it, and if it is swollen, remove it and run on the charger.
 
 ### GTX 1060 notes
 

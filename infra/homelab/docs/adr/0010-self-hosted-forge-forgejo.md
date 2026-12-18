@@ -3,9 +3,15 @@
 Status: Proposed
 Date: 2026-12-18
 
+## In plain words
+Forgejo is "our own GitHub": the same kind of web page with repos, issues, pull requests,
+code review, CI pipelines and a container registry - just running on our own cluster. It is
+open source and run by a non-profit; Codeberg.org (a public code-hosting site in Germany) runs
+on it. You work with it the same way as GitHub: `git push`, open a PR in the browser, CI runs.
+
 ## Context
 The owner wants code on an internal forge ("GitLab or similar") with CI/CD deploying to the
-cluster, for this repo and the other repos. Hardware is laptops (8-16 GB RAM) and electricity
+cluster. For now only claude-monorepo moves. Hardware is laptops (8-16 GB RAM) and electricity
 is a cost. Preference for open-source and ethically sound tools.
 
 ## Decision

@@ -10,12 +10,27 @@ bill substantially without being slower for anyone who matters.
 ## Rule of thumb
 
 `1 W running all year = 8.76 kWh`. At an all-in price of P kr/kWh that is `8.76 x P` kr/year.
-Fill in P from your own bill (spot + grid tariff + taxes + VAT; question B6):
+Fill in P from your own bill (energy price + grid tariff + taxes + VAT):
 
 | All-in price | 1 W all year | 50 W all year | 300 W all year |
 |--------------|--------------|---------------|----------------|
 | 1.0 kr/kWh | 9 kr | 440 kr | 2,600 kr |
 | 2.0 kr/kWh | 18 kr | 880 kr | 5,300 kr |
+
+## Our contract: Norlys, variable price, DK1
+
+What can be saved by moving work in time depends on the contract (round 3, question 2):
+
+| Part of the price | Varies over the day? |
+|-------------------|----------------------|
+| Energy, if the contract is an **hourly (spot) price** | yes - often several kr/kWh between night and evening peak |
+| Energy, if the contract is a **monthly variable price** | no - same price all month |
+| **Grid tariff** (the local grid company, time-of-use) | yes - highest 17-21, lowest at night, for everyone |
+| Taxes, Energinet fees | no |
+
+So with a monthly price we optimise against the grid tariff only (still worth it: avoid 17-21),
+and switching to an hourly-price product makes the cheap-window scheduling pay off more. The
+price fetcher supports both: it reads the contract type from config.
 
 ## Strategy
 

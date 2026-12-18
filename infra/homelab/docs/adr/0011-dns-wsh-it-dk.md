@@ -12,11 +12,13 @@ publicly. The owner has the domain wsh-it.dk.
   Start by publishing them in the domain's public DNS with private IPs (no internal DNS server
   to run); external-dns manages the records.
 - Public services, if ever, as `<app>.wsh-it.dk` through a tunnel (separate ADR then).
-- Certificates from Let's Encrypt via cert-manager DNS-01, which needs a DNS provider with an
-  API. If the current provider has none, move DNS hosting to deSEC (EU non-profit) or
-  Cloudflare.
+- DNS hosting moves from DanDomain (no API that we know of) to **deSEC** (open-source,
+  non-profit, EU, free, DNSSEC, API). The domain stays registered at DanDomain; only the
+  nameservers change. Nothing runs on the domain, so the switch is risk-free.
+- Certificates from Let's Encrypt via cert-manager DNS-01 against deSEC.
 
 ## Alternatives considered
+- Cloudflare DNS - free and polished, but a US provider; our principle prefers open source/EU.
 - Split-horizon DNS on our own resolver from day one - hides internal names, works offline,
   but is one more always-on critical service. Kept as the later step.
 - `.home.arpa` / `.internal` names - free, but no public certificates; every device would need

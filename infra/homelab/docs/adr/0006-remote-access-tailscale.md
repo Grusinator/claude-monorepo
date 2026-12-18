@@ -11,8 +11,15 @@ A farm internet line with open ports is an easy target. Tailscale is already in 
 ## Decision
 All nodes and admin devices join the **tailnet** with role tags and an ACL policy kept in git.
 No port forwards on the gateway. The gateway's own WireGuard VPN is break-glass only.
-Public services, when needed, go through **Cloudflare Tunnel** (or Tailscale Funnel for small
-things) after a security review - new ADR at that time.
+Public services, when needed, go through a tunnel on a small **EU VPS** with open-source
+software (Cloudflare Tunnel as fallback) after a security review - new ADR at that time.
+
+## Note on the open-source/EU principle
+Tailscale's clients are open source, but its coordination server is a US service (it sees
+which devices exist, not the traffic, which is end-to-end WireGuard). We keep it because it is
+already in use and needs no open ports. Moving to **Headscale** (open-source coordination
+server, on a small EU VPS) is the open-source path and stays possible without changing the
+nodes much (round 3, question 3).
 
 ## Alternatives considered
 - UniFi Teleport/WireGuard only - fine for a person, not for per-service ACLs and machines.

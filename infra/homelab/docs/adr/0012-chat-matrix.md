@@ -3,10 +3,17 @@
 Status: Proposed
 Date: 2026-12-18
 
+## In plain words
+Matrix is an open standard for chat - like e-mail, but for chat: anyone can run a server, and
+servers can (if we want) talk to each other. We run our own server; you use the **Element**
+app on phone and PC, which looks and feels like Slack/WhatsApp (rooms, direct messages,
+files, voice). Agents and the monitoring system are just "users" that post in rooms, and you
+can answer them there.
+
 ## Context
 The owner wants self-hosted chat that is open source or ethically sound, and asked about
-Telegram. Chat will be used to talk to agents (e.g. OpenClaw), receive alerts and digests,
-and maybe for the business and family.
+Telegram. For now only the owner uses it (talking to agents, alerts, digests); more people may join
+later.
 
 ## Decision
 Self-host **Matrix** with a lightweight server (**Continuwuity**/Conduit family, Rust, ~100 MB

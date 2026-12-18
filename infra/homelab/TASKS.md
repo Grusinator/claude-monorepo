@@ -17,52 +17,48 @@ Each phase gets a full brief (root `CLAUDE.md`, "Feature intake") before it star
 - Self-hosted chat, open source / ethical -> proposal: Matrix (ADR-0012).
 - Hardware details are collected automatically by PXE discovery, not typed in (docs/provisioning.md).
 
-## Open questions (round 2)
+Round 2 (2026-12-18):
+
+- The GTX 1060 laptop is an **old gaming laptop** -> dedicated cluster node.
+- DNS for wsh-it.dk is at **DanDomain**; nothing runs on the domain -> safe to move DNS hosting.
+- Electricity: **Norlys, variable price** (DK1).
+- Chat: **only you for now**, maybe more people later.
+- Repos to move: for now only **claude-monorepo**.
+- **Prefer open source, else EU**, wherever there is a real choice (new principle in README).
+- Forgejo and Matrix are new to you -> explained in plain words in ADR-0010/0012; decision pending.
+
+## Open questions (round 3)
 
 Proposed defaults in brackets count only when you say yes.
 
-**A. Hardware**
-1. Is the GTX 1060 laptop your daily laptop, or can it be a dedicated node? (Nodes get wiped
-   and run 24/7.) [dedicated node]
-2. How many laptops can go into the cluster? Details come from discovery.
-3. Raspberry Pi 3: model 3B or 3B+? Do you have a USB stick/SSD to boot it from instead of the
-   SD card? [USB stick if available]
-4. Main desktop: may it later join as a night-time batch/GPU worker? Which GPU does it have?
-   [no, keep it separate]
-5. Is the UCG-Max the router for today's 192.168.32.0/24 LAN, and is one LAN port free for the
-   LAB VLAN? [yes]
-
-**B. Site and power**
-6. Grid company (N1, Konstant, TREFOR, Dinel, ...)? Spot or fixed price? Does the company pay?
-7. Where will the machines stand, and is the heat useful there in winter?
-8. Internet: type and speed? Fallback line wanted? [no fallback for now]
-9. UPS later for gateway + Pi? [later; laptops have their own batteries]
-
-**C. Workloads**
-10. Which AI uses matter most first: coding agents, RAG over farm documents, vision (wood,
-    animals), voice notes, data analysis?
-11. Which agents first: Claude Code on issues/PRs, OpenClaw (yes/no), something else?
+1. Forgejo as the internal git server (ADR-0010) and Matrix for chat (ADR-0012) - OK, now that
+   they are explained? [yes to both]
+2. Norlys "variabel pris": is it a **price per month** or a **price per hour** (spot)? It says
+   on the bill or in the Norlys app. With a monthly price, only the grid tariff varies over the
+   day, so shifting work saves less (see docs/energy.md). [check the bill]
+3. Remote access: keep **Tailscale** (already in use; open-source clients, but the
+   coordination server is a US service) or move to **Headscale** (open-source, self-hosted
+   coordination server; needs a small EU VPS to be reachable from outside)?
+   [keep Tailscale now, Headscale later if wanted]
+4. Off-site backup in the EU, e.g. Hetzner Storage Box (~4 EUR/month for 1 TB)? [yes, phase 4]
+5. How many laptops can go into the cluster? (Details come from discovery.)
+6. Raspberry Pi 3: model 3B or 3B+? A USB stick to boot it from? [USB stick if available]
+7. Is the UCG-Max the router for today's 192.168.32.0/24 LAN, with a free LAN port? [yes]
+8. Where will the machines stand, and is the heat useful there in winter?
+9. Internet: type and speed?
+10. Which AI uses come first: coding agents, RAG over farm documents, vision (wood, animals),
+    voice notes, data analysis?
+11. Which agents first: Claude Code on issues/PRs, OpenClaw (yes/no)?
 12. Will personal or customer data be stored (GDPR)?
-13. Chat: who uses it - only you and the agents, or also family, employees, customers?
-    Federation with other Matrix servers? [you + agents first, federation off]
-14. Which other repos move to the internal forge? Are any public / open source?
-
-**D. Accounts and ways of working**
-15. Where is DNS for wsh-it.dk hosted today, and does the provider have an API? Is anything on
-    the domain already (website, e-mail) that must keep working?
-16. Forgejo instead of GitLab (ADR-0010) - OK? Matrix for chat (ADR-0012) - OK?
-17. Prefer EU / open-source providers where there is a real choice (deSEC over Cloudflare,
-    Hetzner over US clouds)? [yes, when comparable]
-18. Off-site backup: OK with an EU storage box (e.g. Hetzner Storage Box, a few euros a month)?
-19. Claude subscription/API key for agents, and a monthly spend cap?
-20. Who else will work on this (people, access levels)?
-21. Alerts: ntfy push + a Matrix room OK? Quiet hours?
+13. Claude subscription/API key for agents, and a monthly spend cap?
+14. Alerts: ntfy push + a Matrix room OK? Quiet hours? [yes; quiet 22-07 except critical]
 
 ## Phase 0 - Design (this PR)
 
 - [x] Architecture, design docs, ADRs and ways of working in `infra/homelab/`
 - [x] **(you)** Answer round 1 of the open questions
-- [ ] **(you)** Answer round 2
+- [x] **(you)** Answer round 2
+- [ ] **(you)** Answer round 3
 - [ ] Update docs/ADRs with the answers; mark ADRs Accepted
 
 ## Phase 1 - Network foundation
@@ -70,7 +66,8 @@ Proposed defaults in brackets count only when you say yes.
 - [ ] Brief agreed and written here
 - [ ] **(you)** Create the LAB VLAN on a free UCG-Max port, firewall zones and DHCP per docs/network.md
 - [ ] **(you)** Cable test laptops to a LAB port; enable PXE + WoL in their UEFI
-- [ ] **(you)** DNS for wsh-it.dk at a provider with an API; API token stored with SOPS
+- [ ] **(you)** Create a deSEC account, add wsh-it.dk, switch the nameservers at DanDomain to deSEC, enable DNSSEC
+- [ ] deSEC API token stored with SOPS
 - [ ] `*.lab.wsh-it.dk` records and a test certificate (DNS-01)
 - [ ] Tailscale: tags and ACL policy file in git
 - [ ] Reachability matrix verified and recorded
@@ -126,6 +123,7 @@ Proposed defaults in brackets count only when you say yes.
 
 ## Phase 7 - Energy-aware operation
 
+- [ ] Find the grid company and its tariff for the address (bill or eloverblik.dk)
 - [ ] Price fetcher (Energi Data Service day-ahead + tariffs) exporting metrics
 - [ ] Batch scheduling into cheap windows (KEDA/CronJobs driven by price signal)
 - [ ] Node power manager: drain + suspend idle nodes, Wake-on-LAN on demand

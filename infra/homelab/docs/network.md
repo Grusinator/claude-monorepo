@@ -55,8 +55,10 @@ We use the existing domain **wsh-it.dk**:
   split-horizon DNS, with Tailscale split DNS sending `lab.wsh-it.dk` to it. Only if we
   want internal names hidden from public DNS or need to work during an internet outage.
 - **TLS**: cert-manager with Let's Encrypt **DNS-01** - real certificates for internal-only
-  names, no ports opened. This needs an **API** at the DNS provider for wsh-it.dk (question D15). If the current provider has none, move the DNS hosting (not the domain) to one that
-  has: **deSEC** (free, non-profit, EU) or Cloudflare (free, US).
+  names, no ports opened. This needs an **API** at the DNS provider for wsh-it.dk DanDomain, where wsh-it.dk is today, does not offer one as far as we know, and nothing runs on
+  the domain yet, so we move the **DNS hosting** (not the domain registration) to **deSEC**
+  (free, open-source, non-profit, Berlin; supports DNSSEC and has an API). It works with
+  cert-manager and external-dns through their webhook plugins.
 - Some DNS resolvers block answers with private IPs (rebind protection). If a client cannot
   resolve `*.lab.wsh-it.dk`, that is the cause; whitelist the domain there.
 
@@ -68,8 +70,8 @@ We use the existing domain **wsh-it.dk**:
 - Kubernetes API, SSH and Grafana reachable only over the tailnet.
 - Break-glass: the gateway's own VPN (WireGuard) with a separate key stored offline.
 - No port forwards on the gateway. Public services later (`<app>.wsh-it.dk`) only via a
-  tunnel - Cloudflare Tunnel, or for an EU/open-source option a small EU VPS (e.g. Hetzner)
-  running Pangolin/WireGuard - or Tailscale Funnel for small things, after a security review.
+  tunnel: preferred is a small EU VPS (e.g. Hetzner) running an open-source tunnel (Pangolin or
+  plain WireGuard + reverse proxy); Cloudflare Tunnel only as fallback. After a security review.
 
 ## Bandwidth
 
