@@ -17,9 +17,9 @@ the PR is merged) -> maybe `Superseded` / `Deprecated`.
 | [0007](0007-llm-gateway-litellm.md) | One LLM gateway (LiteLLM) in front of all model backends | Proposed |
 | [0008](0008-energy-aware-workload-classes.md) | Energy-aware workload classes and node sleep | Proposed |
 | [0009](0009-move-existing-services-when-ready.md) | Move existing services onto the cluster when it is ready | Proposed |
-| [0010](0010-self-hosted-forge-forgejo.md) | Self-hosted git forge: Forgejo (GitHub until the move) | Proposed |
+| [0010](0010-self-hosted-forge-forgejo.md) | Self-hosted git forge: Forgejo (GitHub until the move) | Accepted |
 | [0011](0011-dns-wsh-it-dk.md) | Names under wsh-it.dk, internal zone lab.wsh-it.dk | Proposed |
-| [0012](0012-chat-matrix.md) | Chat: Matrix, self-hosted | Proposed |
+| [0012](0012-chat-matrix.md) | Chat: Matrix, self-hosted | Accepted |
 
 ## Template
 

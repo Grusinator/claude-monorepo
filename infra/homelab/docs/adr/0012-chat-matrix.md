@@ -1,6 +1,6 @@
 # 0012. Chat: Matrix, self-hosted
 
-Status: Proposed
+Status: Accepted (by the owner, 2026-12-18)
 Date: 2026-12-18
 
 ## In plain words

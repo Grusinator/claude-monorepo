@@ -1,6 +1,6 @@
 # 0010. Self-hosted git forge: Forgejo (GitHub until the move)
 
-Status: Proposed
+Status: Accepted (by the owner, 2026-12-18)
 Date: 2026-12-18
 
 ## In plain words

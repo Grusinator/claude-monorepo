@@ -25,14 +25,14 @@ Round 2 (2026-12-18):
 - Chat: **only you for now**, maybe more people later.
 - Repos to move: for now only **claude-monorepo**.
 - **Prefer open source, else EU**, wherever there is a real choice (new principle in README).
-- Forgejo and Matrix are new to you -> explained in plain words in ADR-0010/0012; decision pending.
+- Forgejo and Matrix are new to you -> explained in plain words in ADR-0010/0012.
+- Round 3, question 1: **yes to Forgejo and Matrix** -> ADR-0010 and ADR-0012 Accepted.
 
 ## Open questions (round 3)
 
 Proposed defaults in brackets count only when you say yes.
 
-1. Forgejo as the internal git server (ADR-0010) and Matrix for chat (ADR-0012) - OK, now that
-   they are explained? [yes to both]
+1. ~~Forgejo and Matrix~~ - answered: yes.
 2. Norlys "variabel pris": is it a **price per month** or a **price per hour** (spot)? It says
    on the bill or in the Norlys app. With a monthly price, only the grid tariff varies over the
    day, so shifting work saves less (see docs/energy.md). [check the bill]
